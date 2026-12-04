@@ -1,20 +1,13 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=14"></head><body>
+<link rel="stylesheet" href="theme.css?v=15"></head><body>
 <div class="app-frame">
-<header class="app-header">
-  <div class="header-identity"><a class="brand" href="#" id="brandHome" aria-label="PharmaCount — Tổng quan"><span class="brand-mark" aria-hidden="true">+</span><span><strong>PharmaCount</strong><small>KIỂM KÊ KHO DƯỢC</small></span></a>
-    <div class="page-header dashboard-hero" id="pageHeader"><div class="page-intro"><p class="eyebrow" id="pageEyebrow">PHARMACOUNT / TỔNG QUAN</p><h1 id="pageTitle" tabindex="-1">Toàn cảnh kiểm kê</h1><p id="overviewName" class="muted"></p></div></div>
-  </div>
-  <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
-    <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 khu</small><div id="metricAll" hidden></div></div>
-    <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
-    <div class="overview-metric"><span>Còn lại</span><b id="sLeft">0</b><small id="sLeftNote">0% danh mục</small><div id="metricLeft" hidden></div></div>
-    <div class="overview-metric metric-attention"><span>Lệch NXT</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập NXT</small><div id="metricDiff" hidden></div></div>
-  </div>
-  <div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm tên, mã hoặc lô thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm thuốc, mã, số lô…"><button class="secondary" type="submit">Tìm</button></form></div>
-</header>
+
 <div class="workspace-layout">
+<div class="workspace-summary">
+<header class="header-identity"><a class="brand" href="#" id="brandHome" aria-label="PharmaCount — Tổng quan"><span class="brand-mark" aria-hidden="true">+</span><span><strong>PharmaCount</strong></span></a>
+    <div class="page-header" id="pageHeader"><div class="page-intro"><h1 id="pageTitle" tabindex="-1">Toàn cảnh kiểm kê</h1><p id="overviewName" class="muted"></p></div></div>
+  </header>
 <aside class="sidebar" aria-labelledby="workspaceInfoTitle">
   <p class="nav-label" id="workspaceInfoTitle">KHÔNG GIAN LÀM VIỆC</p>
   <section class="workspace-card sidebar-session" aria-labelledby="sessionCardTitle">
@@ -35,13 +28,20 @@
     <p id="workspaceSaveScope" class="workspace-card-footnote">Dữ liệu trên thiết bị này.</p>
   </section>
 </aside>
+</div>
 <main id="workspace">
 <section id="guestPanel" class="card hidden" aria-labelledby="guestTitle"><h2 id="guestTitle">Tham gia đợt kiểm kê</h2><form id="guestForm"><label for="guestName">Tên của bạn</label><input id="guestName" autocomplete="name" required maxlength="80"><div class="row actions"><button type="submit" id="guestSubmit">Vào kiểm kê</button></div></form><p id="guestStatus" class="muted" role="status"></p></section>
 <section id="dashboard" class="tab active">
   <div class="dashboard-grid">
     <div class="dashboard-center">
+      <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
+    <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 khu</small><div id="metricAll" hidden></div></div>
+    <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
+    <div class="overview-metric"><span>Còn lại</span><b id="sLeft">0</b><small id="sLeftNote">0% danh mục</small><div id="metricLeft" hidden></div></div>
+    <div class="overview-metric metric-attention"><span>Lệch NXT</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập NXT</small><div id="metricDiff" hidden></div></div>
+  </div>
       <section class="orbit-overview" id="dashboardProgress" aria-labelledby="orbitTitle">
-        <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
+        <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm tên, mã hoặc lô thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm thuốc, mã, số lô…"><button class="secondary" type="submit">Tìm</button></form></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
         <div class="orbit-map" id="orbitMap">
           <div class="orbit-guide" aria-hidden="true"></div>
           <div class="progress-ring" id="progressRing" role="progressbar" aria-label="Tiến độ kiểm kê toàn đợt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -228,9 +228,7 @@ function show(id,navigate=false){
    else button.removeAttribute('aria-current');
  });
  $('pageTitle').textContent=pageTitles[id];
- $('pageEyebrow').textContent='PHARMACOUNT / '+({dashboard:'TỔNG QUAN',count:'KIỂM THUỐC',review:'ĐỐI CHIẾU',history:'LỊCH SỬ',export:'XUẤT & ĐỒNG BỘ'}[id]||'KHO DƯỢC');
- $('pageHeader').classList.toggle('dashboard-hero',overview);
- for(const key of ['dashboardTools','dashboardProgress','overviewName','overviewMetrics'])$(key).classList.toggle('hidden',!overview);
+ for(const key of ['dashboardTools','dashboardProgress','overviewMetrics'])$(key).classList.toggle('hidden',!overview);
  if(id==='count')renderCount();
  if(id==='review')renderReview();
  if(id==='history')void loadCountHistory();
@@ -303,7 +301,7 @@ function renderShelfChart(groups){
   button.style.setProperty('--area-row',Math.floor(position/2)+1);
   button.classList.toggle('area-complete',group.done===group.total);
   button.setAttribute('aria-label',group.name+' · '+group.done+'/'+group.total+' dòng đã kiểm. Mở kiểm đếm nhóm này.');
-  button.innerHTML='<span class="area-name">'+safe(group.name)+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+' / '+dashboardNumber(group.total)+' dòng</span>';
+  button.innerHTML='<span class="area-name">'+safe(group.name)+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+'/'+dashboardNumber(group.total)+'</span>';
   button.onclick=()=>{
    $('quickSearch').value='';$('statusFilter').value='';$('shelfFilter').value='';
    show('count',true);$('groupFilter').value=group.name;renderResults();
@@ -322,6 +320,7 @@ function renderStats(){
   $('activityArea').value='';dashboardTimelineKey='';dashboardActivityFollowsLatest=true;
  }
  $('overviewName').textContent=state.name;
+ $('overviewName').title=state.name;
  $('sidebarSession').textContent=state.name;
  $('progressRing').style.setProperty('--progress',percent+'%');
  $('progressRing').setAttribute('aria-valuenow',String(percent));
