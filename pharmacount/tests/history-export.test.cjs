@@ -13,7 +13,8 @@ function section(start, end) {
   assert.ok(from >= 0 && to > from, 'Missing export section: ' + start);
   return script.slice(from, to);
 }
-const exportCode = section('function localHistoryEntry(', 'function upgradeLocalBlisters(')
+const cloudRequestCode = section('async function cloudRequest(', 'async function cloudWrite(');
+const exportCode = cloudRequestCode + section('function localHistoryEntry(', 'function upgradeLocalBlisters(')
   + section('function localCountHistory(', 'let historyRequest=');
 const plain = value => JSON.parse(JSON.stringify(value));
 function freeze(value) {
@@ -46,6 +47,7 @@ function harness(options = {}) {
     removeAttribute: key => {delete attributes[key];}}, historyExportStatus: {textContent: ''}};
   const sheets = [], writes = [], accessErrors = [];
   const context = {state, client: options.client ?? null, user: options.user ?? {id: 'owner'},
+    AbortController, setTimeout, clearTimeout,
     $: id => elements[id], handleCloudAccessError: error => {accessErrors.push(error); return false;},
     XLSX: {utils: {
       book_new: () => ({}), json_to_sheet: rows => ({rows, '!ref': 'A1:T' + (rows.length + 1)}),
@@ -172,7 +174,9 @@ test('changing session, source or authentication during paging cancels the downl
       started.resolve(); return answer.promise;
     }}});
     const pending = view.context.exportCountHistory();
-    await started.promise;
+    await Promise.race([started.promise, pending.then(() => {
+      throw Error('History export ended before requesting its second page: ' + view.elements.historyExportStatus.textContent);
+    })]);
     assert.equal(view.elements.exportHistory.disabled, true);
     assert.equal(view.attributes['aria-busy'], 'true');
     change(view.context);
@@ -210,4 +214,44 @@ test('guest export uses the permission-scoped history RPC and records its limite
   const metadata = view.sheets.find(sheet => sheet.name === 'Thông tin đợt').rows;
   assert.match(metadata.find(row => row['Thông tin'] === 'Phạm vi')['Giá trị'], /tài khoản khách hiện tại/);
   assertReset(view);
+});
+
+test('cloud timeout aborts one request without retrying or accepting a late acknowledgement', async () => {
+  let alarm, timeout, signal, requests = 0, clears = 0;
+  const answer = deferred();
+  const context = {AbortController,
+    setTimeout(callback, milliseconds) {alarm = callback; timeout = milliseconds; return 17;},
+    clearTimeout(timer) {assert.equal(timer, 17); clears++;},
+  };
+  vm.createContext(context); vm.runInContext(cloudRequestCode, context);
+  const builder = {
+    abortSignal(value) {signal = value; return this;},
+    then(yes, no) {requests++; return answer.promise.then(yes, no);},
+  };
+  const pending = context.cloudRequest(builder, 250);
+  await Promise.resolve();
+  assert.equal(requests, 1);
+  assert.equal(timeout, 250);
+  assert.equal(signal.aborted, false);
+  const failed = assert.rejects(pending, error => error.code === 'PC_TIMEOUT' && /chưa xác nhận/.test(error.message));
+  alarm(); await failed;
+  assert.equal(signal.aborted, true);
+  assert.equal(clears, 1);
+  answer.resolve({data: {status: 'saved', version: 'late'}});
+  await Promise.resolve();
+  await assert.rejects(pending, error => error.code === 'PC_TIMEOUT');
+  assert.equal(requests, 1, 'The request helper must never create an automatic retry');
+});
+
+test('cloud response before the timeout clears the deadline and returns the original payload', async () => {
+  let clears = 0, signal;
+  const result = {data: {status: 'saved', version: '1'}, error: null};
+  const context = {AbortController, setTimeout() {return 23;},
+    clearTimeout(timer) {assert.equal(timer, 23); clears++;},
+  };
+  vm.createContext(context); vm.runInContext(cloudRequestCode, context);
+  const builder = {abortSignal(value) {signal = value; return Promise.resolve(result);}};
+  assert.equal(await context.cloudRequest(builder), result);
+  assert.equal(signal.aborted, false);
+  assert.equal(clears, 1);
 });

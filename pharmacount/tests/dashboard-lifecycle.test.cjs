@@ -26,7 +26,7 @@ function runtime(rpc) {
     dashboardVisible: true,
     $: () => ({classList: {contains: () => context.dashboardVisible}}),
     renderDashboardActivity: value => renders.push(value),
-    handleCloudAccessError: () => false
+    handleCloudAccessError: () => false, cloudRequest: query => Promise.resolve(query)
   };
   vm.createContext(context);
   vm.runInContext(refreshSource + '\nthis.refresh = refreshDashboardActivity;', context);

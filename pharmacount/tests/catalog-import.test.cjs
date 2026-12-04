@@ -52,7 +52,7 @@ test('parser preserves the exact inventory filename and does not invent it for l
   assert.equal(JSON.stringify(rows), before);
 });
 
-function inventoryHarness(confirmations = [true, true]) {
+function inventoryHarness(confirmations = [true, true], options = {}) {
   const filename = 'Danh mục kiểm kê tháng 12.xlsx';
   const fallbackRows = freeze([{'Tên hàng': 'Thuốc B', 'ĐVT': 'Lọ', 'File danh mục kiểm kê': 'Tên trong ô.xlsx'}]);
   const grids = freeze({
@@ -67,7 +67,12 @@ function inventoryHarness(confirmations = [true, true]) {
   const context = {state: existingRun(), selected: 1, $: id => elements[id],
     confirm: message => {prompts.push(message); return confirmations.shift() ?? false;},
     alert: message => alerts.push(message), crypto: {randomUUID: () => 'new-local'},
-    save: () => saves.push(plain(context.state)), renderCount: () => {renders++;}, show: tab => views.push(tab),
+    newData: () => ({source: 'local', localId: 'new-local', sessionId: null, name: 'Đợt mới', items: [], counts: {}}),
+    commitLocalState: async next => {
+      if(options.commitError)throw Error('Không lưu được trên thiết bị');
+      context.state = next; saves.push(plain(next));
+    },
+    renderStats: () => {}, renderCount: () => {renders++;}, show: tab => views.push(tab),
     XLSX: {read: () => ({SheetNames: Object.keys(grids),
       Sheets: Object.fromEntries(Object.keys(grids).map(name => [name, {name}]))}),
       utils: {sheet_to_json: (sheet, options) => options.header === 1 ? grids[sheet.name] : fallbackRows}}};
@@ -113,6 +118,18 @@ test('canceling either inventory confirmation preserves both filenames and saved
   });
 });
 
+test('an inventory storage failure leaves the previous inventory and history visible without success feedback', async () => {
+  const view = inventoryHarness([true, true], {commitError: true});
+  const original = view.context.state, before = JSON.stringify(original);
+  await view.elements.importBtn.onclick();
+  assert.equal(view.context.state, original);
+  assert.equal(JSON.stringify(original), before);
+  assert.deepEqual(view.alerts, ['Không lưu được trên thiết bị']);
+  assert.equal(view.elements.importInfo.textContent, '');
+  assert.equal(view.saves.length, 0);
+  assert.equal(view.renders, 0);
+});
+
 const mergeResult = () => ({type: 'done', identifiedSheets: 1, scanned: 2,
   entries: ['A', 'B'].map(id => ({code: '00' + id, name: 'Tên danh mục ' + id,
     strength: '5 mg', unit: 'Viên', manufacturer: 'Hãng thử', packText: 'Hộp 20 viên', factor: 20}))});
@@ -121,16 +138,20 @@ function mergeHarness(options = {}) {
   const elements = {packExcel: {files: [{name: filename, arrayBuffer: async () => {
     if (options.fileError) throw Error('Không đọc được tệp');
     return new ArrayBuffer(1);
-  }}]}, mergePacks: {disabled: false}, packInfo: {textContent: ''}, downloadPackIssues: {disabled: false}};
+  }}]}, mergePacks: {disabled: false}, packInfo: {textContent: ''}, downloadPackIssues: {disabled: false},
+    count: {classList: {contains: () => false}}};
   const saves = [], workers = [], prompts = [], posts = [], timers = new Set();
   let renders = 0;
   const context = {state: existingRun(), packIssues: [{status: 'Vấn đề cũ'}], $: id => elements[id],
     alert: message => assert.fail(message),
     confirm: message => {prompts.push(message); return options.confirm !== false;},
-    save: () => saves.push(plain(context.state)), renderCount: () => {renders++;},
+    commitLocalState: async (next, run) => {
+      if(options.commitError)throw Error('Không lưu được trên thiết bị');
+      Object.assign(run, next); saves.push(plain(run));
+    }, renderStats: () => {}, renderCount: () => {renders++;},
     setTimeout: () => {timers.add(1); return 1;}, clearTimeout: timer => timers.delete(timer),
     Worker: class {
-      constructor(url) {assert.equal(url, './pack-worker.js'); workers.push(this); this.terminated = false;}
+      constructor(url) {assert.equal(url, './pack-worker.js?v=2'); workers.push(this); this.terminated = false;}
       postMessage(message) {
         posts.push(message);
         queueMicrotask(() => this.onmessage({data: options.result || mergeResult()}));
@@ -175,6 +196,7 @@ test('canceled and failed drug merges leave filenames, catalog items, counts and
     ['confirmation canceled', {confirm: false}, /Đã hủy/],
     ['file read failed', {fileError: true}, /Lỗi: Không đọc được tệp/],
     ['worker rejected workbook', {result: {type: 'error', message: 'Excel không hợp lệ'}}, /Lỗi: Excel không hợp lệ/],
+    ['storage write failed', {commitError: true}, /Không lưu được trên thiết bị/],
     ['headers unrecognized', {result: {...mergeResult(), identifiedSheets: 0}}, /Không nhận diện/],
     ['no matching codes', {result: {...mergeResult(), entries: [{code: 'different'}]}}, /không tìm thấy mã trùng/]
   ];

@@ -1,75 +1,93 @@
-# CODEX HANDOFF — PharmaCount (2026-11-23)
+# CODEX HANDOFF — PharmaCount, 05/12/2026
 
-## Repository and change control
-- Repository: `nhatlong12311/long-pharmadesk`
-- Work on branch `feature/pharmacount-inventory`, review through **PR #25**.
-- PharmaCount lives only inside `pharmacount/`; **do not rewrite PharmaDesk ABC/VEN, ADR, TDM, interactions or other existing modules**.
-- Do not merge until browser tests and security review have passed. The main PharmaDesk inventory system remains the authoritative inventory source.
+Tài liệu này thay thế các ghi chú bàn giao cũ. Trạng thái bằng chứng nằm trong [AUDIT.md](AUDIT.md); hướng dẫn cho người dùng/quản trị nằm trong [OPERATIONS.md](OPERATIONS.md).
 
-## Backend already connected
-- Supabase project **PharmaCount**, ref `jpsywcjmcmvgjswkrnzo`, region `ap-southeast-1`.
-- Schema: `pharmacount/supabase.sql`, count concurrency extension `pharmacount/supabase-count-rpc.sql`, followed by safe latest-per-drug snapshot `pharmacount/supabase-latest-counts.sql`.
-- 4 RLS-protected tables: `inventory_sessions`, `inventory_members`, `inventory_items`, `inventory_counts`.
-- The `pc_create_session` RPC validates the incoming inventory and creates the session + all items **atomically in one PostgreSQL transaction**. It is `SECURITY INVOKER` and may only be called by `authenticated` (not `anon`).
-- The `pc_submit_count` RPC writes count records only after checking membership, item revision and idempotent operation ID. Returns `saved` or `conflict`; never directly overwrite a prior count.
-- Realtime publication includes `public.inventory_counts`. Frontend refreshes a paginated latest-per-drug snapshot via RPC `pc_latest_counts` every 20s. Do not use a global BIGSERIAL cursor because commits can finish out of ID order.
-- Frontend has the **publishable** key only; never embed a Supabase secret/service-role key.
+## Phạm vi hiện tại
 
-## Working import characteristics from real sample files
-The private Excel samples were inspected during development; **do not copy them into public GitHub**.
-- `Dmkk t10.xlsx`: 914 medication/source rows, 763 distinct medication codes, 7 sheet XML files, one empty sheet. Header has code, name, unit, lot, expiry and separate chẵn/lẻ. **No independent machine stock** in this example.
-- `danh muc(1).xlsx`: 5,706 nonempty code rows in a large worksheet (about 9,100 worksheet rows and 250 columns). Column B is `MÃ`, K is `QUY CÁCH ĐÓNG GÓI`.
-- 877 of 914 inventory rows (~96%) match catalog codes exactly; **37 remain unmatched**. Handle as exceptions, not by approximate matching.
-- 5 groups repeat the same code/lot/sheet within the inventory source. Preserve each Excel source row and warn to manually verify duplicates, rather than deleting or silently merging.
-- If catalog offers multiple pack sizes, factor must remain unconfirmed until authorized person selects the correct size.
-- Excel serial expiry date must display as a calendar date; `stock = null` must never be treated as zero stock.
+- Repository: `nhatlong12311/long-pharmadesk`.
+- Nhánh: `feat/pharmacount-orbit-dashboard`.
+- PR: [#39](https://github.com/nhatlong12311/long-pharmadesk/pull/39), đang draft.
+- Yêu cầu đang thực hiện: rà soát toàn bộ PharmaCount, tối ưu nhập trên điện thoại, kiểm tra lưu/khôi phục và cộng tác nhiều thiết bị.
+- Giữ phạm vi PharmaCount, workflow kiểm thử và allowlist asset trong `web/build.py`; không viết lại các module PharmaDesk khác.
+- Fixture committed phải là dữ liệu tổng hợp. Không đưa workbook/danh mục thật của người dùng vào repo.
 
-## Frontend
-- `pharmacount/index.html`: one-page responsive counting UI, XLSX imports/exports, Supabase OTP auth, email membership, shared inventory sessions.
-- `pharmacount/pack-worker.js`: reads large packaging XLSX in a Web Worker and only matches needed codes; avoids blocking the UI.
-- `pharmacount/tests/logic.test.cjs`: regression tests. Run `node --test pharmacount/tests/*.test.cjs`. GitHub Actions workflow `.github/workflows/pharmacount-check.yml` added; **verify that the repository permits running Actions**, as workflow status had not yet appeared.
-- Cloud exports trigger a fresh Supabase sync; fail visibly if the server cannot confirm up-to-date data.
-- Timeouts retry the same operation ID while payload is unchanged. Conflicts explicitly reload the teammate result before re-entry.
-- All cloud source data is fetched after sign-in; a full cloud copy is not intentionally persisted in localStorage.
+## Sơ đồ mã nguồn
 
-## Critical follow-up work
-1. Run all regression tests through GitHub Actions (not only parsing/syntax) and fix any failures.
-2. Deploy preview under a known HTTPS URL, configure Supabase **Auth Redirect URLs**, and log in two consenting **test accounts** using fake sample medicine data.
-3. Test owner creates session, invites user, both join, simultaneous count on one item, conflict resolution, same-operation retry, multi-lot distinction, error on network loss and XLSX export.
-4. Check role authorization and Supabase Security Advisor. The project still flags some intentional SECURITY DEFINER functions; audit their privilege boundaries and search_path before production.
-5. Add offline retry queue (IndexedDB), approval and locking of finalized sessions, independent recount and supervisory review before clinical operations.
-6. Validate hospital approval for sending stock and drug catalog data to a third-party cloud, and confirm backups and retention policies.
-7. **Do not claim production readiness** until a two-device end-to-end test succeeds, including with >1,000 rows.
+| File | Trách nhiệm |
+|---|---|
+| `index.html` | UI và controller; import/export; draft; local/cloud lifecycle; auth và điều phối RPC |
+| `theme.css` | Dashboard và chế độ Danh sách/Nhập thuốc trên mobile |
+| `dashboard.js` | Tổng hợp tiến độ, nhóm theo sheet, nguồn file, timeline và ưu tiên NXT |
+| `storage.js` | Kiểm tra JSON/NXT; local staged commit, Web Locks và bản phục hồi đợt trước |
+| `nxt.js` | Nhận diện/đối chiếu báo cáo nhập–xuất–tồn |
+| `pack-worker.js` | Đọc danh mục thuốc/quy cách trong Worker |
+| `supabase-*.sql` | Schema, RLS, RPC và các migration |
+| `tests/supabase.integration.test.cjs` | Chạy migration/RPC thật trên PostgreSQL/WASM qua PGlite |
 
-## Known limits
-- Current web app loads XLSX and Supabase SDK through CDN, so no guaranteed full offline operation.
-- Magic-link login requires configured Supabase email delivery and redirect settings.
-- A record is considered cloud-saved only when server acknowledges; otherwise show a failure.
-- Realtime polling is a fallback; devices only receive updates while connected.
+Build chỉ phát hành `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. Không phát hành SQL, tests, docs, package files hay node_modules.
 
+## Các điều kiện dữ liệu phải giữ
 
-## QA and team controls added on 23 November 2026
-- The `pc_latest_counts` PostgreSQL snapshot RPC is committed as `pharmacount/supabase-latest-counts.sql` and has been applied to Supabase. It avoids losing counts from transactions whose sequence IDs do not reflect commit order; the client reads the latest record per drug in pages of 500.
-- The `pc_members_delete` RLS policy is in `pharmacount/supabase-team-permissions.sql` and applied to Supabase. Only the authenticated session owner may revoke invited members. The UI can list email invitations and revoke access after confirmation.
-- Inventory members can use a shareable URL containing `?join=<session UUID>`; the email must still be invited and authenticated to access the run.
-- The frontend saves the version originally displayed when a counting draft is opened, so background updates cannot silently replace the expected version in a concurrent save.
-- The code rejects cloud saves on expired authentication rather than storing a false success locally. On sign out, the visible cloud state is cleared.
-- The JavaScript regressions were exercised in a simulated Node API / V8 harness, 10/10 passing on the test code at that point. **GitHub Actions and 2-account browser end-to-end tests are still unverified.**
+### Danh mục và UI
 
-## Follow-up on 23 November 2026 — invitation and access safety
-- GitHub Actions `PharmaCount safety checks` was independently confirmed to have completed successfully on earlier commit (`45082526456`). A new run is triggered for each subsequent commit; verify the newest run's conclusion before review.
-- After Supabase email OTP sign-in, users opening a `?join=<uuid>` invitation URL auto-load that session; the code validates UUID and only loads after auth. No invited user can bypass the existing RLS membership checks.
-- Users with unsynced **local** stock counts must confirm before switching to a shared run. An unauthorized external invite link must not discard local counts.
-- When a cloud invitation is revoked, `handleCloudAccessError` clears the cached/visible cloud run on 401/403/42501, while unrelated local data is retained.
-- When signing out while an RPC is in flight, the browser rechecks the authenticated user before applying the returned inventory state.
-- Regression suite includes invite auto-join, access revocation and local-data preservation. In a JavaScript mock runtime it passed **12/12** cases; GitHub Actions run status should be checked separately.
-- **Still not ready for hospital production:** Supabase Auth redirect settings require validation, GitHub Pages deployment has not been verified, live two-account test with fake stock is pending, and remaining Security Advisor warnings on the three SECURITY DEFINER functions require professional review.
+- `excel` là **Tệp danh mục** của **Danh mục kiểm kê**; `packExcel` là **Danh mục thuốc (.xlsx)**.
+- Giữ từng dòng/lô nhập; group dùng `sourceSheet`, vị trí dùng `shelf`, thứ tự dùng `sourceSheetIndex`. Không lấy Chẵn/Lẻ làm tồn máy.
+- Tiến độ đếm theo dòng có kết quả; 0 là đã kiểm; tồn chưa biết là null. Không cộng đơn vị khác nhau thành tổng dashboard.
+- Timeline hiển thị lượt đã lưu, không phải người đang gõ; giới hạn hiển thị không được dùng làm giới hạn Excel lịch sử.
+- Mobile `#count[data-mobile-view]` dùng list/editor; body `count-screen`, `count-editor` điều khiển CSS. Desktop vẫn có hai pane.
+- Số lượng có thể âm. Giữ text-backed numeric input và nút đổi dấu; mọi lưu phải kiểm số nguyên an toàn.
 
+### Lưu cục bộ và bản nháp
 
-## Owner-only finalization (23 November 2026)
-- PostgreSQL migration `pharmacount/supabase-finalization.sql` introduces `inventory_sessions.closed_at` and `closed_by`, an owner-only invoker RPC `pc_finalize_session`, and a database trigger that prevents reopening a finalized session.
-- `pharmacount/supabase-finalization-item-guard.sql` prevents late additions of items, including concurrent insertion at the moment a session is closed. Count RPC locks the parent session before saving, so no count can commit after closing.
-- Finalization is only allowed once **every original item** has at least one saved count. A session is not reopened through the user interface.
-- UI only shows **Chốt và khóa đợt kiểm kê** for the owner. Other members may view/export finalized results but cannot add counts; the database enforces it regardless of UI.
-- Regression tests added for owner checks and incomplete session rejection. **Still requires real user-based E2E**; Supabase currently has no real Auth accounts or sessions for testing.
-- Apply SQL files in order after base: `supabase-count-rpc.sql`, `supabase-latest-counts.sql`, `supabase-team-permissions.sql`, `supabase-finalization.sql`, `supabase-finalization-item-guard.sql`.
+- `inventoryStorage.create()` nhận LocalStorage, Web Locks, storage key và chuỗi lúc đọc ban đầu.
+- Commit chụp candidate trước khi chờ lock, so phiên bản với bản thực đang lưu, ghi thành công rồi mới áp dụng vào state. Không bắt lỗi lưu rồi tiếp tục báo thành công.
+- Hai tab cùng origin không được ghi đè âm thầm. Trường hợp stale phải yêu cầu người dùng xử lý/tải lại; không tự gộp hai bản danh mục.
+- Khi thay đợt cục bộ có dữ liệu hoặc mở cloud, giữ một bản local recovery. Phục hồi phải validate và đi qua cùng đường commit.
+- JSON restore phải kiểm số lượng khớp độ dài quy cách, ID không trùng, tổng an toàn, history/NXT đúng cấu trúc.
+- Bản nhập chưa xác nhận ở SessionStorage riêng từng tab; khóa phạm vi theo source, đợt, người và thuốc. Giữ expected count version, pack snapshot và operation ID khi cần retry.
+- Bản nháp không phải kết quả đã lưu, không tạo history và không tự đẩy lên cloud. Khi khôi phục phải kiểm lại phiên bản/quy cách hiện hành.
+
+### Cloud và nhiều thiết bị
+
+- Nguồn snapshot hiện tại là `pc_inventory_count_snapshot`, gồm tổng các đóng góp và phần gần nhất của người đang kiểm; đọc phân trang 500 dòng.
+- Realtime là tín hiệu để refresh; polling là fallback. Không dùng global event ID làm cursor snapshot vì thứ tự commit có thể khác thứ tự ID.
+- Một người sửa phần của mình bằng phiên bản đã mở; các người khác nhau cộng đóng góp gần nhất. Khách cùng tên chuẩn hóa trong đợt dùng cùng counter key.
+- Gửi mới phải có `p_expected_pack` đúng snapshot người kiểm đã thấy. Không tự remap bản đang gõ khi server đổi quy cách rồi lưu như thể người dùng đã kiểm theo quy cách mới.
+- Mở đợt và xuất Excel phải xác nhận pack_revision nhất quán giữa các request; báo cáo chưa chốt không được tính tổng theo quy cách cũ.
+- Các request có deadline; timeout nhả điều khiển và không được diễn giải là server chắc chắn chưa ghi. Tạo đợt chỉ giữ pending marker trong tab, chưa phục hồi marker sau reload.
+- Retry giữ operation ID và payload gốc. Timeout là kết quả chưa chắc chắn, không phải bằng chứng server chưa commit.
+- Lịch sử lưu original quantities/actual/entry pack; pack recalculation của trạng thái hiện tại không được sửa các giá trị gốc dùng cho audit.
+- Khi đổi đợt/client/user hoặc đăng xuất, bỏ phản hồi cũ. Truy vấn và thao tác thu hồi quyền phải dùng session ID đã chụp, không đọc global state sau await.
+- Chốt đợt chỉ cho owner khi đủ mọi dòng; khóa parent session phối hợp với save/pack edits. Retry chốt đã hoàn tất phải trả kết quả cũ; không mở lại đợt.
+- Snapshot đã lưu trên cloud là nguồn kết quả chung. Không báo đã lưu bằng cách chuyển một cloud write lỗi thành local write.
+
+## Migration bắt buộc cho bản này
+
+Áp dụng `supabase-count-consistency.sql` **sau** `supabase-count-receipt.sql`. Danh sách đầy đủ nằm ở OPERATIONS.md.
+
+Migration mới thêm overload bảy tham số cho `pc_submit_count`; API cũ sáu tham số chỉ chấp nhận retry của operation đã commit. Fresh save thiếu snapshot quy cách phải yêu cầu tải lại ứng dụng. Gửi quy cách cũ trả `pack_conflict`; gửi phiên bản cá nhân cũ trả `conflict`.
+
+Idempotency so với original recorded values/entry pack, không dùng values đã biến đổi do chỉnh quy cách. Migration cũng điều chỉnh policy đọc/khóa để chủ đợt có thể retry xác nhận chốt; trigger vẫn cấm sửa đợt đã chốt.
+
+**Chưa áp dụng migration này lên Supabase thật trong phiên hiện tại.** Plugin/kết nối quản trị Supabase mới được đề xuất, chưa được kết nối. Không suy ra schema production từ các tuyên bố “đã áp dụng” trong tài liệu cũ.
+
+## Kiểm thử và bằng chứng
+
+Từ root repository:
+
+    npm ci --prefix pharmacount
+    node --test pharmacount/tests/*.test.cjs
+    python3 -m unittest discover -s pharmacount/tests -p 'test_*.py' -v
+
+PGlite được pin chính xác `@electric-sql/pglite 0.6.1`; package.json private, lockfile committed, node_modules ignored. CI chạy npm ci trước Node suite. Auth claims và default grants được mô phỏng; đây không phải kết nối vào Supabase thật.
+
+**218/218 Node cases và 2/2 publish cases đạt.** Browser đã kiểm 360/390px, tablet 768px, desktop, khung thấp 390 × 520, nhập âm/lưu/next, draft qua reload và xung đột hai tab. Không coi khung responsive là thử bàn phím điện thoại thật. Trạng thái CI theo head SHA nằm ở Checks của PR; bằng chứng và giới hạn chi tiết trong AUDIT.md.
+
+## Các gate trước phát hành cloud
+
+1. Khi tiếp tục sửa code, chạy lại phần kiểm thử cần thiết và bảo đảm toàn bộ suite đạt trước khi phát hành.
+2. Kiểm tra cùng phiên bản code và migration trên môi trường cloud thử nghiệm; chạy hai tài khoản/hai thiết bị với dữ liệu tổng hợp, gồm workbook hơn 1.000 dòng.
+3. Xác minh OTP, guest access, Realtime/polling, thu hồi quyền, lỗi phản hồi và export qua service thật.
+4. Kiểm GitHub Actions trên đúng commit cuối; ghi rõ PR/deploy/migration state.
+
+Không tuyên bố đã hoàn thiện vận hành thực tế chỉ từ test Node/PGlite. Hiện chưa có bằng chứng hai tài khoản thật hay migration mới trên service thật.

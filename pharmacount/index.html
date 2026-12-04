@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=17"></head><body>
+<link rel="stylesheet" href="theme.css?v=18"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -84,13 +84,13 @@
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
   </div></details>
 </section>
-<section id="count" class="tab"><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tìm mã, tên, hàm lượng, nhóm, kệ hoặc lô..."><div class="count-filters"><select aria-label="Lọc theo nhóm / sheet" id="groupFilter"><option value="">Tất cả nhóm / sheet</option></select><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
+<section id="count" class="tab" data-mobile-view="list"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tìm mã, tên, hàm lượng, nhóm, kệ hoặc lô..." enterkeyhint="search"><div class="count-filters"><select aria-label="Lọc theo nhóm / sheet" id="groupFilter"><option value="">Tất cả nhóm / sheet</option></select><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <div class="card" id="editor"><button class="secondary mobile-back" id="backToList" type="button">Danh sách thuốc</button><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p><p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p><div id="quantityInputs" class="grid"></div>
-<div class="row count-actions"><button id="confirm">Xác nhận đã đếm</button><button class="secondary" id="next">Thuốc tiếp</button></div>
-<p class="muted" id="saveState" role="status"></p>
+<div id="countConflict" class="count-conflict" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
 <p id="quantityHint" class="muted" hidden>Nhập số âm, ví dụ -3, để trừ vào tổng. Lưu lại sẽ thay số đếm trước của bạn.</p>
 <div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted">Ẩn tồn máy đến khi xác nhận đếm</div></div>
 <label for="note">Ghi chú</label><textarea id="note" rows="2" placeholder="Tình trạng bao bì, vị trí, lý do nghi sai..."></textarea>
+<div class="row count-actions"><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="next" type="button">Thuốc tiếp</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
 <div class="row pack-actions"><button id="setPackFactor" class="secondary" type="button">Sửa quy cách hộp</button><button id="setBlisterFactor" class="secondary" type="button">Sửa quy cách vỉ</button></div>
 </div></section>
 <section id="history" class="tab"><div class="card">
@@ -140,7 +140,7 @@
  </div>
  <div id="guestLinkDetails" class="hidden"><label for="guestJoinLink">Link gửi cho mọi người</label><input id="guestJoinLink" readonly></div>
  <p id="guestLinkStatus" class="muted" role="status"></p>
-</div><div class="card"><h2>Xuất Excel kết quả</h2><p class="muted">Tải báo cáo tổng hợp, chi tiết và các dòng cần kiểm lại. Báo cáo đợt chung có lịch sử số đếm.</p><button id="exportBtn">Xuất Excel</button><button class="secondary" id="backupBtn">Sao lưu JSON</button><label>Phục hồi bản sao lưu</label><input type="file" id="restore" accept=".json"><p class="note">Sao lưu thường xuyên. Chế độ cục bộ chỉ lưu trên trình duyệt của thiết bị hiện tại; xóa dữ liệu trang web có thể làm mất kết quả.</p></div>
+</div><div class="card"><h2>Xuất Excel kết quả</h2><p class="muted">Tải báo cáo tổng hợp, chi tiết và các dòng cần kiểm lại. Báo cáo đợt chung có lịch sử số đếm.</p><button id="exportBtn">Xuất Excel</button><button class="secondary" id="backupBtn">Sao lưu JSON</button><button class="secondary" id="recoverLocal" type="button">Mở lại bản cục bộ trước</button><label for="restore">Phục hồi bản sao lưu</label><input type="file" id="restore" accept=".json"><p class="note">Sao lưu thường xuyên. Chế độ cục bộ chỉ lưu trên trình duyệt của thiết bị hiện tại; xóa dữ liệu trang web có thể làm mất kết quả.</p></div>
 <div class="card"><h2>Đồng bộ nhiều thành viên</h2><p class="muted">Quản lý đợt trên Supabase bằng email. Dùng mục Tạo link kiểm kê bên trên để mời khách nhập tên và tham gia.</p><label>Supabase URL</label><input id="sbUrl" value="https://jpsywcjmcmvgjswkrnzo.supabase.co" readonly><label>Supabase publishable/anon key</label><input id="sbKey" value="sb_publishable_4iy9k4S074-klLeUt-jVNA_AvI0Oswi" readonly><div class="row" style="margin-top:9px"><button id="connect">Kết nối</button><button class="secondary" id="disconnect">Về chế độ cục bộ</button></div><div id="cloudUi" class="hidden"><div id="cloudActions" class="hidden"><button id="createCloud">Tạo đợt trên đám mây từ danh mục hiện tại</button><label>Mã đợt (UUID) được chia sẻ</label><input id="cloudId" placeholder="Dán mã đợt kiểm kê"><button id="joinCloud" class="secondary" style="margin-top:8px">Mở đợt được phân quyền</button><button id="copyJoinLink" class="secondary" style="margin-top:8px">Sao chép liên kết cho thành viên</button><p class="muted">Đã có liên kết vẫn cần được trưởng nhóm cấp quyền qua email mới xem hoặc nhập được.</p><div id="ownerAccessControls" class="hidden"><label for="inviteEmail">Mời thành viên bằng email</label><input id="inviteEmail" type="email" placeholder="nhanvien@benhvien.vn"><button id="invite" class="secondary" style="margin-top:8px">Cấp quyền nhập liệu</button>
 </div><button id="viewMembers" class="secondary" style="margin-top:8px">Xem thành viên đã được mời</button><div id="finalizeControls" class="hidden" style="margin-top:12px"><div class="note">Chỉ chốt khi đã kiểm đủ toàn bộ thuốc. Sau khi chốt, không ai được sửa số đếm trong đợt này.</div><button id="finalizeRun" class="danger" style="margin-top:8px">Chốt và khóa đợt kiểm kê</button></div><div id="membersList" class="muted" aria-live="polite"></div><p class="muted" id="cloudState"></p></div></div></div></section>
 </main>
@@ -156,8 +156,9 @@
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js"></script>
+<script src="nxt.js?v=2"></script>
 <script src="dashboard.js?v=5"></script>
+<script src="storage.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
@@ -165,18 +166,41 @@ const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const guestToken=new URLSearchParams(location.search).get('guest');
 let guestDisplayName='',guestLinkBusy=false;
 const newData=()=>({name:'Kiểm kê kho Dược',items:[],counts:{},sessionId:null,source:'local',localId:crypto.randomUUID(),ownerId:null,closedAt:null});
-let state;try{state=guestToken!==null?newData():JSON.parse(localStorage.getItem(KEY))||newData();if(state.source==='cloud'){state.items=[];state.counts={}}}catch{state=newData()}
+let storedStateText=null;
+let state;try{storedStateText=guestToken!==null?null:localStorage.getItem(KEY);state=guestToken!==null?newData():JSON.parse(storedStateText)||newData();if(state.source==='cloud'){state.items=[];state.counts={}}}catch{state=newData()}
+const localPersistence=inventoryStorage.create({storage:localStorage,locks:navigator.locks,key:KEY,initialText:storedStateText});
 let cloudCountEpoch=0;
 let draftConfirmed=false;
+let draftPack=[],draftNote='',draftItemId=null,draftScope='',draftConflict=null,recoveredDraft=null;
+const DRAFT_KEY='pharmacount-pending-draft-v1';
+let countConnection={run:null,phase:'idle',at:null};
 let selected=0, draft={}, draftVersion=null, revealed=false, client=null,user=null,lock=false, joiningCloud=false, cloudChannel=null, cloudRefreshTimer=null, cloudRefreshInFlight=null, pendingCountOperation=null, packIssues=[];
-function persistState(){
+async function persistState(run=state){
  if(guestToken!==null)return;
- const persisted=state.source==='cloud'?{name:state.name,items:[],counts:{},sessionId:state.sessionId,source:'cloud',ownerId:state.ownerId||null,closedAt:state.closedAt||null}:state;
- localStorage.setItem(KEY,JSON.stringify(persisted));
+ const persisted=run.source==='cloud'?{name:run.name,items:[],counts:{},sessionId:run.sessionId,source:'cloud',ownerId:run.ownerId||null,closedAt:run.closedAt||null}:run;
+ await localPersistence.commit(persisted,{isCurrent:()=>state===run});
 }
-const save=()=>{
- try{persistState()}catch(e){alert('Bộ nhớ trình duyệt đầy. Hãy sao lưu Excel và kiểm tra dữ liệu trước khi tiếp tục.')}
- renderStats();
+async function commitLocalState(candidate,run=state){
+ if(candidate.source!=='local')throw Error('Chỉ lưu bản cục bộ bằng thao tác này.');
+ if(guestToken!==null)throw Error('Phiên khách chỉ lưu số đếm trong đợt chung.');
+ const source=run.source,localId=run.localId,sessionId=run.sessionId;
+ const sameItems=candidate.items===run.items,sameCounts=candidate.counts===run.counts;
+ return localPersistence.commit(candidate,{
+  isCurrent:()=>state===run&&run.source===source&&run.localId===localId&&run.sessionId===sessionId,
+  onCommit:committed=>{
+   if(source==='local'&&committed.localId===localId){
+    if(sameItems)committed.items=run.items;
+    if(sameCounts)committed.counts=run.counts;
+    for(const key of Object.keys(run))if(!Object.hasOwn(committed,key))delete run[key];
+    Object.assign(run,committed);
+   }else state=committed;
+  }
+ });
+}
+const save=async()=>{
+ const run=state;
+ try{await persistState(run);if(state===run)renderStats();return true}
+ catch(error){if(state===run)alert(error.message);return false}
 };
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Do not silently turn malformed Excel stock values into zero.
@@ -240,6 +264,8 @@ function show(id,navigate=false){
    else button.removeAttribute('aria-current');
  });
  $('pageTitle').textContent=pageTitles[id];
+ document.body.classList.toggle('count-screen',id==='count');
+ document.body.classList.toggle('count-editor',id==='count'&&$('count').dataset.mobileView==='editor');
  for(const key of ['dashboardTools','dashboardProgress','overviewMetrics'])$(key).classList.toggle('hidden',!overview);
  if(id==='count')renderCount();
  if(id==='review')renderReview();
@@ -281,7 +307,7 @@ $('dashboardSearch').onsubmit=event=>{
  show('count',true);
  $('quickSearch').focus();
 };
-$('backToList').onclick=()=>$('quickSearch').focus();
+$('backToList').onclick=()=>{setCountView('list');$('countFinder').scrollIntoView({block:'start'});};
 
 let shelfChartKey,dashboardScope='',dashboardNxtMode='difference',dashboardTimelineKey='';
 let dashboardActivityFollowsLatest=true;
@@ -496,7 +522,7 @@ async function refreshDashboardActivity(force=false){
  cache.loading=true;renderDashboardActivity(false);
  const isCurrent=()=>state===run&&dashboardHistory===cache&&client===requestClient&&user?.id===requestUser.id;
  try{
-  const {data,error}=await requestClient.rpc('pc_count_history',{p_session:run.sessionId,p_before:null});
+  const {data,error}=await cloudRequest(requestClient.rpc('pc_count_history',{p_session:run.sessionId,p_before:null}));
   if(!isCurrent())return;
   if(error)throw error;
   cache.rows=Array.isArray(data)?data:[];cache.updatedAt=Date.now();cache.signature=signature;cache.error='';
@@ -527,13 +553,25 @@ for(const [id,direction] of [['previousActivity',-1],['nextActivity',1]])$(id).o
 window.addEventListener('offline',()=>renderDashboardActivity(false));
 window.addEventListener('online',()=>{renderDashboardActivity(false);void refreshDashboardActivity(true)});
 
-$('saveName').onclick=()=>{if(state.source==='cloud')return alert('Tên đợt chung chỉ được đổi bởi trưởng nhóm trên máy chủ.');state.name=$('sessionName').value.trim()||'Kiểm kê kho Dược';save();alert('Đã lưu tên đợt')};
-$('newLocal').onclick=()=>{
+$('saveName').onclick=async()=>{
+ if(state.source==='cloud')return alert('Tên đợt chung chỉ được đổi bởi trưởng nhóm trên máy chủ.');
+ const run=state;
+ try{await commitLocalState({...run,name:$('sessionName').value.trim()||'Kiểm kê kho Dược'},run);renderStats();alert('Đã lưu tên đợt')}
+ catch(error){alert(error.message)}
+};
+$('newLocal').onclick=async()=>{
+ if(lock||joiningCloud)return alert('Hãy chờ thao tác đang chạy kết thúc trước khi đổi đợt.');
+ const run=state;
  const promptText=state.source==='cloud'
   ?'Rời đợt chung để tạo đợt cục bộ mới? Bạn có thể mở lại đợt chung bằng liên kết.'
   :'Tạo đợt mới? Danh mục và kết quả cục bộ hiện tại sẽ được thay thế. Hãy xuất bản sao lưu trước.';
  if(!confirm(promptText))return;
- clearCloudRun();
+ try{
+  await commitLocalState(newData(),run);
+  stopCloudSync();pendingCountOperation=null;selected=0;draft={};draftVersion=null;revealed=false;
+  $('membersList').replaceChildren();$('cloudId').value='';$('cloudState').textContent='';resetGuestSharing();
+  renderStats();renderCount();renderReview();showFinalizeControls();show('dashboard');
+ }catch(error){alert(error.message)}
 };
 function normalize(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ')}
 function field(o,aliases){let keys=Object.keys(o);for(const a of aliases){const k=keys.find(k=>normalize(k)===normalize(a));if(k)return o[k]}for(const a of aliases){const k=keys.find(k=>normalize(k).includes(normalize(a)));if(k)return o[k]}return''}
@@ -573,7 +611,7 @@ function importRows(rows){
  if(!has(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên'])&&!has(['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']))throw Error('Không nhận diện được cột tên/mã thuốc. Hãy kiểm tra hàng tiêu đề.');
  const hasStock=has(['Số lượng tồn','SL tồn','Tồn cuối','Tồn kho','Số lượng']),items=parseRows(rows);
  if(!items.length)throw Error('Không tìm thấy dữ liệu thuốc. Kiểm tra hàng tiêu đề Excel.');
- const invalid=items.filter(x=>x.stock!==null&&(!Number.isFinite(x.stock)||x.stock<0||!Number.isInteger(x.stock)));
+ const invalid=items.filter(x=>x.stock!==null&&(!Number.isSafeInteger(x.stock)||x.stock<0));
  if(invalid.length)throw Error('Có '+invalid.length+' dòng tồn kho âm, thiếu, không hợp lệ hoặc không nguyên. Ví dụ: '+invalid.slice(0,3).map(x=>x.name+' ('+String(x.stock)+')').join(', ')+'. Hãy sửa file trước khi nhập.');
  const ids=new Set(),collisions=[];
  for(const x of items){
@@ -586,11 +624,13 @@ function importRows(rows){
  if(!confirm('XEM TRƯỚC '+Math.min(items.length,20)+'/'+items.length+' DÒNG\n\n'+preview+'\n\n'+(!hasStock?'Danh mục không có tồn máy; KHÔNG tự kết luận chênh lệch.\n':'')+duplicateWarning+'\nKiểm tra mã, lô, tồn và hệ số quy đổi. Tiếp tục nhập?'))return;
  if(state.items.length&&!confirm('Thay danh mục hiện tại và xóa kết quả đã nhập trên thiết bị? Hãy sao lưu JSON/Excel trước.'))return;
  if(state.source==='cloud')throw Error('Đang tham gia đợt chung. Hãy ngắt kết nối trước khi thay danh mục.');
- state.items=items;state.counts={};state.sessionId=null;state.source='local';state.localId=crypto.randomUUID();selected=0;
- save();renderCount();
- const sheets=new Set(items.map(item=>item.sourceSheet).filter(Boolean));
- $('importInfo').textContent='Đã nhận '+items.length+' dòng'+(sheets.size?' từ '+sheets.size+' sheet':'')+'; '+collisions.length+' dòng trùng trong cùng sheet/mã/lô/kệ cần rà soát. Giữ nguyên từng dòng Excel để tránh mất dữ liệu.';
- show('count');
+ const run=state;
+ return commitLocalState({...newData(),name:run.name,items},run).then(()=>{
+  selected=0;renderStats();renderCount();
+  const sheets=new Set(items.map(item=>item.sourceSheet).filter(Boolean));
+  $('importInfo').textContent='Đã nhận '+items.length+' dòng'+(sheets.size?' từ '+sheets.size+' sheet':'')+'; '+collisions.length+' dòng trùng trong cùng sheet/mã/lô/kệ cần rà soát. Giữ nguyên từng dòng Excel để tránh mất dữ liệu.';
+  show('count');
+ });
 }
 $('importBtn').onclick=async()=>{
  try{
@@ -645,10 +685,13 @@ $('importBtn').onclick=async()=>{
     }
    }
   }
-  importRows(rows.map(row=>({...row,'File danh mục kiểm kê':file.name})));
+  await importRows(rows.map(row=>({...row,'File danh mục kiểm kê':file.name})));
  }catch(error){alert(error.message)}
 };
-$('sampleBtn').onclick=()=>importRows([{'Mã thuốc':'TH001','Tên thuốc':'Paracetamol 500 mg','Tồn kho':2740,'ĐVT':'viên','Kệ':'A-03','Số đơn vị/hộp':100},{'Mã thuốc':'TH002','Tên thuốc':'Ceftriaxon 1 g','Tồn kho':520,'ĐVT':'lọ','Kệ':'A-04','Số đơn vị/hộp':10},{'Mã thuốc':'TH003','Tên thuốc':'Omeprazol 20 mg','Tồn kho':1260,'ĐVT':'viên','Kệ':'B-02','Số đơn vị/hộp':140}]);
+$('sampleBtn').onclick=async()=>{
+ try{await importRows([{'Mã thuốc':'TH001','Tên thuốc':'Paracetamol 500 mg','Tồn kho':2740,'ĐVT':'viên','Kệ':'A-03','Số đơn vị/hộp':100},{'Mã thuốc':'TH002','Tên thuốc':'Ceftriaxon 1 g','Tồn kho':520,'ĐVT':'lọ','Kệ':'A-04','Số đơn vị/hộp':10},{'Mã thuốc':'TH003','Tên thuốc':'Omeprazol 20 mg','Tồn kho':1260,'ĐVT':'viên','Kệ':'B-02','Số đơn vị/hộp':140}])}
+ catch(error){alert(error.message)}
+};
 $('mergePacks').onclick = async () => {
   if (state.source === 'cloud') return alert('Chỉ trưởng nhóm được ghép quy cách trước khi tạo đợt kiểm chung.');
   if (!state.items.length) return alert('Hãy nhập danh mục kiểm kê trước.');
@@ -663,7 +706,7 @@ $('mergePacks').onclick = async () => {
   try {
     const buffer = await file.arrayBuffer();
     const result = await new Promise((resolve, reject) => {
-      worker = new Worker('./pack-worker.js');
+      worker = new Worker('./pack-worker.js?v=2');
       timeout = setTimeout(() => reject(Error('Đọc file quá lâu. Hãy lưu lại .xlsx chỉ có bảng danh mục và thử lại.')), 120000);
       worker.onmessage = e => {
         if (e.data.type === 'progress') status.textContent = e.data.message;
@@ -718,10 +761,11 @@ $('mergePacks').onclick = async () => {
       + 'Khớp mã: ' + matched + '. Hệ số chưa rõ: ' + unknown + '.\n'
       + 'Có nhiều quy cách: ' + ambiguous + '. Đã có số kiểm nên giữ nguyên: ' + preserved + '.\n\n'
       + 'Cập nhật tên hiển thị và quy cách cho các dòng phù hợp?')) {
-      state.items = next.map(item=>({...item,drugCatalogFileName:file.name}));
+      if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
+      await commitLocalState({...run,items:next.map(item=>({...item,drugCatalogFileName:file.name}))},run);
       packIssues=issues;
       $('downloadPackIssues').disabled=!packIssues.length;
-      save(); renderCount();
+      renderStats(); renderCount();
       status.textContent = 'Đã ghép danh mục thuốc cho ' + matched + ' dòng; ' + issues.length + ' dòng cần rà soát.';
     } else {
       status.textContent = 'Đã hủy, dữ liệu không thay đổi.';
@@ -745,7 +789,7 @@ $('setPackFactor').onclick=()=>editCountUnit('Hộp');
 $('setBlisterFactor').onclick=()=>editCountUnit('Vỉ');
 async function editCountUnit(name){
   const run=state, cloud=run.source==='cloud';
-  if (lock || (cloud && (!user || !run.packEditing || run.closedAt))) return;
+  if (lock || (cloud && (!client || !user || !run.packEditing || run.closedAt))) return;
   const item = state.items[selected];
   if (!item) return;
   const label=name.toLowerCase();
@@ -759,21 +803,28 @@ async function editCountUnit(name){
     return alert('Các lô cùng mã có đơn vị tính khác nhau. Hãy kiểm tra lại danh mục.');
   if (!confirm('Áp dụng '+factor+' '+item.unit+'/'+label+' cho '+lots.length+' dòng thuốc trong đợt này? Tổng thực kiểm của các dòng này sẽ được tính lại.')) return;
   if (cloud) {
+    const requestClient=client,requestUserId=user.id,sessionId=run.sessionId;
+    const isCurrent=()=>state===run&&run.source==='cloud'&&run.sessionId===sessionId&&client===requestClient&&user?.id===requestUserId;
     lock=true;cloudCountEpoch++;showFinalizeControls();
     try {
-      const {error}=await client.rpc('pc_edit_count_unit',{
-        p_session:run.sessionId,p_item:item.id,p_expected:item.pack,p_name:name,p_factor:factor
-      });
+      const {error}=await cloudRequest(requestClient.rpc('pc_edit_count_unit',{
+        p_session:sessionId,p_item:item.id,p_expected:item.pack,p_name:name,p_factor:factor
+      }));
+      if(!isCurrent())return;
       if(error)throw error;
     } catch(e) {
-      alert('Chưa cập nhật được quy cách: '+e.message);
+      if(!isCurrent()||handleCloudAccessError(e))return;
+      const message=e.code==='PC_TIMEOUT'
+        ?'Chưa xác nhận được việc đổi quy cách. Máy chủ có thể đã xử lý; bấm Cập nhật để kiểm tra lại trước khi đổi tiếp.'
+        :'Chưa cập nhật được quy cách: '+e.message;
+      $('saveState').textContent=message;alert(message);
       return;
     } finally {
       lock=false;showFinalizeControls();
     }
-    if(state===run){
+    if(isCurrent()){
       const refreshed=await refreshCloudCounts(true);
-      if(state===run)$('saveState').textContent=refreshed?'Đã cập nhật quy cách và tính lại tổng.':'Đã lưu quy cách. Hãy tải lại để xem tổng mới.';
+      if(isCurrent())$('saveState').textContent=refreshed?'Đã cập nhật quy cách và tính lại tổng.':'Đã lưu quy cách. Hãy tải lại để xem tổng mới.';
     }
     return;
   }
@@ -789,17 +840,24 @@ async function editCountUnit(name){
     if(saved && !Number.isSafeInteger(actual))return alert('Tổng thực kiểm vượt giới hạn.');
     updates.push({lot,next,saved,values,actual});
   }
+  const counts={...run.counts},replacements=new Map();
   for(const {lot,next,saved,values,actual} of updates){
-    if(saved){
-      saved.history??=[localHistoryEntry(saved,lot.pack,false)];
-      Object.assign(saved,{values,actual});
-    }
-    if(lot===item)draft=remapQuantities(lot.pack,next,draft,'0');
-    lot.pack=next;
-    lot.packText=next.filter(p=>p.name==='Hộp'||p.name==='Vỉ').map(p=>'1 '+p.name.toLowerCase()+' = '+p.factor+' '+lot.unit).join(' · ');
+    if(saved)counts[lot.id]={...saved,values,actual,
+      history:saved.history??[localHistoryEntry(saved,lot.pack,false)]};
+    replacements.set(lot.id,{...lot,pack:next,
+      packText:next.filter(p=>p.name==='Hộp'||p.name==='Vỉ').map(p=>'1 '+p.name.toLowerCase()+' = '+p.factor+' '+lot.unit).join(' · ')});
   }
-  const note=$('note').value;
-  save();renderEditor();$('note').value=note;renderResults();
+  try{
+    await commitLocalState({...run,counts,items:run.items.map(lot=>replacements.get(lot.id)||lot)},run);
+    const current=updates.find(update=>update.lot.id===run.items[selected]?.id);
+    if(current){
+      draft=remapQuantities(current.lot.pack,current.next,draft,'0');
+      draftPack=current.next.map(unit=>({...unit}));
+      const note=$('note').value;draftNote=note;renderEditor();$('note').value=note;
+      if(countDraftEdited)rememberCountDraft();
+    }
+    renderStats();renderResults();
+  }catch(error){alert(error.message)}
 }
 function remapQuantities(previous,next,values,initial){
  return next.map(p=>{
@@ -840,7 +898,7 @@ async function readAllCountHistory(run,requestClient,isCurrent,onProgress=()=>{}
  const sessionId=run.sessionId,rows=[];
  let cursor=null,previousId=null;
  while(true){
-  const {data,error}=await requestClient.rpc('pc_count_history',{p_session:sessionId,p_before:cursor});
+  const {data,error}=await cloudRequest(requestClient.rpc('pc_count_history',{p_session:sessionId,p_before:cursor}));
   if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Hãy xuất lại.');
   if(error)throw error;
   if(!Array.isArray(data))throw Error('Máy chủ chưa trả đủ dữ liệu lịch sử.');
@@ -939,7 +997,7 @@ async function loadCountHistory(older=false){
  try{
   let rows;
   if(run.source==='cloud'){
-   const {data,error}=await client.rpc('pc_count_history',{p_session:run.sessionId,p_before:historyCursor});
+   const {data,error}=await cloudRequest(client.rpc('pc_count_history',{p_session:run.sessionId,p_before:historyCursor}));
    if(!current())return;
    if(error)throw error;
    rows=data;
@@ -987,21 +1045,138 @@ function updateNextButton(){
  $('next').disabled=next===undefined||next===selected;
 }
 let countDraftEdited=false;
+function countRunScope(){return JSON.stringify([state.source,state.sessionId||state.localId||'',state.source==='cloud'?user?.id||'':'local']);}
+function readRememberedDraft(){
+ try{
+  const value=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null');
+  if(!value||value.version!==1||value.scope!==countRunScope()||typeof value.itemId!=='string'||typeof value.note!=='string'||!Array.isArray(value.pack)||!value.pack.length||value.pack.length>32||!Array.isArray(value.values)||value.values.length!==value.pack.length)return null;
+  if(!value.pack.every(unit=>unit&&typeof unit.name==='string'&&Number.isSafeInteger(unit.factor)&&unit.factor>0)||!value.values.every(n=>typeof n==='string'&&n.length<32))return null;
+  if(!state.items.some(item=>item.id===value.itemId))return null;
+  return value;
+ }catch{return null}
+}
+function rememberCountDraft(force=false){
+ if((!force&&(!countDraftEdited||draftConfirmed))||draftScope!==countRunScope()||!draftItemId||!draftPack.length)return;
+ const operation=pendingCountOperation?{...pendingCountOperation}:null;
+ try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify({version:1,scope:draftScope,itemId:draftItemId,
+  values:draftPack.map((_,k)=>String(draft[k]??'')),pack:draftPack,note:$('note').value,
+  expectedVersion:draftVersion,operation,updatedAt:new Date().toISOString()}));}
+ catch{$('saveState').textContent='Số nhập chưa lưu. Trình duyệt chưa giữ được bản nháp; hãy giữ trang này mở.'}
+}
+function clearRememberedDraft(){
+ try{sessionStorage.removeItem(DRAFT_KEY)}catch{}
+ recoveredDraft=null;$('draftRecovery').hidden=true;
+}
+function offerDraftRecovery(){
+ if(countDraftEdited||savingDraft!==null)return;
+ recoveredDraft=readRememberedDraft();
+ $('draftRecovery').hidden=!recoveredDraft;
+ if(recoveredDraft){
+  const item=state.items.find(item=>item.id===recoveredDraft.itemId);
+  $('draftRecoveryText').textContent=drugTitle(item)+' · Chưa được tính vào kết quả kiểm kê.';
+ }
+ if(state.items[selected])renderEditor();
+}
+function discardRecoveredDraft(){
+ if(recoveredDraft&&!confirm('Bỏ bản nhập chưa lưu đang được giữ trong tab này?'))return false;
+ clearRememberedDraft();if(state.items[selected])renderEditor();return true;
+}
+$('discardDraft').onclick=discardRecoveredDraft;
+$('restoreDraft').onclick=()=>{
+ const entry=recoveredDraft;if(!entry||entry.scope!==countRunScope())return;
+ const index=state.items.findIndex(item=>item.id===entry.itemId);if(index<0)return;
+ recoveredDraft=null;$('draftRecovery').hidden=true;selectItem(index);
+ draftPack=entry.pack.map(unit=>({...unit}));draft=Object.fromEntries(entry.values.map((value,k)=>[k,value]));
+ draftNote=entry.note;draftVersion=entry.expectedVersion??null;countDraftEdited=true;draftConfirmed=false;revealed=false;
+ pendingCountOperation=entry.operation&&uuidPattern.test(entry.operation.id)&&typeof entry.operation.signature==='string'?{...entry.operation}:null;
+ if(JSON.stringify(draftPack)!==JSON.stringify(state.items[index].pack))draftConflict='pack';
+ else if(state.source==='cloud'&&String(ownCount(index)?.version??'')!==String(draftVersion??''))draftConflict='count';
+ renderEditor();$('saveState').textContent='Đã khôi phục bản nhập; hãy kiểm tra rồi xác nhận để lưu.';
+ focusCountQuantity();
+};
+window.addEventListener('beforeunload',event=>{
+ if((countDraftEdited&&!draftConfirmed)||savingDraft!==null){rememberCountDraft(true);event.preventDefault();event.returnValue='';}
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden')rememberCountDraft();
+ else if(state.source==='cloud')void refreshCloudCounts(true);
+});
+function renderCountConflict(){
+ $('countConflict').hidden=!draftConflict;
+ $('keepCountDraft').hidden=draftConflict!=='count';
+ $('countConflictText').textContent=draftConflict==='pack'
+  ?'Quy cách thuốc đã thay đổi trên máy khác. Bản nhập vẫn giữ quy cách cũ; nạp lại để kiểm tra trước khi đếm.'
+  :'Phần số đếm của bạn đã được cập nhật trên máy khác. Nạp số mới hoặc chủ động giữ số đang nhập.';
+ $('reloadCount').textContent=draftConflict==='pack'?'Nạp quy cách mới':'Nạp số mới';
+}
+$('reloadCount').onclick=async()=>{
+ if(lock||!state.items[selected])return;
+ const run=state,index=selected,edit=draft,entered=JSON.stringify([draft,draftNote]);
+ if(countDraftEdited&&!draftConfirmed&&!confirm('Nạp số mới sẽ thay phần nhập chưa lưu của thuốc này. Tiếp tục?'))return;
+ if(run.source==='cloud'&&!await refreshCloudCounts(true))return;
+ if(state!==run||selected!==index||draft!==edit)return;
+ if(JSON.stringify([draft,draftNote])!==entered){
+  $('saveState').textContent='Dữ liệu chung đã cập nhật. Phần bạn vừa nhập được giữ lại; hãy kiểm tra trước khi nạp số mới.';
+  return;
+ }
+ clearRememberedDraft();selectItem(selected);focusCountQuantity();
+};
+$('keepCountDraft').onclick=()=>{
+ if(lock||draftConflict!=='count')return;
+ if(JSON.stringify(draftPack)!==JSON.stringify(state.items[selected].pack)){draftConflict='pack';renderCountConflict();return}
+ draftVersion=ownCount(selected)?.version||null;draftConflict=null;pendingCountOperation=null;
+ rememberCountDraft();renderCountConflict();updateConfirmButton();
+ $('saveState').textContent='Đang giữ số bạn nhập. Bấm xác nhận để thay phần số đếm trước của bạn.';
+};
+function renderCountConnection(){
+ const shared=state.source==='cloud',current=countConnection.run===state;
+ $('refreshCount').hidden=!shared;
+ $('refreshCount').disabled=lock||joiningCloud||(current&&countConnection.phase==='syncing');
+ $('countConnection').dataset.state=!shared?'local':!navigator.onLine?'offline':current?countConnection.phase:'idle';
+ $('countConnectionText').textContent=!shared?'Cục bộ · Chỉ lưu trên máy này':!navigator.onLine?'Mất mạng · Số mới chưa gửi được':!user?'Đám mây · Cần đăng nhập lại':current&&countConnection.phase==='syncing'?'Đám mây · Đang cập nhật…':current&&countConnection.phase==='error'?'Đám mây · Chưa cập nhật được, bấm thử lại':current&&countConnection.at?'Đám mây · Cập nhật '+new Date(countConnection.at).toLocaleTimeString('vi-VN'):'Đám mây · Đang kiểm tra kết nối';
+}
+function setCountConnection(phase,run=state){
+ if(state!==run)return;
+ countConnection={run,phase,at:phase==='ready'?new Date().toISOString():countConnection.run===run?countConnection.at:null};
+ renderCountConnection();
+}
+$('refreshCount').onclick=()=>refreshCloudCounts(true);
+window.addEventListener('online',()=>{renderCountConnection();if(state.source==='cloud')void refreshCloudCounts(true)});
+window.addEventListener('offline',renderCountConnection);
+function setCountView(view){
+ $('count').dataset.mobileView=view;
+ document.body.classList.toggle('count-editor',$('count').classList.contains('active')&&view==='editor');
+}
 function canLeaveCountDraft(){
- if(!countDraftEdited||draftConfirmed)return true;
+ if(savingDraft!==draft&&(!countDraftEdited||draftConfirmed))return true;
  const message=savingDraft===draft
   ?'Đang gửi số đếm. Rời màn hình nhập của thuốc này?'
   :'Bỏ phần nhập chưa xác nhận của thuốc này?';
- return window.confirm(message);
+ if(!window.confirm(message))return false;
+ clearRememberedDraft();countDraftEdited=false;
+ return true;
 }
 function openCountItem(index){
+ if(!state.items[index])return false;
+ if(recoveredDraft&&!discardRecoveredDraft())return false;
  if(index===selected)return true;
  if(!canLeaveCountDraft())return false;
  selectItem(index);
  return true;
 }
-function selectItem(i){countDraftEdited=false;$('saveState').textContent=state.closedAt?'Đợt kiểm kê đã chốt; chỉ được xem và xuất kết quả.':'';selected=i;updateNextButton();const item=state.items[i];const saved=ownCount(i);draftVersion=saved?.version||null;draft=Object.fromEntries(item.pack.map((_,k)=>[k,String(saved?.values?.[k]??0)]));foldLegacyBlisters(item);revealed=!!saved;draftConfirmed=!!saved;renderEditor()}
+function selectItem(i){
+ const item=state.items[i];if(!item)return;
+ countDraftEdited=false;draftConflict=null;
+ $('saveState').textContent=state.closedAt?'Đợt kiểm kê đã chốt; chỉ được xem và xuất kết quả.':'';
+ selected=i;updateNextButton();const saved=ownCount(i);
+ draftItemId=item.id;draftScope=countRunScope();draftPack=item.pack.map(pack=>({...pack}));
+ draftNote=saved?.note||'';draftVersion=saved?.version||null;
+ draft=Object.fromEntries(item.pack.map((_,k)=>[k,String(saved?.values?.[k]??0)]));
+ foldLegacyBlisters(item);revealed=!!saved;draftConfirmed=!!saved;renderEditor();
+ $('results').querySelectorAll('[data-i]').forEach(button=>button.setAttribute('aria-current',String(Number(button.dataset.i)===selected)));
+}
 function renderCount(){
+ const keepDraft=countDraftEdited&&draftScope===countRunScope()&&state.items[selected]?.id===draftItemId;
  for(const [id,names,label] of [
   ['groupFilter',inventoryDashboard.summarize(state.items,state.counts).areas.map(area=>area.name),'Tất cả khu / sheet'],
   ['shelfFilter',[...new Set(state.items.map(x=>x.shelf||'Chưa phân kệ'))].sort(),'Tất cả kệ']
@@ -1009,14 +1184,16 @@ function renderCount(){
   const old=$(id).value;$(id).innerHTML='<option value="">'+label+'</option>'+names.map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');
   $(id).value=names.includes(old)?old:'';
  }
- renderResults();if(state.items.length)selectItem(Math.min(selected,state.items.length-1));else{
+ renderResults();if(state.items.length){if(keepDraft)renderEditor();else selectItem(Math.min(selected,state.items.length-1));}else{
  $('drugTitle').textContent='Chưa có danh mục';$('drugManufacturer').hidden=true;$('drugManufacturer').textContent='';$('drugMeta').textContent='Hãy nhập Excel ở Tổng quan';
  $('position').textContent='';$('quantityInputs').replaceChildren();$('quantityHint').hidden=true;$('note').value='';
  $('actualLabel').textContent='Tổng thực kiểm';$('actual').textContent='0';
  $('teamTotal').hidden=true;$('teamTotal').textContent='';$('comparison').textContent='';$('saveState').textContent='';
- updateConfirmButton();
-}}
-function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFilter').value,shelf=$('shelfFilter').value,group=$('groupFilter').value;let ids=state.items.map((x,i)=>i).filter(i=>{const x=state.items[i],c=latest(i),diff=c&&x.stock!==null&&sum(x,c.values)!==x.stock;return(!q||normalize([drugTitle(x),x.name,drugManufacturer(x),x.code,x.lot,x.shelf,inventoryDashboard.groupName(x)].join(' ')).includes(q))&&(!group||inventoryDashboard.groupName(x)===group)&&(!shelf||(x.shelf||'Chưa phân kệ')===shelf)&&(!f||f==='pending'&&!c||f==='diff'&&diff||f==='ok'&&c&&x.stock!==null&&!diff)});
+ updateConfirmButton();setCountView('list');
+ }
+ renderCountConnection();offerDraftRecovery();
+}
+function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFilter').value,shelf=$('shelfFilter').value,group=$('groupFilter').value;let ids=state.items.map((x,i)=>i).filter(i=>{const x=state.items[i],c=latest(i),diff=c&&x.stock!==null&&(c.actual??sum(x,c.values))!==x.stock;return(!q||normalize([drugTitle(x),x.name,drugManufacturer(x),x.code,x.lot,x.shelf,inventoryDashboard.groupName(x)].join(' ')).includes(q))&&(!group||inventoryDashboard.groupName(x)===group)&&(!shelf||(x.shelf||'Chưa phân kệ')===shelf)&&(!f||f==='pending'&&!c||f==='diff'&&diff||f==='ok'&&c&&x.stock!==null&&!diff)});
  visibleItemIndices=ids;
  $('groupFilter').dataset.appliedGroup=group;
  updateNextButton();
@@ -1027,9 +1204,10 @@ function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFi
  $('results').innerHTML=ids.map(i=>{
   const item=state.items[i],{name,strength,unit}=drugDisplay(item);
   const label=[unit,lotLabel(item.lot)].filter(Boolean).join(' · ');
-  return '<button type="button" class="item" data-i="'+i+'"><b>'+safe(name)+'</b>'+
+  return '<button type="button" class="item" data-i="'+i+'" aria-current="'+(i===selected)+'"><b>'+safe(name)+'</b>'+
     (label?' · '+safe(label):'')+
-    (strength?'<small class="muted picker-strength">'+safe(strength)+'</small>':'')+'</button>';
+    (strength?'<small class="muted picker-strength">'+safe(strength)+'</small>':'')+
+    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small></button>';
  }).join('');
  $('results').querySelectorAll('[data-i]').forEach(el=>{
   el.onclick=()=>{
@@ -1053,15 +1231,17 @@ let savingDraft=null;
 function updateConfirmButton(){
  const button=$('confirm');
  const confirmed=state.items.length>0&&draftConfirmed;
- button.disabled=lock||!!(state.source==='cloud'&&state.closedAt)||!state.items.length||confirmed;
+ button.disabled=lock||!!(state.source==='cloud'&&state.closedAt)||!state.items.length||confirmed||!!draftConflict||!!recoveredDraft;
  const saving=savingDraft!==null&&savingDraft===draft;
  button.setAttribute('aria-busy',String(saving));
  button.textContent=saving?'Đang lưu…':confirmed?'Đã lưu':'Xác nhận đã đếm';
 }
 function markCountEdited(){
  countDraftEdited=true;
+ draftNote=$('note').value;
  $('saveState').textContent='Số đếm hoặc ghi chú đã thay đổi. Hãy xác nhận để lưu.';
  draftConfirmed=false;
+ rememberCountDraft();
  updateConfirmButton();
 }
 $('note').oninput=markCountEdited;
@@ -1069,22 +1249,50 @@ function isTablet(item){
  return normalize(item?.unit).trim()==='vien';
 }
 function renderQuantityInputs(item){
+ const packs=draftPack;
  const names=isTablet(item)?['Hộp','Vỉ','Đơn vị lẻ']:['Hộp','Đơn vị lẻ'];
- $('quantityInputs').innerHTML=names.map(name=>{
-  const k=item.pack.findIndex(pack=>pack.name===name);
-  if(k<0)return '<div class="quantity-tile"><label for="missing-'+name+'">'+name+'</label><input id="missing-'+name+'" disabled placeholder="Chưa có quy cách"></div>';
-  const factor=item.pack[k].factor;
+ $('quantityInputs').innerHTML=names.map((name,index)=>{
+  const k=packs.findIndex(pack=>pack.name===name);
+  if(k<0)return '<div class="quantity-tile quantity-missing"><label for="missing-'+index+'">'+name+'</label><input id="missing-'+index+'" disabled placeholder="—"><span class="quantity-help">Chưa có quy cách</span></div>';
+  const factor=packs[k].factor;
   return '<div class="quantity-tile"><label for="qty-'+k+'">'+name+
    (factor>1?' <small>×'+factor+'</small>':'')+'</label><input id="qty-'+k+
-   '" type="text" inputmode="text" autocomplete="off" aria-describedby="quantityHint" data-n="'+k+'" value="'+safe(draft[k])+'"></div>';
+   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" aria-describedby="quantityHint" data-n="'+k+'" value="'+safe(draft[k])+'">'+
+   '<button class="quantity-sign" type="button" data-sign="'+k+'" aria-label="Đổi dấu số '+safe(name)+'" aria-pressed="'+(countQuantity(draft[k])<0)+'">+ / −</button></div>';
  }).join('');
  $('setBlisterFactor').hidden=$('setPackFactor').hidden||!isTablet(item);
 }
-function renderEditor(){const x=state.items[selected];if(!x)return;updateConfirmButton();const group=inventoryDashboard.groupName(x);$('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;$('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=drugManufacturer(x);$('drugManufacturer').hidden=!drugManufacturer(x);$('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),x.unit,x.packText].filter(Boolean).join(' · ');$('quantityHint').hidden=false;renderQuantityInputs(x);$('quantityInputs').querySelectorAll('[data-n]').forEach(el=>el.oninput=()=>{draft[Number(el.dataset.n)]=el.value;revealed=false;markCountEdited();renderCompare()});$('note').value=ownCount(selected)?.note||'';renderCompare()}
+function renderEditor(){
+ const x=state.items[selected];if(!x)return;updateConfirmButton();
+ const group=inventoryDashboard.groupName(x);
+ $('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;
+ $('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=drugManufacturer(x);$('drugManufacturer').hidden=!drugManufacturer(x);
+ const shelf=x.shelf&&x.shelf!==group?(/^ke\b/.test(normalize(x.shelf).trim())?x.shelf:'Kệ '+x.shelf):'';
+ $('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),'Khu '+group,shelf].filter(Boolean).join(' · ');
+ $('quantityHint').hidden=false;renderQuantityInputs(x);$('note').value=draftNote;
+ const inputs=[...$('quantityInputs').querySelectorAll('[data-n]')];
+ inputs.forEach((el,index)=>{
+  el.enterKeyHint=index<inputs.length-1?'next':'done';
+  el.readOnly=!!recoveredDraft;
+  el.oninput=()=>{
+   draft[Number(el.dataset.n)]=el.value;revealed=false;markCountEdited();renderCompare();
+   $('quantityInputs').querySelector('[data-sign="'+el.dataset.n+'"]').setAttribute('aria-pressed',String(countQuantity(el.value)<0));
+  };
+  el.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();const next=inputs[index+1];if(next){next.focus();next.select()}else $('confirm').focus()}};
+ });
+ $('quantityInputs').querySelectorAll('[data-sign]').forEach(button=>button.onclick=()=>{
+  const k=Number(button.dataset.sign),value=countQuantity(draft[k]);
+  if(recoveredDraft||!Number.isSafeInteger(value))return;
+  draft[k]=String(-value);$('qty-'+k).value=draft[k];button.setAttribute('aria-pressed',String(-value<0));
+  revealed=false;markCountEdited();renderCompare();
+ });
+ $('note').readOnly=!!recoveredDraft;
+ renderCountConflict();renderCompare();
+}
 function renderCompare(){
  const x=state.items[selected];if(!x)return;
  const cloud=state.source==='cloud',saved=latest(selected);
- const personal=sum(x,draft);
+ const personal=sum({...x,pack:draftPack},draft);
  const actual=cloud?saved?.actual:personal,delta=x.stock===null||actual==null?null:actual-x.stock;
  $('actualLabel').textContent=cloud?'Số bạn đếm':'Tổng thực kiểm';
  $('actual').textContent=personal.toLocaleString('vi-VN')+' '+x.unit;
@@ -1099,24 +1307,48 @@ function countFromSnapshot(r){
    by:r.users_email||'Thành viên',
    own:r.own_version?{values:r.own_values,note:r.own_note,version:r.own_version}:null};
 }
+async function cloudRequest(query,timeoutMs=20000){
+ const controller=new AbortController();let timer;
+ const bounded=typeof query?.abortSignal==='function'?query.abortSignal(controller.signal):query;
+ try{
+  return await Promise.race([Promise.resolve(bounded),new Promise((_,reject)=>{
+   timer=setTimeout(()=>{
+    const error=Error('Kết nối quá thời gian; chưa xác nhận được kết quả từ máy chủ.');error.code='PC_TIMEOUT';
+    reject(error);controller.abort();
+   },timeoutMs);
+  })]);
+ }finally{clearTimeout(timer)}
+}
 async function cloudWrite(x,record,expectedDraftVersion){
  if(state.source!=='cloud')return null;
  if(!client||!user)throw Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại trước khi xác nhận số đếm.');
  const run=state,requestClient=client,requestUser=user;
  const isCurrent=()=>state===run&&client===requestClient&&user?.id===requestUser.id;
  const prior=run.counts[x.id], expected=expectedDraftVersion===undefined?(prior?.own?.version||null):expectedDraftVersion;
- const signature=JSON.stringify([run.sessionId,x.id,expected,record.values,record.note]);
+ const expectedPack=record.pack||draftPack;
+ const signature=JSON.stringify([run.sessionId,x.id,expected,record.values,record.note,expectedPack]);
  // When a network request times out after the server committed, a retry of
  // the same payload must reuse the operation ID to avoid duplicate events.
  if(!pendingCountOperation||pendingCountOperation.signature!==signature)
    pendingCountOperation={signature,id:crypto.randomUUID()};
  const operationId=pendingCountOperation.id;
- const {data,error}=await requestClient.rpc('pc_submit_count',{
+ rememberCountDraft(true);
+ const {data,error}=await cloudRequest(requestClient.rpc('pc_submit_count',{
    p_session:run.sessionId,p_item:x.id,p_expected:expected,
-   p_operation:operationId,p_values:record.values,p_note:record.note
- });
+   p_operation:operationId,p_values:record.values,p_note:record.note,p_expected_pack:expectedPack
+ }));
  if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi trong lúc lưu.');
- if(error){handleCloudAccessError(error);if(/finalized|chốt|closed/i.test(error.message||''))await loadCloudSessionStatus();throw error;}
+ if(error){
+  handleCloudAccessError(error);
+  if(error.code==='PGRST202')throw Error('Máy chủ cần cập nhật kiểm tra quy cách trước khi lưu. Hãy báo chủ đợt cập nhật PharmaCount.');
+  if(/finalized|chốt|closed/i.test(error.message||''))await loadCloudSessionStatus();
+  throw error;
+ }
+ if(data?.status==='pack_conflict'){
+  pendingCountOperation=null;
+  if(run.items[selected]?.id===x.id){draftConflict='pack';renderCountConflict();updateConfirmButton();}
+  throw Error('Quy cách thuốc đã thay đổi. Số vừa nhập chưa được lưu; hãy nạp quy cách mới rồi kiểm tra lại.');
+ }
  if(data?.status==='conflict'){
    pendingCountOperation=null;
    const row=data.snapshot ?? (await fetchCloudCountSnapshot(run.sessionId,x.id))[0];
@@ -1124,9 +1356,9 @@ async function cloudWrite(x,record,expectedDraftVersion){
    if(row){
      run.counts[x.id]=countFromSnapshot(row);
      save();
-     if(run.items?.[selected]?.id===x.id)selectItem(selected);
+     if(run.items?.[selected]?.id===x.id){draftConflict='count';renderCountConflict();updateConfirmButton();}
    }
-   throw Error('Số đếm của tên này vừa được cập nhật. Kiểm tra số mới nhất rồi xác nhận lại.');
+   throw Error('Số đếm của bạn vừa được cập nhật trên máy khác. Bản nhập vẫn được giữ để bạn kiểm tra.');
  }
  if(data?.status!=='saved'||!data.version)throw Error('Máy chủ chưa xác nhận lưu số đếm');
  pendingCountOperation=null;
@@ -1134,10 +1366,10 @@ async function cloudWrite(x,record,expectedDraftVersion){
  return data;
 }
 async function fetchCloudRows(table,columns,id,orderColumn,ascending=true){
- const records=[],pageSize=750,maxRows=50000;
+ const records=[],pageSize=750,maxRows=50000,requestClient=client;
  for(let offset=0;offset<=maxRows;offset+=pageSize){
-  const {data,error}=await client.from(table).select(columns).eq('session_id',id)
-    .order(orderColumn,{ascending}).range(offset,offset+pageSize-1);
+  const {data,error}=await cloudRequest(requestClient.from(table).select(columns).eq('session_id',id)
+    .order(orderColumn,{ascending}).range(offset,offset+pageSize-1));
   if(error)throw error;
   records.push(...data);
   if(records.length>maxRows)break;
@@ -1148,9 +1380,9 @@ async function fetchCloudRows(table,columns,id,orderColumn,ascending=true){
 // Read the combined result and personal count for each item. A global monotonically
 // increasing sequence ID is not a safe cursor because transactions may commit out of order.
 async function fetchCloudCountSnapshot(id,itemId=null){
- const rows=[],pageSize=500,maxRows=20000;
+ const rows=[],pageSize=500,maxRows=20000,requestClient=client;
  for(let offset=0;offset<=maxRows;offset+=pageSize){
-  const {data,error}=await client.rpc('pc_inventory_count_snapshot',{p_session:id,p_offset:offset,p_limit:pageSize,p_item:itemId});
+  const {data,error}=await cloudRequest(requestClient.rpc('pc_inventory_count_snapshot',{p_session:id,p_offset:offset,p_limit:pageSize,p_item:itemId}));
   if(error)throw error;
   rows.push(...data);
   if(rows.length>maxRows)break;
@@ -1170,6 +1402,7 @@ async function refreshCloudCounts(force=false){
   if(!stillCurrent())return false;
  }
  const refresh=(async()=>{
+  setCountConnection('syncing',run);
   try{
    let rows=await fetchCloudCountSnapshot(sessionAtStart);
    if(!stillCurrent())return false;
@@ -1180,15 +1413,17 @@ async function refreshCloudCounts(force=false){
    if(state.items[selected])renderCompare();
    if(document.getElementById('review').classList.contains('active'))renderReview();
    if(rows.length)$('cloudState').textContent='Đã cập nhật '+rows.length+' thuốc từ máy chủ lúc '+new Date().toLocaleTimeString('vi-VN');
+   setCountConnection('ready',run);
    return true;
   }catch(e){
    if(!stillCurrent()||handleCloudAccessError(e))return false;
+   setCountConnection('error',run);
    $('cloudState').textContent='Chưa cập nhật được kết quả chung: '+e.message;
    return false;
   }
  })();
  cloudRefreshInFlight=refresh;
- try{return await refresh}finally{cloudRefreshInFlight=null}
+ try{return await refresh}finally{cloudRefreshInFlight=null;if(state===run&&countConnection.phase==='syncing')setCountConnection('idle',run)}
 }
 function handleCloudAccessError(error){
  // An expired/revoked invitation must not leave a readable cloud copy visible.
@@ -1206,6 +1441,7 @@ function stopCloudSync(){
 }
 function clearCloudRun(){
  stopCloudSync();pendingCountOperation=null;
+ clearRememberedDraft();countDraftEdited=false;draftPack=[];draftScope='';draftItemId=null;draftConflict=null;
  state=newData();selected=0;draft={};draftVersion=null;revealed=false;
  $('membersList').replaceChildren();
  $('cloudId').value='';
@@ -1224,18 +1460,22 @@ function startCloudSync(){
 }
 $('confirm').onclick=async()=>{
  if(lock||!state.items.length)return;
+ if(draftConflict||recoveredDraft)return;
  if(state.source==='cloud'&&state.closedAt)return alert('Đợt kiểm kê đã chốt, không thể nhập hoặc sửa số đếm.');
  const run=state,x=run.items[selected],edit=draft,requestClient=client,requestUserId=user?.id;
  const isCurrent=()=>state===run&&client===requestClient&&user?.id===requestUserId;
- const input=x.pack.map((_,k)=>countQuantity(edit[k]));
+ if(draftScope!==countRunScope()||draftItemId!==x.id)return;
+ const pack=draftPack.map(unit=>({...unit}));
+ const input=pack.map((_,k)=>countQuantity(edit[k]));
  if(input.some(value=>!Number.isSafeInteger(value)))return alert('Nhập số nguyên ở mỗi ô, ví dụ 12, 0 hoặc -3.');
- const actual=sum(x,input);
+ const actual=sum({...x,pack},input);
  if(!Number.isSafeInteger(actual))return alert('Tổng thực kiểm quá lớn hoặc không hợp lệ. Vui lòng kiểm tra hệ số và số nhập.');
+ countDraftEdited=true;rememberCountDraft(true);
  lock=true;cloudCountEpoch++;savingDraft=edit;
  if(run.source==='cloud')$('saveState').textContent='Đang lưu…';
  updateConfirmButton();
  let snapshotPending=false;
- const record={values:input,actual,note:$('note').value,checkedAt:new Date().toISOString(),by:guestDisplayName||user?.email||'Người dùng cục bộ'};
+ const record={values:input,actual,pack,note:$('note').value,checkedAt:new Date().toISOString(),by:guestDisplayName||user?.email||'Người dùng cục bộ'};
  try{
   const receipt=await cloudWrite(x,record,draftVersion);
   const version=receipt?.version;
@@ -1254,14 +1494,9 @@ $('confirm').onclick=async()=>{
   }else{
    const previous=run.counts[x.id];
    const history=previous?.history??(previous?[localHistoryEntry(previous,x.pack,false)]:[]);
-   record.history=[...history,localHistoryEntry(record,x.pack,!!previous)];
-   run.counts[x.id]=record;
-   try{persistState()}
-   catch{
-    if(previous)run.counts[x.id]=previous;
-    else delete run.counts[x.id];
-    throw Error('Không thể lưu trên thiết bị. Hãy kiểm tra dung lượng và quyền lưu trữ của trình duyệt.');
-   }
+   record.history=[...history,localHistoryEntry(record,pack,!!previous)];
+   await commitLocalState({...run,counts:{...run.counts,[x.id]:record}},run);
+   if(!isCurrent())return;
    renderStats();
   }
   if($('history').classList.contains('active'))void loadCountHistory();
@@ -1276,6 +1511,7 @@ $('confirm').onclick=async()=>{
    renderCompare();
    if(snapshotPending)$('teamTotal').textContent='Đang cập nhật tổng của cả nhóm…';
    if(draftConfirmed){
+    countDraftEdited=false;clearRememberedDraft();
     const destination=run.source==='cloud'?'trên máy chủ':'trên thiết bị';
     $('saveState').textContent='Đã lưu số đếm của '+x.name+' '+destination+' lúc '+new Date().toLocaleTimeString('vi-VN')+'.';
    }
@@ -1287,20 +1523,24 @@ $('confirm').onclick=async()=>{
  }
  finally{
   savingDraft=null;lock=false;showFinalizeControls();
+  if(countDraftEdited&&!draftConfirmed&&isCurrent())rememberCountDraft();
+  renderCountConnection();
   if(snapshotPending&&isCurrent())void refreshCloudCounts(true);
  }
 };
 $('next').onclick=()=>{
  const next=nextVisibleItem();
- if(next!==undefined)openCountItem(next);
+ if(next!==undefined&&openCountItem(next))focusCountQuantity();
 };
 function focusCountQuantity(){
+ setCountView('editor');
  const quantities=$('quantityInputs');
  const first=quantities.querySelector('input:not(:disabled)');
  if(first){
   first.focus({preventScroll:true});
   first.select();
-  quantities.scrollIntoView({block:'center'});
+  if(window.matchMedia('(max-width:799px)').matches)$('editor').scrollIntoView({block:'start'});
+  else quantities.scrollIntoView({block:'center'});
  }else{
   $('drugTitle').focus();
  }
@@ -1311,7 +1551,7 @@ function renderReview(){
  state.items.forEach((item,index)=>{
   const count=latest(index);
   if(!count||item.stock==null)return;
-  const actual=sum(item,count.values);
+  const actual=count.actual??sum(item,count.values);
   const difference=actual-item.stock;
   if(!difference)return;
   const meta=[item.shelf,item.code,lotLabel(item.lot)].filter(Boolean).join(' · ');
@@ -1340,6 +1580,7 @@ function nxtKey(run){
  return 'pharmacount-nxt:'+ (run.source==='cloud'?'cloud:'+run.sessionId:'local:'+run.localId);
 }
 function readNxt(run){
+ if(run.nxtReport!==undefined)return run.nxtReport;
  if(run.source==='local'&&!run.localId)return null;
  return JSON.parse(localStorage.getItem(nxtKey(run))||'null');
 }
@@ -1392,9 +1633,13 @@ $('nxtImport').onclick=async()=>{
   const rows=inventoryNxt.read(workbook,XLSX);
   if(state!==run||user?.is_anonymous)return;
   if(readNxt(run)&&!confirm('Thay báo cáo NXT đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo NXT hiện tại.';return}
-  run.localId??=crypto.randomUUID();
-  localStorage.setItem(nxtKey(run),JSON.stringify({name:file.name,rows,importedAt:new Date().toISOString()}));
-  save();
+  const report={name:file.name,rows,importedAt:new Date().toISOString()};
+  if(run.source==='local')await commitLocalState({...run,localId:run.localId||crypto.randomUUID(),nxtReport:report},run);
+  else{
+   localStorage.setItem(nxtKey(run),JSON.stringify(report));
+   run.nxtReport=report;
+  }
+  renderStats();
   $('nxtFilter').value='all';$('nxtSearch').value='';
   renderNxtReview();
   status.textContent='Đã nhập '+rows.length+' dòng tồn cuối.';
@@ -1404,43 +1649,69 @@ $('nxtImport').onclick=async()=>{
 async function exportXlsx(){
  if(user?.is_anonymous)return;
  if(typeof XLSX==='undefined')return alert('Không tải được thư viện xuất Excel.');
- const run=state,cloud=run.source==='cloud',exportSession=run.sessionId,exportClient=client,exportUser=user;
- const isCurrent=()=>state===run&&client===exportClient&&user?.id===exportUser?.id;
- let audit=[],reportCounts=run.counts,closedAt=run.closedAt;
+ const run=state,source=run.source,cloud=source==='cloud',exportSession=run.sessionId,exportClient=client,exportUserId=user?.id;
+ const isCurrent=()=>state===run&&state.source===source&&state.sessionId===exportSession&&client===exportClient&&user?.id===exportUserId;
+ let audit=[],reportCounts=run.counts,closedAt=run.closedAt,items;
  if(cloud){
   if(!user||!client)return alert('Hãy đăng nhập lại trước khi xuất báo cáo chung.');
   const fresh=await refreshCloudCounts(true);
   if(!fresh||!isCurrent())return alert('Không xác nhận được dữ liệu mới nhất trên máy chủ. Không xuất bản báo cáo cũ.');
-  closedAt=run.closedAt;
+  const packRevision=run.packRevision??null,hasRecordedCounts=run.packEditing;
+  // Background refreshes may replace the live catalog while the audit is loading.
+  items=JSON.parse(JSON.stringify(run.items));
+  const readExportSession=async()=>{
+   const {data,error}=await cloudRequest(exportClient.from('inventory_sessions').select('*').eq('id',exportSession).maybeSingle());
+   if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Vui lòng xuất lại.');
+   if(error)throw error;
+   if(!data)throw {code:'42501',message:'Quyền xem đợt kiểm đã hết hạn hoặc bị thu hồi.'};
+   if((data.pack_revision??null)!==packRevision)
+    throw Error('Quy cách thuốc vừa thay đổi. Hãy cập nhật đợt kiểm rồi xuất lại.');
+   return data.closed_at??null;
+  };
   try{
+   const closedBefore=await readExportSession();
    audit=await fetchCloudRows('inventory_counts',
-    'id,item_id,values,note,actual,created_at,users_email,counter_name,counter_key'+(run.packEditing?',recorded_values,recorded_actual':''),exportSession,'id');
+    'id,item_id,values,note,actual,created_at,users_email,counter_name,counter_key'+(hasRecordedCounts?',recorded_values,recorded_actual':''),exportSession,'id');
+   if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Vui lòng xuất lại.');
+   closedAt=await readExportSession();
+   if(closedAt!==closedBefore)
+    throw Error('Đợt vừa được chốt trong lúc tải báo cáo. Hãy xuất lại để nhận đầy đủ kết quả đã chốt.');
+   // Use one read of the ordered audit for both the latest contributions and history.
+   const contributions=new Map(),itemsById=new Map(items.map(item=>[item.id,item]));
+   for(const row of audit){
+    if(!contributions.has(row.item_id))contributions.set(row.item_id,new Map());
+    const people=contributions.get(row.item_id);
+    people.delete(row.counter_key);
+    people.set(row.counter_key,row);
+   }
+   reportCounts=Object.fromEntries(Array.from(contributions,([itemId,people])=>{
+    const rows=Array.from(people.values()),latest=rows.at(-1),values=[],item=itemsById.get(itemId);
+    let actual=0n;
+    for(const row of rows){
+     const amount=typeof row.actual==='number'||typeof row.actual==='string'&&/^-?\d+$/.test(row.actual)?Number(row.actual):NaN;
+     if(!item||!Array.isArray(row.values)||row.values.length!==item.pack.length||
+       !row.values.every(Number.isSafeInteger)||!Number.isSafeInteger(amount))
+      throw Error('Số đếm trên máy chủ không khớp dữ liệu báo cáo. Hãy cập nhật đợt kiểm rồi xuất lại.');
+     row.values.forEach((value,i)=>values[i]=(values[i]??0n)+BigInt(value));
+     actual+=BigInt(amount);
+    }
+    const countValues=values.map(Number),countActual=Number(actual);
+    if(!countValues.every(Number.isSafeInteger)||!Number.isSafeInteger(countActual))
+     throw Error('Tổng số đếm vượt giới hạn xuất chính xác.');
+    return [itemId,{
+     values:countValues,actual:countActual,by:rows.length>1?rows.length+' người':latest.counter_name||latest.users_email,
+     checkedAt:latest.created_at,note:rows.length===1?latest.note:''
+    }];
+   }));
   }catch(e){
    if(isCurrent())handleCloudAccessError(e);
-   return alert('Không tải đủ lịch sử số đếm; đã hủy xuất Excel: '+e.message);
+   return alert('Chưa xác nhận được dữ liệu báo cáo; đã hủy xuất Excel: '+e.message);
   }
-  if(!isCurrent())return alert('Đợt kiểm kê đã thay đổi. Vui lòng xuất lại.');
-  // Use one read of the ordered audit for the report and the history sheet.
-  const contributions=new Map();
-  for(const row of audit){
-   if(!contributions.has(row.item_id))contributions.set(row.item_id,new Map());
-   const people=contributions.get(row.item_id);
-   people.delete(row.counter_key);
-   people.set(row.counter_key,row);
-  }
-  reportCounts=Object.fromEntries(Array.from(contributions,([itemId,people])=>{
-   const rows=Array.from(people.values()),latest=rows.at(-1),values=[];
-   for(const row of rows)row.values.forEach((value,i)=>values[i]=(values[i]??0n)+BigInt(value));
-   return [itemId,{
-    values:values.map(Number),by:rows.length>1?rows.length+' người':latest.counter_name||latest.users_email,
-    checkedAt:latest.created_at,note:rows.length===1?latest.note:''
-   }];
-  }));
- }
+ }else items=JSON.parse(JSON.stringify(run.items));
  const summary=[],details=[],diff=[];
- const namesById=new Map(run.items.map(x=>[x.id,x]));
- run.items.forEach(x=>{
-  const c=reportCounts[x.id],actual=c?sum(x,c.values):'',delta=c&&x.stock!==null?actual-x.stock:'';
+ const namesById=new Map(items.map(x=>[x.id,x]));
+ items.forEach(x=>{
+  const c=reportCounts[x.id],actual=c?(c.actual??sum(x,c.values)):'',delta=c&&x.stock!==null?actual-x.stock:'';
   const display=drugDisplay(x);
   const base={...x.raw,'Mã kiểm kê':x.id,'Mã thuốc':x.code||'','Tên thuốc':display.name,'Hàm lượng':display.strength,'Nhà sản xuất':display.manufacturer,
    'Số lô':x.lot||'','Hạn dùng':x.expiry||'','Sheet nguồn':x.sourceSheet||x.raw?.['Sheet nguồn']||'','Khu vực':x.shelf||'','ĐVT':x.unit||'',
@@ -1465,7 +1736,7 @@ async function exportXlsx(){
     'Tên thuốc':display.name||'','Hàm lượng':display.strength||'',
     'Nhà sản xuất':display.manufacturer||'','Số lô':item?.lot||'','Sheet nguồn':item?.sourceSheet||item?.raw?.['Sheet nguồn']||'','Khu vực':item?.shelf||'',
     'Người kiểm':r.counter_name||r.users_email||'','Thời gian lưu':r.created_at||'',
-    'Số lượng chẵn/lẻ':JSON.stringify(r.recorded_values??r.values),'Tổng thực kiểm':r.recorded_actual??r.actual,'Ghi chú':r.note||''};
+    'Số lượng theo quy cách':JSON.stringify(r.recorded_values??r.values),'Tổng thực kiểm':r.recorded_actual??r.actual,'Ghi chú':r.note||''};
   });
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(history.length?history:[{'Thông báo':'Chưa có lượt kiểm'}]),'Lịch sử kiểm');
  }
@@ -1473,7 +1744,7 @@ async function exportXlsx(){
  try{nxtSource=readNxt(run)}
  catch{return alert('Không đọc được báo cáo NXT đã lưu. Hãy nhập lại file NXT trước khi xuất Excel.')}
  if(nxtSource){
-  const compared=compareNxt(nxtSource,run,reportCounts).map(row=>({
+  const compared=compareNxt(nxtSource,{items},reportCounts).map(row=>({
    'File NXT':nxtSource.name,'Mã thuốc':row.code.toUpperCase(),'Số lô':row.lot,
    'Tên thuốc':drugNxtName(row),'Tồn cuối NXT':row.amount,'Thực kiểm':row.actual??'',
    'Chênh lệch':row.delta??'','Kết quả':row.reason
@@ -1483,8 +1754,8 @@ async function exportXlsx(){
  const metadata=[{'Thông tin':'Mã đợt','Giá trị':exportSession||'Cục bộ'},
   {'Thông tin':'Trạng thái đợt','Giá trị':cloud?(closedAt?'ĐÃ CHỐT':'CHƯA CHỐT — BÁO CÁO TẠM'):'BẢN CỤC BỘ'},
   {'Thông tin':'Thời điểm xuất','Giá trị':new Date().toISOString()},
-  {'Thông tin':'Số dòng danh mục','Giá trị':run.items.length},
-  {'Thông tin':'Số thuốc có kết quả','Giá trị':run.items.filter(x=>!!reportCounts[x.id]).length},
+  {'Thông tin':'Số dòng danh mục','Giá trị':items.length},
+  {'Thông tin':'Số thuốc có kết quả','Giá trị':items.filter(x=>!!reportCounts[x.id]).length},
   {'Thông tin':'Tổng lượt kiểm','Giá trị':cloud?audit.length:'Không lưu lịch sử trên máy chủ'}];
  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(metadata),'Thông tin đợt');
  const filename='PharmaCount_'+(cloud?(closedAt?'CHOT_':'TAM_'):'CUCBO_')+new Date().toISOString().slice(0,10)+'.xlsx';
@@ -1492,69 +1763,117 @@ async function exportXlsx(){
 }
 $('exportBtn').onclick=exportXlsx;
 function download(name,contents,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([contents],{type}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$('backupBtn').onclick=()=>download('pharmacount-backup.json',JSON.stringify(state,null,2),'application/json');
+$('backupBtn').onclick=()=>{
+ try{
+  const backup={...state,backupVersion:2,nxtReport:readNxt(state)};
+  download('pharmacount-backup.json',JSON.stringify(backup,null,2),'application/json');
+ }catch(error){alert('Chưa tạo được bản sao lưu đầy đủ: '+error.message)}
+};
 $('restore').onchange=async e=>{
  const input=e.target,file=input.files[0],run=state;
  if(!file)return;
  try{
   if(lock||joiningCloud||run.source==='cloud')throw Error('Hãy rời đợt chung và chờ thao tác đang chạy kết thúc trước khi phục hồi.');
-  const data=JSON.parse(await file.text());
-  const validItems=Array.isArray(data?.items)&&data.items.every(item=>item&&typeof item.id==='string'&&item.id&&
-   typeof item.name==='string'&&Array.isArray(item.pack)&&item.pack.length>0&&
-   item.pack.every(pack=>pack&&typeof pack.name==='string'&&Number.isSafeInteger(pack.factor)&&pack.factor>0)&&
-   (item.stock===null||Number.isSafeInteger(item.stock)&&item.stock>=0));
-  if(!validItems||new Set(data.items.map(item=>item.id)).size!==data.items.length||
-     !data.counts||typeof data.counts!=='object'||Array.isArray(data.counts))throw Error('Bản sao lưu không hợp lệ.');
-  const counts=Object.entries(data.counts);
-  const itemsById=new Map(data.items.map(item=>[item.id,item]));
-  if(counts.some(([id,count])=>!itemsById.has(id)||!Array.isArray(count?.values)||
-   count.values.length!==itemsById.get(id).pack.length||
-   count.values.some(value=>!Number.isSafeInteger(value))||!Number.isSafeInteger(sum(itemsById.get(id),count.values))))throw Error('Bản sao lưu có số đếm không hợp lệ.');
+  const data=inventoryStorage.validateBackup(JSON.parse(await file.text()));
   if(state!==run||lock||joiningCloud)return;
   if(!confirm('Phục hồi sẽ thay thế dữ liệu cục bộ hiện tại?'))return;
-  state={...newData(),name:typeof data.name==='string'&&data.name.trim()?data.name:newData().name,
-   items:data.items,counts:Object.fromEntries(counts)};
-  upgradeLocalBlisters(state);selected=0;save();renderCount();show('dashboard');
+  const next={...newData(),name:typeof data.name==='string'&&data.name.trim()?data.name:newData().name,
+   items:data.items,counts:data.counts,nxtReport:data.nxtReport??null};
+  upgradeLocalBlisters(next);
+  await commitLocalState(next,run);
+  selected=0;renderStats();renderCount();show('dashboard');
  }catch(err){alert(err.message)}
  finally{input.value=''}
 };
+async function restorePreviousLocalRun(){
+ if(lock||joiningCloud)return alert('Hãy chờ thao tác đang chạy kết thúc trước khi phục hồi.');
+ const run=state;
+ try{
+  const previous=localPersistence.recovery();
+  if(!previous)return alert('Chưa có bản cục bộ trước để mở lại.');
+  if(!confirm('Mở lại bản cục bộ “'+(previous.name||'Kiểm kê kho Dược')+'” với '+previous.items.length+' dòng và '+Object.keys(previous.counts).length+' dòng đã kiểm? Đợt đang mở sẽ được thay thế.'))return;
+  const next={...newData(),...previous,source:'local',sessionId:null,ownerId:null,closedAt:null,
+   localId:previous.localId||crypto.randomUUID(),nxtReport:readNxt(previous)};
+  upgradeLocalBlisters(next);
+  await commitLocalState(next,run);
+  stopCloudSync();pendingCountOperation=null;selected=0;draft={};draftVersion=null;revealed=false;
+  $('membersList').replaceChildren();$('cloudId').value='';$('cloudState').textContent='';resetGuestSharing();
+  renderStats();renderCount();renderReview();showFinalizeControls();show('dashboard');
+ }catch(error){alert(error.message)}
+}
+if($('recoverLocal'))$('recoverLocal').onclick=restorePreviousLocalRun;
+let cloudConnectionPending=null,cloudAuthSubscription=null;
 async function connect(){
+ if(cloudConnectionPending?.connection===client)return cloudConnectionPending.promise;
  if(client)return;
  const url=$('sbUrl').value.trim(),key=$('sbKey').value.trim();
  if(!url||!key||!window.supabase)return alert('Thiếu cấu hình hoặc thư viện Supabase chưa tải.');
  const connection=window.supabase.createClient(url,key);
- client=connection;localStorage.setItem(CONFIG,JSON.stringify({url,key}));
+ client=connection;
+ try{localStorage.setItem(CONFIG,JSON.stringify({url,key}))}catch{}
  $('cloudUi').classList.remove('hidden');
- const {data:{user:u}}=await connection.auth.getUser();
- if(client!==connection)return;
- user=u;authUi();
- connection.auth.onAuthStateChange((event,s)=>{
- if(client!==connection)return;
- const previousUser=user;
- user=s?.user||null;authUi();
- if(state.source==='cloud'&&(event==='SIGNED_OUT'||(previousUser&&previousUser.id!==user?.id)))
-  clearCloudRun();
- if(!user){
-  stopCloudSync();pendingCountOperation=null;
- }else if(event==='SIGNED_IN'){
-  // Run after the auth callback to avoid a Supabase client auth lock.
-  queueMicrotask(()=>{if(client===connection)maybeAutoJoinCloud()});
- }
-})}
-function authUi(){$('authState').textContent=user?'Đăng nhập: '+user.email:'Chưa đăng nhập';$('cloudActions').classList.toggle('hidden',!user);renderGuestSharing()}
+ let authRevision=0;
+ const subscription=connection.auth.onAuthStateChange((event,s)=>{
+  if(client!==connection)return;
+  authRevision++;
+  const previousUser=user;
+  user=s?.user||null;authUi();
+  if(state.source==='cloud'&&(event==='SIGNED_OUT'||(previousUser&&previousUser.id!==user?.id)))clearCloudRun();
+  if(!user){stopCloudSync();pendingCountOperation=null}
+  else if(event==='SIGNED_IN'){
+   // Supabase auth callbacks must return before another auth-dependent request.
+   queueMicrotask(()=>{if(client===connection)maybeAutoJoinCloud()});
+  }
+ }).data?.subscription;
+ cloudAuthSubscription={connection,subscription};
+ const pending={connection,promise:null};
+ cloudConnectionPending=pending;
+ pending.promise=Promise.resolve().then(async()=>{
+  const revision=authRevision;
+  try{
+   const result=await cloudRequest(connection.auth.getUser());
+   if(client!==connection||authRevision!==revision)return;
+   if(result.error&&result.error.name!=='AuthSessionMissingError')throw result.error;
+   user=result.data?.user||null;authUi();
+  }catch(error){
+   if(client!==connection||authRevision!==revision)return;
+   subscription?.unsubscribe();
+   if(cloudAuthSubscription?.connection===connection)cloudAuthSubscription=null;
+   client=null;user=null;authUi();$('cloudUi').classList.add('hidden');
+   throw error;
+  }finally{if(cloudConnectionPending===pending)cloudConnectionPending=null}
+ });
+ return pending.promise;
+}
+function authUi(){
+ $('authState').textContent=user?'Đăng nhập: '+(user.email||'Tài khoản đã xác thực'):'Chưa đăng nhập';
+ $('cloudActions').classList.toggle('hidden',!user);renderGuestSharing();renderCountConnection();
+}
 $('connect').onclick=connect;
-$('disconnect').onclick=async()=>{
- const requestClient=client;
- if(requestClient){
-  const {error}=await requestClient.auth.signOut({scope:'local'});
-  if(error)return alert('Chưa đăng xuất được: '+error.message);
-  if(client!==requestClient)return;
- }
- if(state.source==='cloud')clearCloudRun();
- client=null;user=null;authUi();localStorage.removeItem(CONFIG);
- $('cloudUi').classList.add('hidden');
- alert('Đã về chế độ cục bộ.');
-};
+async function disconnect(){
+ if(joiningCloud||lock)return alert('Hãy chờ thao tác đang chạy kết thúc trước khi ngắt kết nối.');
+ if(recoveredDraft&&!discardRecoveredDraft())return false;
+ if(!canLeaveCountDraft())return false;
+ const requestClient=client,signedInUserId=user?.id,button=$('disconnect');
+ joiningCloud=true;button.disabled=true;maybeAutoJoinCloud.invitationConsumed=true;
+ try{
+  if(requestClient){
+   const {error}=await cloudRequest(requestClient.auth.signOut({scope:'local'}));
+   if(client!==requestClient||(user&&user.id!==signedInUserId))return false;
+   if(error)throw error;
+  }
+  if(state.source==='cloud')clearCloudRun();
+  if(cloudAuthSubscription?.connection===requestClient){cloudAuthSubscription.subscription?.unsubscribe();cloudAuthSubscription=null}
+  if(cloudConnectionPending?.connection===requestClient)cloudConnectionPending=null;
+  client=null;user=null;authUi();
+  try{localStorage.removeItem(CONFIG)}catch{}
+  $('cloudUi').classList.add('hidden');
+  alert('Đã về chế độ cục bộ.');
+  return true;
+ }catch(error){if(client===requestClient)alert('Chưa đăng xuất được: '+error.message);return false}
+ finally{joiningCloud=false;button.disabled=false;renderCountConnection()}
+}
+$('disconnect').onclick=disconnect;
 $('ownerLoginForm').onsubmit=async event=>{
  event.preventDefault();
  const email=$('email').value.trim();
@@ -1564,34 +1883,67 @@ $('ownerLoginForm').onsubmit=async event=>{
  try{
   await connect();
   if(!client)throw Error('Chưa kết nối được với Supabase.');
-  const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0]}});
+  const requestClient=client;
+  const {error}=await cloudRequest(requestClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0]}}));
+  if(client!==requestClient)return;
   if(error)throw error;
   feedback.textContent='Đã gửi liên kết đăng nhập. Mở thư để tiếp tục.';
  }catch(error){feedback.textContent=error.message}
  finally{button.disabled=false}
 };
 async function createCloudRun(forGuestLink=false){
- if($('createCloud').disabled)return false;
- if(!user||!state.items.length)return alert('Hãy đăng nhập và nhập Excel trước.');
+ if($('createCloud').disabled||joiningCloud||lock)return false;
+ if(!client||!user||!state.items.length)return alert('Hãy đăng nhập và nhập Excel trước.');
  if(state.source==='cloud')return alert('Bạn đang tham gia một đợt chung. Vui lòng mở đợt mới từ dữ liệu cục bộ khác.');
+ if((countDraftEdited&&!draftConfirmed)||recoveredDraft)return alert('Hãy lưu hoặc bỏ bản nhập đang giữ trước khi tạo đợt chung.');
+ const project=$('sbUrl').value.trim(),previousOperation=createCloudRun.pendingOperation;
+ const previous=previousOperation?.userId===user.id&&previousOperation.project===project?previousOperation:null;
+ if(previous&&!previous.id){
+  alert('Lần tạo đợt trước chưa xác nhận được kết quả. Chưa gửi thêm lần tạo để tránh đợt trùng. Giữ tab này mở để nhận mã đợt nếu máy chủ trả lời muộn.');
+  return false;
+ }
  const bad=state.items.filter(x=>!x.code||!x.name||!x.id);
  if(bad.length)return alert('Danh mục có '+bad.length+' dòng thiếu mã/tên/ID. Hãy sửa trước khi tạo đợt.');
  const question=forGuestLink?'Tạo đợt chung và bật link cho mọi người từ ':'Tạo đợt kiểm chung từ ';
+ const previousMessage=previous?.id?'Đợt '+previous.id+' đã được tạo. Mở mã này nếu muốn tiếp tục đợt đó.\n\nTạo thêm một đợt riêng?\n':'';
  const localCounts=Object.keys(state.counts).length
   ?'\nĐợt chung chỉ nhận danh mục. Bấm Hủy nếu bạn cần xuất bản sao lưu số đếm cục bộ trước.':'';
- if(!confirm(question+state.items.length+' dòng?'+localCounts))return false;
+ if(!confirm(previousMessage+question+state.items.length+' dòng?'+localCounts))return false;
  const run=state,requestClient=client,signedInUserId=user.id;
- const button=$('createCloud');button.disabled=true;
+ const source=run.source,sessionId=run.sessionId,localId=run.localId,nameAtStart=run.name,itemsAtStart=run.items;
+ const itemsText=JSON.stringify(run.items),itemsSnapshot=JSON.parse(itemsText),countsText=JSON.stringify(run.counts);
+ const sameContext=()=>state===run&&client===requestClient&&user?.id===signedInUserId&&run.source===source&&run.sessionId===sessionId&&run.localId===localId;
+ const unchanged=()=>sameContext()&&run.name===nameAtStart&&run.items===itemsAtStart&&JSON.stringify(run.items)===itemsText&&JSON.stringify(run.counts)===countsText;
+ const operation={project,userId:signedInUserId,id:null,timedOut:false};
+ createCloudRun.pendingOperation=operation;
+ const reportCreated=id=>{
+  const message='Đã tạo đợt '+id+' trên máy chủ. Dữ liệu đang mở vẫn được giữ nguyên. Dùng mã này để mở lại đợt vừa tạo.';
+  if(client===requestClient&&user?.id===signedInUserId){
+   if(state.source==='local'){$('cloudId').value=id;$('cloudState').textContent=message}
+   alert(message);
+  }
+ };
+ const observeResult=result=>{
+  if(result?.data&&!result.error){operation.id=result.data;if(operation.timedOut)reportCreated(operation.id)}
+  else if(result?.error?.code&&result.error.code!=='PC_TIMEOUT'){
+   if(createCloudRun.pendingOperation===operation)createCloudRun.pendingOperation=null;
+   if(operation.timedOut&&sameContext())$('cloudState').textContent='Máy chủ báo chưa tạo đợt: '+result.error.message;
+  }
+ };
+ const button=$('createCloud');button.disabled=true;joiningCloud=true;
+ maybeAutoJoinCloud.invitationConsumed=true;
  $('cloudState').textContent='Đang tạo đợt kiểm chung trên máy chủ...';
  try{
-  const {data:id,error}=await requestClient.rpc('pc_create_session',{
-   p_name:run.name,p_items:run.items
-  });
+  // Materialize the thenable exactly once; a second await must not send a second RPC.
+  const request=Promise.resolve(requestClient.rpc('pc_create_session',{p_name:nameAtStart,p_items:itemsSnapshot}));
+  request.then(observeResult,error=>observeResult({error}));
+  const {data:id,error}=await cloudRequest(request);
   if(error)throw error;
   if(!id)throw Error('Máy chủ chưa trả mã đợt kiểm kê');
-  if(state!==run||client!==requestClient||user?.id!==signedInUserId)
-    throw Error('Đã tạo đợt trên máy chủ. Mở đợt theo mã: '+id);
-  state={...run,source:'cloud',sessionId:id,counts:{},ownerId:user.id,closedAt:null};
+  operation.id=id;
+  if(!unchanged()||lock||(countDraftEdited&&!draftConfirmed)||recoveredDraft){reportCreated(id);return false}
+  state={...run,name:nameAtStart,items:itemsSnapshot,source:'cloud',sessionId:id,counts:{},ownerId:signedInUserId,closedAt:null};
+  if(createCloudRun.pendingOperation===operation)createCloudRun.pendingOperation=null;
   let nxtCopied=true;
   try{
    const report=readNxt(run);
@@ -1599,43 +1951,78 @@ async function createCloudRun(forGuestLink=false){
   }catch{nxtCopied=false}
   save();renderCount();showFinalizeControls();
   $('cloudId').value=id;startCloudSync();
+  setCountConnection('ready',state);
   resetGuestSharing();
   $('cloudState').textContent='Đã tạo đợt '+id+' gồm '+state.items.length+' thuốc. Hãy mời thành viên.'+(nxtCopied?'':' Hãy nhập lại báo cáo NXT cho đợt chung.');
   if(!forGuestLink)alert('Đã tạo đợt '+id+'. Bạn có thể tạo link kiểm kê.');
   return true;
  }catch(e){
-  $('cloudState').textContent='Chưa tạo được đợt: '+e.message;
-  alert('Không tạo được đợt kiểm chung: '+e.message);
+  const uncertain=e.code==='PC_TIMEOUT'||!e.code;
+  if(uncertain)operation.timedOut=true;
+  else if(createCloudRun.pendingOperation===operation)createCloudRun.pendingOperation=null;
+  if(sameContext()){
+   const message=uncertain?'Chưa xác nhận máy chủ đã tạo đợt hay chưa. Chưa gửi thêm lần tạo trong tab này để tránh đợt trùng. Giữ tab mở để nhận mã trả về muộn. '+e.message:'Chưa tạo được đợt: '+e.message;
+   $('cloudState').textContent=message;alert(message);
+  }
   return false;
- }finally{button.disabled=false}
+ }finally{button.disabled=false;joiningCloud=false;renderCountConnection()}
 }
 $('createCloud').onclick=()=>createCloudRun();
 async function joinCloudById(id,automatic=false){
- if(!user)return automatic?false:alert('Cần đăng nhập');
+ if(!user||!client)return automatic?false:alert('Cần đăng nhập');
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
   return automatic?false:alert('Mã đợt kiểm không hợp lệ.');
  if(joiningCloud||lock)return false;
+ if(automatic&&((countDraftEdited&&!draftConfirmed)||recoveredDraft))return false;
+ if(!automatic)maybeAutoJoinCloud.invitationConsumed=true;
  if(state.source==='cloud'&&state.sessionId===id&&state.items.length>0)return true;
- if(state.source==='local'&&Object.keys(state.counts||{}).length>0){
-  if(!confirm('Thiết bị có kết quả kiểm kê cục bộ chưa đồng bộ. Hãy xuất bản sao lưu trước.\n\nChuyển sang đợt kiểm chung và ẩn kết quả đang có?'))return false;
- }
  joiningCloud=true;
  const previousRun=state,requestClient=client,signedInUserId=user.id;
- const isCurrent=()=>state===previousRun&&client===requestClient&&user?.id===signedInUserId;
+ const source=previousRun.source,sessionId=previousRun.sessionId,localId=previousRun.localId;
+ const itemsAtStart=previousRun.items,nameAtStart=previousRun.name;
+ const countsAtStart=source==='local'?JSON.stringify(previousRun.counts):null;
+ const sameContext=()=>state===previousRun&&client===requestClient&&user?.id===signedInUserId&&previousRun.source===source&&previousRun.sessionId===sessionId&&previousRun.localId===localId;
+ const isCurrent=()=>sameContext()&&previousRun.items===itemsAtStart&&previousRun.name===nameAtStart&&(source!=='local'||JSON.stringify(previousRun.counts)===countsAtStart);
+ const canContinue=()=>{
+  if(isCurrent())return true;
+  if(sameContext())$('cloudState').textContent='Dữ liệu hiện tại vừa thay đổi; vẫn giữ đợt đang mở. Bấm mở đợt chung lại khi sẵn sàng.';
+  return false;
+ };
  $('joinCloud').disabled=true;
  $('cloudState').textContent='Đang tải danh mục và số đếm từ Supabase...';
  try{
-  const sr=await requestClient.from('inventory_sessions').select('*').eq('id',id).single();
-  if(!isCurrent())return false;
+  const sr=await cloudRequest(requestClient.from('inventory_sessions').select('*').eq('id',id).single());
+  if(!canContinue())return false;
   if(sr.error)throw sr.error;
   const items=await fetchCloudRows('inventory_items','id,drug',id,'id');
+  if(!canContinue())return false;
   const records=await fetchCloudCountSnapshot(id);
-  if(!isCurrent())return false;
+  if(!canContinue()||lock)return false;
+  // A pack edit atomically changes both item units and stored count values.
+  // Reject a mixed read if that edit committed between these separate requests.
+  const verified=await cloudRequest(requestClient.from('inventory_sessions').select('*').eq('id',id).single());
+  if(!canContinue()||lock)return false;
+  if(verified.error)throw verified.error;
+  if(sr.data.pack_revision!==verified.data.pack_revision){
+   const message='Quy cách thuốc vừa thay đổi trong lúc tải. Vẫn giữ đợt và bản nhập đang mở; bấm mở đợt chung lại để nạp dữ liệu cùng phiên bản.';
+   $('cloudState').textContent=message;
+   if(!automatic)alert(message);
+   return false;
+  }
+  if(automatic&&((countDraftEdited&&!draftConfirmed)||recoveredDraft))return false;
+  if(source==='local'&&Object.keys(previousRun.counts||{}).length>0){
+   if(automatic){$('cloudState').textContent='Thiết bị có kết quả cục bộ. Xuất bản sao lưu rồi bấm mở đợt chung khi sẵn sàng.';return false}
+   if(!confirm('Thiết bị có kết quả kiểm kê cục bộ chưa đồng bộ. Hãy xuất bản sao lưu trước.\n\nChuyển sang đợt kiểm chung và ẩn kết quả đang có?'))return false;
+  }
+  if(recoveredDraft&&!discardRecoveredDraft())return false;
+  if(!canLeaveCountDraft())return false;
   const counts=Object.create(null);
   for(const r of records)counts[r.item_id]=countFromSnapshot(r);
   stopCloudSync();
-  state={name:sr.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:sr.data.owner_id,packEditing:'pack_revision' in sr.data,packRevision:sr.data.pack_revision,closedAt:sr.data.closed_at};
+  state={name:verified.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:verified.data.owner_id,packEditing:'pack_revision' in verified.data,packRevision:verified.data.pack_revision,closedAt:verified.data.closed_at};
   selected=0;save();renderCount();show('count');startCloudSync();showFinalizeControls();
+  setCountConnection('ready',state);
+  if(createCloudRun.pendingOperation?.id===id)createCloudRun.pendingOperation=null;
   $('cloudId').value=id;
   resetGuestSharing();
   if(state.ownerId===user.id&&!user.is_anonymous)void manageGuestLink(null);
@@ -1647,11 +2034,13 @@ async function joinCloudById(id,automatic=false){
   $('cloudState').textContent='Không mở được đợt: '+e.message;
   if(!automatic)alert('Không mở được đợt. Kiểm tra mã và quyền truy cập: '+e.message);
   return false;
- }finally{joiningCloud=false;$('joinCloud').disabled=false}
+ }finally{joiningCloud=false;$('joinCloud').disabled=false;renderCountConnection()}
 }
 function maybeAutoJoinCloud(){
- if(!user||joiningCloud)return;
- const target=validJoinFromUrl||(state.source==='cloud'?state.sessionId:null);
+ if(!user||joiningCloud||lock||(countDraftEdited&&!draftConfirmed)||recoveredDraft)return;
+ const invitation=!maybeAutoJoinCloud.invitationConsumed&&validJoinFromUrl;
+ const target=invitation||(state.source==='cloud'?state.sessionId:null);
+ if(invitation)maybeAutoJoinCloud.invitationConsumed=true;
  if(target)void joinCloudById(target,true);
 }
 $('joinCloud').onclick=()=>joinCloudById($('cloudId').value.trim());
@@ -1700,10 +2089,10 @@ async function copyGuestUrl(){
 }
 async function manageGuestLink(enabled){
  const run=state,connection=client,account=user;
- if(!connection||!account||account.is_anonymous||run.source!=='cloud'||run.ownerId!==account.id)return;
+ if(guestLinkBusy||!connection||!account||account.is_anonymous||run.source!=='cloud'||run.ownerId!==account.id)return;
  guestLinkBusy=true;renderGuestSharing();
  try{
-  const {data,error}=await connection.rpc('pc_share_inventory',{p_session:run.sessionId,p_enabled:enabled});
+  const {data,error}=await cloudRequest(connection.rpc('pc_share_inventory',{p_session:run.sessionId,p_enabled:enabled}));
   if(state!==run||client!==connection||user?.id!==account.id)return;
   if(error)throw error;
   if(!data){
@@ -1717,7 +2106,7 @@ async function manageGuestLink(enabled){
   renderGuestSharing();
   if(enabled===true)await copyGuestUrl();
  }catch(error){
-  if(state===run)$('guestLinkStatus').textContent='Không cập nhật được link: '+error.message;
+  if(state===run&&client===connection&&user?.id===account.id)$('guestLinkStatus').textContent='Chưa xác nhận cập nhật link: '+error.message;
  }finally{guestLinkBusy=false;renderGuestSharing()}
 }
 $('copyGuestLink').onclick=async()=>{
@@ -1755,14 +2144,19 @@ $('guestForm').onsubmit=async event=>{
   if(!client)client=window.supabase.createClient($('sbUrl').value,$('sbKey').value,{
    auth:{storageKey:'pharmacount-guest-auth',detectSessionInUrl:false}
   });
-  const {data:{session}}=await client.auth.getSession();
+  const connection=client;
+  const {data:{session}}=await cloudRequest(connection.auth.getSession());
+  if(client!==connection)return;
   user=session?.user;
   if(!user?.is_anonymous){
-   const {data,error}=await client.auth.signInAnonymously();
+   const {data,error}=await cloudRequest(connection.auth.signInAnonymously());
+   if(client!==connection)return;
    if(error)throw error;
    user=data.user;
   }
-  const {data:id,error}=await client.rpc('pc_join_inventory',{p_token:guestToken,p_name:name});
+  const accountId=user?.id;
+  const {data:id,error}=await cloudRequest(connection.rpc('pc_join_inventory',{p_token:guestToken,p_name:name}));
+  if(client!==connection||user?.id!==accountId)return;
   if(error)throw error;
   guestDisplayName=name;
   if(!id||!await joinCloudById(id,true))throw Error($('cloudState').textContent||'Không mở được đợt.');
@@ -1790,7 +2184,7 @@ function showFinalizeControls(){
 async function loadCloudSessionStatus(){
  if(!client||!user||state.source!=='cloud'||!state.sessionId)return;
  const run=state,requestClient=client,requestUser=user;
- const {data,error}=await requestClient.from('inventory_sessions').select('*').eq('id',run.sessionId).maybeSingle();
+ const {data,error}=await cloudRequest(requestClient.from('inventory_sessions').select('*').eq('id',run.sessionId).maybeSingle());
  if(state!==run||client!==requestClient||user?.id!==requestUser.id)return;
  if(error)throw error;
  if(!data)throw {code:'42501',message:'Quyền xem đợt kiểm đã hết hạn.'};
@@ -1805,9 +2199,8 @@ async function loadCloudSessionStatus(){
   run.items=run.items.map(item=>byId.get(item.id)??item);
   const next=run.items[selected];
   if(previous && next && JSON.stringify(previous.pack)!==JSON.stringify(next.pack)){
-   draft=remapQuantities(previous.pack,next.pack,draft,'0');
-   const note=$('note').value;
-   renderEditor();$('note').value=note;
+   if(countDraftEdited&&!draftConfirmed){draftConflict='pack';renderCountConflict();updateConfirmButton();}
+   else selectItem(selected);
   }
   run.packRevision=data.pack_revision;
  }
@@ -1820,62 +2213,91 @@ $('finalizeRun').onclick=async()=>{
  const missing=state.items.filter(x=>!state.counts[x.id]).length;
  if(missing)return alert('Còn '+missing+' dòng thuốc chưa kiểm. Hãy hoàn tất trước khi chốt.');
  if(!confirm('CHỐT ĐỢT KIỂM KÊ?\\nSau khi xác nhận, tất cả thành viên chỉ có thể xem và xuất báo cáo, không thể nhập hay sửa số đếm.'))return;
- const run=state,requestClient=client,requestUser=user;
- const isCurrent=()=>state===run&&client===requestClient&&user?.id===requestUser.id;
+ const run=state,requestClient=client,requestUserId=user.id,sessionId=run.sessionId;
+ const isCurrent=()=>state===run&&run.source==='cloud'&&run.sessionId===sessionId&&client===requestClient&&user?.id===requestUserId;
  const button=$('finalizeRun');button.disabled=true;
  try{
   const fresh=await refreshCloudCounts(true);
-  if(!fresh||!isCurrent())throw Error('Không tải được kết quả mới nhất trên máy chủ');
-  const {data,error}=await requestClient.rpc('pc_finalize_session',{p_session:run.sessionId});
+  if(!isCurrent())return;
+  if(!fresh)throw Error('Không tải được kết quả mới nhất trên máy chủ');
+  const {data,error}=await cloudRequest(requestClient.rpc('pc_finalize_session',{p_session:sessionId}));
   if(!isCurrent())return;
   if(error)throw error;
   if(data?.status!=='finalized')throw Error('Máy chủ chưa xác nhận chốt');
   state.closedAt=data.closed_at;save();showFinalizeControls();renderStats();renderEditor();
   alert('Đã chốt đợt kiểm kê. Các số đếm hiện được khóa trên máy chủ.');
- }catch(e){alert('Không chốt được đợt: '+e.message)}
+ }catch(e){
+  if(!isCurrent()||handleCloudAccessError(e))return;
+  const message=e.code==='PC_TIMEOUT'
+   ?'Chưa xác nhận được việc chốt đợt. Máy chủ có thể đã chốt; bấm Cập nhật hoặc mở lại đợt để kiểm tra trước khi thử chốt lại.'
+   :'Không chốt được đợt: '+e.message;
+  $('cloudState').textContent=message;alert(message);
+ }
  finally{button.disabled=false}
 };
+let teamMembersRequest=0,teamInviteRequest=0;
 async function loadTeamMembers(){
- if(!client||!user||!state.sessionId||state.source!=='cloud')return alert('Hãy mở đợt kiểm chung trước.');
+ const request=++teamMembersRequest,run=state,connection=client,accountId=user?.id,sessionId=run.sessionId;
+ if(!connection||!accountId||!sessionId||run.source!=='cloud')return alert('Hãy mở đợt kiểm chung trước.');
+ const sameRun=()=>state===run&&state.source==='cloud'&&state.sessionId===sessionId&&client===connection&&user?.id===accountId;
+ const isCurrent=()=>request===teamMembersRequest&&sameRun();
  const target=$('membersList');target.textContent='Đang tải danh sách thành viên...';
- const [members,session]=await Promise.all([
-   client.from('inventory_members').select('email,created_at').eq('session_id',state.sessionId).order('email'),
-   client.from('inventory_sessions').select('owner_id').eq('id',state.sessionId).single()
- ]);
- if(members.error||session.error){
-   target.textContent='Không tải được thành viên: '+(members.error?.message||session.error?.message);
-   return;
+ try{
+  const [members,session]=await Promise.all([
+    cloudRequest(connection.from('inventory_members').select('email,created_at').eq('session_id',sessionId).order('email')),
+    cloudRequest(connection.from('inventory_sessions').select('owner_id').eq('id',sessionId).single())
+  ]);
+  if(!isCurrent())return;
+  if(members.error||session.error)throw members.error||session.error;
+  const owner=session.data?.owner_id===accountId;
+  const rows=members.data||[];
+  target.innerHTML=rows.length?rows.map((m,i)=>{
+    const completed=Object.values(run.counts).filter(c=>String(c.by||'').toLowerCase()===m.email).length;
+    return '<div class="row space" style="border-bottom:1px solid #e2eae7;padding:8px 0"><span>'+safe(m.email)+' · '+completed+' thuốc có kết quả mới nhất</span>'
+      +(owner?'<button class="danger" data-remove-member="'+i+'" style="padding:6px 9px;font-size:12px">Thu hồi quyền</button>':'')+'</div>';
+  }).join(''):'Chưa mời thành viên nào.';
+  if(owner)target.querySelectorAll('[data-remove-member]').forEach(button=>{
+    button.onclick=async()=>{
+      if(!isCurrent()||button.disabled)return;
+      const email=rows[Number(button.dataset.removeMember)]?.email;
+      if(!email||!confirm('Thu hồi quyền kiểm kê của '+email+'? Người này sẽ không truy cập được dữ liệu mới.'))return;
+      if(!isCurrent())return;
+      button.disabled=true;
+      try{
+       const {error}=await cloudRequest(connection.from('inventory_members').delete()
+         .eq('session_id',sessionId).eq('email',email));
+       if(!sameRun())return;
+       if(error)throw error;
+       alert('Đã thu hồi quyền của '+email);
+       if(sameRun())await loadTeamMembers();
+      }catch(error){
+       if(sameRun())alert('Không thu hồi được quyền: '+(error?.message||'Vui lòng thử lại.'));
+      }finally{button.disabled=false}
+    };
+  });
+ }catch(error){
+  if(isCurrent())target.textContent='Không tải được thành viên: '+(error?.message||'Vui lòng thử lại.');
  }
- const owner=session.data.owner_id===user.id;
- const rows=members.data||[];
- target.innerHTML=rows.length?rows.map((m,i)=>{
-   const completed=Object.values(state.counts).filter(c=>String(c.by||'').toLowerCase()===m.email).length;
-   return '<div class="row space" style="border-bottom:1px solid #e2eae7;padding:8px 0"><span>'+safe(m.email)+' · '+completed+' thuốc có kết quả mới nhất</span>'
-     +(owner?'<button class="danger" data-remove-member="'+i+'" style="padding:6px 9px;font-size:12px">Thu hồi quyền</button>':'')+'</div>';
- }).join(''):'Chưa mời thành viên nào.';
- if(owner)target.querySelectorAll('[data-remove-member]').forEach(button=>{
-   button.onclick=async()=>{
-     const m=rows[Number(button.dataset.removeMember)];
-     if(!m||!confirm('Thu hồi quyền kiểm kê của '+m.email+'? Người này sẽ không truy cập được dữ liệu mới.'))return;
-     button.disabled=true;
-     const {error}=await client.from('inventory_members').delete()
-       .eq('session_id',state.sessionId).eq('email',m.email);
-     if(error){alert('Không thu hồi được quyền: '+error.message);button.disabled=false;return}
-     alert('Đã thu hồi quyền của '+m.email);
-     await loadTeamMembers();
-   };
- });
 }
 $('viewMembers').onclick=loadTeamMembers;
 $('invite').onclick=async()=>{
- if(!user||!state.sessionId||state.source!=='cloud')return alert('Hãy mở đợt chung trước.');
- if(state.ownerId!==user.id)return alert('Chỉ chủ đợt mới được cấp quyền.');
+ const run=state,connection=client,accountId=user?.id,sessionId=run.sessionId;
+ if(!connection||!accountId||!sessionId||run.source!=='cloud')return alert('Hãy mở đợt chung trước.');
+ if(run.ownerId!==accountId)return alert('Chỉ chủ đợt mới được cấp quyền.');
  const email=$('inviteEmail').value.trim().toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return alert('Địa chỉ email không hợp lệ.');
- const {error}=await client.from('inventory_members').insert({session_id:state.sessionId,email});
- if(error)return alert('Không mời được thành viên: '+error.message);
- alert('Đã cấp quyền cho '+email+'. Hãy gửi liên kết đợt kiểm riêng cho thành viên.');
- await loadTeamMembers();
+ const request=++teamInviteRequest;
+ const isCurrent=()=>request===teamInviteRequest&&state===run&&state.source==='cloud'&&state.sessionId===sessionId&&client===connection&&user?.id===accountId;
+ const button=$('invite');button.disabled=true;
+ try{
+  const {error}=await cloudRequest(connection.from('inventory_members').insert({session_id:sessionId,email}));
+  if(!isCurrent())return;
+  if(error)throw error;
+  alert('Đã cấp quyền cho '+email+'. Hãy gửi liên kết đợt kiểm riêng cho thành viên.');
+  if(isCurrent())await loadTeamMembers();
+ }catch(error){
+  if(isCurrent())alert('Không mời được thành viên: '+(error?.message||'Vui lòng thử lại.'));
+ }finally{if(request===teamInviteRequest)button.disabled=false}
 };
 const joinFromUrl=new URLSearchParams(location.search).get('join')||'';
 const validJoinFromUrl=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(joinFromUrl)?joinFromUrl:null;

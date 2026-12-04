@@ -25,7 +25,7 @@ function element() {
 function view(items, counts = {}) {
   const elements = new Map();
   const state = {items, counts, source: 'local'};
-  const context = {state, inventoryDashboard, visibleItemIndices: [], shelfChartKey: undefined,
+  const context = {state, selected: 0, inventoryDashboard, visibleItemIndices: [], shelfChartKey: undefined,
     dashboardScope: 'test-run', dashboardTimelineKey: '', dashboardHistory: {run: state, rows: []},
     dashboardActivityFollowsLatest: false, navigator: {onLine: true},
     document: {activeElement: null, createElement: element},

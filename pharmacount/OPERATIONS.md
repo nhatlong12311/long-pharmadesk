@@ -1,47 +1,121 @@
-# PharmaCount — vận hành và nghiệm thu
+# PharmaCount — vận hành và kết nối nhiều máy
 
-## Địa chỉ sau khi triển khai
-- GitHub Pages: `https://nhatlong12311.github.io/long-pharmadesk/pharmacount/`
-- Vercel: `/pharmacount/` dưới domain đã cấu hình cho PharmaDesk.
-- Trang có sẵn Supabase URL và **publishable key** (không phải khóa quản trị).
-- Mã nguồn ở PR #25, thư mục `pharmacount/`, xuất bản từ `web/build.py` (chỉ phát hành `index.html`, `nxt.js`, `pack-worker.js` và `theme.css`).
+Cập nhật ngày 05/12/2026 cho nhánh `feat/pharmacount-orbit-dashboard`, [PR #39](https://github.com/nhatlong12311/long-pharmadesk/pull/39). Kết quả kiểm tra và phần chưa xác nhận nằm trong [AUDIT.md](AUDIT.md).
 
-**Không sử dụng dữ liệu kho thật khi chưa hoàn tất nghiệm thu 2 tài khoản và được bệnh viện đồng ý dùng Supabase.** GitHub repo và giao diện web là công khai; bảng thuốc chỉ được giới hạn bởi Supabase Auth và RLS.
+## Bản web và dữ liệu
 
-## Cấu hình Supabase Auth trước khi đăng nhập
-Trong Supabase Dashboard dự án `jpsywcjmcmvgjswkrnzo`:
-1. Authentication → URL Configuration: cho phép chính xác `https://nhatlong12311.github.io/long-pharmadesk/pharmacount/` trong Redirect URLs. Nếu dùng Vercel/domain riêng, thêm đúng URL thực tế. Không cho phép wildcard domain không kiểm soát.
-2. Authentication → Sign In / Providers: bật Anonymous Sign-Ins để dùng link khách. Authentication → Providers → Email: xác nhận email OTP/magic link hoạt động và chính sách tạo tài khoản phù hợp. Đăng ký mới cần được quản trị viên kiểm soát; mời thành viên vào đợt kiểm KHÁC với đăng ký tài khoản Auth.
-3. Với cơ sở dữ liệu mới, chạy theo thứ tự `supabase.sql`, `supabase-count-rpc.sql`, `supabase-latest-counts.sql`, `supabase-team-permissions.sql`, `supabase-finalization.sql`, `supabase-finalization-item-guard.sql`, `supabase-rpc-permissions.sql`, `supabase-guest-links.sql`, `supabase-per-person-counts.sql`, `supabase-signed-counts.sql`, `supabase-live-pack.sql`, `supabase-blister.sql`, `supabase-infer-blisters.sql`, `supabase-session-pack.sql`, `supabase-count-history.sql`, `supabase-count-receipt.sql`. Với cơ sở dữ liệu hiện có, kiểm tra các bản đã áp dụng và chỉ chạy phần còn thiếu. Giữ `pharmacount_private` ngoài danh sách schema được Data API công bố.
-4. Kiểm tra Security Advisor, RLS, phương án sao lưu, giới hạn dung lượng và chính sách lưu dữ liệu. Không đưa thông tin bệnh nhân hoặc tài liệu nội bộ không cần thiết vào ứng dụng.
+Đường dẫn triển khai mục tiêu trên GitHub Pages là `https://nhatlong12311.github.io/long-pharmadesk/pharmacount/`; trên Vercel là `/pharmacount/` dưới domain của PharmaDesk. Việc có mã trong PR không có nghĩa bản đó đã được merge hoặc triển khai.
 
-## Checklist nghiệm thu bắt buộc trước dùng thật
-- [ ] Chủ đợt đăng nhập email OTP trên máy A; nhân viên được mời đăng nhập bằng email khác trên máy B.
-- [ ] Nhập `.xlsx` kiểm kê nhiều sheet, bảo toàn từng mã thuốc/lô/HSD/dòng nguồn; so số dòng trước/sau; không biến tồn trống thành 0.
-- [ ] Ghép danh mục quy cách `.xlsx`; rà soát mã không khớp, nhiều lựa chọn hộp, hệ số chưa xác nhận; xuất file cần rà soát.
-- [ ] Tạo đợt bằng chủ đợt, mời email nhân viên, gửi link. Nhân viên mở link và thấy đúng danh mục.
-- [ ] Cùng nhập một thuốc trên hai máy: hai người có hai phần số đếm cộng dồn. Cùng tên nhập lại cập nhật phần của người đó; thử thêm trường hợp hai thiết bị cùng sửa một tên.
-- [ ] Kiểm mạng chập chờn/mất kết nối: không xuất hiện trạng thái đã lưu khi Supabase chưa xác nhận; thử lại giữ nguyên mã thao tác.
-- [ ] Trưởng nhóm thu hồi email của máy B: máy B không thể lưu tiếp hoặc đọc đồng bộ; mở link lần nữa không thể truy cập.
-- [ ] Chủ đợt chốt khi còn thuốc chưa kiểm: máy chủ từ chối. Sau khi đếm đủ, chỉ chủ đợt chốt thành công; sau chốt, không ai được lưu/chèn thêm.
-- [ ] Xuất Excel từ đợt đã chốt: đúng số hộp, số lẻ, tổng kiểm, người kiểm, thời gian, từng lượt đếm trong **Lịch sử kiểm** và trạng thái **ĐÃ CHỐT**.
-- [ ] Chạy kiểm thử ít nhất 1.000 thuốc và kiểm tra trên điện thoại, máy tính bảng, PC; xác nhận website mới không làm hỏng ABC/VEN, ADR, TDM và các chức năng PharmaDesk khác.
-- [ ] Đơn vị phụ trách ký nghiệm thu, phê duyệt luồng dữ liệu, sao lưu, phân quyền; xác nhận tuân thủ quy định bệnh viện.
+Website chỉ chứa giao diện và publishable key. Dữ liệu đợt chung do Supabase Auth/RLS kiểm quyền. Không đưa secret/service-role key vào frontend.
 
-## Thực hiện kiểm kê sau nghiệm thu
-- **Trưởng nhóm:** đăng nhập → tải danh mục Excel → ghép quy cách → sửa những yếu tố chưa xác định → Tạo đợt chung → Mời thành viên → Sao chép link.
-- **Khách có link:** mở link do chủ đợt tạo ở mục Tạo link kiểm kê trong Xuất / Đồng bộ, nhập tên và vào kiểm. Chủ đợt có thể tắt link để thu hồi quyền của khách.
-- **Nhân viên:** mở link bằng điện thoại/PC → đăng nhập đúng email → kiểm hộp chẵn, thuốc lẻ → xác nhận → xem thông báo máy chủ lưu thành công.
-- **Đối chiếu tồn cuối:** mở **Cần kiểm lại → Đối chiếu nhập–xuất–tồn** và nhập báo cáo cùng kho. Báo cáo ở lại trình duyệt đã nhập. Nếu báo cáo không có số lô, đối chiếu theo tổng tất cả lô cùng mã sau khi kiểm đủ. Excel chứa trang **Đối chiếu NXT** khi trình duyệt có báo cáo của đợt.
-- **Trưởng nhóm khi kết thúc:** kiểm đủ danh sách, xử lý đếm lại → Chốt và khóa → xuất Excel cuối cùng → lưu trữ theo quy định. Sau chốt không có nút mở lại.
-- **Tài khoản bị thu hồi:** dữ liệu đã hiển thị trên máy sẽ được đóng sau khi máy chủ từ chối yêu cầu tiếp theo; đây không phải cơ chế xóa bản đã tải xuống hoặc ảnh chụp màn hình.
+`web/build.py` phát hành `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture và dependency kiểm thử không được xuất bản cùng website.
 
-## Điều hành sự cố và phục hồi
-- Mất mạng: tuyệt đối không tuyên bố đã lưu. Không xóa tab/kết quả đang nhập nếu chưa nhận xác nhận. Tạm kiểm giấy và nhập lại sau khi có mạng nếu cần.
-- Điều chỉnh giảm: nhập số nguyên âm ở ô số hộp hoặc số lẻ. Số đó thay phần đếm trước của cùng người và được trừ trong tổng nhóm.
-- Nhập sai số: khi đợt chưa chốt có thể đếm lại, lịch sử lưu mọi lần. Sau chốt, không sửa kết quả, lập biên bản và tạo đợt mới nếu cần.
-- Sao lưu: xuất Excel chốt bao gồm `Thông tin đợt`, `Tổng hợp`, `Chi tiết kiểm`, `Cần kiểm lại`, `Lịch sử kiểm`; theo dõi sao lưu PostgreSQL/Supabase theo chính sách bệnh viện.
-- Rollback phần giao diện: quay lại commit trước khi merge PR #25; giữ nguyên PostgreSQL và dữ liệu (không xóa bảng). Nếu cấu hình/auth gặp sự cố, tạm ngừng dùng dịch vụ.
+## Cập nhật Supabase và frontend theo đúng thứ tự
 
-## Cổng quyết định phát hành
-Mã nguồn và CI không thay thế thử nghiệm đăng nhập OTP qua website, thử hai thiết bị và phê duyệt của bệnh viện. **Có thể triển khai giao diện công khai chỉ để chạy dữ liệu giả**, nhưng quyền sử dụng dữ liệu kho thật chỉ mở sau khi checklist trên hoàn tất.
+Migration mới **`supabase-count-consistency.sql`** thêm kiểm tra quy cách của bản nhập, giữ idempotency khi gửi lại thao tác cũ và sửa việc gửi lại yêu cầu chốt đã hoàn tất. Migration này cần có trước khi frontend mới lưu đợt chung.
+
+Với database mới, áp dụng các tệp sau theo thứ tự:
+
+1. `supabase.sql`
+2. `supabase-count-rpc.sql`
+3. `supabase-latest-counts.sql`
+4. `supabase-team-permissions.sql`
+5. `supabase-finalization.sql`
+6. `supabase-finalization-item-guard.sql`
+7. `supabase-rpc-permissions.sql`
+8. `supabase-guest-links.sql`
+9. `supabase-per-person-counts.sql`
+10. `supabase-signed-counts.sql`
+11. `supabase-live-pack.sql`
+12. `supabase-blister.sql`
+13. `supabase-infer-blisters.sql`
+14. `supabase-session-pack.sql`
+15. `supabase-count-history.sql`
+16. `supabase-count-receipt.sql`
+17. `supabase-count-consistency.sql`
+
+Với database đã có, đối chiếu các bản đã áp dụng và chỉ chạy phần còn thiếu. Giữ schema `pharmacount_private` ngoài danh sách Data API công bố. Không chạy lại toàn bộ migration như một thao tác reset database.
+
+Sau khi migration hoàn tất, triển khai frontend tương ứng rồi tải lại các tab đang kiểm. API lưu mới gửi cả snapshot quy cách. Tab cũ thiếu snapshot bị yêu cầu tải lại khi tạo lượt mới; gửi lại operation ID đã được chấp nhận vẫn có thể nhận xác nhận cũ. Không bỏ kiểm tra này bằng cách dùng lại API cũ.
+
+**Trạng thái của lượt rà soát hiện tại:** chưa có kết nối quản trị Supabase hoạt động; chưa áp dụng migration mới trên service thật. Không coi kết quả PGlite là bằng chứng cấu hình của Supabase đang chạy đã được cập nhật.
+
+## Cấu hình đăng nhập
+
+Trong dự án Supabase đang được cấu hình trên trang, kiểm tra:
+
+- Site URL/Redirect URLs khớp chính xác địa chỉ web HTTPS đang dùng.
+- Email OTP/magic link gửi và mở được trên tài khoản thử nghiệm.
+- Bật Anonymous Sign-Ins nếu sử dụng link khách nhập tên.
+- Quyền tạo tài khoản Auth và quyền tham gia một đợt kiểm kê là hai bước riêng: thành viên vẫn cần được mời vào đúng đợt.
+- Realtime cho `inventory_counts` có thể dùng để báo thay đổi. Nếu websocket không hoạt động, ứng dụng vẫn định kỳ đọc snapshot qua RPC khi có mạng.
+
+## Quy trình cho chủ đợt
+
+1. Nhập **Danh mục kiểm kê → Tệp danh mục**. Kiểm tra số dòng, thứ tự khu/sheet, mã, lô và hạn dùng trong phần xem trước.
+2. Nhập **Danh mục thuốc → Danh mục thuốc (.xlsx)** để ghép thông tin/quy cách. Rà soát các mã không khớp và hệ số có nhiều lựa chọn.
+3. Đặt tên đợt, ví dụ **Kiểm kê tháng 12/2026**. Sao lưu JSON nếu đang thay một đợt cục bộ cần giữ.
+4. Đăng nhập ở **Xuất / Đồng bộ**, tạo đợt trên đám mây từ danh mục hiện tại.
+5. Mời email từng thành viên rồi sao chép link thành viên; hoặc tạo link khách trong mục **Tạo link kiểm kê**.
+6. Kiểm tra hai máy cùng hiển thị **Đám mây** và cùng mã đợt. Không nhập lại Excel độc lập trên từng máy để làm chung.
+7. Theo dõi tiến độ, rà soát NXT và các dòng cần kiểm lại.
+8. Khi tất cả dòng có số đếm, chủ đợt chốt/khóa rồi xuất báo cáo cuối.
+
+Nút **Xem thành viên đã được mời** đọc quyền của đợt đang mở. Chỉ chủ đợt được thu hồi. Khi đổi đợt hoặc đăng xuất giữa lúc yêu cầu đang chạy, giao diện bỏ qua phản hồi cũ; thao tác thu hồi đã gửi luôn gắn với đúng đợt được chọn ban đầu.
+
+## Quy trình nhập trên điện thoại
+
+1. Mở link đúng đợt; đăng nhập email được mời hoặc nhập tên nếu dùng link khách.
+2. Chọn khu/kệ hoặc tìm theo tên, mã, lô.
+3. Chọn đúng thuốc để mở màn nhập. Kiểm tra lô, hạn dùng và quy cách trước khi đếm.
+4. Nhập hộp/vỉ/đơn vị lẻ theo các ô đang có. Nhập số rồi dùng **+ / −** khi cần điều chỉnh giảm; số 0 vẫn là một kết quả đã kiểm.
+5. Xem **Số bạn đếm**, ghi chú nếu cần và bấm xác nhận.
+6. Chờ thông báo **đã lưu trên máy chủ** rồi chọn **Thuốc tiếp**. **Danh sách thuốc** quay lại bộ tìm kiếm.
+7. Nếu có bản nhập chưa lưu, đọc thông báo trước khi rời thuốc. Bản khôi phục từ tab vẫn phải được xem lại và xác nhận.
+
+Số đếm của từng người là **kết quả hiện tại của phần người đó kiểm**. Nhập lại 25 sau lần 20 thay phần 20 bằng 25, không cộng thành 45. Phần của người khác vẫn được cộng vào tổng nhóm.
+
+Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là cùng người kiểm. Hai người khác nhau nên dùng tên phân biệt. Không chia sẻ một tài khoản/tên rồi kỳ vọng hệ thống coi là hai phần cộng dồn độc lập.
+
+## Xử lý tình huống thường gặp
+
+| Thông báo/tình huống | Cách xử lý |
+|---|---|
+| Cục bộ · Chỉ lưu trên máy này | Dữ liệu chưa tự liên kết với máy khác. Muốn nhiều máy cùng nhập, mở cùng một đợt đám mây |
+| Chưa xác nhận được / mất mạng / hết thời gian chờ | Giữ bản nhập, kiểm tra kết nối rồi thử lại. Thao tác chưa đổi sẽ dùng cùng operation ID; timeout không có nghĩa máy chủ chắc chắn chưa nhận |
+| Tạo đợt chưa xác nhận được kết quả | Giữ tab mở để nhận mã đợt trả về muộn. Không tạo lại ngay: marker ngăn tạo trùng hiện chỉ tồn tại trong tab, chưa giữ qua reload |
+| Quy cách/trạng thái chốt thay đổi trong lúc xuất | Cập nhật đợt rồi xuất lại; ứng dụng không xuất bản trộn các phiên bản |
+| Phần số đếm đã được cập nhật trên máy khác | Xem số mới; chọn nạp số mới hoặc chủ động giữ phần đang nhập rồi xác nhận. Không bấm qua cảnh báo mà chưa kiểm tra |
+| Quy cách đã thay đổi | Nạp quy cách mới và kiểm tra lại số hộp/vỉ/đơn vị. Bản nhập đang giữ quy cách cũ không được tự quy đổi ngầm |
+| Có số đếm chưa lưu sau khi tải lại tab | Chọn **Khôi phục bản nhập** để xem lại, hoặc **Bỏ bản nháp**. Bản này chưa được tính là lượt kiểm |
+| Tab khác đã lưu dữ liệu cục bộ | Không ghi đè tiếp. Sao lưu phần cần giữ, tải lại để nhận dữ liệu mới; dùng đợt chung nếu cần làm việc đồng thời |
+| Không ghi được trên thiết bị | Kiểm tra dung lượng/quyền lưu trữ và mở bằng HTTPS trên trình duyệt cập nhật. Chưa thấy xác nhận thành công thì chưa coi là đã lưu |
+| Quyền truy cập bị thu hồi | Ứng dụng đóng bản cloud đang hiển thị khi máy chủ từ chối. Liên hệ chủ đợt nếu cần cấp lại quyền |
+| Đợt đã chốt | Chỉ xem và xuất. Không sửa/xóa lịch sử để mở lại đợt |
+
+## Sao lưu và phục hồi
+
+**Sao lưu JSON** giữ danh mục, số đếm, lịch sử cục bộ, thông tin nguồn file và NXT đi kèm. **Phục hồi bản sao lưu** kiểm tra cấu trúc/số liệu trước khi thay đợt cục bộ. Phục hồi JSON không tự nhập dữ liệu vào một đợt cloud đang dùng.
+
+Ứng dụng giữ một bản **cục bộ trước đó** khi thay đợt hoặc chuyển sang cloud; dùng **Mở lại bản cục bộ trước** để phục hồi bản đó. Đây là một bản dự phòng gần nhất trong cùng trình duyệt, không phải kho lưu nhiều tháng. Xóa dữ liệu trang web có thể xóa cả bản này.
+
+Bản nháp nằm trong SessionStorage của tab. Có thể khôi phục sau reload khi trình duyệt còn giữ tab đó; đóng tab/xóa dữ liệu không bảo đảm còn bản nháp. Bản nháp không tự gửi khi có mạng và không thay thế JSON backup.
+
+**Lịch sử nhập → Xuất Excel lịch sử** xuất tất cả lượt được phép xem, kể cả nhập lại/điều chỉnh và các trang chưa mở. Xuất không sửa số đếm. Báo cáo cloud lấy dữ liệu được máy chủ xác nhận; báo cáo chưa chốt được ghi là báo cáo tạm.
+
+NXT vẫn là file của trình duyệt đã nhập. Máy khác cần nhập cùng báo cáo nếu muốn xem đối chiếu NXT trên máy đó.
+
+## Kiểm tra hai máy bằng dữ liệu giả
+
+Khi có kết nối Supabase thật và đã áp dụng migration mới:
+
+- Chủ đợt trên máy A, thành viên khác trên điện thoại B cùng mở một đợt; thử thêm khách nếu sử dụng link khách.
+- A nhập 20, B nhập 30 cùng một dòng: tổng 50. A nhập lại 25: tổng 55, lịch sử còn cả lượt 20.
+- Hai thiết bị cùng sửa phần của cùng một tài khoản/tên: bản cũ báo xung đột, không ghi đè âm thầm.
+- Một máy đổi quy cách khi máy kia còn bản nhập cũ: máy kia phải nạp lại quy cách.
+- Mô phỏng mất phản hồi sau khi lưu rồi thử lại: không tạo thêm lượt; thử cả reload bản nháp.
+- Thu hồi quyền thành viên/tắt link khách; kiểm tra quyền đọc/ghi thực tế.
+- Chốt khi thiếu dòng bị từ chối. Kiểm đủ rồi chốt thành công; gửi lại xác nhận chốt vẫn trả trạng thái đã chốt.
+- Xuất Excel lịch sử và báo cáo cuối, so số lượt/giá trị với dữ liệu đã nhập. Thử workbook hơn 1.000 dòng và thao tác điện thoại có bàn phím thật.
+
+Các ca này đang chờ thử trên Supabase thật trong đợt rà soát hiện tại. Kết quả test cục bộ, CI và triển khai phải ghi riêng trong [AUDIT.md](AUDIT.md).
