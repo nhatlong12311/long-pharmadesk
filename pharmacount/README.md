@@ -33,7 +33,7 @@ Kiểm tra: `node --test pharmacount/tests/*.test.cjs` và `python3 -m unittest 
 ### Kiến trúc
 - **Frontend:** ứng dụng tĩnh HTML/JavaScript trong `pharmacount/index.html`, có thể triển khai trên GitHub Pages sau khi duyệt Pull Request.
 - **Backend:** dự án Supabase *PharmaCount* (PostgreSQL + Supabase Auth + Row Level Security + Realtime).
-- **Dữ liệu gốc:** nhập `.xlsx` danh mục kiểm kê. Có thể ghép `.xlsx` danh mục quy cách trong luồng Web Worker (`pack-worker.js`), xác minh mã thuốc và không tự chọn một hệ số nếu có nhiều quy cách.
+- **Dữ liệu gốc:** **Danh mục kiểm kê** dùng ô **Tệp danh mục** (`excel`); **Danh mục thuốc** dùng ô **Danh mục thuốc (.xlsx)** (`packExcel`). Hai nút bên trái mở đúng ô tương ứng và hiển thị tên file đã nhập riêng. Danh mục thuốc được ghép thông tin/quy cách bằng Web Worker (`pack-worker.js`), xác minh mã thuốc và không tự chọn một hệ số nếu có nhiều quy cách.
 - **Một đợt chung:** trưởng nhóm tạo đợt cloud; thành viên đã mời đăng nhập và mở qua UUID đợt. Danh mục thuốc được lưu trên máy chủ; mỗi lần đếm lưu sự kiện mới và người kiểm.
 - **Chống xung đột:** dùng Supabase RPC `pc_submit_count` với phiên bản trước đó và operation ID; nếu một thiết bị khác vừa cập nhật số đếm của cùng người, tải lại số mới nhất trước khi xác nhận tiếp.
 - **Đồng bộ:** Supabase Realtime nhận sự kiện mới; định kỳ đọc tổng của từng dòng thuốc và số gần nhất của người đang kiểm bằng `pc_inventory_count_snapshot` (không dùng cursor ID toàn cục, tránh bỏ sót giao dịch hoàn tất muộn), nhằm giảm nguy cơ mất cập nhật khi websocket gián đoạn.
@@ -42,7 +42,7 @@ Kiểm tra: `node --test pharmacount/tests/*.test.cjs` và `python3 -m unittest 
 ### Cách thiết lập và vận hành thử
 1. Trong Supabase, dùng dự án *PharmaCount* đã có. Nếu tạo dự án mới, áp dụng các bản SQL theo thứ tự trong [hướng dẫn vận hành](OPERATIONS.md). Không đưa `service_role` hoặc Supabase secret key vào website. Chỉ dùng publishable/anon key và bật email OTP.
 2. Cấu hình Supabase Auth → URL Configuration, Site URL / Redirect URLs theo URL trang web triển khai thực tế (ví dụ trang GitHub Pages sau khi PR được merge). Đăng nhập thử bằng email của người tạo đợt và một nhân viên khác.
-3. Trưởng nhóm: nhập mẫu `.xlsx` kiểm kê (tất cả sheet), ghép danh mục quy cách `.xlsx`, xử lý các trường hợp hệ số chưa rõ, sau đó vào **Xuất / Đồng bộ** để kết nối Supabase và **Tạo đợt trên đám mây**.
+3. Trưởng nhóm: chọn **Tệp danh mục** để nhập danh mục kiểm kê (tất cả sheet), chọn **Danh mục thuốc (.xlsx)** để ghép thông tin/quy cách, xử lý các trường hợp hệ số chưa rõ, sau đó vào **Xuất / Đồng bộ** để kết nối Supabase và **Tạo đợt trên đám mây**.
 4. Trưởng nhóm dùng email mời từng người. Mỗi nhân viên mở cùng URL web, đăng nhập OTP bằng email được mời, dán mã UUID đợt, chọn **Mở đợt được phân quyền**. Có thể nhập trên máy tính, điện thoại, máy tính bảng.
 5. Nhập **số hộp** và **số lẻ**, bấm xác nhận. Chỉ xem là đã lưu khi máy chủ trả thành công. Khi nhiều người kiểm cùng một dòng thuốc, tổng cộng số gần nhất của từng người. Người tham gia qua link nhập lại cùng tên để cập nhật phần của mình. Hệ thống nhận diện tên sau khi chuẩn hóa Unicode, bỏ khoảng trắng thừa và chuyển về chữ thường. Kiểm tra cột người kiểm và thời gian trong Excel xuất.
 6. Thử bằng **dữ liệu giả** với ít nhất 2 tài khoản và 2 thiết bị trước khi dùng dữ liệu kho thật. Không xóa hoặc đổi quy cách của mặt hàng đã được kiểm. Sao lưu Excel thường xuyên.

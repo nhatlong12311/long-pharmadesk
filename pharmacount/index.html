@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=16"></head><body>
+<link rel="stylesheet" href="theme.css?v=17"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -12,12 +12,12 @@
   <p class="nav-label" id="workspaceInfoTitle">KHÔNG GIAN LÀM VIỆC</p>
   <section class="workspace-card sidebar-session" aria-labelledby="sidebarSession">
     <div class="workspace-card-heading"><h2 id="sidebarSession">Kiểm kê kho Dược</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16M8 15h3"/></svg></span></div>
-    <button id="sidebarInventory" class="workspace-import" type="button" aria-describedby="workspaceInventoryFile">Nhập danh mục kiểm kê</button>
+    <button id="sidebarInventory" class="workspace-import" type="button" aria-controls="excel" aria-describedby="workspaceInventoryFile">Nhập tệp danh mục</button>
     <p id="workspaceInventoryFile" class="workspace-file">Chưa nhập file</p>
   </section>
   <section class="workspace-card" aria-labelledby="drugCatalogCardTitle">
     <div class="workspace-card-heading"><h2 id="drugCatalogCardTitle">Danh mục thuốc</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
-    <button id="sidebarDrugCatalog" class="workspace-import" type="button" aria-describedby="workspaceDrugCatalogFile">Nhập danh mục thuốc</button>
+    <button id="sidebarDrugCatalog" class="workspace-import" type="button" aria-controls="packExcel" aria-describedby="workspaceDrugCatalogFile">Nhập danh mục thuốc</button>
     <p id="workspaceDrugCatalogFile" class="workspace-file">Chưa nhập file</p>
   </section>
   <section class="workspace-card workspace-overview" aria-labelledby="workspaceSummaryTitle">
@@ -68,7 +68,19 @@
     </aside>
   </div>
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
-    <div class="card import-card"><h2>Nhập Excel tồn kho</h2><p class="muted">Hỗ trợ Excel kiểm kê nhiều sheet. Thêm danh mục quy cách để tính số đơn vị lẻ từ số hộp.</p><label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx"><div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p><label for="packExcel">Danh mục thuốc (.xlsx)</label><input id="packExcel" type="file" accept=".xlsx"><button class="secondary" id="mergePacks">Ghép thông tin thuốc và quy cách</button><p id="packInfo" class="muted"></p><button id="downloadPackIssues" class="secondary" disabled>Xuất danh sách quy cách cần rà soát</button><div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div></div>
+    <div class="card import-card">
+      <section class="import-section" aria-labelledby="inventoryImportTitle">
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Danh sách thuốc cần kiểm kê, chia khu theo từng sheet.</p>
+        <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
+        <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
+        <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
+      </section>
+      <section class="import-section" aria-labelledby="drugImportTitle">
+        <h2 id="drugImportTitle">Danh mục thuốc</h2><p class="muted">Bổ sung thông tin thuốc và quy cách theo mã thuốc.</p>
+        <label for="packExcel">Danh mục thuốc (.xlsx)</label><input id="packExcel" type="file" accept=".xlsx">
+        <button class="secondary" id="mergePacks">Ghép thông tin thuốc và quy cách</button><p id="packInfo" class="muted"></p><button id="downloadPackIssues" class="secondary" disabled>Xuất danh sách quy cách cần rà soát</button>
+      </section>
+    </div>
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
   </div></details>
 </section>
@@ -452,8 +464,8 @@ function renderWorkspaceInfo(events=[]){
  inventoryFile.title=files.inventory;drugFile.title=files.drugs;
  $('sidebarInventory').disabled=state.source==='cloud';
  $('sidebarDrugCatalog').disabled=state.source==='cloud'||!state.items.length;
- $('sidebarInventory').title=state.source==='cloud'?'Danh mục đã dùng cho đợt chung':'Mở phần nhập danh mục kiểm kê';
- $('sidebarDrugCatalog').title=state.source==='cloud'?'Danh mục thuốc đã dùng cho đợt chung':!state.items.length?'Nhập danh mục kiểm kê trước':'Mở phần nhập danh mục thuốc và quy cách';
+ $('sidebarInventory').title=state.source==='cloud'?'Danh mục đã dùng cho đợt chung':'Mở ô Tệp danh mục';
+ $('sidebarDrugCatalog').title=state.source==='cloud'?'Danh mục thuốc đã dùng cho đợt chung':!state.items.length?'Nhập danh mục kiểm kê trước':'Mở ô Danh mục thuốc (.xlsx)';
  $('workspaceGroups').textContent=dashboardNumber(info.groupCount);
  $('workspaceRows').textContent=dashboardNumber(state.items.length);
  $('workspaceRunState').textContent=state.closedAt?'Đã chốt':!state.items.length?'Chờ danh mục':!info.remainingRows?'Hoàn tất':info.countedRows?'Đang kiểm':'Sẵn sàng';
@@ -641,7 +653,7 @@ $('mergePacks').onclick = async () => {
   if (state.source === 'cloud') return alert('Chỉ trưởng nhóm được ghép quy cách trước khi tạo đợt kiểm chung.');
   if (!state.items.length) return alert('Hãy nhập danh mục kiểm kê trước.');
   const file = $('packExcel').files[0];
-  if (!file || !file.name.toLowerCase().endsWith('.xlsx')) return alert('Hãy chọn danh mục quy cách .xlsx');
+  if (!file || !file.name.toLowerCase().endsWith('.xlsx')) return alert('Hãy chọn Danh mục thuốc (.xlsx).');
   const run=state,itemsAtStart=run.items;
   const status = $('packInfo');
   const button = $('mergePacks');
@@ -659,7 +671,7 @@ $('mergePacks').onclick = async () => {
         else if (e.data.type === 'error') reject(Error(e.data.message));
       };
       worker.onerror = e => reject(Error('Không thể xử lý Excel nền: ' + e.message));
-      status.textContent = 'Đang quét danh mục quy cách...';
+      status.textContent = 'Đang đọc danh mục thuốc...';
       worker.postMessage({ buffer, codes: [...new Set(itemsAtStart.map(i => i.code))] }, [buffer]);
     });
     if(state!==run||run.source!=='local'||run.items!==itemsAtStart)throw Error('Danh mục kiểm kê đã thay đổi. Hãy chọn lại tệp.');
