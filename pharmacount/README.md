@@ -3,10 +3,12 @@
 ## Giao diện tổng quan kiểm kê (05/12/2026)
 
 - Vòng tròn trung tâm thể hiện tiến độ theo **dòng thuốc/lô trong danh mục**, kèm số đã kiểm và số còn lại. Không cộng gộp viên, hộp, lọ thành một tổng số lượng. Chỉ hiển thị 100% khi mọi dòng đã có số đếm.
-- Bốn vòng khu vực lấy tên từ `item.shelf` (kệ hoặc sheet Excel). Bấm một vòng để mở danh sách kiểm tại khu đó; nếu có nhiều hơn bốn khu, dùng nút chuyển nhóm để xem đủ tất cả khu.
-- Timeline **Cập nhật kiểm đếm** dùng lịch sử lưu cục bộ hoặc RPC `pc_count_history` của đợt chung. Màn hình hiển thị tối đa 20 lượt; đối với cloud, lọc trong 50 lượt gần nhất. Có tên thuốc, lô, khu, người nhập, thời gian, số lượng và đơn vị. Đây là các lần lưu thành công, không phải chỉ báo người đang gõ.
+- Nền trắng chủ đạo, xanh nhạt dùng cho vòng tiến độ và phần đối chiếu. Mỗi sheet có dòng thuốc được nhập là **một nhóm**, hiển thị đủ các vòng nhóm, không phân trang bốn nhóm. Nhiều nhóm tự xuống thêm hàng; bấm vòng để mở đúng danh sách thuốc của nhóm.
+- Nguồn sheet được lưu riêng trong `item.sourceSheet` và `raw['Sheet nguồn']`, không thay thế `item.shelf` là vị trí kệ. Nhiều kệ trong một sheet vẫn là một nhóm; hai sheet trùng tên kệ vẫn là hai nhóm. Dữ liệu cũ chưa có nguồn sheet tiếp tục dùng kệ; các sheet trống/không có dòng thuốc không tạo nhóm. Bộ lọc kiểm đếm có cả nhóm và kệ; bản sao lưu, cloud JSONB và báo cáo Excel giữ nguồn sheet.
+- Timeline **Cập nhật kiểm đếm** chạy ngang, gồm các thanh bo tròn giới hạn chiều rộng: **người kiểm → tên thuốc → số lượng và đơn vị ở mép phải**. Thanh xếp so le theo thứ tự lưu từ cũ đến mới; cuộn ngang hoặc dùng nút mũi tên để xem, giữ vị trí khi đang đọc lượt cũ. Tên dài rút gọn trên thanh; tooltip/nhãn truy cập có tên đầy đủ, lô, nhóm và thời gian; bấm để mở thuốc.
+- Timeline dùng lịch sử lưu cục bộ hoặc RPC `pc_count_history` của đợt chung, tối đa 20 lượt; đối với cloud, lọc trong 50 lượt gần nhất. Đây là các lần lưu thành công, không phải chỉ báo người đang gõ. Số lượng trên mỗi thanh là số lượng của lần lưu đó.
 - Cột NXT xếp theo `abs(thực kiểm − tồn cuối)` giảm dần, hiển thị riêng thiếu/thừa và lọc các dòng chưa đối chiếu. Giữ các kiểm tra mã/lô, đơn vị và đếm đủ tất cả dòng liên quan trước khi tính chênh lệch. Xếp theo số lượng trong đơn vị của từng thuốc, không theo giá trị tiền.
-- Điện thoại chuyển bốn khu thành lưới 2×2, thanh chức năng xuống dưới và NXT xuống sau timeline. Các luồng nhập Excel, kiểm thuốc, lịch sử, xuất báo cáo và đồng bộ vẫn dùng dữ liệu hiện có.
+- Điện thoại chuyển các vòng nhóm thành lưới hai cột, timeline cuộn ngang trong khung, thanh chức năng xuống dưới và NXT xuống sau timeline. Các luồng nhập Excel, kiểm thuốc, lịch sử, xuất báo cáo và đồng bộ vẫn dùng dữ liệu hiện có.
 - Tệp `dashboard.js` chứa các phép tổng hợp dùng chung và được đưa vào bản phát hành qua `web/build.py`.
 
 Kiểm tra: `node --test pharmacount/tests/*.test.cjs` và `python3 -m unittest discover -s pharmacount/tests -p 'test_*.py' -v`. Luồng giao diện đã được kiểm tra bằng dữ liệu giả ở khung desktop, 768px và 390px; chưa kiểm thử lại luồng cloud trên hai tài khoản thực cho bản giao diện này.

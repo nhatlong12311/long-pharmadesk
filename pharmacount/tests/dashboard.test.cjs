@@ -59,6 +59,30 @@ test('all five named areas and an unassigned area survive summary without normal
   assert.equal(dashboard.summarize([item('x', {shelf: ' A '}), item('y', {shelf: 'A'})]).areas.length, 2);
 });
 
+test('group names prefer exact source worksheets and support older inventory metadata', () => {
+  assert.equal(dashboard.groupName(item('a', {sourceSheet: ' Sheet A ',
+    raw: {'Sheet nguồn': 'Older sheet'}, shelf: 'Shelf 1'})), ' Sheet A ');
+  assert.equal(dashboard.groupName(item('b', {sourceSheet: ' ',
+    raw: {'Sheet nguồn': 'Sheet B'}, shelf: 'Shelf 1'})), 'Sheet B');
+  assert.equal(dashboard.groupName(item('c', {shelf: ' Shelf C '})), ' Shelf C ');
+  assert.equal(dashboard.groupName({sourceSheet: '', shelf: ''}), 'Chưa phân kệ');
+});
+
+test('all worksheet groups remain distinct across shared shelves and combine shelves within one sheet', () => {
+  const items = Array.from({length: 7}, (_, index) => item(String(index), {
+    sourceSheet: 'Nhóm ' + (7 - index), shelf: 'Kệ chung', stock: 0,
+  }));
+  items.push(item('extra', {sourceSheet: 'Nhóm 1', shelf: 'Kệ phụ', unit: 'Hộp', stock: 0}));
+  const summary = dashboard.summarize(items, {'0': {actual: 0}, '6': {actual: 0}});
+  assert.equal(summary.areas.length, 7);
+  assert.deepEqual(summary.areas.map(area => area.name),
+    ['Nhóm 1', 'Nhóm 2', 'Nhóm 3', 'Nhóm 4', 'Nhóm 5', 'Nhóm 6', 'Nhóm 7']);
+  const first = summary.areas[0], last = summary.areas.at(-1);
+  assert.deepEqual([first.total, first.done, first.left, first.percent], [2, 1, 1, 50]);
+  assert.deepEqual([last.total, last.done, last.percent], [1, 1, 100]);
+  assert.deepEqual([summary.total, summary.done, summary.compared, summary.diff], [8, 2, 2, 0]);
+});
+
 test('invalid stock and malformed quantities do not become a zero comparison', () => {
   const items = [item('a', {stock: '0'}), item('b', {stock: Infinity}), item('c', {stock: 0}),
     item('d', {stock: 0})];

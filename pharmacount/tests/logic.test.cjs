@@ -93,8 +93,8 @@ test('actual hospital header with strength is recognized across sheets', async (
     Sheets:{TT:{index:0},UT:{index:1}}
   };
   const grids=[
-    [['Danh mục'],['STT','Mã dược','Tên thuốc, nồng độ,\nhàm lượng','ĐVT','SỐ LÔ','Hạn dùng','Số lượng'],
-      ['','','','','','','Chẵn','Lẻ'],[1,'TH001','Paracetamol 500mg','Viên','A1',46598]],
+    [['Danh mục'],['STT','Mã dược','Tên thuốc, nồng độ,\nhàm lượng','ĐVT','SỐ LÔ','Hạn dùng','Số lượng','','Kệ'],
+      ['','','','','','','Chẵn','Lẻ'],[1,'TH001','Paracetamol 500mg','Viên','A1',46598,0,0,'Tủ 7']],
     [['Danh mục'],['STT','Mã dược','Tên thuốc, nồng độ,\nhàm lượng','ĐVT','SỐ LÔ','Hạn dùng','Số lượng'],
       ['','','','','','','Chẵn','Lẻ'],[1,'TH002','Ceftriaxon 1g','Lọ','A2',46598]]
   ];
@@ -113,7 +113,79 @@ test('actual hospital header with strength is recognized across sheets', async (
   assert.equal(alertMessage,null);
   assert.equal(imported.length,2);
   assert.equal(imported[0]['Mã dược'],'TH001');
+  assert.equal(imported[0]['Kệ'],'Tủ 7');
   assert.equal(imported[1]['Kệ'],'UT');
+  assert.equal(imported[0]['Sheet nguồn'],'TT');
+  assert.equal(imported[1]['Sheet nguồn'],'UT');
+  const items=parser().parseRows(imported);
+  assert.equal(items[0].sourceSheet,'TT');
+  assert.equal(items[0].shelf,'Tủ 7');
+  assert.equal(items[1].sourceSheet,'UT');
+  assert.equal(items[1].stock,null);
+});
+
+test('ordinary sheets with drug headers preserve the first row and separate source sheet from shelves', async()=>{
+ const records={
+  'Nhóm tiêm':[
+   {'Mã dược':'A','Tên thuốc':'Thuốc A','Kệ':'01','ĐVT':'lọ','Tồn kho':12,'Sheet nguồn':'Tên cũ trong ô'},
+   {'Mã dược':'B','Tên thuốc':'Thuốc B','Kệ':'02','ĐVT':'lọ','Tồn kho':0}
+  ],
+  'Nhóm uống':[{'Mã dược':'A','Tên thuốc':'Thuốc A','Location':'01','ĐVT':'viên','Tồn kho':8}],
+  'Sheet trống':[]
+ };
+ const book={SheetNames:Object.keys(records),Sheets:Object.fromEntries(Object.keys(records).map(name=>[name,{name}]))};
+ const elements={excel:{files:[{name:'Danh muc.xlsx',arrayBuffer:async()=>new ArrayBuffer(1)}]},importBtn:{}};
+ let imported,alertMessage;
+ const ctx={
+  state:{source:'local'},$:id=>elements[id],alert:message=>{alertMessage=message},importRows:rows=>{imported=rows},
+  XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>{
+   const rows=records[sheet.name];
+   if(options.header!==1)return rows;
+   if(!rows.length)return [];
+   const headers=Object.keys(rows[0]);
+   return [headers,...rows.map(row=>headers.map(header=>row[header]??''))];
+  }}}
+ };
+ vm.createContext(ctx);
+ vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
+  slice("$('importBtn').onclick=async()=>", "$('sampleBtn').onclick="),ctx);
+ await elements.importBtn.onclick();
+ assert.equal(alertMessage,undefined);
+ assert.equal(imported.length,3);
+ assert.deepEqual(Array.from(imported,row=>row['Mã dược']),['A','B','A']);
+ const items=parser().parseRows(imported);
+ assert.deepEqual(Array.from(items,item=>item.sourceSheet),['Nhóm tiêm','Nhóm tiêm','Nhóm uống']);
+ assert.deepEqual(Array.from(items,item=>item.shelf),['01','02','01']);
+ assert.deepEqual(Array.from(items,item=>item.stock),[12,0,8]);
+ assert.equal(new Set(items.map(item=>item.id)).size,3);
+ assert.equal(records['Nhóm tiêm'][0]['Sheet nguồn'],'Tên cũ trong ô','Import must not mutate input rows');
+});
+
+test('source sheet metadata preserves exact names without changing inventory row IDs',()=>{
+ const {parseRows}=parser();
+ const original={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'Kệ 1','ĐVT':'Viên'};
+ const legacy=parseRows([original])[0];
+ const current=parseRows([{...original,'Sheet nguồn':' Khu A '}])[0];
+ assert.equal(legacy.sourceSheet,'');
+ assert.equal(current.sourceSheet,' Khu A ');
+ assert.equal(current.id,legacy.id);
+ assert.equal(current.shelf,legacy.shelf);
+});
+
+test('duplicate import warnings distinguish sheets but still flag repeated rows inside one sheet',()=>{
+ const sample={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'01','Số lô':'LOT','ĐVT':'Viên'};
+ const rows=[{...sample,'Sheet nguồn':'Nhóm A'},{...sample,'Sheet nguồn':'Nhóm B'},{...sample,'Sheet nguồn':'Nhóm B'}];
+ const elements={importInfo:{}},prompts=[];
+ const ctx={state:{source:'local',items:[],counts:{}},selected:0,parseRows:parser().parseRows,
+  $:id=>elements[id],confirm:message=>{prompts.push(message);return true},
+  crypto:{randomUUID:()=> 'new-local-run'},save:()=>{},renderCount:()=>{},show:()=>{}};
+ vm.createContext(ctx);
+ vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
+  slice('function importRows(rows){',"$('importBtn').onclick="),ctx);
+ ctx.importRows(rows);
+ assert.equal(ctx.state.items.length,3);
+ assert.match(prompts[0],/1 dòng trùng sheet/);
+ assert.match(elements.importInfo.textContent,/3 dòng từ 2 sheet/);
 });
 test('cloud submit keeps the version captured when a draft was opened', async()=>{
   let expectedVersion=null;
@@ -296,7 +368,7 @@ test('finalized XLSX sums latest contributions and retains every audit event',as
   {id:5,item_id:'A',counter_key:'guest:an',values:[0,-10],actual:-10,counter_name:'AN',created_at:'2026-11-23T02:25:00Z',note:''}
  ];
  const state={source:'cloud',sessionId:'session',closedAt:'2026-11-23T03:00:00Z',
-  items:[{id:'A',name:'Paracetamol',code:'P001',lot:'LOT1',shelf:'A',raw:{},stock:100,
+  items:[{id:'A',name:'Paracetamol',code:'P001',lot:'LOT1',sourceSheet:'Nhóm uống',shelf:'A',raw:{},stock:100,
    pack:[{name:'Hộp',factor:100},{name:'Viên',factor:1}]},
    {id:'B',name:'Mặt hàng giả B',raw:{},stock:10,pack:[{name:'Viên',factor:1}]},
    {id:'C',name:'Mặt hàng giả C',raw:{},stock:null,pack:[{name:'Viên',factor:1}]}],
@@ -320,6 +392,10 @@ test('finalized XLSX sums latest contributions and retains every audit event',as
  assert.equal(sheets[3].rows[4]['Tổng thực kiểm'],-10);
  assert.equal(sheets[0].rows[0]['Thực kiểm'],95);
  assert.equal(sheets[0].rows[0]['Số lô'],'LOT1');
+ assert.equal(sheets[0].rows[0]['Sheet nguồn'],'Nhóm uống');
+ assert.equal(sheets[0].rows[0]['Khu vực'],'A');
+ assert.equal(sheets[3].rows[0]['Sheet nguồn'],'Nhóm uống');
+ assert.equal(sheets[3].rows[0]['Khu vực'],'A');
  assert.ok(outputs[0].includes('CHOT_'));
 });
 

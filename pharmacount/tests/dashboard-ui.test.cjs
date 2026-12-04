@@ -1,0 +1,97 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const inventoryDashboard = require('../dashboard.js');
+const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+
+function section(start, end) {
+  const from = html.indexOf(start), to = html.indexOf(end, from + start.length);
+  assert.ok(from >= 0 && to > from, 'Missing application section: ' + start);
+  return html.slice(from, to);
+}
+
+// Only the DOM boundary is stubbed; the group click, filtering and timeline code are real.
+function element() {
+  return {value: '', innerHTML: '', dataset: {}, children: [], scrollLeft: 0,
+    style: {setProperty() {}}, classList: {toggle() {}, contains() {return false;}},
+    setAttribute() {}, focus() {}, querySelectorAll() {return [];},
+    replaceChildren() {this.children = [];}, append(child) {this.children.push(child);}};
+}
+
+function view(items, counts = {}) {
+  const elements = new Map();
+  const state = {items, counts, source: 'local'};
+  const context = {state, inventoryDashboard, visibleItemIndices: [], shelfChartKey: undefined,
+    dashboardScope: 'test-run', dashboardTimelineKey: '', dashboardHistory: {run: state, rows: []},
+    dashboardActivityFollowsLatest: false, navigator: {onLine: true},
+    document: {activeElement: null, createElement: element},
+    $: id => {if (!elements.has(id)) elements.set(id, element()); return elements.get(id);},
+    safe: value => String(value ?? ''), normalize: value => String(value ?? '').toLowerCase(),
+    drugDisplay: item => item, drugTitle: item => item.name, drugManufacturer: () => '',
+    lotLabel: value => value ? 'Lô ' + value : '', dashboardNumber: String,
+    formatNxt: value => value === null ? '—' : String(value),
+    latest: index => counts[items[index].id], sum: () => 0, updateNextButton() {},
+    show: tab => {context.shown = tab;}, openCountItem: index => {context.opened = index;},
+    openDashboardItem() {}, focusCountQuantity() {}};
+  vm.createContext(context);
+  vm.runInContext(section('function renderShelfChart(groups){', 'function renderStats(){')
+    + section('function renderResults(){', "$('resetFinder').onclick=")
+    + section('function renderDashboardActivity(fetchUpdates=true){', 'async function refreshDashboardActivity('), context);
+  return context;
+}
+
+const item = (id, sourceSheet, shelf = 'Kệ chung') => ({id, sourceSheet, shelf, name: id,
+  code: id, stock: null, unit: 'Viên', pack: [{factor: 1}]});
+
+test('count filters distinguish shared shelves across sheets and intersect group with shelf', () => {
+  const context = view([item('a', 'Sheet A'), item('b', 'Sheet A', 'Kệ phụ'),
+    item('c', 'Sheet B')], {a: {actual: 0}});
+  context.$('groupFilter').value = 'Sheet A';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [0, 1]);
+  context.$('shelfFilter').value = 'Kệ phụ';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
+  context.$('shelfFilter').value = '';
+  context.$('statusFilter').value = 'pending';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [1], 'Saved zero is not pending');
+});
+
+test('every source group gets a circle and opening a group clears stale filters', () => {
+  const items = Array.from({length: 7}, (_, index) => item(String(index), 'Sheet ' + index));
+  const context = view(items);
+  context.renderShelfChart(inventoryDashboard.summarize(items).areas);
+  const buttons = context.$('shelfProgress').children;
+  assert.equal(buttons.length, 7);
+  for (const id of ['quickSearch', 'shelfFilter', 'statusFilter']) context.$(id).value = 'stale';
+  buttons[5].onclick();
+  assert.equal(context.shown, 'count');
+  assert.equal(context.$('groupFilter').value, 'Sheet 5');
+  assert.deepEqual(Array.from(context.visibleItemIndices), [5]);
+  assert.equal(context.opened, 5);
+  for (const id of ['quickSearch', 'shelfFilter', 'statusFilter']) assert.equal(context.$(id).value, '');
+});
+
+test('horizontal timeline follows chronological order within a sheet and preserves saved quantities', () => {
+  const items = [item('Older drug', 'Sheet A'), item('Newer drug', 'Sheet A'), item('Other sheet', 'Sheet B')];
+  const counts = Object.fromEntries(items.map((row, index) => [row.id, {actual: 800, history: [{
+    entered_at: '2026-12-05T0' + (index + 1) + ':00:00Z', person: 'Person ' + index,
+    actual: [0, -3, 999][index], updated: index > 0,
+  }]}]));
+  const context = view(items, counts);
+  context.$('activityArea').value = 'Sheet A';
+  context.renderDashboardActivity(false);
+  const output = context.$('activityTimeline').innerHTML;
+  assert.ok(output.indexOf('Older drug') < output.indexOf('Newer drug'));
+  assert.ok(!output.includes('Other sheet'));
+  assert.match(output, /<b>0<\/b>/);
+  assert.match(output, /<b>-3<\/b>/);
+  assert.ok(!output.includes('<b>800</b>'));
+  assert.match(output, /Person 1/);
+  assert.match(output, /Điều chỉnh số đếm/);
+});

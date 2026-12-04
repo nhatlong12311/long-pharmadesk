@@ -7,6 +7,13 @@ const inventoryDashboard = (() => {
   const alphabetically = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'vi', {numeric: true})
     || (String(a ?? '') < String(b ?? '') ? -1 : String(a ?? '') > String(b ?? '') ? 1 : 0);
 
+  function groupName(item) {
+    // A worksheet is a group even when it contains several physical shelves.
+    // Older imports may only retain their shelf, so keep that usable fallback.
+    return [item?.sourceSheet, item?.raw?.['Sheet nguồn'], item?.shelf]
+      .find(name => typeof name === 'string' && name.trim()) || 'Chưa phân kệ';
+  }
+
   function actualOf(item, count) {
     // Cloud snapshots contain the combined total; values may describe only one count.
     if (finite(count?.actual)) return count.actual;
@@ -31,8 +38,8 @@ const inventoryDashboard = (() => {
     const areas = new Map();
     const result = {total: items.length, done: 0, compared: 0, diff: 0};
     for (const item of items) {
-      // Keep original Excel rows and exact shelf names; never combine unlike units.
-      const name = item.shelf || 'Chưa phân kệ';
+      // Keep original Excel rows and exact group names; never combine unlike units.
+      const name = groupName(item);
       if (!areas.has(name)) areas.set(name, {name, total: 0, done: 0, compared: 0, diff: 0});
       const area = areas.get(name);
       area.total++;
@@ -85,7 +92,7 @@ const inventoryDashboard = (() => {
     });
   }
 
-  return {summarize, localActivity, rankNxt};
+  return {groupName, summarize, localActivity, rankNxt};
 })();
 
 if (typeof module !== 'undefined') module.exports = inventoryDashboard;
