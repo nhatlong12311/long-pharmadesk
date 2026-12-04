@@ -1,68 +1,69 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=10"></head><body>
+<html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e9ede6"><title>PharmaCount • Kiểm kê kho Dược</title>
+<link rel="stylesheet" href="theme.css?v=11"></head><body>
+<div class="app-frame">
 <header class="sidebar">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">✚</span><div><strong>PharmaCount</strong><span>Kiểm kê kho Dược</span></div></div>
+  <a class="brand" href="#" id="brandHome" aria-label="PharmaCount — Tổng quan"><span class="brand-mark" aria-hidden="true">+</span><span><strong>PharmaCount</strong><small>KIỂM KÊ KHO DƯỢC</small></span></a>
+  <p class="nav-label">KHÔNG GIAN LÀM VIỆC</p>
   <nav class="nav" aria-label="Điều hướng kiểm kê">
-    <button data-tab="dashboard" class="active" aria-current="page"><span aria-hidden="true">▦</span>Tổng quan</button>
-    <button data-tab="count"><span aria-hidden="true">⊞</span>Kiểm thuốc</button>
-    <button data-tab="review"><span aria-hidden="true">✓</span>Cần kiểm lại</button>
-    <button data-tab="history"><span aria-hidden="true">◷</span>Lịch sử nhập</button>
-    <button data-tab="export"><span aria-hidden="true">⇩</span>Xuất / Đồng bộ</button>
+    <button data-tab="dashboard" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Tổng quan</span></button>
+    <button data-tab="count"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M8 11l2 2 5-5M9 17h6"/></svg><span>Kiểm thuốc</span></button>
+    <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 3v8M16 13v8"/></svg><span>Đối chiếu NXT</span></button>
+    <button data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lịch sử nhập</span></button>
+    <button data-tab="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg><span>Xuất / Đồng bộ</span></button>
   </nav>
-  <span id="mode" role="status">Chế độ cục bộ</span>
+  <div class="sidebar-data"><p class="nav-label">DỮ LIỆU KIỂM KÊ</p><button id="openCatalog" class="sidebar-tool" type="button"><span aria-hidden="true">+</span> Nhập danh mục Excel</button><button id="openSession" class="sidebar-tool" type="button"><span aria-hidden="true">⚙</span> Thiết lập đợt</button></div>
+  <div class="sidebar-session"><span class="nav-label">ĐỢT HIỆN TẠI</span><strong id="sidebarSession">Kiểm kê kho Dược</strong><span id="mode" role="status">Chỉ lưu cục bộ</span><p id="sidebarSessionHint">Số đếm được lưu trên trình duyệt này.</p></div>
+  <p class="sidebar-footnote">Rõ số đếm. Đúng tồn kho.</p>
 </header>
 <main id="workspace">
 <header class="page-header dashboard-hero" id="pageHeader">
-  <div class="page-intro">
-    <p class="eyebrow">KHO DƯỢC</p>
-    <h1 id="pageTitle" tabindex="-1">Tổng quan kiểm kê</h1>
-    <p id="overviewName" class="muted"></p>
-    <div class="masthead" id="dashboardTools">
-      <form class="dashboard-search" id="dashboardSearch">
-        <label class="sr-only" for="dashboardSearchText">Tìm theo tên thuốc</label>
-        <span aria-hidden="true" class="search-mark"></span>
-        <input id="dashboardSearchText" type="search" placeholder="Tìm theo tên thuốc…">
-        <button class="secondary" type="submit">Tìm</button>
-      </form>
-      <button id="dashboardExport" class="secondary" type="button">Xuất Excel</button>
-    </div>
-  </div>
-  <div class="hero-progress" id="dashboardProgress">
-    <div class="progress-ring" id="progressRing">
-      <div class="ring-center"><strong id="progressPercent">0%</strong><span>Đã kiểm</span></div>
-    </div>
-    <div class="hero-progress-copy">
-      <p id="countProgressText" class="progress-caption">0 / 0 mặt hàng đã kiểm</p>
-      <button id="startCatalog" class="hidden" type="button">Đến mục nhập Excel</button>
-      <button id="openCount">Vào kiểm thuốc</button>
-    </div>
-  </div>
+  <div class="page-intro"><p class="eyebrow" id="pageEyebrow">PHARMACOUNT / TỔNG QUAN</p><h1 id="pageTitle" tabindex="-1">Toàn cảnh kiểm kê</h1><p id="overviewName" class="muted"></p></div>
+  <div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm tên, mã hoặc lô thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm thuốc, mã, số lô…"><button class="secondary" type="submit">Tìm</button></form><button id="dashboardExport" class="icon-button" type="button" aria-label="Mở xuất báo cáo Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg></button></div>
 </header>
-<section id="guestPanel" class="card hidden" aria-labelledby="guestTitle">
- <h2 id="guestTitle">Tham gia đợt kiểm kê</h2>
- <form id="guestForm">
-  <label for="guestName">Tên của bạn</label>
-  <input id="guestName" autocomplete="name" required maxlength="80">
-  <div class="row actions"><button type="submit" id="guestSubmit">Vào kiểm kê</button></div>
- </form>
- <p id="guestStatus" class="muted" role="status"></p>
-</section>
+<section id="guestPanel" class="card hidden" aria-labelledby="guestTitle"><h2 id="guestTitle">Tham gia đợt kiểm kê</h2><form id="guestForm"><label for="guestName">Tên của bạn</label><input id="guestName" autocomplete="name" required maxlength="80"><div class="row actions"><button type="submit" id="guestSubmit">Vào kiểm kê</button></div></form><p id="guestStatus" class="muted" role="status"></p></section>
 <section id="dashboard" class="tab active">
-  <div class="grid metrics">
-    <div class="stat metric metric-catalog"><div class="metric-top"><span>Mặt hàng</span><span class="metric-glyph" aria-hidden="true">▦</span></div><b id="sAll">0</b><small id="sShelfNote">0 khu vực</small><div class="metric-meter" id="metricAll" aria-hidden="true"></div></div>
-    <div class="stat metric metric-done"><div class="metric-top"><span>Đã kiểm</span><span class="metric-glyph" aria-hidden="true">✓</span></div><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div class="metric-meter" id="metricDone" aria-hidden="true"></div></div>
-    <div class="stat metric metric-diff"><div class="metric-top"><span>Chênh lệch</span><span class="metric-glyph" aria-hidden="true">≠</span></div><b id="sDiff">0</b><small id="sDiffNote">Chưa có số để đối chiếu</small><div class="metric-meter" id="metricDiff" aria-hidden="true"></div></div>
-    <div class="stat metric metric-left"><div class="metric-top"><span>Chưa kiểm</span><span class="metric-glyph" aria-hidden="true">◷</span></div><b id="sLeft">0</b><small id="sLeftNote">0% danh mục</small><div class="metric-meter" id="metricLeft" aria-hidden="true"></div></div>
+  <div class="overview-metrics" aria-label="Chỉ số kiểm kê">
+    <div class="overview-metric"><span>Danh mục thuốc</span><b id="sAll">0</b><small id="sShelfNote">0 khu vực</small><div id="metricAll" hidden></div></div>
+    <div class="overview-metric"><span>Đã kiểm đếm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
+    <div class="overview-metric"><span>Chưa kiểm đếm</span><b id="sLeft">0</b><small id="sLeftNote">0% danh mục</small><div id="metricLeft" hidden></div></div>
+    <div class="overview-metric metric-attention"><span>Lệch so với NXT</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập NXT</small><div id="metricDiff" hidden></div></div>
   </div>
-  <section class="card shelf-card" aria-labelledby="shelfTitle">
-    <div class="card-title"><div><h2 id="shelfTitle">Tiến độ theo khu vực</h2><p class="muted">Đã kiểm / Tổng mặt hàng</p></div><div class="chart-legend" aria-hidden="true"><span>Đã kiểm</span><span>Chưa kiểm</span></div></div>
-    <div id="shelfProgress"></div>
-  </section>
-  <div class="dashboard-panels">
+  <div class="dashboard-grid">
+    <div class="dashboard-center">
+      <section class="orbit-overview" id="dashboardProgress" aria-labelledby="orbitTitle">
+        <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Bốn khu. Một tổng thể.</h2></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
+        <div class="orbit-map">
+          <div class="orbit-guide" aria-hidden="true"></div>
+          <div class="progress-ring" id="progressRing" role="progressbar" aria-label="Tiến độ kiểm kê toàn đợt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="ring-center"><span class="ring-kicker">TỔNG TOÀN ĐỢT</span><strong id="progressPercent">0<span>%</span></strong><p id="countProgressText" class="progress-caption">Chưa có danh mục thuốc</p><span class="ring-divider" aria-hidden="true"></span><span id="ringRemaining">Sẵn sàng bắt đầu</span></div>
+          </div>
+          <div id="shelfProgress" aria-label="Các khu kiểm kê"></div>
+        </div>
+        <div class="orbit-footer"><div class="area-pager" id="areaPager"><button id="previousAreas" class="icon-button" type="button" aria-label="Bốn khu trước">‹</button><span id="areaPageLabel"></span><button id="nextAreas" class="icon-button" type="button" aria-label="Bốn khu tiếp theo">›</button></div><p class="muted" id="areaHelp">Chọn một khu để kiểm đếm tại kệ</p><button id="startCatalog" type="button" class="hidden">+ Nhập danh mục</button><button id="openCount" type="button">Tiếp tục kiểm đếm <span aria-hidden="true">+</span></button></div>
+        <p class="progress-definition">Tiến độ tính theo từng dòng thuốc / lô trong danh mục.</p>
+      </section>
+      <section class="activity-section" aria-labelledby="activityTitle">
+        <div class="section-heading"><div><p class="eyebrow">NHỊP KIỂM KÊ</p><h2 id="activityTitle">Cập nhật kiểm đếm</h2></div><span id="activityStatus" class="status-pill" role="status">Lưu trên thiết bị</span></div>
+        <div class="activity-toolbar"><label class="sr-only" for="activityArea">Lọc cập nhật theo khu vực</label><select id="activityArea"><option value="">Tất cả khu vực</option></select><button id="refreshActivity" class="text-button" type="button">Làm mới</button><button data-tab="history" class="text-button" type="button">Xem lịch sử</button></div>
+        <p id="activityNotice" class="muted"></p><ol id="activityTimeline" class="activity-timeline" aria-label="Các lần lưu số đếm gần nhất"></ol>
+        <p class="activity-footnote">Chỉ hiển thị số đếm đã lưu thành công.</p>
+      </section>
+    </div>
+    <aside class="nxt-sidebar" aria-labelledby="dashboardNxtTitle">
+      <div class="section-heading"><div><p class="eyebrow">NHẬP · XUẤT · TỒN</p><h2 id="dashboardNxtTitle">Ưu tiên đối chiếu</h2></div><span class="nxt-symbol" aria-hidden="true">≠</span></div>
+      <p class="nxt-description">Thuốc lệch nhiều nhất hiển thị trước.</p>
+      <div class="nxt-summary-strip"><div><strong id="nxtMismatchCount">—</strong><span>có chênh lệch</span></div><div><strong id="nxtUnresolvedCount">—</strong><span>chưa đối chiếu</span></div></div>
+      <div class="nxt-segments" role="group" aria-label="Lọc thuốc đối chiếu"><button data-nxt-mode="difference" class="active" aria-pressed="true">Có lệch</button><button data-nxt-mode="shortage" aria-pressed="false">Thiếu</button><button data-nxt-mode="surplus" aria-pressed="false">Thừa</button><button data-nxt-mode="unresolved" aria-pressed="false">Chưa đủ</button></div>
+      <p id="nxtRankHint" class="nxt-rank-hint">Theo độ lệch số lượng · lớn đến nhỏ</p>
+      <div id="dashboardNxtList" class="nxt-priority-list"></div>
+      <div class="nxt-sidebar-footer"><p id="dashboardNxtSource"></p><button id="openNxtReport" type="button">Mở đối chiếu NXT</button><p id="nxtScopeNote">Tồn cuối NXT được so với tổng đã đếm của cả nhóm.</p></div>
+    </aside>
+  </div>
+  <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card"><h2>Nhập Excel tồn kho</h2><p class="muted">Hỗ trợ Excel kiểm kê nhiều sheet. Thêm danh mục quy cách để tính số đơn vị lẻ từ số hộp.</p><label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx"><div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p><label for="packExcel">Danh mục thuốc (.xlsx)</label><input id="packExcel" type="file" accept=".xlsx"><button class="secondary" id="mergePacks">Ghép thông tin thuốc và quy cách</button><p id="packInfo" class="muted"></p><button id="downloadPackIssues" class="secondary" disabled>Xuất danh sách quy cách cần rà soát</button><div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div></div>
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
-  </div>
+  </div></details>
 </section>
 <section id="count" class="tab"><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tìm mã, tên, hàm lượng, kệ hoặc lô..."><div class="row" style="margin-top:8px"><select aria-label="Lọc theo kệ" id="shelfFilter" style="flex:1"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter" style="flex:1"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <div class="card" id="editor"><button class="secondary mobile-back" id="backToList" type="button">Danh sách thuốc</button><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p><p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p><div id="quantityInputs" class="grid"></div>
@@ -122,8 +123,10 @@
 <div class="card"><h2>Đồng bộ nhiều thành viên</h2><p class="muted">Quản lý đợt trên Supabase bằng email. Dùng mục Tạo link kiểm kê bên trên để mời khách nhập tên và tham gia.</p><label>Supabase URL</label><input id="sbUrl" value="https://jpsywcjmcmvgjswkrnzo.supabase.co" readonly><label>Supabase publishable/anon key</label><input id="sbKey" value="sb_publishable_4iy9k4S074-klLeUt-jVNA_AvI0Oswi" readonly><div class="row" style="margin-top:9px"><button id="connect">Kết nối</button><button class="secondary" id="disconnect">Về chế độ cục bộ</button></div><div id="cloudUi" class="hidden"><div id="cloudActions" class="hidden"><button id="createCloud">Tạo đợt trên đám mây từ danh mục hiện tại</button><label>Mã đợt (UUID) được chia sẻ</label><input id="cloudId" placeholder="Dán mã đợt kiểm kê"><button id="joinCloud" class="secondary" style="margin-top:8px">Mở đợt được phân quyền</button><button id="copyJoinLink" class="secondary" style="margin-top:8px">Sao chép liên kết cho thành viên</button><p class="muted">Đã có liên kết vẫn cần được trưởng nhóm cấp quyền qua email mới xem hoặc nhập được.</p><div id="ownerAccessControls" class="hidden"><label for="inviteEmail">Mời thành viên bằng email</label><input id="inviteEmail" type="email" placeholder="nhanvien@benhvien.vn"><button id="invite" class="secondary" style="margin-top:8px">Cấp quyền nhập liệu</button>
 </div><button id="viewMembers" class="secondary" style="margin-top:8px">Xem thành viên đã được mời</button><div id="finalizeControls" class="hidden" style="margin-top:12px"><div class="note">Chỉ chốt khi đã kiểm đủ toàn bộ thuốc. Sau khi chốt, không ai được sửa số đếm trong đợt này.</div><button id="finalizeRun" class="danger" style="margin-top:8px">Chốt và khóa đợt kiểm kê</button></div><div id="membersList" class="muted" aria-live="polite"></div><p class="muted" id="cloudState"></p></div></div></div></section>
 </main>
+</div>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js"></script>
+<script src="dashboard.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
@@ -195,7 +198,7 @@ function drugTitle(item){
  const compact=value=>normalize(value).replace(/\s/g,'');
  return [name,compact(strength)&&!compact(name).endsWith(compact(strength))?strength:'',unit].filter(Boolean).join(' · ');
 }
-const pageTitles={dashboard:'Tổng quan kiểm kê',count:'Kiểm thuốc tại kệ',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
+const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc tại kệ',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
 function show(id,navigate=false){
  const overview=id==='dashboard';
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.id===id));
@@ -206,6 +209,7 @@ function show(id,navigate=false){
    else button.removeAttribute('aria-current');
  });
  $('pageTitle').textContent=pageTitles[id];
+ $('pageEyebrow').textContent='PHARMACOUNT / '+({dashboard:'TỔNG QUAN',count:'KIỂM THUỐC',review:'ĐỐI CHIẾU',history:'LỊCH SỬ',export:'XUẤT & ĐỒNG BỘ'}[id]||'KHO DƯỢC');
  $('pageHeader').classList.toggle('dashboard-hero',overview);
  for(const key of ['dashboardTools','dashboardProgress','overviewName'])$(key).classList.toggle('hidden',!overview);
  if(id==='count')renderCount();
@@ -221,7 +225,21 @@ document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
  }
  show(button.dataset.tab,true);
 });
-$('startCatalog').onclick=()=>$('excel').focus();
+function openDashboardSetup(target='excel'){
+ if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
+ show('dashboard',true);
+ $('catalogDetails').open=true;
+ $(target).focus();
+ $(target).scrollIntoView({block:'center'});
+}
+$('startCatalog').onclick=()=>openDashboardSetup();
+$('openCatalog').onclick=()=>openDashboardSetup();
+$('openSession').onclick=()=>openDashboardSetup('sessionName');
+$('brandHome').onclick=event=>{
+ event.preventDefault();
+ if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
+ show(guestToken!==null||user?.is_anonymous?'count':'dashboard',true);
+};
 $('openCount').onclick=()=>show('count',true);
 $('dashboardExport').onclick=()=>show('export',true);
 $('dashboardSearch').onsubmit=event=>{
@@ -234,90 +252,199 @@ $('dashboardSearch').onsubmit=event=>{
 };
 $('backToList').onclick=()=>$('quickSearch').focus();
 
-let shelfChartKey;
-function renderShelfChart(shelves){
-  const key=JSON.stringify(shelves);
-  if(key===shelfChartKey)return;
-  shelfChartKey=key;
-  const container=$('shelfProgress');
-  const focused=document.activeElement?.dataset.shelf;
-  const scroll=container.scrollLeft;
-  container.replaceChildren();
-  if(!shelves.length){
-    const empty=document.createElement('p');
-    empty.className='chart-empty muted';
-    empty.textContent='Nhập danh mục để xem tiến độ theo khu vực.';
-    container.append(empty);
-    return;
-  }
-  const max=shelves[0].total;
-  for(const shelf of shelves){
-    const button=document.createElement('button');
-    button.type='button';button.className='shelf-bar';button.dataset.shelf=shelf.name;
-    button.setAttribute('aria-label',shelf.name+' · '+shelf.done+'/'+shelf.total+' mặt hàng đã kiểm');
-    const name=document.createElement('span');name.className='shelf-name';name.textContent=shelf.name;
-    const track=document.createElement('span');track.className='shelf-track';
-    const total=document.createElement('span');total.className='shelf-total';total.style.setProperty('--shelf-size',(100*shelf.total/max)+'%');
-    const done=document.createElement('span');done.className='shelf-done';done.style.setProperty('--shelf-size',(100*shelf.done/shelf.total)+'%');
-    const label=document.createElement('span');label.className='shelf-count';label.textContent=shelf.done+' / '+shelf.total;
-    total.append(done);track.append(total);button.append(label,track,name);
-    button.onclick=()=>{
-      $('quickSearch').value='';$('statusFilter').value='';
-      show('count',true);
-      $('shelfFilter').value=shelf.name;
-      renderResults();
-      if(visibleItemIndices.length)selectItem(visibleItemIndices[0]);
-    };
-    container.append(button);
-    if(focused===shelf.name)button.focus({preventScroll:true});
-  }
-  container.scrollLeft=scroll;
+let shelfChartKey,areaPage=0,dashboardScope='',dashboardNxtMode='difference',dashboardTimelineKey='';
+let dashboardHistory={run:null,rows:[],loading:false,error:'',updatedAt:0,signature:''};
+const dashboardNumber=value=>Number(value).toLocaleString('vi-VN');
+function openDashboardItem(index,query=''){
+ if(!state.items[index])return;
+ if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
+ $('quickSearch').value=query;$('statusFilter').value='';
+ show('count',true);
+ $('shelfFilter').value='';renderResults();
+ openCountItem(index);focusCountQuantity();
 }
+function renderShelfChart(shelves){
+ areaPage=Math.min(areaPage,Math.max(0,Math.ceil(shelves.length/4)-1));
+ const key=JSON.stringify([areaPage,shelves]);
+ $('areaPager').hidden=shelves.length<=4;
+ $('areaPageLabel').textContent=(areaPage*4+1)+'–'+Math.min(shelves.length,areaPage*4+4)+' / '+shelves.length+' khu';
+ $('previousAreas').disabled=areaPage===0;
+ $('nextAreas').disabled=(areaPage+1)*4>=shelves.length;
+ $('areaHelp').textContent=shelves.length?'Chọn một khu để kiểm đếm tại kệ':'Tên khu sẽ lấy từ cột kệ hoặc sheet trong Excel';
+ if(key===shelfChartKey)return;
+ shelfChartKey=key;
+ const container=$('shelfProgress'),focused=document.activeElement?.dataset.shelf;
+ container.replaceChildren();
+ const visible=shelves.slice(areaPage*4,areaPage*4+4);
+ for(let position=0;position<4;position++){
+  const shelf=visible[position],button=document.createElement('button');
+  button.type='button';button.className='area-orb area-orb-'+position;
+  if(!shelf){
+   button.disabled=true;button.classList.add('area-empty');
+   button.innerHTML='<span class="area-name">Khu vực</span><strong>—</strong><span class="area-count">Chưa có dữ liệu</span>';
+  }else{
+   button.dataset.shelf=shelf.name;button.style.setProperty('--area-progress',shelf.percent+'%');
+   button.classList.toggle('area-complete',shelf.done===shelf.total);
+   button.setAttribute('aria-label',shelf.name+' · '+shelf.done+'/'+shelf.total+' dòng đã kiểm. Mở kiểm đếm khu này.');
+   button.innerHTML='<span class="area-name">'+safe(shelf.name)+'</span><strong>'+shelf.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(shelf.done)+' / '+dashboardNumber(shelf.total)+' đã kiểm</span>';
+   button.onclick=()=>{
+    $('quickSearch').value='';$('statusFilter').value='';
+    show('count',true);$('shelfFilter').value=shelf.name;renderResults();
+    if(visibleItemIndices.length)openCountItem(visibleItemIndices[0]);
+   };
+  }
+  container.append(button);
+  if(shelf&&focused===shelf.name)button.focus({preventScroll:true});
+ }
+}
+$('previousAreas').onclick=()=>{areaPage--;renderStats()};
+$('nextAreas').onclick=()=>{areaPage++;renderStats()};
 
 function renderStats(){
- const shelves=new Map();
- let done=0,compared=0,diff=0;
- for(const item of state.items){
-   const name=item.shelf||'Chưa phân kệ';
-   if(!shelves.has(name))shelves.set(name,{name,total:0,done:0});
-   const shelf=shelves.get(name);
-   shelf.total++;
-   const count=state.counts[item.id];
-   if(!count)continue;
-   done++;
-   shelf.done++;
-   if(item.stock!==null){
-     compared++;
-     if(sum(item,count.values)!==item.stock)diff++;
-   }
+ const {total,done,left,percent,areas}=inventoryDashboard.summarize(state.items,state.counts);
+ const scope=nxtKey(state);
+ if(dashboardScope!==scope){
+  dashboardScope=scope;areaPage=0;dashboardNxtMode='difference';
+  $('activityArea').value='';dashboardTimelineKey='';
  }
- const total=state.items.length,left=total-done;
- const percent=total?Math.round(100*done/total):0,leftPercent=total?Math.round(100*left/total):0;
  $('overviewName').textContent=state.name;
+ $('sidebarSession').textContent=state.name;
  $('progressRing').style.setProperty('--progress',percent+'%');
- $('progressPercent').textContent=percent+'%';
- const needsCatalog=!total && state.source!=='cloud';
- $('countProgressText').textContent=total ? done+' / '+total+' mặt hàng đã kiểm' : 'Đợt kiểm kê chưa có mặt hàng.';
- $('progressRing').classList.toggle('hidden',!total);
+ $('progressRing').setAttribute('aria-valuenow',String(percent));
+ $('progressRing').setAttribute('aria-valuetext',done+' / '+total+' dòng thuốc đã kiểm');
+ $('progressPercent').innerHTML=percent+'<span>%</span>';
+ $('countProgressText').textContent=total?dashboardNumber(done)+' / '+dashboardNumber(total)+' dòng đã kiểm':'Chưa có danh mục thuốc';
+ $('ringRemaining').textContent=total?(left?'Còn '+dashboardNumber(left)+' dòng chưa kiểm':'Đã kiểm đủ danh mục'):'Nhập danh mục để bắt đầu';
+ const needsCatalog=!total&&state.source!=='cloud';
  $('startCatalog').classList.toggle('hidden',!needsCatalog);
- $('openCount').classList.toggle('hidden',needsCatalog);
- $('openCount').disabled=!total;
- $('sAll').textContent=total;
- $('sDone').textContent=done;
- $('sDiff').textContent=diff;
- $('sLeft').textContent=left;
- $('sShelfNote').textContent=shelves.size+' khu vực';
- $('sDoneNote').textContent=percent+'% danh mục';
- $('sLeftNote').textContent=leftPercent+'% danh mục';
- $('sDiffNote').textContent=compared?'Trên '+compared+' dòng có tồn máy':'Chưa có số để đối chiếu';
- for(const [id,value] of [['metricAll',total?100:0],['metricDone',percent],['metricDiff',compared?100*diff/compared:0],['metricLeft',leftPercent]])
-   $(id).style.setProperty('--meter',value+'%');
- renderShelfChart([...shelves.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'vi')));
+ $('openCount').classList.toggle('hidden',needsCatalog);$('openCount').disabled=!total;
+ $('openCount').firstChild.textContent=state.closedAt?'Xem kết quả kiểm kê ':done?'Tiếp tục kiểm đếm ':'Bắt đầu kiểm đếm ';
+ $('sAll').textContent=dashboardNumber(total);$('sDone').textContent=dashboardNumber(done);$('sLeft').textContent=dashboardNumber(left);
+ $('sShelfNote').textContent=areas.length+' khu vực';$('sDoneNote').textContent=percent+'% danh mục';
+ $('sLeftNote').textContent=total?'Dòng chưa có số đếm':'Chưa nhập danh mục';
+ $('dashboardRunStatus').textContent=state.closedAt?'Đã chốt đợt':!total?'Chưa bắt đầu':done===total?'Đã kiểm đủ':'Đang kiểm kê';
+ $('dashboardRunStatus').dataset.state=state.closedAt||done===total&&total?'complete':'neutral';
+ renderShelfChart(areas);
+ const areaSelect=$('activityArea'),previous=areaSelect.value;
+ const options='<option value="">Tất cả khu vực</option>'+areas.map(area=>'<option value="'+safe(area.name)+'">'+safe(area.name)+'</option>').join('');
+ if(areaSelect.innerHTML!==options){areaSelect.innerHTML=options;areaSelect.value=areas.some(area=>area.name===previous)?previous:''}
  if(document.activeElement!==$('sessionName'))$('sessionName').value=state.name;
  $('sessionId').textContent=state.sessionId?'Mã đợt: '+state.sessionId:'Dữ liệu trên thiết bị này';
  renderGuestSharing();
- $('mode').textContent=state.source==='cloud'?(state.closedAt?'Đã chốt đợt':'Đồng bộ đám mây'):'Chỉ lưu cục bộ';
+ $('mode').textContent=state.source==='cloud'?(state.closedAt?'Đã chốt đợt':'Đợt chung trên đám mây'):'Chỉ lưu cục bộ';
+ $('sidebarSessionHint').textContent=state.source==='cloud'?'Theo dõi số đếm đã lưu của cả nhóm.':'Số đếm được lưu trên trình duyệt này.';
+ renderDashboardNxt();renderDashboardActivity();
 }
+function renderDashboardNxt(){
+ if(user?.is_anonymous)return;
+ const list=$('dashboardNxtList');
+ let source,rows=[];
+ try{source=readNxt(state);if(source)rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts))}
+ catch{
+  list.innerHTML='<div class="nxt-empty"><h3>Chưa đọc được báo cáo</h3><p>Nhập lại file NXT để tiếp tục đối chiếu.</p></div>';
+  for(const id of ['sDiff','nxtMismatchCount','nxtUnresolvedCount'])$(id).textContent='—';
+  $('sDiffNote').textContent='Cần nhập lại NXT';$('dashboardNxtSource').textContent='Không đọc được nguồn NXT.';
+  return;
+ }
+ const differences=rows.filter(row=>Number.isFinite(row.delta)&&row.delta!==0);
+ const unresolved=rows.filter(row=>!Number.isFinite(row.delta));
+ $('sDiff').textContent=source?dashboardNumber(differences.length):'—';
+ $('sDiffNote').textContent=source?(unresolved.length?unresolved.length+' dòng chưa đối chiếu':'Đã đối chiếu '+rows.length+' dòng'):'Chưa nhập báo cáo NXT';
+ $('nxtMismatchCount').textContent=source?dashboardNumber(differences.length):'—';
+ $('nxtUnresolvedCount').textContent=source?dashboardNumber(unresolved.length):'—';
+ $('dashboardNxtSource').textContent=source?'Nguồn: '+source.name:'Chưa có báo cáo NXT cho đợt này.';
+ $('openNxtReport').textContent=source?'Mở toàn bộ đối chiếu':'Nhập báo cáo NXT';
+ document.querySelectorAll('[data-nxt-mode]').forEach(button=>{
+  const active=button.dataset.nxtMode===dashboardNxtMode;
+  button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  button.disabled=!source;
+ });
+ $('nxtRankHint').textContent=dashboardNxtMode==='unresolved'?'Cần đủ số đếm và cùng đơn vị để đối chiếu':'Theo độ lệch số lượng · lớn đến nhỏ';
+ if(!source){
+  list.innerHTML='<div class="nxt-empty"><span class="nxt-empty-mark" aria-hidden="true">≋</span><h3>Thêm báo cáo NXT</h3><p>Đối chiếu tồn cuối với thực đếm để thấy ngay thuốc cần kiểm tra lại.</p></div>';
+  return;
+ }
+ const shown=(dashboardNxtMode==='unresolved'?unresolved:differences.filter(row=>dashboardNxtMode==='shortage'?row.delta<0:dashboardNxtMode==='surplus'?row.delta>0:true));
+ if(!shown.length){
+  const noDifferences=dashboardNxtMode==='difference';
+  list.innerHTML='<div class="nxt-empty"><span class="nxt-empty-mark" aria-hidden="true">✓</span><h3>'+(!rows.length?'Báo cáo chưa có dòng thuốc':noDifferences?(unresolved.length?'Chưa có lệch đã xác định':'Các dòng đã khớp'):'Không có dòng phù hợp')+'</h3><p>'+(unresolved.length&&noDifferences?'Còn '+unresolved.length+' dòng cần đủ dữ liệu trước khi kết luận.':'Kết quả sẽ cập nhật khi có số đếm mới được lưu.')+'</p></div>';
+  return;
+ }
+ const oldFocus=document.activeElement?.dataset.nxtId,scroll=list.scrollTop;
+ list.innerHTML=shown.slice(0,30).map((row,index)=>{
+  const unit=row.matches[0]?.unit||[...row.units].join(', ')||'đơn vị';
+  const known=Number.isFinite(row.delta),direction=known?(row.delta<0?'shortage':'surplus'):'unresolved';
+  return '<button class="nxt-priority-item '+direction+'" type="button" data-nxt-index="'+index+'" data-nxt-id="'+safe(row.id)+'"><span class="nxt-item-top"><strong>'+safe(drugNxtName(row))+'</strong><span class="delta-badge">'+(known?(row.delta<0?'Thiếu ':'Thừa ')+formatNxt(row.delta,true):'Chưa đủ')+'</span></span><span class="nxt-item-code">'+safe(row.code.toUpperCase()+(row.lot?' · Lô '+row.lot:' · Tất cả lô'))+'</span><span class="nxt-item-values"><span>NXT <b>'+formatNxt(row.amount)+'</b></span><span>Thực đếm <b>'+formatNxt(row.actual)+'</b></span><small>'+safe(unit)+'</small></span>'+(known?'':'<span class="nxt-unresolved-reason">'+safe(row.reason)+'</span>')+'</button>';
+ }).join('')+(shown.length>30?'<p class="nxt-more">Đang hiện 30 / '+shown.length+' dòng. Mở toàn bộ đối chiếu để xem tiếp.</p>':'');
+ list.querySelectorAll('[data-nxt-index]').forEach(button=>{
+  button.onclick=()=>{
+   const row=shown[Number(button.dataset.nxtIndex)],index=state.items.findIndex(item=>item.id===row.matches[0]?.id);
+   if(index>=0)openDashboardItem(index,row.code);
+   else{show('review',true);$('nxtSearch').value=row.code;$('nxtFilter').value='all';renderNxtReview();$('nxtSearch').focus()}
+  };
+  if(button.dataset.nxtId===oldFocus)button.focus({preventScroll:true});
+ });
+ list.scrollTop=scroll;
+}
+document.querySelectorAll('[data-nxt-mode]').forEach(button=>button.onclick=()=>{dashboardNxtMode=button.dataset.nxtMode;renderDashboardNxt()});
+$('openNxtReport').onclick=()=>{show('review',true);$('nxtPanel').scrollIntoView({block:'start'});$('nxtFile').focus({preventScroll:true})};
+
+function renderDashboardActivity(fetchUpdates=true){
+ if(dashboardHistory.run!==state)dashboardHistory={run:state,rows:[],loading:false,error:'',updatedAt:0,signature:''};
+ const cloud=state.source==='cloud',cache=dashboardHistory;
+ const byId=new Map(state.items.map((item,itemIndex)=>[item.id,{item,itemIndex}]));
+ const events=cloud?cache.rows.flatMap(row=>byId.has(row.item_id)?[{...row,...byId.get(row.item_id)}]:[]):inventoryDashboard.localActivity(state.items,state.counts);
+ const area=$('activityArea').value,filtered=events.filter(row=>!area||(row.item.shelf||'Chưa phân kệ')===area).slice(0,20);
+ const status=$('activityStatus'),offline=cloud&&!navigator.onLine;
+ status.textContent=!cloud?'Lưu trên thiết bị':offline?'Mất kết nối':cache.loading?'Đang cập nhật':cache.error?'Chưa cập nhật':cache.updatedAt?'Đã cập nhật '+new Date(cache.updatedAt).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'Đợi kết nối';
+ status.dataset.state=offline||cache.error?'warning':cloud&&cache.updatedAt?'complete':'neutral';
+ $('activityNotice').textContent=cache.error?'Chưa tải được cập nhật mới. Bấm Làm mới để thử lại.':cloud&&cache.updatedAt?'Trong 50 lượt lưu gần nhất của cả nhóm · hiện tối đa 20 lượt.':'Các lượt lưu mới nhất hiển thị trước · tối đa 20 lượt.';
+ $('refreshActivity').disabled=cache.loading;
+ const key=JSON.stringify([dashboardScope,area,filtered.map(row=>[row.item.id,row.event_id,row.entered_at,row.actual,row.person,row.updated]),cache.loading,cache.error]);
+ if(key!==dashboardTimelineKey){
+  dashboardTimelineKey=key;
+  const list=$('activityTimeline'),focused=document.activeElement?.dataset.activityKey,scroll=list.scrollTop;
+  list.innerHTML=filtered.length?filtered.map((row,index)=>{
+   const date=new Date(row.entered_at),valid=Number.isFinite(date.getTime());
+   const clock=valid?date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'—';
+   const dateLabel=valid?date.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}):'';
+   const key=row.item.id+':'+(row.event_id??row.entered_at??index)+':'+(row.eventIndex??0);
+   const actual=Number.isFinite(row.actual)?formatNxt(row.actual):'—';
+   return '<li><button class="activity-entry" type="button" data-activity-index="'+index+'" data-activity-key="'+safe(key)+'"><span class="activity-time"><time'+(valid?' datetime="'+safe(date.toISOString())+'"':'')+'>'+clock+'</time><small>'+dateLabel+'</small></span><span class="activity-node" aria-hidden="true"></span><span class="activity-body"><strong>'+safe([drugDisplay(row.item).name,drugDisplay(row.item).strength].filter(Boolean).join(' · '))+'</strong><span>'+safe([row.item.shelf||'Chưa phân kệ',lotLabel(row.item.lot),row.person||'Người kiểm',row.updated?'Điều chỉnh':'Đã nhập'].filter(Boolean).join(' · '))+'</span></span><span class="activity-quantity">'+actual+'<small>'+safe(row.item.unit||'đơn vị')+'</small></span></button></li>';
+  }).join(''):'<li class="activity-empty"><span aria-hidden="true">◷</span><div><strong>'+(cache.loading?'Đang tải cập nhật…':area?'Không có cập nhật khu này trong các lượt gần nhất':'Chưa có lượt kiểm đếm')+'</strong><p>Thuốc sẽ xuất hiện ở đây sau khi xác nhận số đếm.</p></div></li>';
+  list.querySelectorAll('[data-activity-index]').forEach(button=>{
+   button.onclick=()=>openDashboardItem(filtered[Number(button.dataset.activityIndex)].itemIndex);
+   if(button.dataset.activityKey===focused)button.focus({preventScroll:true});
+  });
+  list.scrollTop=scroll;
+ }
+ if(fetchUpdates&&cloud)void refreshDashboardActivity();
+}
+async function refreshDashboardActivity(force=false){
+ const run=state,cache=dashboardHistory,requestClient=client,requestUser=user;
+ if(run.source!=='cloud'||!requestClient||!requestUser||requestUser.is_anonymous||!run.sessionId||!$('dashboard').classList.contains('active')||cache.loading)return;
+ const signature=JSON.stringify(Object.entries(run.counts).map(([id,count])=>[id,count.checkedAt,count.actual]));
+ if(!force&&cache.updatedAt&&cache.signature===signature&&Date.now()-cache.updatedAt<20000)return;
+ cache.loading=true;renderDashboardActivity(false);
+ const isCurrent=()=>state===run&&dashboardHistory===cache&&client===requestClient&&user?.id===requestUser.id;
+ try{
+  const {data,error}=await requestClient.rpc('pc_count_history',{p_session:run.sessionId,p_before:null});
+  if(!isCurrent())return;
+  if(error)throw error;
+  cache.rows=Array.isArray(data)?data:[];cache.updatedAt=Date.now();cache.signature=signature;cache.error='';
+ }catch(error){
+  if(!isCurrent()||handleCloudAccessError(error))return;
+  cache.error='Chưa tải được lịch sử';
+ }finally{
+  cache.loading=false;
+  if(isCurrent())renderDashboardActivity(false);
+ }
+}
+$('activityArea').onchange=()=>renderDashboardActivity(false);
+$('refreshActivity').onclick=()=>state.source==='cloud'?refreshDashboardActivity(true):renderDashboardActivity(false);
+window.addEventListener('offline',()=>renderDashboardActivity(false));
+window.addEventListener('online',()=>{renderDashboardActivity(false);void refreshDashboardActivity(true)});
+
 $('saveName').onclick=()=>{if(state.source==='cloud')return alert('Tên đợt chung chỉ được đổi bởi trưởng nhóm trên máy chủ.');state.name=$('sessionName').value.trim()||'Kiểm kê kho Dược';save();alert('Đã lưu tên đợt')};
 $('newLocal').onclick=()=>{
  const promptText=state.source==='cloud'
@@ -605,14 +732,14 @@ function openCountItem(index){
  return true;
 }
 function selectItem(i){countDraftEdited=false;$('saveState').textContent=state.closedAt?'Đợt kiểm kê đã chốt; chỉ được xem và xuất kết quả.':'';selected=i;updateNextButton();const item=state.items[i];const saved=ownCount(i);draftVersion=saved?.version||null;draft=Object.fromEntries(item.pack.map((_,k)=>[k,String(saved?.values?.[k]??0)]));foldLegacyBlisters(item);revealed=!!saved;draftConfirmed=!!saved;renderEditor()}
-function renderCount(){const shelves=[...new Set(state.items.map(x=>x.shelf))].sort();const old=$('shelfFilter').value;$('shelfFilter').innerHTML='<option value="">Tất cả kệ</option>'+shelves.map(s=>'<option value="'+safe(s)+'">'+safe(s)+'</option>').join('');$('shelfFilter').value=shelves.includes(old)?old:'';renderResults();if(state.items.length)selectItem(Math.min(selected,state.items.length-1));else{
+function renderCount(){const shelves=[...new Set(state.items.map(x=>x.shelf||'Chưa phân kệ'))].sort();const old=$('shelfFilter').value;$('shelfFilter').innerHTML='<option value="">Tất cả kệ</option>'+shelves.map(s=>'<option value="'+safe(s)+'">'+safe(s)+'</option>').join('');$('shelfFilter').value=shelves.includes(old)?old:'';renderResults();if(state.items.length)selectItem(Math.min(selected,state.items.length-1));else{
  $('drugTitle').textContent='Chưa có danh mục';$('drugManufacturer').hidden=true;$('drugManufacturer').textContent='';$('drugMeta').textContent='Hãy nhập Excel ở Tổng quan';
  $('position').textContent='';$('quantityInputs').replaceChildren();$('quantityHint').hidden=true;$('note').value='';
  $('actualLabel').textContent='Tổng thực kiểm';$('actual').textContent='0';
  $('teamTotal').hidden=true;$('teamTotal').textContent='';$('comparison').textContent='';$('saveState').textContent='';
  updateConfirmButton();
 }}
-function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFilter').value,shelf=$('shelfFilter').value;let ids=state.items.map((x,i)=>i).filter(i=>{const x=state.items[i],c=latest(i),diff=c&&x.stock!==null&&sum(x,c.values)!==x.stock;return(!q||normalize([drugTitle(x),x.name,drugManufacturer(x),x.code,x.lot,x.shelf].join(' ')).includes(q))&&(!shelf||x.shelf===shelf)&&(!f||f==='pending'&&!c||f==='diff'&&diff||f==='ok'&&c&&x.stock!==null&&!diff)});
+function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFilter').value,shelf=$('shelfFilter').value;let ids=state.items.map((x,i)=>i).filter(i=>{const x=state.items[i],c=latest(i),diff=c&&x.stock!==null&&sum(x,c.values)!==x.stock;return(!q||normalize([drugTitle(x),x.name,drugManufacturer(x),x.code,x.lot,x.shelf].join(' ')).includes(q))&&(!shelf||(x.shelf||'Chưa phân kệ')===shelf)&&(!f||f==='pending'&&!c||f==='diff'&&diff||f==='ok'&&c&&x.stock!==null&&!diff)});
  visibleItemIndices=ids;
  updateNextButton();
  const filtered=Boolean(q||shelf||f);
@@ -955,7 +1082,7 @@ function renderNxtReview(){
  $('nxtComparison').hidden=!source;
  sourceLabel.textContent=source?source.name:'';
  if(!source){results.replaceChildren();return}
- const rows=compareNxt(source,state,state.counts);
+ const rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts));
  const summary=rows.reduce((totals,row)=>{totals[row.reason]=(totals[row.reason]||0)+1;return totals},Object.create(null));
  $('nxtSummary').textContent=Object.entries(summary).map(([status,count])=>status+' '+count).join(' · ');
  const filtered=rows.filter(row=>mode==='all'||(mode==='unresolved'?row.delta===null:row.reason===mode));
@@ -983,7 +1110,7 @@ $('nxtImport').onclick=async()=>{
   if(state!==run||user?.is_anonymous)return;
   if(readNxt(run)&&!confirm('Thay báo cáo NXT đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo NXT hiện tại.';return}
   run.localId??=crypto.randomUUID();
-  localStorage.setItem(nxtKey(run),JSON.stringify({name:file.name,rows}));
+  localStorage.setItem(nxtKey(run),JSON.stringify({name:file.name,rows,importedAt:new Date().toISOString()}));
   save();
   $('nxtFilter').value='all';$('nxtSearch').value='';
   renderNxtReview();
@@ -1323,7 +1450,7 @@ $('copyGuestLink').onclick=async()=>{
  }
  if(state.source!=='cloud'){
   if(!state.items.length){
-   show('dashboard',true);$('excel').focus();
+   openDashboardSetup();
    return;
   }
   if(!await createCloudRun(true))return;

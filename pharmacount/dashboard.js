@@ -1,0 +1,91 @@
+'use strict';
+
+const inventoryDashboard = (() => {
+  const finite = value => typeof value === 'number' && Number.isFinite(value);
+  const saved = (counts, id) => counts && Object.prototype.hasOwnProperty.call(counts, id)
+    ? counts[id] : null;
+  const alphabetically = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'vi', {numeric: true})
+    || (String(a ?? '') < String(b ?? '') ? -1 : String(a ?? '') > String(b ?? '') ? 1 : 0);
+
+  function actualOf(item, count) {
+    // Cloud snapshots contain the combined total; values may describe only one count.
+    if (finite(count?.actual)) return count.actual;
+    if (!Array.isArray(item.pack) || !item.pack.length || !Array.isArray(count?.values)) return null;
+    let total = 0n;
+    for (let i = 0; i < item.pack.length; i++) {
+      const factor = item.pack[i].factor;
+      const text = String(count.values[i] ?? '').trim();
+      const quantity = text === '' ? 0 : /^-?\d+$/.test(text) ? Number(text) : NaN;
+      if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(factor) || factor < 1) return null;
+      total += BigInt(quantity) * BigInt(factor);
+    }
+    const value = Number(total);
+    return Number.isSafeInteger(value) ? value : null;
+  }
+
+  const progress = row => ({...row, left: row.total - row.done,
+    percent: !row.total ? 0 : row.done === row.total ? 100
+      : Math.min(99, Math.round(100 * row.done / row.total))});
+
+  function summarize(items = [], counts = {}) {
+    const areas = new Map();
+    const result = {total: items.length, done: 0, compared: 0, diff: 0};
+    for (const item of items) {
+      // Keep original Excel rows and exact shelf names; never combine unlike units.
+      const name = item.shelf || 'Chưa phân kệ';
+      if (!areas.has(name)) areas.set(name, {name, total: 0, done: 0, compared: 0, diff: 0});
+      const area = areas.get(name);
+      area.total++;
+      const count = saved(counts, item.id);
+      if (!count || typeof count !== 'object') continue;
+      result.done++;
+      area.done++;
+      const actual = actualOf(item, count);
+      if (!finite(item.stock) || actual === null) continue;
+      result.compared++;
+      area.compared++;
+      if (actual !== item.stock) {
+        result.diff++;
+        area.diff++;
+      }
+    }
+    return {...progress(result), areas: [...areas.values()]
+      .sort((a, b) => alphabetically(a.name, b.name)).map(progress)};
+  }
+
+  function localActivity(items = [], counts = {}) {
+    const events = [];
+    items.forEach((item, itemIndex) => {
+      const count = saved(counts, item.id);
+      if (!count || typeof count !== 'object') return;
+      const legacy = !Array.isArray(count.history);
+      const history = legacy ? [{entered_at: count.checkedAt, person: count.by,
+        quantities: Array.isArray(count.values) ? [...count.values] : [], pack: item.pack,
+        actual: actualOf(item, count), note: count.note, updated: false}] : count.history;
+      history.forEach((event, eventIndex) => {
+        if (!event || typeof event !== 'object') return;
+        const parsed = Date.parse(event.entered_at);
+        events.push({row: {...event, item_id: item.id, itemIndex, item, eventIndex, legacy},
+          time: Number.isFinite(parsed) ? parsed : -Infinity, order: events.length});
+      });
+    });
+    // Source order breaks timestamp ties: a later saved local event appears first.
+    return events.sort((a, b) => (a.time === b.time ? b.order - a.order : b.time - a.time))
+      .map(event => event.row);
+  }
+
+  function rankNxt(rows = []) {
+    return [...rows].sort((a, b) => {
+      const aKnown = finite(a.delta), bKnown = finite(b.delta);
+      if (aKnown !== bKnown) return aKnown ? -1 : 1;
+      if (aKnown && Math.abs(a.delta) !== Math.abs(b.delta)) return Math.abs(b.delta) - Math.abs(a.delta);
+      return alphabetically(a.label || a.name, b.label || b.name)
+        || alphabetically(a.code, b.code) || alphabetically(a.lot, b.lot)
+        || alphabetically(a.id, b.id);
+    });
+  }
+
+  return {summarize, localActivity, rankNxt};
+})();
+
+if (typeof module !== 'undefined') module.exports = inventoryDashboard;
