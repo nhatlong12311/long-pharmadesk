@@ -68,6 +68,54 @@ test('group names prefer exact source worksheets and support older inventory met
   assert.equal(dashboard.groupName({sourceSheet: '', shelf: ''}), 'Chưa phân kệ');
 });
 
+test('catalog files distinguish an empty inventory from older rows with no source filename', () => {
+  assert.deepEqual(dashboard.catalogFiles(),
+    {inventory: '', drugs: '', hasInventory: false, hasDrugCatalog: false});
+  assert.deepEqual(dashboard.catalogFiles([item('legacy', {name: 'Đợt tháng 11',
+    packText: 'Hộp 10 viên', raw: {'Tên file': 'not-the-inventory-source.xlsx'}})]),
+    {inventory: '', drugs: '', hasInventory: true, hasDrugCatalog: false});
+});
+
+test('catalog files prefer explicit inventory provenance and preserve the exact filenames', () => {
+  const row = item('a', {inventoryFileName: ' dmkk11.xlsx ',
+    raw: {'File danh mục kiểm kê': 'outdated.xlsx'}, drugCatalogFileName: ' DM thuốc + quy cách.xlsx '});
+  assert.deepEqual(dashboard.catalogFiles([row]), {inventory: ' dmkk11.xlsx ',
+    drugs: ' DM thuốc + quy cách.xlsx ', hasInventory: true, hasDrugCatalog: true});
+  assert.equal(dashboard.catalogFiles([item('fallback', {inventoryFileName: ' \t',
+    raw: {'File danh mục kiểm kê': 'dmkk12.xlsx'}})]).inventory, 'dmkk12.xlsx');
+});
+
+test('catalog files ignore non-string or empty filename metadata instead of inventing file names', () => {
+  const rows = [item('a', {inventoryFileName: true, drugCatalogFileName: false}),
+    item('b', {inventoryFileName: 123, drugCatalogFileName: {name: 'not-a-stored-name.xlsx'}}),
+    item('c', {inventoryFileName: '', raw: {'File danh mục kiểm kê': ' \t'},
+      drugCatalogFileName: '\n', file: 'C:\\fakepath\\not-source-metadata.xlsx'})];
+  assert.deepEqual(dashboard.catalogFiles(rows),
+    {inventory: '', drugs: '', hasInventory: true, hasDrugCatalog: false});
+});
+
+test('older catalog and display profiles identify a drug catalog without fabricating its filename', () => {
+  for (const metadata of [{catalog: {name: 'Tên thuốc chuẩn'}}, {display: {name: 'Tên cũ'}}]) {
+    assert.deepEqual(dashboard.catalogFiles([item('legacy', metadata)]),
+      {inventory: '', drugs: '', hasInventory: true, hasDrugCatalog: true});
+  }
+  assert.deepEqual(dashboard.catalogFiles([item('unmatched', {drugCatalogFileName: 'danh-muc.xlsx'})]),
+    {inventory: '', drugs: 'danh-muc.xlsx', hasInventory: true, hasDrugCatalog: true});
+});
+
+test('catalog source filenames survive JSON storage and remain stable across cloud row order', () => {
+  const rows = [item('r2', {inventoryFileName: 'Kho 10.xlsx', drugCatalogFileName: 'Quy cách 10.xlsx'}),
+    item('r10', {raw: {'File danh mục kiểm kê': 'Kho 2.xlsx'}, drugCatalogFileName: 'Quy cách 2.xlsx'}),
+    item('r1', {inventoryFileName: 'Kho 10.xlsx', drugCatalogFileName: 'Quy cách 10.xlsx'})];
+  const before = JSON.stringify(rows);
+  const expected = {inventory: 'Kho 2.xlsx · Kho 10.xlsx', drugs: 'Quy cách 2.xlsx · Quy cách 10.xlsx',
+    hasInventory: true, hasDrugCatalog: true};
+  assert.deepEqual(dashboard.catalogFiles(rows), expected);
+  const restored = JSON.parse(before);
+  assert.deepEqual(dashboard.catalogFiles([restored[2], restored[0], restored[1]]), expected);
+  assert.equal(JSON.stringify(rows), before);
+});
+
 test('all worksheet groups remain distinct across shared shelves and combine shelves within one sheet', () => {
   const items = Array.from({length: 7}, (_, index) => item(String(index), {
     sourceSheet: 'Nhóm ' + (7 - index), shelf: 'Kệ chung', stock: 0,

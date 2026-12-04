@@ -14,6 +14,24 @@ const inventoryDashboard = (() => {
       .find(name => typeof name === 'string' && name.trim()) || 'Chưa phân kệ';
   }
 
+  function catalogFiles(items = []) {
+    const inventory = new Set(), drugs = new Set();
+    const filename = value => typeof value === 'string' && value.trim() ? value : '';
+    let hasDrugCatalog = false;
+    for (const item of items) {
+      const inventoryName = filename(item?.inventoryFileName)
+        || filename(item?.raw?.['File danh mục kiểm kê']);
+      const drugName = filename(item?.drugCatalogFileName);
+      if (inventoryName) inventory.add(inventoryName);
+      if (drugName) drugs.add(drugName);
+      hasDrugCatalog ||= Boolean(drugName || item?.catalog || item?.display);
+    }
+    // Cloud row order can differ from import order. Keep multiple source names stable.
+    return {inventory: [...inventory].sort(alphabetically).join(' · '),
+      drugs: [...drugs].sort(alphabetically).join(' · '),
+      hasInventory: items.length > 0, hasDrugCatalog};
+  }
+
   function actualOf(item, count) {
     // Cloud snapshots contain the combined total; values may describe only one count.
     if (finite(count?.actual)) return count.actual;
@@ -138,7 +156,7 @@ const inventoryDashboard = (() => {
     });
   }
 
-  return {groupName, summarize, localActivity, workspaceInfo, rankNxt};
+  return {groupName, catalogFiles, summarize, localActivity, workspaceInfo, rankNxt};
 })();
 
 if (typeof module !== 'undefined') module.exports = inventoryDashboard;

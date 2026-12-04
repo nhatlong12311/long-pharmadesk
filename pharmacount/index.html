@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=15"></head><body>
+<link rel="stylesheet" href="theme.css?v=16"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -10,22 +10,21 @@
   </header>
 <aside class="sidebar" aria-labelledby="workspaceInfoTitle">
   <p class="nav-label" id="workspaceInfoTitle">KHÔNG GIAN LÀM VIỆC</p>
-  <section class="workspace-card sidebar-session" aria-labelledby="sessionCardTitle">
-    <div class="workspace-card-heading"><h2 id="sessionCardTitle">Đợt kiểm kê</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16M8 15h3"/></svg></span></div>
-    <strong id="sidebarSession">Kiểm kê kho Dược</strong>
-    <div class="workspace-status"><span id="mode" role="status">Chỉ lưu cục bộ</span><span id="workspaceRunState">Chưa bắt đầu</span></div>
-    <p id="sidebarSessionHint">Số đếm được lưu trên trình duyệt này.</p>
+  <section class="workspace-card sidebar-session" aria-labelledby="sidebarSession">
+    <div class="workspace-card-heading"><h2 id="sidebarSession">Kiểm kê kho Dược</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16M8 15h3"/></svg></span></div>
+    <button id="sidebarInventory" class="workspace-import" type="button" aria-describedby="workspaceInventoryFile">Nhập danh mục kiểm kê</button>
+    <p id="workspaceInventoryFile" class="workspace-file">Chưa nhập file</p>
   </section>
-  <section class="workspace-card" aria-labelledby="scopeCardTitle">
-    <div class="workspace-card-heading"><h2 id="scopeCardTitle">Danh mục</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
-    <div class="workspace-scope"><div><strong id="workspaceGroups">0</strong><span>khu kiểm kê</span></div><div><strong id="workspaceRows">0</strong><span>dòng thuốc</span></div></div>
-    <p id="workspaceShelves" class="workspace-card-footnote">Các khu theo sheet danh mục.</p>
+  <section class="workspace-card" aria-labelledby="drugCatalogCardTitle">
+    <div class="workspace-card-heading"><h2 id="drugCatalogCardTitle">Danh mục thuốc</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
+    <button id="sidebarDrugCatalog" class="workspace-import" type="button" aria-describedby="workspaceDrugCatalogFile">Nhập danh mục thuốc</button>
+    <p id="workspaceDrugCatalogFile" class="workspace-file">Chưa nhập file</p>
   </section>
-  <section class="workspace-card workspace-latest" aria-labelledby="latestCardTitle">
-    <div class="workspace-card-heading"><h2 id="latestCardTitle">Lần lưu gần nhất</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
-    <div class="workspace-saved-time"><time id="workspaceSavedTime">—</time><span id="workspaceSavedDate"></span></div>
-    <p id="workspaceSavedPerson" class="workspace-saved-person">Chưa có lượt lưu</p><p id="workspaceSavedDrug" class="workspace-saved-drug"></p>
-    <p id="workspaceSaveScope" class="workspace-card-footnote">Dữ liệu trên thiết bị này.</p>
+  <section class="workspace-card workspace-overview" aria-labelledby="workspaceSummaryTitle">
+    <div class="workspace-card-heading"><h2 id="workspaceSummaryTitle">Thông tin đợt</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
+    <div class="workspace-catalog-summary"><span>DM kiểm kê</span><p title="Số dòng thuốc/lô trong danh mục kiểm kê"><strong id="workspaceRows">0</strong> thuốc <span class="workspace-summary-dot">·</span> <span id="workspaceGroups">0</span> khu</p></div>
+    <div class="workspace-last-entry"><div class="workspace-saved-time"><span>Lưu gần nhất</span><time id="workspaceSavedTime">—</time><span id="workspaceSavedDate"></span></div><p id="workspaceSavedPerson" class="workspace-saved-person">Chưa có lượt lưu</p><p id="workspaceSavedDrug" class="workspace-saved-drug"></p></div>
+    <div class="workspace-status"><span id="mode" role="status">Cục bộ</span><span id="workspaceRunState">Chưa bắt đầu</span></div>
   </section>
 </aside>
 </div>
@@ -62,7 +61,6 @@
     <aside class="nxt-sidebar" aria-labelledby="dashboardNxtTitle">
       <div class="section-heading"><div><p class="eyebrow">NHẬP · XUẤT · TỒN</p><h2 id="dashboardNxtTitle">Ưu tiên đối chiếu</h2></div><span class="nxt-symbol" aria-hidden="true">≠</span></div>
       <p class="nxt-description">Thuốc lệch nhiều nhất hiển thị trước.</p>
-      <div class="nxt-summary-strip"><div><strong id="nxtMismatchCount">—</strong><span>có chênh lệch</span></div><div><strong id="nxtUnresolvedCount">—</strong><span>chưa đối chiếu</span></div></div>
       <div class="nxt-segments" role="group" aria-label="Lọc thuốc đối chiếu"><button data-nxt-mode="difference" class="active" aria-pressed="true">Có lệch</button><button data-nxt-mode="shortage" aria-pressed="false">Thiếu</button><button data-nxt-mode="surplus" aria-pressed="false">Thừa</button><button data-nxt-mode="unresolved" aria-pressed="false">Chưa đủ</button></div>
       <p id="nxtRankHint" class="nxt-rank-hint">Theo độ lệch số lượng · lớn đến nhỏ</p>
       <div id="dashboardNxtList" class="nxt-priority-list"></div>
@@ -84,7 +82,9 @@
 <div class="row pack-actions"><button id="setPackFactor" class="secondary" type="button">Sửa quy cách hộp</button><button id="setBlisterFactor" class="secondary" type="button">Sửa quy cách vỉ</button></div>
 </div></section>
 <section id="history" class="tab"><div class="card">
-<button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button>
+<div class="row history-actions"><button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button><button type="button" id="exportHistory">Xuất Excel lịch sử</button></div>
+<p id="historyExportScope" class="muted">Xuất đầy đủ các lượt đã lưu, kể cả nhập lại và điều chỉnh.</p>
+<p id="historyExportStatus" class="muted" role="status" aria-live="polite"></p>
 <div id="historyRows" aria-live="polite"></div>
 <button id="olderHistory" class="secondary" type="button" hidden>Xem lượt cũ hơn</button>
 </div></section>
@@ -145,7 +145,7 @@
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js"></script>
-<script src="dashboard.js?v=4"></script>
+<script src="dashboard.js?v=5"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
@@ -252,6 +252,8 @@ function openDashboardSetup(target='excel'){
 $('startCatalog').onclick=()=>openDashboardSetup();
 $('openCatalog').onclick=()=>openDashboardSetup();
 $('openSession').onclick=()=>openDashboardSetup('sessionName');
+$('sidebarInventory').onclick=()=>openDashboardSetup('excel');
+$('sidebarDrugCatalog').onclick=()=>openDashboardSetup('packExcel');
 $('brandHome').onclick=event=>{
  event.preventDefault();
  if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
@@ -322,6 +324,7 @@ function renderStats(){
  $('overviewName').textContent=state.name;
  $('overviewName').title=state.name;
  $('sidebarSession').textContent=state.name;
+ $('sidebarSession').title=state.name;
  $('progressRing').style.setProperty('--progress',percent+'%');
  $('progressRing').setAttribute('aria-valuenow',String(percent));
  $('progressRing').setAttribute('aria-valuetext',done+' / '+total+' dòng thuốc đã kiểm');
@@ -344,8 +347,8 @@ function renderStats(){
  if(document.activeElement!==$('sessionName'))$('sessionName').value=state.name;
  $('sessionId').textContent=state.sessionId?'Mã đợt: '+state.sessionId:'Dữ liệu trên thiết bị này';
  renderGuestSharing();
- $('mode').textContent=state.source==='cloud'?'Đợt chung':'Cục bộ';
- $('sidebarSessionHint').textContent=state.source==='cloud'?'Theo dõi số đếm đã lưu của cả nhóm.':'Số đếm được lưu trên trình duyệt này.';
+ $('mode').textContent=state.source==='cloud'?'Đám mây':'Cục bộ';
+ $('mode').title=state.source==='cloud'?'Dữ liệu của đợt kiểm kê trên đám mây':'Dữ liệu được lưu trên trình duyệt này';
  renderDashboardNxt();renderDashboardActivity();
 }
 function renderDashboardNxt(){
@@ -355,7 +358,7 @@ function renderDashboardNxt(){
  try{source=readNxt(state);if(source)rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts))}
  catch{
   list.innerHTML='<div class="nxt-empty"><h3>Chưa đọc được báo cáo</h3><p>Nhập lại file NXT để tiếp tục đối chiếu.</p></div>';
-  for(const id of ['sDiff','nxtMismatchCount','nxtUnresolvedCount'])$(id).textContent='—';
+  $('sDiff').textContent='—';
   $('sDiffNote').textContent='Cần nhập lại NXT';$('dashboardNxtSource').textContent='Không đọc được nguồn NXT.';
   return;
  }
@@ -363,8 +366,6 @@ function renderDashboardNxt(){
  const unresolved=rows.filter(row=>!Number.isFinite(row.delta));
  $('sDiff').textContent=source?dashboardNumber(differences.length):'—';
  $('sDiffNote').textContent=source?(unresolved.length?unresolved.length+' chưa đủ':rows.length+' đối chiếu'):'chưa có NXT';
- $('nxtMismatchCount').textContent=source?dashboardNumber(differences.length):'—';
- $('nxtUnresolvedCount').textContent=source?dashboardNumber(unresolved.length):'—';
  $('dashboardNxtSource').textContent=source?'Nguồn: '+source.name:'Chưa có báo cáo NXT cho đợt này.';
  $('openNxtReport').textContent=source?'Mở toàn bộ đối chiếu':'Nhập báo cáo NXT';
  document.querySelectorAll('[data-nxt-mode]').forEach(button=>{
@@ -444,10 +445,17 @@ function renderDashboardActivity(fetchUpdates=true){
 }
 function renderWorkspaceInfo(events=[]){
  const info=inventoryDashboard.workspaceInfo(state.items,state.counts);
+ const files=inventoryDashboard.catalogFiles(state.items);
+ const inventoryFile=$('workspaceInventoryFile'),drugFile=$('workspaceDrugCatalogFile');
+ inventoryFile.textContent=files.inventory||(files.hasInventory?'Đã có danh mục · chưa lưu tên file':'Chưa nhập file');
+ drugFile.textContent=files.drugs||(files.hasDrugCatalog?'Đã có dữ liệu · chưa lưu tên file':'Chưa nhập file');
+ inventoryFile.title=files.inventory;drugFile.title=files.drugs;
+ $('sidebarInventory').disabled=state.source==='cloud';
+ $('sidebarDrugCatalog').disabled=state.source==='cloud'||!state.items.length;
+ $('sidebarInventory').title=state.source==='cloud'?'Danh mục đã dùng cho đợt chung':'Mở phần nhập danh mục kiểm kê';
+ $('sidebarDrugCatalog').title=state.source==='cloud'?'Danh mục thuốc đã dùng cho đợt chung':!state.items.length?'Nhập danh mục kiểm kê trước':'Mở phần nhập danh mục thuốc và quy cách';
  $('workspaceGroups').textContent=dashboardNumber(info.groupCount);
  $('workspaceRows').textContent=dashboardNumber(state.items.length);
- $('workspaceShelves').textContent=state.items.some(item=>item.shelf&&item.shelf!==inventoryDashboard.groupName(item))
-  ?dashboardNumber(info.shelfCount)+' vị trí / kệ trong danh mục.':'Các khu theo sheet danh mục.';
  $('workspaceRunState').textContent=state.closedAt?'Đã chốt':!state.items.length?'Chờ danh mục':!info.remainingRows?'Hoàn tất':info.countedRows?'Đang kiểm':'Sẵn sàng';
  let latest=info.latestSaved,fromHistory=false;
  for(const event of events){
@@ -467,7 +475,6 @@ function renderWorkspaceInfo(events=[]){
   clock.textContent='—';clock.removeAttribute('datetime');dateLabel.textContent='';
   person.textContent='Chưa có lượt lưu';drug.textContent='';drug.title='';
  }
- $('workspaceSaveScope').textContent=state.source==='cloud'?'Theo số đếm đã tải của đợt.':'Dữ liệu trên thiết bị này.';
 }
 async function refreshDashboardActivity(force=false){
  const run=state,cache=dashboardHistory,requestClient=client,requestUser=user;
@@ -531,7 +538,7 @@ function inferBlisterPack(pack,description,unit){
 }
 function localHistoryEntry(record,pack,updated){
  return {entered_at:record.checkedAt,person:record.by,quantities:[...record.values],
-  pack,actual:record.actual,note:record.note,updated};
+  pack:Array.isArray(pack)?pack.map(unit=>({...unit})):null,actual:record.actual,note:record.note,updated};
 }
 function upgradeLocalBlisters(run){
  if(run.source!=='local')return;
@@ -546,7 +553,7 @@ function upgradeLocalBlisters(run){
 }
 function parseRows(rows){return rows.map((r,i)=>{const name=field(r,['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên']);const code=field(r,['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']);const lot=field(r,['Số lô','Lô','Batch']);const expiry=field(r,['Hạn dùng','HSD','Ngày hết hạn']);const shelf=field(r,['Vị trí kệ','Vị trí','Kệ','Location'])||'Chưa phân kệ';const unit=field(r,['Đơn vị tính','ĐVT','Đơn vị'])||'đơn vị';const rawStock=field(r,['Số lượng tồn','SL tồn','Tồn cuối','Tồn kho','Số lượng']);const stock=String(rawStock).trim()===''?null:num(rawStock);const packText=field(r,['Quy cách đóng gói','Quy cách','Đóng gói']);const factor=integer(field(r,['Số đơn vị/hộp','Hệ số quy đổi','Quy đổi']));if(!String(name).trim()&&!String(code).trim())return null;
 const pack=factor>1?[{name:'Hộp',factor},{name:'Đơn vị lẻ',factor:1}]:[{name:'Đơn vị lẻ',factor:1}];
-return{id:'r'+i+'_'+normalize(code)+'_'+normalize(lot)+'_'+normalize(shelf),name:String(name||code),strength:String(field(r,['Hàm lượng','Nồng độ, hàm lượng'])||''),manufacturer:String(field(r,['Hãng sản xuất','Nhà sản xuất','Tên nhà sản xuất'])||''),code:String(code||''),lot:String(lot||''),expiry:displayDate(expiry),sourceSheet:typeof r['Sheet nguồn']==='string'?r['Sheet nguồn']:'',sourceSheetIndex:Number.isInteger(r['Thứ tự sheet'])&&r['Thứ tự sheet']>=0?r['Thứ tự sheet']:undefined,shelf:String(shelf),unit:String(unit),stock,packText:String(packText||''),pack:inferBlisterPack(pack,packText,unit),raw:r}}).filter(Boolean)}
+return{id:'r'+i+'_'+normalize(code)+'_'+normalize(lot)+'_'+normalize(shelf),name:String(name||code),strength:String(field(r,['Hàm lượng','Nồng độ, hàm lượng'])||''),manufacturer:String(field(r,['Hãng sản xuất','Nhà sản xuất','Tên nhà sản xuất'])||''),code:String(code||''),lot:String(lot||''),expiry:displayDate(expiry),inventoryFileName:typeof r['File danh mục kiểm kê']==='string'?r['File danh mục kiểm kê']:'',sourceSheet:typeof r['Sheet nguồn']==='string'?r['Sheet nguồn']:'',sourceSheetIndex:Number.isInteger(r['Thứ tự sheet'])&&r['Thứ tự sheet']>=0?r['Thứ tự sheet']:undefined,shelf:String(shelf),unit:String(unit),stock,packText:String(packText||''),pack:inferBlisterPack(pack,packText,unit),raw:r}}).filter(Boolean)}
 function importRows(rows){
  if(!Array.isArray(rows)||!rows.length)throw Error('Excel không có dữ liệu.');
  const headers=Object.keys(rows[0]);
@@ -626,7 +633,7 @@ $('importBtn').onclick=async()=>{
     }
    }
   }
-  importRows(rows);
+  importRows(rows.map(row=>({...row,'File danh mục kiểm kê':file.name})));
  }catch(error){alert(error.message)}
 };
 $('sampleBtn').onclick=()=>importRows([{'Mã thuốc':'TH001','Tên thuốc':'Paracetamol 500 mg','Tồn kho':2740,'ĐVT':'viên','Kệ':'A-03','Số đơn vị/hộp':100},{'Mã thuốc':'TH002','Tên thuốc':'Ceftriaxon 1 g','Tồn kho':520,'ĐVT':'lọ','Kệ':'A-04','Số đơn vị/hộp':10},{'Mã thuốc':'TH003','Tên thuốc':'Omeprazol 20 mg','Tồn kho':1260,'ĐVT':'viên','Kệ':'B-02','Số đơn vị/hộp':140}]);
@@ -699,7 +706,7 @@ $('mergePacks').onclick = async () => {
       + 'Khớp mã: ' + matched + '. Hệ số chưa rõ: ' + unknown + '.\n'
       + 'Có nhiều quy cách: ' + ambiguous + '. Đã có số kiểm nên giữ nguyên: ' + preserved + '.\n\n'
       + 'Cập nhật tên hiển thị và quy cách cho các dòng phù hợp?')) {
-      state.items = next;
+      state.items = next.map(item=>({...item,drugCatalogFileName:file.name}));
       packIssues=issues;
       $('downloadPackIssues').disabled=!packIssues.length;
       save(); renderCount();
@@ -803,11 +810,118 @@ function foldLegacyBlisters(item){
   draft[blister]='0';
  }
 }
+function localCountHistory(run){
+ const rows=[];
+ for(const [itemId,saved] of Object.entries(run.counts)){
+  if(!saved)continue;
+  if(saved.history!=null&&!Array.isArray(saved.history))throw Error('Lịch sử trên thiết bị không đúng định dạng.');
+  const entries=saved.history??[{...localHistoryEntry(saved,null,false),legacy_snapshot:true}];
+  for(const entry of entries)rows.push({...entry,item_id:itemId});
+ }
+ return rows.reverse().sort((a,b)=>String(b.entered_at??'').localeCompare(String(a.entered_at??'')));
+}
+async function readAllCountHistory(run,requestClient,isCurrent,onProgress=()=>{}){
+ if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Hãy xuất lại.');
+ if(run.source!=='cloud'){
+  const rows=localCountHistory(run);onProgress(rows.length);return rows;
+ }
+ const sessionId=run.sessionId,rows=[];
+ let cursor=null,previousId=null;
+ while(true){
+  const {data,error}=await requestClient.rpc('pc_count_history',{p_session:sessionId,p_before:cursor});
+  if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Hãy xuất lại.');
+  if(error)throw error;
+  if(!Array.isArray(data))throw Error('Máy chủ chưa trả đủ dữ liệu lịch sử.');
+  for(const row of data){
+   const id=String(row.event_id??'');
+   if(!/^[0-9]+$/.test(id)||(previousId!==null&&BigInt(id)>=previousId))
+    throw Error('Thứ tự lịch sử không hợp lệ. Hãy thử xuất lại.');
+   previousId=BigInt(id);
+   rows.push(row);
+  }
+  onProgress(rows.length);
+  if(data.length<50)return rows;
+  cursor=String(data.at(-1).event_id);
+ }
+}
+function historyWorkbookRows(events,items,offset=0){
+ const catalog=new Map(items.map(item=>[item.id,item]));
+ return events.map((row,index)=>{
+  const item=catalog.get(row.item_id)||{};
+  const quantities=Array.isArray(row.quantities)?row.quantities:[];
+  // Excel numeric cells retain at most 15 significant digits; keep larger values as text.
+  const actual=typeof row.actual==='number'&&Math.abs(row.actual)>=1e15?String(row.actual):row.actual;
+  return {'STT':offset+index+1,'Mã lượt nhập':row.event_id==null?'':String(row.event_id),
+   'Thời gian lưu':row.entered_at??'','Người kiểm':row.person??'',
+   'Loại lượt':row.legacy_snapshot?'Kết quả cũ còn lưu':row.updated?'Nhập lại':'Nhập lần đầu',
+   'Mã kiểm kê':row.item_id??'','Mã thuốc':String(item.code??''),'Tên thuốc':item.name??'',
+   'Hàm lượng':item.strength??'','Khu / Sheet':item.sourceSheet||item.raw?.['Sheet nguồn']||'',
+   'Vị trí kệ':item.shelf??'','Số lô':String(item.lot??''),'Hạn dùng':item.expiry??'','Đơn vị':item.unit??'',
+   'Số lượng khi lưu':actual??'',
+   'Chi tiết đã nhập':quantities.map((value,i)=>String(value)+' '+(row.pack?.[i]?.name||'ô '+(i+1))).join(' · '),
+   'Số nhập gốc (JSON)':JSON.stringify(row.quantities??null),
+   'Quy cách khi nhập (JSON)':JSON.stringify(row.pack??null),'Ghi chú':row.note??'',
+   'Bản ghi gốc (JSON)':JSON.stringify(row)};
+ });
+}
+let historyExporting=false;
+async function exportCountHistory(){
+ if(historyExporting)return;
+ const button=$('exportHistory'),status=$('historyExportStatus');
+ if(typeof XLSX==='undefined'){status.textContent='Chưa tải được thư viện Excel. Kiểm tra kết nối và thử lại.';return}
+ const run=state,requestClient=client,requestUserId=user?.id,sessionId=run.sessionId,source=run.source;
+ const isCurrent=()=>state===run&&state.source===source&&state.sessionId===sessionId&&client===requestClient&&user?.id===requestUserId;
+ if(source==='cloud'&&(!requestClient||!requestUserId)){status.textContent='Hãy đăng nhập lại trước khi xuất lịch sử.';return}
+ const startedAt=new Date().toISOString(),runName=run.name;
+ const guest=!!user?.is_anonymous;
+ const items=run.items.map(item=>({...item,raw:item.raw?{...item.raw}:undefined}));
+ historyExporting=true;button.disabled=true;button.setAttribute('aria-busy','true');
+ status.textContent='Đang tải toàn bộ lịch sử…';
+ try{
+  const events=await readAllCountHistory(run,requestClient,isCurrent,count=>{
+   status.textContent='Đang tải lịch sử: '+count.toLocaleString('vi-VN')+' lượt…';
+  });
+  if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Hãy xuất lại.');
+  if(!events.length){status.textContent='Chưa có lượt nhập để xuất.';return}
+  const wb=XLSX.utils.book_new(),sheetLimit=1000000;
+  for(let offset=0;offset<events.length;offset+=sheetLimit){
+   const sheet=XLSX.utils.json_to_sheet(historyWorkbookRows(events.slice(offset,offset+sheetLimit),items,offset));
+   sheet['!cols']=[6,19,27,23,21,28,18,42,18,18,20,19,17,13,20,35,30,44,40,55].map(wch=>({wch}));
+   sheet['!autofilter']={ref:sheet['!ref']};
+   XLSX.utils.book_append_sheet(wb,sheet,'Lịch sử nhập'+(events.length>sheetLimit?' '+(offset/sheetLimit+1):''));
+  }
+  const metadata=[{'Thông tin':'Đợt kiểm kê','Giá trị':runName||''},
+   {'Thông tin':'Mã đợt','Giá trị':sessionId||run.localId||'Cục bộ'},
+   {'Thông tin':'Nguồn','Giá trị':source==='cloud'?'Lịch sử trên máy chủ':'Lịch sử trên thiết bị này'},
+   {'Thông tin':'Phạm vi','Giá trị':guest?'Các lượt do tài khoản khách hiện tại lưu':'Toàn bộ lượt đã lưu của đợt'},
+   {'Thông tin':'Tổng lượt xuất','Giá trị':events.length},
+   {'Thông tin':'Bắt đầu xuất','Giá trị':startedAt},
+   {'Thông tin':'Hoàn tất đọc','Giá trị':new Date().toISOString()},
+   {'Thông tin':'Mã lượt mới nhất trong file','Giá trị':events[0].event_id==null?'':String(events[0].event_id)},
+   {'Thông tin':'Thứ tự','Giá trị':'Lượt mới nhất trước; mỗi lượt lưu là một dòng riêng.'},
+   {'Thông tin':'Dữ liệu lượt nhập','Giá trị':'Giữ nguyên thời gian, người kiểm, số lượng, quy cách đã lưu và ghi chú; không tính lại theo quy cách hiện tại.'},
+   {'Thông tin':'Thông tin thuốc','Giá trị':'Tên, mã, lô, hạn dùng, khu và kệ được lấy từ danh mục tại lúc xuất.'},
+   {'Thông tin':'Quy cách thiếu','Giá trị':'Giá trị null nghĩa là lượt cũ không có quy cách đã lưu; không suy diễn từ danh mục hiện tại.'},
+   {'Thông tin':'Kết quả cũ','Giá trị':'Dữ liệu cũ không có nhật ký chi tiết chỉ xuất kết quả còn lưu, không tạo lại lượt đã mất.'}];
+  const info=XLSX.utils.json_to_sheet(metadata);info['!cols']=[{wch:30},{wch:110}];
+  XLSX.utils.book_append_sheet(wb,info,'Thông tin đợt');
+  if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi. Hãy xuất lại.');
+  const stamp=startedAt.replace(/[-:]/g,'').replace('T','_').slice(0,15);
+  XLSX.writeFile(wb,'PharmaCount_Lich_su_'+stamp+'.xlsx');
+  status.textContent='Đã xuất '+events.length.toLocaleString('vi-VN')+' lượt. Lịch sử và số đếm được giữ nguyên.';
+ }catch(e){
+  if(isCurrent()&&source==='cloud'&&handleCloudAccessError(e))return;
+  status.textContent='Chưa xuất được file đầy đủ: '+(e?.message||'Không đọc được lịch sử. Hãy thử lại.');
+ }finally{historyExporting=false;button.disabled=false;button.removeAttribute('aria-busy')}
+}
+$('exportHistory').onclick=exportCountHistory;
 let historyRequest=0,historyCursor=null;
 async function loadCountHistory(older=false){
  const run=state,list=$('historyRows'),button=$('olderHistory');
  const request=++historyRequest;
  const current=()=>request===historyRequest&&state===run&&$('history').classList.contains('active');
+ $('historyExportScope').textContent=user?.is_anonymous?'Xuất tất cả lượt do bạn lưu trong phiên khách hiện tại.':'Xuất đầy đủ các lượt đã lưu, kể cả nhập lại và điều chỉnh.';
+ if(!older&&!historyExporting)$('historyExportStatus').textContent='';
  if(!older){list.textContent='Đang tải lịch sử…';historyCursor=null}
  button.hidden=true;
  try{

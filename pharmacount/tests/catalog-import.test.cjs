@@ -1,0 +1,195 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+  .map(match => match[1]).find(Boolean);
+
+function section(start, end) {
+  const from = script.indexOf(start), to = script.indexOf(end, from + start.length);
+  assert.ok(from >= 0 && to > from, 'Missing import section: ' + start);
+  return script.slice(from, to);
+}
+const numbers = section('const num=v=>', 'const latest=i=>');
+const parserCode = numbers + section('function normalize(s){', 'function importRows(rows){');
+const plain = value => JSON.parse(JSON.stringify(value));
+function freeze(value) {
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach(freeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+function existingRun() {
+  const items = freeze(['A', 'B'].map(id => ({id, code: '00' + id, name: 'Thuốc ' + id,
+    unit: 'Viên', shelf: 'Kệ 1', sourceSheet: 'Nhóm thử', sourceSheetIndex: 0,
+    inventoryFileName: 'Kiểm kê trước.xlsx', drugCatalogFileName: 'Thuốc trước.xlsx',
+    packText: 'Hộp 100 viên', pack: [{name: 'Hộp', factor: 100}, {name: 'Đơn vị lẻ', factor: 1}],
+    raw: {'Mã thuốc': '00' + id, 'File danh mục kiểm kê': 'Kiểm kê trước.xlsx'}})));
+  const counts = freeze({A: {values: [0, 0], actual: 0, by: 'Người kiểm',
+    history: [10, 0, -3].map((actual, index) => ({actual, quantities: [0, actual],
+      entered_at: '2026-01-01T00:00:0' + index + 'Z', person: 'Người kiểm',
+      pack: [{name: 'Hộp', factor: 10}, {name: 'Đơn vị lẻ', factor: 1}], updated: index > 0}))}});
+  return {source: 'local', localId: 'old-local', sessionId: null, items, counts};
+}
+
+test('parser preserves the exact inventory filename and does not invent it for legacy rows', () => {
+  const rows = freeze([
+    {'Mã thuốc': '001', 'Tên thuốc': 'Thuốc A', 'File danh mục kiểm kê': 'DM kiểm kê tháng 12.xlsx'},
+    {'Mã thuốc': '002', 'Tên thuốc': 'Thuốc B'},
+    {'Mã thuốc': '003', 'Tên thuốc': 'Thuốc C', 'File danh mục kiểm kê': {name: 'not a filename'}}
+  ]);
+  const before = JSON.stringify(rows), context = {};
+  vm.createContext(context);
+  vm.runInContext(parserCode, context);
+  const parsed = context.parseRows(rows);
+  assert.deepEqual(Array.from(parsed, row => row.inventoryFileName), ['DM kiểm kê tháng 12.xlsx', '', '']);
+  assert.equal(parsed[0].raw, rows[0]);
+  assert.equal(JSON.stringify(rows), before);
+});
+
+function inventoryHarness(confirmations = [true, true]) {
+  const filename = 'Danh mục kiểm kê tháng 12.xlsx';
+  const fallbackRows = freeze([{'Tên hàng': 'Thuốc B', 'ĐVT': 'Lọ', 'File danh mục kiểm kê': 'Tên trong ô.xlsx'}]);
+  const grids = freeze({
+    'Nhóm A': [['Mã dược', 'Tên thuốc', 'ĐVT', 'File danh mục kiểm kê'],
+      ['000123', 'Thuốc A', 'Viên', 'Tên cũ.xlsx']],
+    'Nhóm B': [['Tên hàng', 'ĐVT', 'File danh mục kiểm kê'], ['Thuốc B', 'Lọ', 'Tên trong ô.xlsx']]
+  });
+  const elements = {excel: {files: [{name: filename, arrayBuffer: async () => new ArrayBuffer(1)}]},
+    importBtn: {}, importInfo: {textContent: ''}};
+  const saves = [], views = [], alerts = [], prompts = [];
+  let renders = 0;
+  const context = {state: existingRun(), selected: 1, $: id => elements[id],
+    confirm: message => {prompts.push(message); return confirmations.shift() ?? false;},
+    alert: message => alerts.push(message), crypto: {randomUUID: () => 'new-local'},
+    save: () => saves.push(plain(context.state)), renderCount: () => {renders++;}, show: tab => views.push(tab),
+    XLSX: {read: () => ({SheetNames: Object.keys(grids),
+      Sheets: Object.fromEntries(Object.keys(grids).map(name => [name, {name}]))}),
+      utils: {sheet_to_json: (sheet, options) => options.header === 1 ? grids[sheet.name] : fallbackRows}}};
+  vm.createContext(context);
+  vm.runInContext(numbers + section('function normalize(s){', "$('sampleBtn').onclick="), context);
+  return {context, elements, saves, views, alerts, prompts, grids, fallbackRows, filename,
+    get renders() {return renders;}};
+}
+
+test('inventory upload carries the selected filename through both sheet paths, confirmation and saved state', async () => {
+  const view = inventoryHarness();
+  const inputBefore = JSON.stringify([view.grids, view.fallbackRows]);
+  await view.elements.importBtn.onclick();
+  assert.deepEqual(view.alerts, []);
+  assert.equal(view.prompts.length, 2);
+  assert.equal(view.saves.length, 1);
+  const saved = view.saves[0];
+  assert.deepEqual(saved.items.map(row => row.inventoryFileName), [view.filename, view.filename]);
+  assert.deepEqual(saved.items.map(row => row.raw['File danh mục kiểm kê']), [view.filename, view.filename]);
+  assert.deepEqual(saved.items.map(row => row.sourceSheet), ['Nhóm A', 'Nhóm B']);
+  assert.deepEqual(saved.items.map(row => row.sourceSheetIndex), [0, 1]);
+  assert.equal(saved.items[0].code, '000123');
+  assert.ok(saved.items.every(row => row.drugCatalogFileName === undefined));
+  assert.deepEqual(saved.counts, {}, 'A confirmed replacement starts a fresh inventory run');
+  assert.equal(saved.localId, 'new-local');
+  assert.equal(view.renders, 1);
+  assert.deepEqual(view.views, ['count']);
+  assert.equal(JSON.stringify([view.grids, view.fallbackRows]), inputBefore);
+});
+
+test('canceling either inventory confirmation preserves both filenames and saved counts', async t => {
+  for (const answers of [[false], [true, false]]) await t.test(JSON.stringify(answers), async () => {
+    const view = inventoryHarness(answers.slice()), run = view.context.state;
+    const before = JSON.stringify(run), items = run.items, counts = run.counts;
+    await view.elements.importBtn.onclick();
+    assert.equal(JSON.stringify(run), before);
+    assert.equal(run.items, items);
+    assert.equal(run.counts, counts);
+    assert.equal(view.saves.length, 0);
+    assert.equal(view.renders, 0);
+    assert.deepEqual(view.views, []);
+    assert.deepEqual(view.alerts, []);
+  });
+});
+
+const mergeResult = () => ({type: 'done', identifiedSheets: 1, scanned: 2,
+  entries: ['A', 'B'].map(id => ({code: '00' + id, name: 'Tên danh mục ' + id,
+    strength: '5 mg', unit: 'Viên', manufacturer: 'Hãng thử', packText: 'Hộp 20 viên', factor: 20}))});
+function mergeHarness(options = {}) {
+  const filename = 'Danh mục thuốc tháng 12.xlsx';
+  const elements = {packExcel: {files: [{name: filename, arrayBuffer: async () => {
+    if (options.fileError) throw Error('Không đọc được tệp');
+    return new ArrayBuffer(1);
+  }}]}, mergePacks: {disabled: false}, packInfo: {textContent: ''}, downloadPackIssues: {disabled: false}};
+  const saves = [], workers = [], prompts = [], posts = [], timers = new Set();
+  let renders = 0;
+  const context = {state: existingRun(), packIssues: [{status: 'Vấn đề cũ'}], $: id => elements[id],
+    alert: message => assert.fail(message),
+    confirm: message => {prompts.push(message); return options.confirm !== false;},
+    save: () => saves.push(plain(context.state)), renderCount: () => {renders++;},
+    setTimeout: () => {timers.add(1); return 1;}, clearTimeout: timer => timers.delete(timer),
+    Worker: class {
+      constructor(url) {assert.equal(url, './pack-worker.js'); workers.push(this); this.terminated = false;}
+      postMessage(message) {
+        posts.push(message);
+        queueMicrotask(() => this.onmessage({data: options.result || mergeResult()}));
+      }
+      terminate() {this.terminated = true;}
+    }};
+  vm.createContext(context);
+  vm.runInContext(section('function normalize(s){', 'function localHistoryEntry(')
+    + section("$('mergePacks').onclick = async () =>", "$('downloadPackIssues').onclick="), context);
+  return {context, elements, saves, workers, prompts, posts, timers, filename, get renders() {return renders;}};
+}
+function assertMergeReset(view) {
+  assert.equal(view.elements.mergePacks.disabled, false);
+  assert.equal(view.timers.size, 0);
+  assert.ok(view.workers.every(worker => worker.terminated));
+}
+
+test('confirmed drug merge stores its filename while preserving inventory source, zero counts and original history', async () => {
+  const view = mergeHarness(), run = view.context.state;
+  const originalItems = run.items, itemsBefore = JSON.stringify(originalItems);
+  const counts = run.counts, countsBefore = JSON.stringify(counts);
+  await view.elements.mergePacks.onclick();
+  assert.equal(view.prompts.length, 1);
+  assert.equal(view.saves.length, 1);
+  assert.equal(view.renders, 1);
+  assert.deepEqual(Array.from(run.items, row => row.drugCatalogFileName), [view.filename, view.filename]);
+  assert.ok(run.items.every(row => row.inventoryFileName === 'Kiểm kê trước.xlsx'));
+  assert.ok(run.items.every(row => row.raw['File danh mục kiểm kê'] === 'Kiểm kê trước.xlsx'));
+  assert.equal(run.items[0].pack, originalItems[0].pack, 'A saved zero is counted and must retain its conversion');
+  assert.equal(run.items[1].pack[0].factor, 20, 'An uncounted item can receive the new conversion');
+  assert.equal(run.items[0].catalog.name, 'Tên danh mục A');
+  assert.equal(run.counts, counts);
+  assert.equal(JSON.stringify(run.counts), countsBefore);
+  assert.equal(JSON.stringify(originalItems), itemsBefore);
+  assert.equal(view.saves[0].items[0].drugCatalogFileName, view.filename);
+  assert.deepEqual(view.saves[0].counts.A.history.map(row => row.actual), [10, 0, -3]);
+  assertMergeReset(view);
+});
+
+test('canceled and failed drug merges leave filenames, catalog items, counts and history unchanged', async t => {
+  const scenarios = [
+    ['confirmation canceled', {confirm: false}, /Đã hủy/],
+    ['file read failed', {fileError: true}, /Lỗi: Không đọc được tệp/],
+    ['worker rejected workbook', {result: {type: 'error', message: 'Excel không hợp lệ'}}, /Lỗi: Excel không hợp lệ/],
+    ['headers unrecognized', {result: {...mergeResult(), identifiedSheets: 0}}, /Không nhận diện/],
+    ['no matching codes', {result: {...mergeResult(), entries: [{code: 'different'}]}}, /không tìm thấy mã trùng/]
+  ];
+  for (const [name, options, status] of scenarios) await t.test(name, async () => {
+    const view = mergeHarness(options), run = view.context.state;
+    const before = JSON.stringify(run), items = run.items, counts = run.counts, issues = view.context.packIssues;
+    await view.elements.mergePacks.onclick();
+    assert.equal(JSON.stringify(run), before);
+    assert.equal(run.items, items);
+    assert.equal(run.counts, counts);
+    assert.equal(view.context.packIssues, issues);
+    assert.equal(view.elements.downloadPackIssues.disabled, false);
+    assert.equal(view.saves.length, 0);
+    assert.equal(view.renders, 0);
+    assert.match(view.elements.packInfo.textContent, status);
+    assertMergeReset(view);
+  });
+});
