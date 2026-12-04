@@ -18,7 +18,7 @@ function section(start, end) {
 function element() {
   return {value: '', innerHTML: '', dataset: {}, children: [], scrollLeft: 0,
     style: {setProperty() {}}, classList: {toggle() {}, contains() {return false;}},
-    setAttribute() {}, focus() {}, querySelectorAll() {return [];},
+    setAttribute() {}, removeAttribute() {}, focus() {}, querySelectorAll() {return [];},
     replaceChildren() {this.children = [];}, append(child) {this.children.push(child);}};
 }
 
@@ -94,4 +94,21 @@ test('horizontal timeline follows chronological order within a sheet and preserv
   assert.ok(!output.includes('<b>800</b>'));
   assert.match(output, /Person 1/);
   assert.match(output, /Điều chỉnh số đếm/);
+  assert.equal(context.$('workspaceSavedPerson').textContent, 'Person 2', 'Sidebar shows the last saved event across all groups, independent of the timeline filter');
+  assert.equal(context.$('workspaceSavedDrug').textContent, 'Other sheet');
+});
+
+test('workspace latest save uses the audit person when a team snapshot has the same timestamp', () => {
+  const stamp = '2026-12-05T03:00:00Z';
+  const context = view([item('Shared drug', 'Tt'), item('Another drug', 'Tt')], {
+    'Shared drug': {actual: 20, checkedAt: stamp, by: '2 người'},
+  });
+  context.state.source = 'cloud';
+  context.dashboardHistory.rows = [
+    {item_id: 'Shared drug', event_id: 8, entered_at: stamp, person: 'DS. An', actual: 10},
+    {item_id: 'Another drug', event_id: 7, entered_at: stamp, person: 'DS. Bình', actual: 3},
+  ];
+  context.renderDashboardActivity(false);
+  assert.equal(context.$('workspaceSavedPerson').textContent, 'DS. An');
+  assert.equal(context.$('workspaceSavedDrug').textContent, 'Shared drug');
 });

@@ -35,12 +35,22 @@ const inventoryDashboard = (() => {
       : Math.min(99, Math.round(100 * row.done / row.total))});
 
   function summarize(items = [], counts = {}) {
-    const areas = new Map();
+    const areas = new Map(), sheetOrder = new Map();
+    let hasSheetGroups = false;
     const result = {total: items.length, done: 0, compared: 0, diff: 0};
     for (const item of items) {
       // Keep original Excel rows and exact group names; never combine unlike units.
       const name = groupName(item);
       if (!areas.has(name)) areas.set(name, {name, total: 0, done: 0, compared: 0, diff: 0});
+      const hasSheet = [item.sourceSheet, item.raw?.['Sheet nguồn']]
+        .some(value => typeof value === 'string' && value.trim());
+      if (hasSheet) {
+        hasSheetGroups = true;
+        // The server may return rows ordered by their string IDs, not workbook order.
+        if (Number.isInteger(item.sourceSheetIndex) && item.sourceSheetIndex >= 0 &&
+            (!sheetOrder.has(name) || item.sourceSheetIndex < sheetOrder.get(name)))
+          sheetOrder.set(name, item.sourceSheetIndex);
+      }
       const area = areas.get(name);
       area.total++;
       const count = saved(counts, item.id);
@@ -56,8 +66,16 @@ const inventoryDashboard = (() => {
         area.diff++;
       }
     }
-    return {...progress(result), areas: [...areas.values()]
-      .sort((a, b) => alphabetically(a.name, b.name)).map(progress)};
+    const ordered = [...areas.values()];
+    if (!hasSheetGroups) ordered.sort((a, b) => alphabetically(a.name, b.name));
+    else if (sheetOrder.size) ordered.sort((a, b) => {
+      const aIndex = sheetOrder.get(a.name), bIndex = sheetOrder.get(b.name);
+      if (aIndex === undefined || bIndex === undefined)
+        return aIndex === bIndex ? 0 : aIndex === undefined ? 1 : -1;
+      return aIndex - bIndex;
+    });
+    // Stable order preserves first appearance when no explicit worksheet order exists.
+    return {...progress(result), areas: ordered.map(progress)};
   }
 
   function localActivity(items = [], counts = {}) {
@@ -81,6 +99,34 @@ const inventoryDashboard = (() => {
       .map(event => event.row);
   }
 
+  function workspaceInfo(items = [], counts = {}) {
+    const groups = new Set(), shelves = new Set();
+    let countedRows = 0, latestSaved = null, newestTime = -Infinity;
+    items.forEach((item, itemIndex) => {
+      const group = groupName(item);
+      groups.add(group);
+      // Shelf labels can repeat in different worksheet groups.
+      if (typeof item.shelf === 'string' && item.shelf.trim() && item.shelf !== 'Chưa phân kệ')
+        shelves.add(JSON.stringify([group, item.shelf]));
+      const count = saved(counts, item.id);
+      if (!count || typeof count !== 'object') return;
+      countedRows++;
+      const hasHistory = Array.isArray(count.history);
+      const events = hasHistory ? count.history : [{entered_at: count.checkedAt, person: count.by}];
+      for (const event of events) {
+        if (!event || typeof event.entered_at !== 'string' || !event.entered_at.trim()) continue;
+        const timestamp = Date.parse(event.entered_at);
+        if (!Number.isFinite(timestamp) || timestamp < newestTime) continue;
+        newestTime = timestamp;
+        latestSaved = {time: new Date(timestamp).toISOString(),
+          person: typeof event.person === 'string' ? event.person : '',
+          itemId: item.id, itemIndex};
+      }
+    });
+    return {groupCount: groups.size, shelfCount: shelves.size, countedRows,
+      remainingRows: items.length - countedRows, latestSaved};
+  }
+
   function rankNxt(rows = []) {
     return [...rows].sort((a, b) => {
       const aKnown = finite(a.delta), bKnown = finite(b.delta);
@@ -92,7 +138,7 @@ const inventoryDashboard = (() => {
     });
   }
 
-  return {groupName, summarize, localActivity, rankNxt};
+  return {groupName, summarize, localActivity, workspaceInfo, rankNxt};
 })();
 
 if (typeof module !== 'undefined') module.exports = inventoryDashboard;

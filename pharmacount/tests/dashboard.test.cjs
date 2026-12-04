@@ -76,11 +76,35 @@ test('all worksheet groups remain distinct across shared shelves and combine she
   const summary = dashboard.summarize(items, {'0': {actual: 0}, '6': {actual: 0}});
   assert.equal(summary.areas.length, 7);
   assert.deepEqual(summary.areas.map(area => area.name),
-    ['Nhóm 1', 'Nhóm 2', 'Nhóm 3', 'Nhóm 4', 'Nhóm 5', 'Nhóm 6', 'Nhóm 7']);
-  const first = summary.areas[0], last = summary.areas.at(-1);
+    ['Nhóm 7', 'Nhóm 6', 'Nhóm 5', 'Nhóm 4', 'Nhóm 3', 'Nhóm 2', 'Nhóm 1']);
+  const first = summary.areas.find(area => area.name === 'Nhóm 1');
+  const last = summary.areas.find(area => area.name === 'Nhóm 7');
   assert.deepEqual([first.total, first.done, first.left, first.percent], [2, 1, 1, 50]);
   assert.deepEqual([last.total, last.done, last.percent], [1, 1, 100]);
   assert.deepEqual([summary.total, summary.done, summary.compared, summary.diff], [8, 2, 2, 0]);
+});
+
+test('worksheet groups keep the imported workbook order instead of alphabetical order', () => {
+  const names = ['Tt', 'Lạnh', 'Dịch', 'KS', 'UT', 'VC'];
+  const items = names.flatMap((sourceSheet, index) => [
+    item(index + '-a', {sourceSheet, shelf: 'Kệ 1'}),
+    item(index + '-b', {sourceSheet, shelf: 'Kệ 2'}),
+  ]);
+  assert.deepEqual(dashboard.summarize(items).areas.map(area => area.name), names);
+});
+
+test('stored worksheet indices preserve workbook order when cloud item rows arrive shuffled', () => {
+  const names = ['Tt', 'Lạnh', 'Dịch', 'KS', 'UT', 'VC'];
+  const rows = names.map((sourceSheet, sourceSheetIndex) =>
+    item('row-' + sourceSheetIndex, {sourceSheet, sourceSheetIndex, shelf: 'Kệ chung'}));
+  const shuffled = [rows[2], rows[5], rows[0], rows[4], rows[1], rows[3]];
+  shuffled.push(item('missing-index', {sourceSheet: 'Nhóm không có thứ tự', sourceSheetIndex: NaN}));
+  shuffled.push(item('negative-index', {sourceSheet: 'Nhóm thứ tự không hợp lệ', sourceSheetIndex: -1}));
+  const summary = dashboard.summarize(shuffled);
+  assert.deepEqual(summary.areas.map(area => area.name),
+    [...names, 'Nhóm không có thứ tự', 'Nhóm thứ tự không hợp lệ']);
+  assert.deepEqual(shuffled.slice(0, 6).map(row => row.sourceSheet),
+    ['Dịch', 'VC', 'Tt', 'UT', 'Lạnh', 'KS']);
 });
 
 test('invalid stock and malformed quantities do not become a zero comparison', () => {
@@ -137,4 +161,59 @@ test('timeline falls back only for legacy records and puts undated events last',
   assert.equal(events[0].legacy, true);
   assert.equal(events[1].item_id, 'c');
   assert.equal(events[1].actual, 0);
+});
+
+test('workspace information counts shelf locations within groups and keeps zero counts distinct from pending', () => {
+  assert.deepEqual(dashboard.workspaceInfo(), {groupCount: 0, shelfCount: 0,
+    countedRows: 0, remainingRows: 0, latestSaved: null});
+  const items = [item('a', {sourceSheet: 'Nhóm A', shelf: '01'}),
+    item('b', {sourceSheet: 'Nhóm A', shelf: '01'}),
+    item('c', {sourceSheet: 'Nhóm B', shelf: '01'}),
+    item('d', {sourceSheet: 'Nhóm B', shelf: '02'}),
+    item('e', {sourceSheet: 'Nhóm B', shelf: ''}),
+    item('f', {sourceSheet: 'Nhóm B', shelf: 'Chưa phân kệ'})];
+  const result = dashboard.workspaceInfo(items, {a: {actual: 0}, c: {actual: 12},
+    removed: {actual: 99, checkedAt: '2099-01-01T00:00:00Z', by: 'Deleted item'}});
+  assert.deepEqual(result, {groupCount: 2, shelfCount: 3,
+    countedRows: 2, remainingRows: 4, latestSaved: null});
+});
+
+test('workspace latest snapshot compares valid timestamps without attributing the combined total to a person', () => {
+  const items = [item('a'), item('b'), item('c'), item('d')];
+  const result = dashboard.workspaceInfo(items, {
+    a: {checkedAt: '2026-12-05T09:00:00+07:00', by: 'An', actual: 12},
+    b: {checkedAt: '2026-12-05T02:01:00Z', by: 'Bình', actual: 30, values: [1, 0]},
+    c: {checkedAt: 'not-a-date', by: 'Unknown', actual: 100},
+    d: {checkedAt: null, actual: 100},
+  });
+  assert.deepEqual(result.latestSaved, {time: '2026-12-05T02:01:00.000Z', person: 'Bình',
+    itemId: 'b', itemIndex: 1});
+  assert.equal(result.countedRows, 4);
+  assert.equal(result.remainingRows, 0);
+});
+
+test('workspace latest local event uses saved history rather than a current quantity or inferred audit event', () => {
+  const items = [item('a'), item('b'), item('c')];
+  const counts = {
+    a: {actual: 99, checkedAt: '2099-01-01T00:00:00Z', by: 'Metadata', history: [
+      {entered_at: '2026-12-05T02:00:00Z', person: 'An', actual: 12},
+      {entered_at: '2026-12-05T02:03:00Z', person: 'An', actual: -3},
+    ]},
+    b: {actual: 0, checkedAt: '2026-12-05T02:02:00Z', by: 'Bình'},
+    c: {checkedAt: '2099-01-01T00:00:00Z', actual: 100, history: []},
+  };
+  const before = JSON.stringify({items, counts});
+  const result = dashboard.workspaceInfo(items, counts);
+  assert.deepEqual(result.latestSaved, {time: '2026-12-05T02:03:00.000Z', person: 'An',
+    itemId: 'a', itemIndex: 0});
+  assert.equal(JSON.stringify({items, counts}), before);
+});
+
+test('workspace latest event leaves missing identities unknown and breaks ties deterministically', () => {
+  const items = [item('a'), item('b')];
+  const entered_at = '2026-12-05T02:03:00Z';
+  const counts = {a: {history: [{entered_at, person: 'An', actual: 12}]},
+    b: {history: [{entered_at, person: 'Bình', actual: 0}, {entered_at, actual: 'unknown'}]}};
+  assert.deepEqual(dashboard.workspaceInfo(items, counts).latestSaved,
+    {time: '2026-12-05T02:03:00.000Z', person: '', itemId: 'b', itemIndex: 1});
 });

@@ -161,13 +161,86 @@ test('ordinary sheets with drug headers preserve the first row and separate sour
  assert.equal(records['Nhóm tiêm'][0]['Sheet nguồn'],'Tên cũ trong ô','Import must not mutate input rows');
 });
 
+async function importSyntheticGrids(grids){
+ const names=Object.keys(grids),book={SheetNames:names,Sheets:Object.fromEntries(names.map(name=>[name,{name}]))};
+ const elements={excel:{files:[{name:'synthetic-count.xlsx',arrayBuffer:async()=>new ArrayBuffer(1)}]},importBtn:{}};
+ let imported,alertMessage;
+ const ctx={state:{source:'local'},$:id=>elements[id],alert:message=>{alertMessage=message},
+  importRows:rows=>{imported=rows},XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>
+   options.header===1?grids[sheet.name]:[]}}};
+ vm.createContext(ctx);
+ vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
+  slice("$('importBtn').onclick=async()=>", "$('sampleBtn').onclick="),ctx);
+ await elements.importBtn.onclick();
+ assert.equal(alertMessage,undefined);
+ return imported;
+}
+
+test('six-column split-count sheets skip category rows and never invent stock, lot or expiry',async()=>{
+ const sheets=['Nhóm A','Nhóm B','Nhóm C','Nhóm D','Nhóm E','Nhóm F'];
+ const grids=Object.fromEntries(sheets.map((name,index)=>[name,[
+  ['KIỂM KÊ MẪU'],['STT','Mã dược','Tên thuốc, nồng độ, \nhàm lượng','ĐVT ','Số lượng',''],
+  ['','','','','Chẵn','Lẻ'],['I','','Nhóm thuốc ví dụ'],
+  [1,'SYN-'+index,'Thuốc kiểm thử '+index,'Viên',3,2],['II','','Nhóm khác'],
+  ['','','','','',''],[2,'SYN-'+index+'-2','Thuốc kiểm thử phụ '+index,'Lọ','','']
+ ]]));
+ const rows=await importSyntheticGrids(grids),items=parser().parseRows(rows);
+ assert.equal(items.length,12);
+ assert.deepEqual(Array.from(items,item=>item.sourceSheet),sheets.flatMap(name=>[name,name]));
+ assert.deepEqual(Array.from(items,item=>item.sourceSheetIndex),sheets.flatMap((_,index)=>[index,index]));
+ assert.ok(items.every(item=>item.stock===null&&item.lot===''&&item.expiry===''));
+ assert.equal(new Set(items.map(item=>item.id)).size,12);
+ assert.equal(rows[0]['Chẵn file gốc'],3);
+ assert.equal(rows[0]['Lẻ file gốc'],2);
+ assert.equal(rows[0]['Dòng nguồn'],5);
+ assert.equal(items[0].shelf,'Nhóm A');
+});
+
+test('split counts and optional lot, expiry, shelf and manufacturer map by header positions',async()=>{
+ const rows=await importSyntheticGrids({'Sheet mẫu':[
+  ['Tên nhà sản xuất','STT','Số lô','Tên thuốc, nồng độ,\nhàm lượng','Kệ','Mã dược','ĐVT','Hạn dùng','Số lượng',''],
+  ['','','','','','','','','Chẵn','Lẻ'],
+  ['Nhà SX giả',1,'LOT-X','Thuốc thử','Tủ 2','TEST-X','Viên',46598,2,5]
+ ]});
+ const [item]=parser().parseRows(rows);
+ assert.equal(item.name,'Thuốc thử');
+ assert.equal(item.code,'TEST-X');
+ assert.equal(item.manufacturer,'Nhà SX giả');
+ assert.equal(item.lot,'LOT-X');
+ assert.equal(item.expiry,'30/07/2027');
+ assert.equal(item.shelf,'Tủ 2');
+ assert.equal(item.stock,null);
+ assert.equal(item.sourceSheetIndex,0);
+ assert.deepEqual([rows[0]['Chẵn file gốc'],rows[0]['Lẻ file gốc']],[2,5]);
+});
+
+test('lot-and-expiry sheets without split counts retain their first drug and separate repeated lots',async()=>{
+ const header=['STT','Mã dược','Tên thuốc','ĐVT','Số lô','Hạn dùng'];
+ const entries=[[1,'SYN-LOT','Thuốc thử theo lô','Viên','LOT-A',46598],
+  [2,'SYN-LOT','Thuốc thử theo lô','Viên','LOT-B',46598]];
+ const rows=await importSyntheticGrids({
+  'Có tiêu đề':[['Danh mục tháng kế tiếp'],header,...entries],
+  'Không tiêu đề':[header,...entries],
+ });
+ const items=parser().parseRows(rows);
+ assert.equal(items.length,4);
+ assert.deepEqual(Array.from(items,item=>item.lot),['LOT-A','LOT-B','LOT-A','LOT-B']);
+ assert.ok(items.every(item=>item.code==='SYN-LOT'&&item.expiry==='30/07/2027'&&item.stock===null));
+ assert.equal(new Set(items.map(item=>item.id)).size,4);
+ assert.deepEqual([rows[0]['Dòng nguồn'],rows[2]['Dòng nguồn']],[3,2]);
+ assert.ok(rows.every(row=>!Object.hasOwn(row,'Chẵn file gốc')&&!Object.hasOwn(row,'Lẻ file gốc')));
+});
+
 test('source sheet metadata preserves exact names without changing inventory row IDs',()=>{
  const {parseRows}=parser();
  const original={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'Kệ 1','ĐVT':'Viên'};
  const legacy=parseRows([original])[0];
- const current=parseRows([{...original,'Sheet nguồn':' Khu A '}])[0];
+ const current=parseRows([{...original,'Sheet nguồn':' Khu A ','Thứ tự sheet':4}])[0];
  assert.equal(legacy.sourceSheet,'');
+ assert.equal(legacy.sourceSheetIndex,undefined);
  assert.equal(current.sourceSheet,' Khu A ');
+ assert.equal(current.sourceSheetIndex,4);
+ assert.equal(parseRows([{...original,'Thứ tự sheet':'4'}])[0].sourceSheetIndex,undefined);
  assert.equal(current.id,legacy.id);
  assert.equal(current.shelf,legacy.shelf);
 });
