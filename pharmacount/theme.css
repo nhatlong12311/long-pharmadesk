@@ -33,7 +33,7 @@ input[readonly] { background: #edf2e9; }
 [hidden], .hidden { display: none !important; }
 svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 /* Each column starts at the top; the title belongs to the left information block. */
-.app-frame { --sidebar-width: 232px; --layout-gap: 28px; width: 100%; max-width: 1760px; min-height: calc(100vh - 48px); margin: 0 auto; padding: 28px 28px 105px; border: 7px solid #fff; border-radius: 36px; background: #e7e9e3; box-shadow: 0 25px 70px -38px #34453835; }
+.app-frame { --sidebar-width: 232px; --layout-gap: 28px; width: 100%; max-width: 1760px; min-height: calc(100vh - 48px); margin: 0 auto; padding: 28px 28px 105px; border: 7px solid #fff; border-radius: 36px; background: radial-gradient(ellipse at 45% 35%,#d7e1d4,transparent 68%),#e9ede6; box-shadow: 0 25px 70px -38px #34453835; }
 .workspace-layout { display: grid; grid-template-columns: var(--sidebar-width) minmax(0,1fr); column-gap: var(--layout-gap); align-items: start; }
 .workspace-summary { display: grid; gap: 16px; min-width: 0; }
 .header-identity { display: grid; gap: 7px; min-width: 0; padding: 14px; border: 1px solid #e4eae0; border-radius: 22px; background: #fff; }
