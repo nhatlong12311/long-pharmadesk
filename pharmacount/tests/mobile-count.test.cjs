@@ -17,6 +17,7 @@ const copy = value => JSON.parse(JSON.stringify(value));
 const DRAFT_KEY = 'test-count-draft';
 const core = section('const safe=', 'function lotLabel(')
   + section('function normalize(s){', 'function field(')
+  + section('function drugTitleParts(item){', 'const pageTitles=')
   + section('function localHistoryEntry(', 'function upgradeLocalBlisters(')
   + section('function ownCount(', 'function localCountHistory(')
   + section('let visibleItemIndices=[];', 'function countFromSnapshot(')
@@ -92,7 +93,7 @@ function harness(options = {}) {
     uuidPattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     crypto: {randomUUID: () => '11111111-1111-4111-8111-' + String(++uuid).padStart(12, '0')},
     confirm: message => {prompts.push(message); return answer;}, alert: message => alerts.push(message),
-    drugTitle: item => item.name, drugManufacturer: () => '', drugDisplay: item => ({name: item.name, unit: item.unit}),
+    drugManufacturer: () => '', drugDisplay: item => ({name: item.name, strength: item.strength || '', unit: item.unit}),
     lotLabel: value => value ? 'Lô ' + value : '', cloudRequest: query => query,
     handleCloudAccessError: () => false, save: () => {}, renderStats: () => {}, renderReview: () => {},
     showFinalizeControls: () => context.updateConfirmButton(),
@@ -322,4 +323,17 @@ test('a rejected local commit keeps the typed numbers and recovery record withou
   const kept = JSON.parse(view.session.getItem(DRAFT_KEY));
   assert.deepEqual(kept.values, ['2', '-3']);
   assert.equal(kept.note, 'Đếm lại · giữ số âm');
+});
+
+
+test('editor emphasizes the drug name separately, preserves details and escapes imported text', () => {
+  const state = run();
+  state.items[0].name = 'Thuốc <A>';
+  state.items[0].strength = '100mg';
+  const view = harness({state});
+  assert.equal(view.context.drugTitle(state.items[0]), 'Thuốc <A> · 100mg · Viên');
+  assert.equal(view.$('drugTitle').innerHTML, '<span class="drug-name">Thuốc &lt;A&gt;</span> <span class="drug-details">100mg · Viên</span>');
+  state.items[0].name = 'Thuốc A 100mg';
+  view.context.renderEditor();
+  assert.equal(view.$('drugTitle').innerHTML, '<span class="drug-name">Thuốc A 100mg</span> <span class="drug-details">Viên</span>');
 });
