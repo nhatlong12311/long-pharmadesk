@@ -440,9 +440,6 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
   .count-screen .sidebar { display: none; }
   .count-editor .function-dock { display: none; }
   .count-editor .app-frame { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
-  #count:not([data-mobile-view="editor"]) #editor,
-  #count[data-mobile-view="editor"] #countFinder { display: none; }
-
   #countFinder, #editor { scroll-margin-top: 12px; }
   #countFinder .row select { flex: 1 1 125px !important; }
   #results .item { min-height: 56px; padding: 11px 9px; }
