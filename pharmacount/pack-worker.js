@@ -57,15 +57,21 @@ self.onmessage = (event) => {
         scanned++;
         if (!sourceCodes.has(catalogCode(code))) continue;
         const packText = String(line[packColumn] ?? "").trim();
+        const baseUnit = normalize(line[unitColumn]);
         let factor = 0;
         const explicit = factorColumn < 0 ? NaN : Number(line[factorColumn]);
-        if (Number.isSafeInteger(explicit) && explicit > 0) factor = explicit;
-        else {
+        const hasExplicit = factorColumn >= 0 && String(line[factorColumn] ?? "").trim() !== "";
+        if (hasExplicit) {
+          if (Number.isSafeInteger(explicit) && explicit > 0 && explicit <= 100000000) factor = explicit;
+        } else {
           const compact = normalize(packText);
-          const products = Array.from(compact.matchAll(/(\d+)\s*vi\s*x\s*(\d+)\s*vien/g), m => Number(m[1]) * Number(m[2]));
-          const directs = Array.from(compact.matchAll(/(?:hop|thung)\s*(\d+)\s*(?:vien|lo|ong|chai|goi)/g), m => Number(m[1]));
-          const candidates = [...new Set([...products, ...directs].filter(n => Number.isSafeInteger(n) && n > 0))];
-          if (candidates.length === 1 && !/[;,]|\bhoac\b/.test(compact)) factor = candidates[0];
+          // Only complete, unit-compatible descriptions justify a conversion.
+          // For example, "Hộp 2 chai x 100 viên" must not become two tablets.
+          const product = compact.match(/^(?:hop\s*)?([1-9]\d*)\s*vi\s*x\s*([1-9]\d*)\s*vien$/);
+          const direct = compact.match(/^(?:hop|thung)\s*([1-9]\d*)\s*(vien|lo|ong|chai|goi)$/);
+          const candidate = product && baseUnit === "vien" ? Number(product[1]) * Number(product[2])
+            : direct && direct[2] === baseUnit ? Number(direct[1]) : 0;
+          if (Number.isSafeInteger(candidate) && candidate > 0 && candidate <= 100000000) factor = candidate;
         }
         const blisterMatch = normalize(packText).match(/^(?:hop )?(\d+) vi x (\d+) vien$/);
         const blister = blisterMatch && Number(blisterMatch[1]) * Number(blisterMatch[2]) === factor

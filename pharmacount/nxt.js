@@ -27,7 +27,7 @@ const inventoryNxt = (() => {
             if(!Number.isInteger(serial)||serial<1||!code||amount===null)return [];
             return [{code,lot:'',unit:title(values[4]),label:values[2]||'',amount}];
           });
-          if(details.length)return details;
+          if(details.length){output.push(...details);break;}
           continue;
         }
         const code=row.findIndex(v=>/^(ma|ma duoc|ma thuoc|ma hang|ma vat tu|ma san pham|ma vt|ma vt hh|ma hang hoa|ma duoc pham)$/.test(v));
@@ -52,8 +52,8 @@ const inventoryNxt = (() => {
         }
         break;
       }
-      if(output.length)return output;
     }
+    if(output.length)return output;
     throw Error('Không tìm thấy cột mã dược và số lượng tồn cuối trong file NXT.');
   }
 

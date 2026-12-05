@@ -1,87 +1,93 @@
-# PharmaCount – kiểm kê kho Dược (bản MVP)
+# PharmaCount — kiểm kê kho Dược
 
-## Bản phát triển chung nhiều thiết bị (23/11/2026)
+Mã nguồn đang được hoàn thiện trên nhánh `feat/pharmacount-orbit-dashboard`, trong [PR #39](https://github.com/nhatlong12311/long-pharmadesk/pull/39). PharmaCount ghi nhận số đếm, đối chiếu và xuất báo cáo; không tự sửa tồn của phần mềm kho gốc.
 
-**Nhánh:** `feature/pharmacount-inventory`. Ứng dụng vẫn là MVP, **chưa được kiểm thử toàn trình với nhiều tài khoản thực**.
+Tài liệu hiện hành: [Vận hành và kết nối nhiều máy](OPERATIONS.md), [Kết quả rà soát ngày 05/12/2026](AUDIT.md), [Bàn giao kỹ thuật](CODEX_HANDOFF.md).
 
-### Kiến trúc
-- **Frontend:** ứng dụng tĩnh HTML/JavaScript trong `pharmacount/index.html`, có thể triển khai trên GitHub Pages sau khi duyệt Pull Request.
-- **Backend:** dự án Supabase *PharmaCount* (PostgreSQL + Supabase Auth + Row Level Security + Realtime).
-- **Dữ liệu gốc:** nhập `.xlsx` danh mục kiểm kê. Có thể ghép `.xlsx` danh mục quy cách trong luồng Web Worker (`pack-worker.js`), xác minh mã thuốc và không tự chọn một hệ số nếu có nhiều quy cách.
-- **Một đợt chung:** trưởng nhóm tạo đợt cloud; thành viên đã mời đăng nhập và mở qua UUID đợt. Danh mục thuốc được lưu trên máy chủ; mỗi lần đếm lưu sự kiện mới và người kiểm.
-- **Chống xung đột:** dùng Supabase RPC `pc_submit_count` với phiên bản trước đó và operation ID; nếu một thiết bị khác vừa cập nhật số đếm của cùng người, tải lại số mới nhất trước khi xác nhận tiếp.
-- **Đồng bộ:** Supabase Realtime nhận sự kiện mới; định kỳ đọc tổng của từng dòng thuốc và số gần nhất của người đang kiểm bằng `pc_inventory_count_snapshot` (không dùng cursor ID toàn cục, tránh bỏ sót giao dịch hoàn tất muộn), nhằm giảm nguy cơ mất cập nhật khi websocket gián đoạn.
-- **Phân biệt tồn:** mẫu tháng 10 thiếu tồn máy độc lập nên được ghi `stock=null`, **không được kết luận chênh lệch** cho các dòng này.
+## Hai loại danh mục
 
-### Cách thiết lập và vận hành thử
-1. Trong Supabase, dùng dự án *PharmaCount* đã có. Nếu tạo dự án mới, áp dụng các bản SQL theo thứ tự trong [hướng dẫn vận hành](OPERATIONS.md). Không đưa `service_role` hoặc Supabase secret key vào website. Chỉ dùng publishable/anon key và bật email OTP.
-2. Cấu hình Supabase Auth → URL Configuration, Site URL / Redirect URLs theo URL trang web triển khai thực tế (ví dụ trang GitHub Pages sau khi PR được merge). Đăng nhập thử bằng email của người tạo đợt và một nhân viên khác.
-3. Trưởng nhóm: nhập mẫu `.xlsx` kiểm kê (tất cả sheet), ghép danh mục quy cách `.xlsx`, xử lý các trường hợp hệ số chưa rõ, sau đó vào **Xuất / Đồng bộ** để kết nối Supabase và **Tạo đợt trên đám mây**.
-4. Trưởng nhóm dùng email mời từng người. Mỗi nhân viên mở cùng URL web, đăng nhập OTP bằng email được mời, dán mã UUID đợt, chọn **Mở đợt được phân quyền**. Có thể nhập trên máy tính, điện thoại, máy tính bảng.
-5. Nhập **số hộp** và **số lẻ**, bấm xác nhận. Chỉ xem là đã lưu khi máy chủ trả thành công. Khi nhiều người kiểm cùng một dòng thuốc, tổng cộng số gần nhất của từng người. Người tham gia qua link nhập lại cùng tên để cập nhật phần của mình. Hệ thống nhận diện tên sau khi chuẩn hóa Unicode, bỏ khoảng trắng thừa và chuyển về chữ thường. Kiểm tra cột người kiểm và thời gian trong Excel xuất.
-6. Thử bằng **dữ liệu giả** với ít nhất 2 tài khoản và 2 thiết bị trước khi dùng dữ liệu kho thật. Không xóa hoặc đổi quy cách của mặt hàng đã được kiểm. Sao lưu Excel thường xuyên.
+| Chức năng | Ô chọn file | Mục đích |
+|---|---|---|
+| Danh mục kiểm kê | **Tệp danh mục** | Nhập các dòng thuốc cần kiểm kê; mỗi sheet có thuốc là một khu |
+| Danh mục thuốc | **Danh mục thuốc (.xlsx)** | Ghép thông tin thuốc và quy cách theo mã thuốc |
 
-### Các giới hạn phải xử lý trước vận hành chính thức
-- Chưa có chế độ làm việc hoàn toàn ngoại tuyến: khi mất mạng, **không** coi số đếm đã được lưu lên Supabase.
-- Quyền mời người dựa trên email đăng nhập; cần xác nhận cấu hình OTP, RLS, quyền dữ liệu và xem xét danh sách thành viên.
-- Chưa có khóa giữ thuốc trong lúc một người đang đếm, nhưng có **kiểm tra xung đột tại thời điểm lưu**.
-- Màn hình và luồng dữ liệu chưa được kiểm thử end-to-end trên thiết bị thật với Excel thực; cần test CSV/Excel đa sheet, số lô, nhiều quy cách, hơn 1.000 mặt hàng, thu hồi quyền, xem sửa lịch sử và đánh giá chi phí.
-- Supabase Security Advisor có thể cảnh báo các hàm `SECURITY DEFINER` dùng để kiểm quyền. Các hàm này cần được rà soát độc lập trước khi đưa vào môi trường bệnh viện.
-- Không đưa dữ liệu bệnh nhân, thông tin nhạy cảm, thông tin đăng nhập hoặc khóa bí mật vào GitHub và bản demo. Dữ liệu kho phải được đơn vị cho phép xử lý trên nền tảng bên ngoài.
+Hai khối bên trái hiển thị tên file đã nhập thành công riêng biệt. Hủy hoặc lỗi nhập không đổi tên file đang dùng. Tên file, nguồn sheet và thứ tự sheet được giữ cùng dữ liệu thuốc khi sao lưu hoặc đưa lên đám mây.
 
----
+Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn/Lẻ và mẫu có Số lô/Hạn dùng bỏ Chẵn/Lẻ. Giữ từng dòng nguồn và từng lô; sheet trống không tạo khu. Cột Chẵn/Lẻ không được dùng làm tồn máy. Trường không có trong file để trống; tồn máy chưa biết là `null`, không phải 0.
 
+## Tổng quan và kiểm thuốc trên điện thoại
 
-Ứng dụng web độc lập ở \`pharmacount/index.html\`, **không sửa** các module PharmaDesk hiện có. Mở bằng trình duyệt trên điện thoại hoặc máy tính bảng.
+- Tổng quan nền trắng; vòng giữa thể hiện tiến độ theo dòng thuốc/lô, các vòng nhỏ theo đúng sheet. Số khu thay đổi theo danh mục, số đã kiểm/tổng hiển thị như **7/10**. Không cộng các đơn vị viên, lọ, hộp thành một số lượng chung.
+- Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/khu, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải ưu tiên NXT từ lệch nhiều đến ít theo trị tuyệt đối số lượng.
+- Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
+- Trên điện thoại, màn kiểm thuốc có hai phần **Danh sách / Nhập thuốc**. Chọn thuốc để mở phần nhập; nút **Danh sách thuốc** quay lại tìm kiếm. Desktop vẫn hiển thị hai cột.
+- Ô số dùng bàn phím số và nút **+ / −**. Nhập số nguyên, kể cả 0 hoặc số âm. Nút lưu và thuốc tiếp có vùng chạm lớn; thông tin thuốc, lô, hạn dùng và số cá nhân được giữ rõ.
+- Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
+- Nếu đang có bản nhập chưa xác nhận, đổi thuốc/chức năng có kiểm tra bản nháp. Sau khi lưu phải thấy thông báo đích lưu là **trên thiết bị** hoặc **trên máy chủ**.
 
-## Tính năng đã lập trình
-- Nhập Excel .xlsx/.xls/.csv, đọc sheet đầu tiên, tự nhận diện tên/mã/tồn/đơn vị/lô/HSD/kệ và hệ số đơn vị/hộp theo tên cột thông dụng.
-- Tìm thuốc theo tên, mã, lô, kệ, lọc theo trạng thái. Danh sách kiểm được sắp theo thứ tự nhập file; cần cải tiến thành thứ tự kệ chuẩn.
-- Nhập chẵn (hộp) và lẻ, tự tính thực kiểm, ẩn tồn máy trước khi bấm xác nhận, hiển thị chênh lệch và danh sách kiểm lại.
-- Lưu cục bộ trên trình duyệt, xuất Excel 3 sheet, sao lưu/phục hồi JSON.
-- Tùy chọn Supabase: đăng nhập email, tạo đợt, mời thành viên theo email, ghi lịch sử số đếm, tải lại kết quả nhiều thiết bị.
+## Dữ liệu được lưu ở đâu?
 
-## Cách chạy
-1. Trên GitHub chọn nhánh \`feature/pharmacount-inventory\` và mở file \`pharmacount/index.html\`. Để xem chạy được trên web, mở \`https://nhatlong12311.github.io/long-pharmadesk/pharmacount/\` **sau khi PR được merge vào main**, hoặc deploy riêng thư mục \`pharmacount\` lên host HTTPS. Link GitHub Pages chưa được xác nhận hoạt động.
-2. Chọn **Dữ liệu mẫu** để thử; sau đó nhập Excel thật (không có dữ liệu bệnh nhân).
-3. Mở **Xuất / Đồng bộ** và xuất file Excel.
-4. Để nhiều người cùng làm, tạo Supabase project riêng (nên **private**), chạy \`supabase.sql\` trong SQL editor, bật Email OTP/magic link và cấu hình Site URL / Redirect URLs theo domain web triển khai. Điền Supabase URL + publishable key trên trang (KHÔNG dùng service_role key).
-5. Chủ đợt đăng nhập, nhập Excel, chọn **Tạo đợt trên đám mây**, mời email. Thành viên đăng nhập bằng email đã được mời, dán UUID đợt và chọn **Mở đợt được phân quyền**. Làm mới qua thao tác **Mở đợt** để thấy kết quả người khác (chưa có realtime).
+| Loại dữ liệu | Nơi lưu | Khả năng chia sẻ |
+|---|---|---|
+| Đợt cục bộ đã xác nhận | LocalStorage của trình duyệt hiện tại | Không tự truyền sang điện thoại hoặc máy khác |
+| Bản nhập chưa xác nhận | SessionStorage của tab hiện tại, kèm đợt/người/thuốc/phiên bản/quy cách | Chỉ hỗ trợ khôi phục bản nháp trong tab; không phải số đếm đã lưu |
+| Đợt chung đã xác nhận | PostgreSQL/Supabase qua RPC có kiểm quyền | Các thiết bị được cấp quyền mở cùng mã đợt sẽ nhận cùng dữ liệu |
+| Báo cáo NXT đã nhập | Trình duyệt đã nhập; có thể đi cùng JSON backup | Không tự đồng bộ file NXT sang các máy khác |
 
-## Giới hạn quan trọng cần Codex hoàn thiện trước khi vận hành thực
-- **MVP, chưa kiểm thử end-to-end với Supabase thực và chưa phù hợp dùng như hệ thống kiểm kê chính thức.**
-- Excel có tiêu đề khác bộ nhận diện cần bước map cột tương tác. Nếu thiếu hệ số quy đổi, phần mềm chỉ mặc định đơn vị lẻ = 1; **không suy diễn quy cách hộp từ mô tả**.
-- Nếu một thuốc có nhiều kiểu đóng gói, cần cấu hình thùng/hộp/vỉ riêng từng thuốc và kiểm tra khác biệt giữa các lô, quy cách.
-- Cần bổ sung khóa phiên bản/điều phối khi nhiều người cùng đếm một mặt hàng, xác nhận kiểm lần 2 độc lập, chốt đợt có chữ ký/phê duyệt, kiểm soát xuất nhập phát sinh trong kỳ.
-- Khi mạng lỗi, nhập trên cloud sẽ không tự lưu máy thay thế: hệ thống báo lỗi để nhập lại; cần hàng đợi offline và retry bảo đảm.
-- Dữ liệu cloud chỉ làm mới khi bấm Mở đợt, không tự realtime.
-- Cần kiểm thử RLS, phân quyền, kiểm tra thời gian/tên người ghi nhận, không dùng key bí mật trên client, thêm rate limit/monitoring.
-- Thư viện SheetJS và Supabase được tải từ CDN; muốn hỗ trợ offline toàn phần cần bundle và cache.
-- LocalStorage chỉ phù hợp bản thử nghiệm, không đủ cho lưu trữ kiểm kê quan trọng.
-- Thuốc gây nghiện, hướng thần và thuốc kiểm soát đặc biệt cần quy trình xác nhận riêng phù hợp quy định và SOP bệnh viện.
-- Tuyệt đối không đưa thông tin bệnh nhân hay dữ liệu nhạy cảm lên GitHub public.
+### Lưu cục bộ
 
-## Việc cần Codex làm tiếp
-1. Chạy browser tests, unit tests cho các hàm quy đổi/tìm kiếm và import/export với Excel mẫu.
-2. Thay \`localStorage\` bằng IndexedDB; thêm offline queue, realtime sync + xử lý xung đột.
-3. Thêm bước map cột Excel và màn hình xem trước 20 dòng, cảnh báo cột trống, số tồn bất thường, mã trùng khác lô/quy cách.
-4. Thêm cấu hình hệ số quy đổi từ danh mục chuẩn và từng loại đóng gói.
-5. Hoàn thiện tính năng kiểm nhiều người, đóng băng tồn tại mốc thời gian, xác nhận 2 vòng, báo cáo Excel lô/HSD/kệ.
-6. Audit bảo mật trước khi sử dụng trong bệnh viện.
+`storage.js` chuẩn bị một bản dữ liệu mới, dùng Web Locks để tuần tự hóa ghi giữa các tab và chỉ đổi trạng thái đang dùng sau khi ghi thành công. Nếu tab khác đã lưu một phiên bản khác, ứng dụng báo xung đột; không âm thầm ghi đè số của tab đó. Cần mở qua HTTPS trên trình duyệt hỗ trợ Web Locks.
 
-Phần mềm quản lý kho gốc vẫn là nguồn số liệu chính. PharmaCount chỉ là công cụ ghi nhận, đối chiếu và lập báo cáo; không tự sửa tồn trong phần mềm bệnh viện.
+Trước khi thay một đợt cục bộ có dữ liệu hoặc mở đợt chung, ứng dụng giữ **một bản cục bộ trước đó** để có thể mở lại. Bản này không thay thế việc **Sao lưu JSON**. Xóa dữ liệu trang web vẫn có thể làm mất dữ liệu cục bộ và bản phục hồi.
 
+JSON backup được kiểm tra danh mục, ID, quy cách, số đếm, lịch sử và NXT trước khi phục hồi. Nhập/ghép danh mục và chỉnh quy cách cũng phải hoàn tất ghi cục bộ trước khi hiển thị trạng thái thành công.
 
-### Cập nhật quyền thành viên và đồng bộ (23/11/2026)
-- Trong Supabase, với dự án tạo mới, áp dụng SQL theo thứ tự: `supabase.sql`, `supabase-count-rpc.sql`, `supabase-latest-counts.sql`, `supabase-team-permissions.sql`. Dự án Supabase PharmaCount hiện có đã được áp dụng các bản bổ sung.
-- Trưởng nhóm mời nhân viên theo email, dùng nút **Sao chép liên kết cho thành viên** để chia sẻ URL có `?join=<UUID>`. Liên kết không tự cấp quyền; chỉ email đã được mời và đăng nhập mới được xem/sửa.
-- Trong **Xuất / Đồng bộ**, chọn **Xem thành viên đã được mời** để xem danh sách. **Chỉ chủ đợt** mới thấy nút **Thu hồi quyền** và được RLS cho phép xóa quyền mời.
-- `pc_inventory_count_snapshot` đọc tổng từng dòng thuốc và phần số đếm của người đang kiểm, phân trang 500. Không sử dụng cursor ID toàn cục vì giao dịch có thể hoàn tất lệch thứ tự.
-- Nếu mất đăng nhập, ứng dụng phải báo lỗi khi lưu cloud, không được báo nhầm là đã đồng bộ.
+### Bản nháp và mất kết nối
 
+Bản nháp có thể được đề nghị khôi phục sau khi tải lại tab. Người kiểm phải xem lại và bấm xác nhận; khôi phục bản nháp không tạo một lượt kiểm. Nếu phiên bản số đếm hoặc quy cách đã đổi trên máy khác, ứng dụng yêu cầu xử lý xung đột trước khi lưu.
 
-### Chốt đợt kiểm kê (mới)
-- Chỉ tài khoản **chủ đợt** nhìn thấy nút **Chốt và khóa đợt kiểm kê**. Phải kiểm đủ mọi dòng thuốc trong danh mục để chốt; nếu còn thiếu, PostgreSQL sẽ từ chối.
-- Sau khi chốt, đợt vẫn xem được và có thể xuất Excel nhưng **không thể sửa hoặc thêm số đếm**, kể cả khi gửi dữ liệu trực tiếp tới Supabase.
-- Khi thiết lập một Supabase mới, áp dụng thêm `supabase-finalization.sql` rồi `supabase-finalization-item-guard.sql` sau các migration trước đó. Hai bản migration đã được áp dụng vào dự án PharmaCount hiện có.
-- Chưa thử luồng chốt với 2 tài khoản thực, nên chỉ sử dụng dữ liệu giả để kiểm tra trước khi chạy công việc bệnh viện.
+SessionStorage không phải hàng đợi tự gửi khi có mạng. Đóng tab, xóa dữ liệu trình duyệt hoặc trình duyệt không giữ được bản nháp có thể làm mất phần chưa xác nhận. Khi cloud báo chưa xác nhận hoặc mất mạng, giữ trang đang nhập, kiểm tra trạng thái rồi thử lại. Chỉ coi là đã lưu cloud khi có phản hồi máy chủ.
+
+## Cách nhiều máy cùng làm việc
+
+Các máy phải mở **cùng một đợt đám mây**. Cùng nhập một file Excel ở chế độ Cục bộ trên hai máy tạo hai bộ dữ liệu độc lập.
+
+- Chủ đợt nhập danh mục → tạo đợt chung → cấp quyền email hoặc tạo link khách.
+- Thành viên đăng nhập đúng email được mời và mở cùng mã đợt/link. Link thành viên chứa mã đợt không tự cấp quyền.
+- Mỗi người có một phần số đếm. Ví dụ người A nhập 20, người B nhập 30 thì tổng là 50. A nhập lại 25 thì tổng thành 55; lượt 20 vẫn còn trong lịch sử.
+- Hai thiết bị cùng sửa phần số đếm của **cùng một người** phải kiểm phiên bản. Bản nhập dựa trên số cũ bị báo xung đột. Người kiểm chủ động nạp số mới hoặc xác nhận giữ phần đang nhập sau khi đã xem lại.
+- Với khách nhập tên, tên được chuẩn hóa trong cùng đợt. Hai người khác nhau cần dùng tên phân biệt; cùng tên được xem là cùng phần đóng góp.
+- Bản nhập giữ nguyên quy cách lúc mở. Nếu hệ số hoặc đơn vị đã đổi trên máy khác, máy chủ từ chối bản nhập cũ để tránh diễn giải lại số hộp/vỉ theo quy cách mới.
+- Mỗi thao tác có operation ID. Gửi lại thao tác đã được máy chủ nhận không tạo thêm một lượt, kể cả sau khi quy cách đổi hoặc đợt được chốt.
+- Realtime báo có thay đổi; polling đọc `pc_inventory_count_snapshot` là phương án dự phòng. Snapshot gồm tổng từng dòng và phần của người đang kiểm, phân trang 500 dòng. Không dùng một cursor ID toàn cục để bỏ qua các giao dịch hoàn tất muộn.
+- Chỉ chủ đợt được chốt khi tất cả dòng đã kiểm. Sau chốt, máy chủ khóa việc thêm/sửa số đếm; người được cấp quyền vẫn xem/xuất được.
+
+## Lịch sử, Excel và đối chiếu NXT
+
+**Lịch sử nhập → Xuất Excel lịch sử** xuất toàn bộ lượt được phép xem, kể cả các trang chưa mở và mọi lần nhập lại. Khách chỉ xuất phạm vi lịch sử mà tài khoản khách hiện tại được phép đọc.
+
+Mỗi lượt giữ thời gian, người kiểm, số nhập, quy cách lúc lưu, tổng lúc lưu và ghi chú. Lịch sử nối thêm lượt mới. Khi đổi quy cách, các trường phục vụ tính tổng hiện tại có thể được cập nhật, nhưng bản ghi gốc dùng cho lịch sử vẫn giữ số/quy cách cũ. Các lượt đời cũ thiếu snapshot được ghi rõ; không tái tạo các lượt đã mất.
+
+Thao tác xuất lịch sử chỉ đọc. Nếu tải một trang lỗi hoặc đổi đợt/tài khoản giữa chừng, không xuất file thiếu. Excel giữ mã/lô có số 0 đầu và các số quá giới hạn chính xác của Excel ở dạng văn bản.
+
+Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách/trạng thái chốt trước và sau khi tải số đếm. Nếu có thay đổi giữa chừng, báo cáo bị hủy để cập nhật và xuất lại; tổng dùng số đã được máy chủ xác nhận.
+
+NXT so tồn cuối với tổng đã kiểm theo mã/lô và đơn vị. Nếu thiếu lượt kiểm hoặc đơn vị không phù hợp, hiển thị chưa đủ đối chiếu. File không có lô được so với tổng các lô cùng mã sau khi kiểm đủ; không suy diễn tồn thiếu thành 0. Xếp ưu tiên theo số lượng trong đơn vị của từng thuốc, không theo tiền.
+
+## Cài kiểm thử và xuất bản
+
+Từ thư mục gốc repository:
+
+    npm ci --prefix pharmacount
+    node --test pharmacount/tests/*.test.cjs
+    python3 -m unittest discover -s pharmacount/tests -p 'test_*.py' -v
+
+Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**, khóa trong `pharmacount/package-lock.json`. Nó không được đưa vào website. Test SQL thực thi migration/RPC trên PostgreSQL/WASM, với Auth claims và quyền mặc định của Supabase được mô phỏng.
+
+`web/build.py` chỉ phát hành sáu tệp: `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
+
+## Điều kiện cập nhật bản cloud này
+
+**Phải áp dụng `supabase-count-consistency.sql` sau `supabase-count-receipt.sql` trước khi dùng frontend mới để lưu đợt chung.** Thứ tự đầy đủ và cách kiểm hai máy nằm trong [OPERATIONS.md](OPERATIONS.md). Sau cập nhật, các tab cũ cần tải lại vì lưu mới phải gửi snapshot quy cách.
+
+Trong đợt rà soát này, **218/218 kiểm thử Node** (gồm 8 ca PostgreSQL/PGlite) và **2/2 kiểm thử artifact** đạt. Đã thử browser ở khung 360px, 390px, tablet 768px, desktop và xung đột giữa hai tab cục bộ. CI cần đối chiếu theo head SHA tại mục Checks của PR. Kết nối quản trị Supabase chưa được kết nối, migration mới chưa chạy trên Supabase thật và chưa thử lại bằng hai tài khoản thật. [AUDIT.md](AUDIT.md) ghi rõ phạm vi bằng chứng.

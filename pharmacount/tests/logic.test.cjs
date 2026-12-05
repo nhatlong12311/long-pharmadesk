@@ -5,6 +5,8 @@ const html=fs.readFileSync(path.join(base,'index.html'),'utf8');
 const worker=fs.readFileSync(path.join(base,'pack-worker.js'),'utf8');
 const script=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(Boolean);
 function slice(a,b){const i=script.indexOf(a),j=script.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,'Missing code section '+a);return script.slice(i,j)}
+const cloudWriteCode=slice('function countFromSnapshot(r){','async function cloudRequest(')+
+ slice('async function cloudWrite(','async function fetchCloudRows(');
 function parser(){const code=slice('const num=v=>','const latest=i=>')+'\n'+slice('function normalize(s){','function importRows(rows){');const context={XLSX:{SSF:{parse_date_code:()=>({d:30,m:7,y:2027})}}};vm.createContext(context);vm.runInContext(code+'\nthis.exports={parseRows,sum,integer,countQuantity}',context);return context.exports}
 test('app and worker script syntax',()=>{assert.doesNotThrow(()=>new vm.Script(script));assert.doesNotThrow(()=>new vm.Script(worker))});
 test('hospital XLSX keeps separate lots, null stock and readable expiry',()=>{const a=parser().parseRows([{'Mã dược':'A','Tên thuốc':'Thuốc A','Số lô':'L1','Hạn dùng':46598,'Kệ':'A','ĐVT':'Viên'},{'Mã dược':'A','Tên thuốc':'Thuốc A','Số lô':'L2','Hạn dùng':46598,'Kệ':'A','ĐVT':'Viên'}]);assert.equal(a.length,2);assert.notEqual(a[0].id,a[1].id);assert.equal(a[0].stock,null);assert.equal(a[0].expiry,'30/07/2027')});
@@ -57,8 +59,19 @@ test('older inventory names separate manufacturer, lot and expiry without changi
  assert.equal(drugTitle({name:'Thuốc 1 (XR), lô A, 27/05/2031',lot:'lô A',unit:'Viên'}),'Thuốc 1 (XR) · Viên');
 });
 
-function cloud(client,counts={}){const ctx={client,user:{email:'tester@example.org'},state:{source:'cloud',sessionId:'test-run',items:[{id:'A'}],counts},fetchCloudCountSnapshot:async(id,item)=>{const {data}=await client.rpc("pc_inventory_count_snapshot",{p_session:id,p_item:item});return data},pendingCountOperation:null,crypto:{randomUUID:()=> 'same-op-id'},selected:0,saves:0,selections:0,save(){ctx.saves++},selectItem(){ctx.selections++}};vm.createContext(ctx);vm.runInContext(slice('function countFromSnapshot(r){','async function fetchCloudRows(')+'\nthis.call=cloudWrite',ctx);return ctx}
-test('retry of uncertain write reuses operation ID',async()=>{let n=0;const ops=[];const ctx=cloud({rpc:async(_,args)=>{ops.push(args.p_operation);return ++n===1?{error:{message:'timeout'}}:{data:{status:'saved',version:'5'}}}});await assert.rejects(ctx.call({id:'A'},{values:[3,5],note:'test'}));assert.equal((await ctx.call({id:'A'},{values:[3,5],note:'test'})).version,'5');assert.deepEqual(ops,['same-op-id','same-op-id'])});
+function cloud(client,counts={}){
+ const ctx={client,user:{id:'tester',email:'tester@example.org'},
+  state:{source:'cloud',sessionId:'test-run',items:[{id:'A'}],counts},
+  fetchCloudCountSnapshot:async(id,item)=>{const {data}=await client.rpc('pc_inventory_count_snapshot',{p_session:id,p_item:item});return data},
+  cloudRequest:query=>query,handleCloudAccessError:()=>false,
+  pendingCountOperation:null,crypto:{randomUUID:()=> 'same-op-id'},selected:0,saves:0,selections:0,
+  draft:{0:'3',1:'5'},draftNote:'Bản đang gõ',draftVersion:'5',draftConflict:null,
+  draftPack:[{name:'Hộp',factor:100},{name:'Đơn vị lẻ',factor:1}],
+  rememberCountDraft:()=>{},renderCountConflict:()=>{},updateConfirmButton:()=>{},
+  save(){ctx.saves++},selectItem(){ctx.selections++}};
+ vm.createContext(ctx);vm.runInContext(cloudWriteCode+'\nthis.call=cloudWrite',ctx);return ctx;
+}
+test('retry of uncertain write reuses operation ID',async()=>{let n=0;const ops=[];const ctx=cloud({rpc:async(_,args)=>{ops.push(args.p_operation);return ++n===1?{error:{message:'timeout'}}:{data:{status:'saved',version:'5'}}}});await assert.rejects(ctx.call({id:'A'},{values:[3,5],note:'test'}),{message:'timeout'});assert.equal((await ctx.call({id:'A'},{values:[3,5],note:'test'})).version,'5');assert.deepEqual(ops,['same-op-id','same-op-id'])});
 test('concurrent save under the same identity loads personal and group counts',async()=>{
  const row={id:7,count_values:[3,4],actual:304,own_values:[2,4],own_note:'mine',own_version:'6'};
  const ctx=cloud({rpc:async(name,input)=>{
@@ -66,11 +79,18 @@ test('concurrent save under the same identity loads personal and group counts',a
   assert.equal(input.p_expected,'5');
   return {data:{status:'conflict',version:'6'}};
  }},{A:{own:{version:'5'}}});
- await assert.rejects(ctx.call({id:'A'},{values:[3,5],note:'test'}),/tên này vừa được cập nhật/);
+ const entered=ctx.draft,pack=ctx.draftPack;
+ await assert.rejects(ctx.call({id:'A'},{values:[3,5],note:'test'}),/Bản nhập vẫn được giữ/);
  assert.equal(ctx.state.counts.A.actual,304);
  assert.equal(ctx.state.counts.A.own.version,'6');
  assert.deepEqual(ctx.state.counts.A.own.values,[2,4]);
- assert.equal(ctx.selections,1);
+ assert.equal(ctx.selections,0,'A conflicting response must not reset the typed fields');
+ assert.equal(ctx.draft,entered);
+ assert.deepEqual(ctx.draft,{0:'3',1:'5'});
+ assert.equal(ctx.draftPack,pack);
+ assert.equal(ctx.draftNote,'Bản đang gõ');
+ assert.equal(ctx.draftVersion,'5','The newer version requires an explicit user resolution');
+ assert.equal(ctx.draftConflict,'count');
 });
 
 test('late count acknowledgement is ignored after the user changes runs',async()=>{
@@ -93,8 +113,8 @@ test('actual hospital header with strength is recognized across sheets', async (
     Sheets:{TT:{index:0},UT:{index:1}}
   };
   const grids=[
-    [['Danh mục'],['STT','Mã dược','Tên thuốc, nồng độ,\nhàm lượng','ĐVT','SỐ LÔ','Hạn dùng','Số lượng'],
-      ['','','','','','','Chẵn','Lẻ'],[1,'TH001','Paracetamol 500mg','Viên','A1',46598]],
+    [['Danh mục'],['STT','Mã dược','Tên thuốc, nồng độ,\nhàm lượng','ĐVT','SỐ LÔ','Hạn dùng','Số lượng','','Kệ'],
+      ['','','','','','','Chẵn','Lẻ'],[1,'TH001','Paracetamol 500mg','Viên','A1',46598,0,0,'Tủ 7']],
     [['Danh mục'],['STT','Mã dược','Tên thuốc, nồng độ,\nhàm lượng','ĐVT','SỐ LÔ','Hạn dùng','Số lượng'],
       ['','','','','','','Chẵn','Lẻ'],[1,'TH002','Ceftriaxon 1g','Lọ','A2',46598]]
   ];
@@ -113,7 +133,153 @@ test('actual hospital header with strength is recognized across sheets', async (
   assert.equal(alertMessage,null);
   assert.equal(imported.length,2);
   assert.equal(imported[0]['Mã dược'],'TH001');
+  assert.equal(imported[0]['Kệ'],'Tủ 7');
   assert.equal(imported[1]['Kệ'],'UT');
+  assert.equal(imported[0]['Sheet nguồn'],'TT');
+  assert.equal(imported[1]['Sheet nguồn'],'UT');
+  const items=parser().parseRows(imported);
+  assert.equal(items[0].sourceSheet,'TT');
+  assert.equal(items[0].shelf,'Tủ 7');
+  assert.equal(items[1].sourceSheet,'UT');
+  assert.equal(items[1].stock,null);
+});
+
+test('ordinary sheets with drug headers preserve the first row and separate source sheet from shelves', async()=>{
+ const records={
+  'Nhóm tiêm':[
+   {'Mã dược':'A','Tên thuốc':'Thuốc A','Kệ':'01','ĐVT':'lọ','Tồn kho':12,'Sheet nguồn':'Tên cũ trong ô'},
+   {'Mã dược':'B','Tên thuốc':'Thuốc B','Kệ':'02','ĐVT':'lọ','Tồn kho':0}
+  ],
+  'Nhóm uống':[{'Mã dược':'A','Tên thuốc':'Thuốc A','Location':'01','ĐVT':'viên','Tồn kho':8}],
+  'Sheet trống':[]
+ };
+ const book={SheetNames:Object.keys(records),Sheets:Object.fromEntries(Object.keys(records).map(name=>[name,{name}]))};
+ const elements={excel:{files:[{name:'Danh muc.xlsx',arrayBuffer:async()=>new ArrayBuffer(1)}]},importBtn:{}};
+ let imported,alertMessage;
+ const ctx={
+  state:{source:'local'},$:id=>elements[id],alert:message=>{alertMessage=message},importRows:rows=>{imported=rows},
+  XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>{
+   const rows=records[sheet.name];
+   if(options.header!==1)return rows;
+   if(!rows.length)return [];
+   const headers=Object.keys(rows[0]);
+   return [headers,...rows.map(row=>headers.map(header=>row[header]??''))];
+  }}}
+ };
+ vm.createContext(ctx);
+ vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
+  slice("$('importBtn').onclick=async()=>", "$('sampleBtn').onclick="),ctx);
+ await elements.importBtn.onclick();
+ assert.equal(alertMessage,undefined);
+ assert.equal(imported.length,3);
+ assert.deepEqual(Array.from(imported,row=>row['Mã dược']),['A','B','A']);
+ const items=parser().parseRows(imported);
+ assert.deepEqual(Array.from(items,item=>item.sourceSheet),['Nhóm tiêm','Nhóm tiêm','Nhóm uống']);
+ assert.deepEqual(Array.from(items,item=>item.shelf),['01','02','01']);
+ assert.deepEqual(Array.from(items,item=>item.stock),[12,0,8]);
+ assert.equal(new Set(items.map(item=>item.id)).size,3);
+ assert.equal(records['Nhóm tiêm'][0]['Sheet nguồn'],'Tên cũ trong ô','Import must not mutate input rows');
+});
+
+async function importSyntheticGrids(grids){
+ const names=Object.keys(grids),book={SheetNames:names,Sheets:Object.fromEntries(names.map(name=>[name,{name}]))};
+ const elements={excel:{files:[{name:'synthetic-count.xlsx',arrayBuffer:async()=>new ArrayBuffer(1)}]},importBtn:{}};
+ let imported,alertMessage;
+ const ctx={state:{source:'local'},$:id=>elements[id],alert:message=>{alertMessage=message},
+  importRows:rows=>{imported=rows},XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>
+   options.header===1?grids[sheet.name]:[]}}};
+ vm.createContext(ctx);
+ vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
+  slice("$('importBtn').onclick=async()=>", "$('sampleBtn').onclick="),ctx);
+ await elements.importBtn.onclick();
+ assert.equal(alertMessage,undefined);
+ return imported;
+}
+
+test('six-column split-count sheets skip category rows and never invent stock, lot or expiry',async()=>{
+ const sheets=['Nhóm A','Nhóm B','Nhóm C','Nhóm D','Nhóm E','Nhóm F'];
+ const grids=Object.fromEntries(sheets.map((name,index)=>[name,[
+  ['KIỂM KÊ MẪU'],['STT','Mã dược','Tên thuốc, nồng độ, \nhàm lượng','ĐVT ','Số lượng',''],
+  ['','','','','Chẵn','Lẻ'],['I','','Nhóm thuốc ví dụ'],
+  [1,'SYN-'+index,'Thuốc kiểm thử '+index,'Viên',3,2],['II','','Nhóm khác'],
+  ['','','','','',''],[2,'SYN-'+index+'-2','Thuốc kiểm thử phụ '+index,'Lọ','','']
+ ]]));
+ const rows=await importSyntheticGrids(grids),items=parser().parseRows(rows);
+ assert.equal(items.length,12);
+ assert.deepEqual(Array.from(items,item=>item.sourceSheet),sheets.flatMap(name=>[name,name]));
+ assert.deepEqual(Array.from(items,item=>item.sourceSheetIndex),sheets.flatMap((_,index)=>[index,index]));
+ assert.ok(items.every(item=>item.stock===null&&item.lot===''&&item.expiry===''));
+ assert.equal(new Set(items.map(item=>item.id)).size,12);
+ assert.equal(rows[0]['Chẵn file gốc'],3);
+ assert.equal(rows[0]['Lẻ file gốc'],2);
+ assert.equal(rows[0]['Dòng nguồn'],5);
+ assert.equal(items[0].shelf,'Nhóm A');
+});
+
+test('split counts and optional lot, expiry, shelf and manufacturer map by header positions',async()=>{
+ const rows=await importSyntheticGrids({'Sheet mẫu':[
+  ['Tên nhà sản xuất','STT','Số lô','Tên thuốc, nồng độ,\nhàm lượng','Kệ','Mã dược','ĐVT','Hạn dùng','Số lượng',''],
+  ['','','','','','','','','Chẵn','Lẻ'],
+  ['Nhà SX giả',1,'LOT-X','Thuốc thử','Tủ 2','TEST-X','Viên',46598,2,5]
+ ]});
+ const [item]=parser().parseRows(rows);
+ assert.equal(item.name,'Thuốc thử');
+ assert.equal(item.code,'TEST-X');
+ assert.equal(item.manufacturer,'Nhà SX giả');
+ assert.equal(item.lot,'LOT-X');
+ assert.equal(item.expiry,'30/07/2027');
+ assert.equal(item.shelf,'Tủ 2');
+ assert.equal(item.stock,null);
+ assert.equal(item.sourceSheetIndex,0);
+ assert.deepEqual([rows[0]['Chẵn file gốc'],rows[0]['Lẻ file gốc']],[2,5]);
+});
+
+test('lot-and-expiry sheets without split counts retain their first drug and separate repeated lots',async()=>{
+ const header=['STT','Mã dược','Tên thuốc','ĐVT','Số lô','Hạn dùng'];
+ const entries=[[1,'SYN-LOT','Thuốc thử theo lô','Viên','LOT-A',46598],
+  [2,'SYN-LOT','Thuốc thử theo lô','Viên','LOT-B',46598]];
+ const rows=await importSyntheticGrids({
+  'Có tiêu đề':[['Danh mục tháng kế tiếp'],header,...entries],
+  'Không tiêu đề':[header,...entries],
+ });
+ const items=parser().parseRows(rows);
+ assert.equal(items.length,4);
+ assert.deepEqual(Array.from(items,item=>item.lot),['LOT-A','LOT-B','LOT-A','LOT-B']);
+ assert.ok(items.every(item=>item.code==='SYN-LOT'&&item.expiry==='30/07/2027'&&item.stock===null));
+ assert.equal(new Set(items.map(item=>item.id)).size,4);
+ assert.deepEqual([rows[0]['Dòng nguồn'],rows[2]['Dòng nguồn']],[3,2]);
+ assert.ok(rows.every(row=>!Object.hasOwn(row,'Chẵn file gốc')&&!Object.hasOwn(row,'Lẻ file gốc')));
+});
+
+test('source sheet metadata preserves exact names without changing inventory row IDs',()=>{
+ const {parseRows}=parser();
+ const original={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'Kệ 1','ĐVT':'Viên'};
+ const legacy=parseRows([original])[0];
+ const current=parseRows([{...original,'Sheet nguồn':' Khu A ','Thứ tự sheet':4}])[0];
+ assert.equal(legacy.sourceSheet,'');
+ assert.equal(legacy.sourceSheetIndex,undefined);
+ assert.equal(current.sourceSheet,' Khu A ');
+ assert.equal(current.sourceSheetIndex,4);
+ assert.equal(parseRows([{...original,'Thứ tự sheet':'4'}])[0].sourceSheetIndex,undefined);
+ assert.equal(current.id,legacy.id);
+ assert.equal(current.shelf,legacy.shelf);
+});
+
+test('duplicate import warnings distinguish sheets but still flag repeated rows inside one sheet',async()=>{
+ const sample={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'01','Số lô':'LOT','ĐVT':'Viên'};
+ const rows=[{...sample,'Sheet nguồn':'Nhóm A'},{...sample,'Sheet nguồn':'Nhóm B'},{...sample,'Sheet nguồn':'Nhóm B'}];
+ const elements={importInfo:{}},prompts=[];
+ const ctx={state:{source:'local',items:[],counts:{}},selected:0,parseRows:parser().parseRows,
+  $:id=>elements[id],confirm:message=>{prompts.push(message);return true},
+  crypto:{randomUUID:()=> 'new-local-run'},newData:()=>({source:'local',localId:'new-local-run',items:[],counts:{}}),
+  commitLocalState:async candidate=>{ctx.state=candidate},renderStats:()=>{},renderCount:()=>{},show:()=>{}};
+ vm.createContext(ctx);
+ vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
+  slice('function importRows(rows){',"$('importBtn').onclick="),ctx);
+ await ctx.importRows(rows);
+ assert.equal(ctx.state.items.length,3);
+ assert.match(prompts[0],/1 dòng trùng sheet/);
+ assert.match(elements.importInfo.textContent,/3 dòng từ 2 sheet/);
 });
 test('cloud submit keeps the version captured when a draft was opened', async()=>{
   let expectedVersion=null;
@@ -122,7 +288,7 @@ test('cloud submit keeps the version captured when a draft was opened', async()=
     expectedVersion=input.p_expected;
     return {data:{status:'conflict',version:'6'}};
   }},{A:{own:{version:'6'}}});
-  await assert.rejects(ctx.call({id:'A'},{values:[3],note:'previous'},'5'),/tên này vừa được cập nhật/);
+  await assert.rejects(ctx.call({id:'A'},{values:[3],note:'previous'},'5'),/Bản nhập vẫn được giữ/);
   assert.equal(expectedVersion,'5');
 });
 test('latest-count snapshot reads page 2, never uses global ID cursor',async()=>{
@@ -135,7 +301,7 @@ test('latest-count snapshot reads page 2, never uses global ID cursor',async()=>
       offsets.push(input.p_offset);
       return {data:input.p_offset===0?Array.from({length:500},(_,i)=>({item_id:'T'+i,id:i+1,count_values:[1]})):[{item_id:'T500',id:501,count_values:[2]}]};
     }},
-    Error
+    Error,cloudRequest:query=>query
   };
   vm.createContext(ctx);
   vm.runInContext(script.slice(begin,end)+'\nthis.getCounts=fetchCloudCountSnapshot',ctx);
@@ -152,6 +318,7 @@ test('forced refresh waits for the background refresh and reads a fresh snapshot
  const ctx={
   client:{},user:{id:'owner'},state:{source:'cloud',sessionId:'session',counts:{},items:[]},selected:0,
   lock:false,cloudRefreshInFlight:null,cloudCountEpoch:0,
+  countConnection:{phase:'idle'},setCountConnection:phase=>{ctx.countConnection.phase=phase},
   fetchCloudCountSnapshot:async()=>{reads++;return reads===1?pending:[]},
   loadCloudSessionStatus:async()=>{},save:()=>{},renderResults:()=>{},renderStats:()=>{},
   document:{getElementById:()=>({classList:{contains:()=>false}})}
@@ -179,7 +346,7 @@ test('shared invitation auto-opens only for signed-in invited-session user',()=>
  assert.ok(a>=0&&b>a,'auto-join helper missing');
  const called=[];
  const context={
-   user:{id:'u1'},joiningCloud:false,
+   user:{id:'u1'},joiningCloud:false,lock:false,countDraftEdited:false,draftConfirmed:false,recoveredDraft:null,
    validJoinFromUrl:'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
    state:{source:'local',sessionId:null},
    joinCloudById:(id,automatic)=>{called.push({id,automatic})}
@@ -221,6 +388,8 @@ test('revoking team access clears locally visible cloud inventory',()=>{
    state:{source:'cloud',items:[{id:'A',name:'Drug'}],counts:{A:{values:[3]}}},
    selected:3,draft:{0:'3'},draftVersion:'5',pendingCountOperation:{id:'op'},revealed:true,
    cloudRefreshTimer:null,cloudChannel:null,user:{},newData:()=>({source:'local',items:[],counts:{},sessionId:null}),
+   draftPack:[{factor:1}],draftScope:'cloud',draftItemId:'A',draftConflict:'count',countDraftEdited:true,
+   clearedDrafts:0,clearRememberedDraft(){ctx.clearedDrafts++},
    resetGuestSharing:()=>{},save:()=>{},renderCount:()=>{},renderReview:()=>{},showFinalizeControls:()=>{},show:()=>{},
    $:id=>elements[id]||(elements[id]={textContent:''})
  };
@@ -230,6 +399,10 @@ test('revoking team access clears locally visible cloud inventory',()=>{
  assert.equal(ctx.state.items.length,0);
  assert.equal(Object.keys(ctx.state.counts).length,0);
  assert.equal(ctx.draftVersion,null);
+ assert.equal(ctx.clearedDrafts,1);
+ assert.equal(ctx.countDraftEdited,false);
+ assert.equal(ctx.draftItemId,null);
+ assert.equal(ctx.draftConflict,null);
  assert.equal(elements.membersList.textContent,'');
  assert.equal(elements.cloudId.value,'');
  assert.equal(ctx.revoke({code:'NETWORK_ERROR'}),false);
@@ -248,7 +421,7 @@ test('session closing requires ownership and all inventory items counted',async(
    client:{rpc:async()=>{rpcCalls++;return {data:{status:'finalized',closed_at:'2026-11-23T00:00:00Z'}}}},
    user:{id:'owner'},state:{source:'cloud',ownerId:'other',closedAt:null,sessionId:'session',items:[{id:'A'}],counts:{}},
    $:id=>elements[id]||(elements[id]={}),alert:message=>{lastAlert=message},
-   confirm:()=>true,refreshCloudCounts:async()=>true,
+   confirm:()=>true,refreshCloudCounts:async()=>true,cloudRequest:query=>query,handleCloudAccessError:()=>false,
    save:()=>{},showFinalizeControls:()=>{},renderStats:()=>{},renderEditor:()=>{}
  };
  vm.createContext(ctx);
@@ -296,7 +469,7 @@ test('finalized XLSX sums latest contributions and retains every audit event',as
   {id:5,item_id:'A',counter_key:'guest:an',values:[0,-10],actual:-10,counter_name:'AN',created_at:'2026-11-23T02:25:00Z',note:''}
  ];
  const state={source:'cloud',sessionId:'session',closedAt:'2026-11-23T03:00:00Z',
-  items:[{id:'A',name:'Paracetamol',code:'P001',lot:'LOT1',shelf:'A',raw:{},stock:100,
+  items:[{id:'A',name:'Paracetamol',code:'P001',lot:'LOT1',sourceSheet:'Nhóm uống',shelf:'A',raw:{},stock:100,
    pack:[{name:'Hộp',factor:100},{name:'Viên',factor:1}]},
    {id:'B',name:'Mặt hàng giả B',raw:{},stock:10,pack:[{name:'Viên',factor:1}]},
    {id:'C',name:'Mặt hàng giả C',raw:{},stock:null,pack:[{name:'Viên',factor:1}]}],
@@ -304,7 +477,9 @@ test('finalized XLSX sums latest contributions and retains every audit event',as
    B:{values:[10]},C:{values:[5]}}
  };
  const elems={exportBtn:{}};
- const ctx={XLSX,state,client:{},user:{},drugDisplay:item=>({name:item.name,strength:'',manufacturer:''}),
+ const ctx={XLSX,state,client:{from:()=>({select(){return this},eq(){return this},
+   maybeSingle:async()=>({data:{closed_at:state.closedAt}})})},user:{},drugDisplay:item=>({name:item.name,strength:'',manufacturer:''}),
+   cloudRequest:query=>query,handleCloudAccessError:()=>false,
    refreshCloudCounts:async()=>true,fetchCloudRows:async()=>records,readNxt:()=>null,
    sum:(item,values)=>item.pack.reduce((n,p,i)=>n+values[i]*p.factor,0),
    $:id=>elems[id]||(elems[id]={}),alert:message=>alerts.push(message)};
@@ -320,6 +495,10 @@ test('finalized XLSX sums latest contributions and retains every audit event',as
  assert.equal(sheets[3].rows[4]['Tổng thực kiểm'],-10);
  assert.equal(sheets[0].rows[0]['Thực kiểm'],95);
  assert.equal(sheets[0].rows[0]['Số lô'],'LOT1');
+ assert.equal(sheets[0].rows[0]['Sheet nguồn'],'Nhóm uống');
+ assert.equal(sheets[0].rows[0]['Khu vực'],'A');
+ assert.equal(sheets[3].rows[0]['Sheet nguồn'],'Nhóm uống');
+ assert.equal(sheets[3].rows[0]['Khu vực'],'A');
  assert.ok(outputs[0].includes('CHOT_'));
 });
 
@@ -395,21 +574,25 @@ async function confirmWithSnapshot({switchItem=false,networkError=false}={}){
   if(!elements.has(id))elements.set(id,{value:'',setAttribute(key,value){this[key]=value},classList:{contains:()=>false}});
   return elements.get(id);
  };
- const item={id:'A',name:'A',pack:[{factor:1}]};
+ const item={id:'A',name:'A',pack:[{name:'Đơn vị lẻ',factor:1}]};
  const calls=[];
  let respond;
  const response=new Promise(resolve=>{respond=resolve});
  const alerts=[];
  const ctx={$,state:{source:'cloud',sessionId:'run',items:[item],counts:{}},user:{id:'U'},selected:0,
   lock:false,cloudCountEpoch:0,guestDisplayName:'Kim',draft:{0:'3'},draftVersion:null,draftConfirmed:false,
+  draftPack:item.pack.map(pack=>({...pack})),draftNote:'',draftItemId:'A',draftConflict:null,recoveredDraft:null,countDraftEdited:false,
+  countRunScope:()=>JSON.stringify([ctx.state.source,ctx.state.sessionId,ctx.user.id]),
+  rememberCountDraft:()=>{},clearRememberedDraft:()=>{},renderCountConnection:()=>{},cloudRequest:query=>query,
   pendingCountOperation:null,crypto:{randomUUID:()=> 'op'},countQuantity:Number,sum:(_,v)=>v[0],
   client:{rpc:async name=>{
    calls.push(name);
    return response;
   }},ownCount:()=>ctx.state.counts.A.own,save:()=>{},renderCompare:()=>{},showFinalizeControls:()=>vm.runInContext('updateConfirmButton()',ctx),
   revealed:false,alert:message=>alerts.push(message)};
+ ctx.draftScope=ctx.countRunScope();
  vm.createContext(ctx);
- vm.runInContext(slice('let savingDraft=null;', 'function markCountEdited(){')+slice('function countFromSnapshot(r){','async function fetchCloudRows(')+
+ vm.runInContext(slice('let savingDraft=null;', 'function markCountEdited(){')+cloudWriteCode+
   slice("$('confirm').onclick=async()=>{","$('next').onclick="),ctx);
  const saving=$('confirm').onclick();
  assert.equal($('confirm').textContent,'Đang lưu…');
@@ -422,6 +605,7 @@ async function confirmWithSnapshot({switchItem=false,networkError=false}={}){
   ctx.selected=1;
   $('saveState').textContent=''; // selectItem clears the previous item's message.
   ctx.draft={0:'0'};
+  ctx.draftItemId='B';ctx.countDraftEdited=false;
   vm.runInContext('updateConfirmButton()',ctx);
   assert.equal($('confirm')['aria-busy'],'false');
  }
