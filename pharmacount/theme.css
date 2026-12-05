@@ -52,6 +52,7 @@ main { min-width: 0; }
 .workspace-import { width: 100%; min-height: 36px; padding: 8px; border: 1px solid #dfe7da; border-radius: 10px; background: #f2f6ee; color: #3e5738; font-size: .75rem; font-weight: 550; line-height: 1.4; }
 .workspace-file { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: #687761; font-size: .75rem; line-height: 1.5; }
 .workspace-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: .75rem; }
+.run-actions { display: inline-flex; align-items: center; gap: 5px; }
 #finalizeRun { min-height: 28px; padding: 4px 7px; border-radius: 999px; font-size: inherit; line-height: 1.5; white-space: nowrap; }
 #mode { color: #48633c; background: #edf3e8; padding: 5px 9px; border-radius: 999px; font-size: .75rem; line-height: 1.5; }
 #workspaceRunState { color: #637459; }
