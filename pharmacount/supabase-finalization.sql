@@ -1,5 +1,5 @@
 -- PharmaCount owner-only session finalization; SQL migration after prior steps.
--- Every item must have one verified count. Finalized sessions become immutable.
+-- Finalized sessions become immutable.
 alter table public.inventory_sessions
  add column if not exists closed_at timestamptz,
  add column if not exists closed_by uuid references auth.users(id);
@@ -15,7 +15,6 @@ grant update (closed_at) on public.inventory_sessions to authenticated;
 create or replace function public.pc_validate_session_finalize()
 returns trigger language plpgsql security invoker set search_path = ''
 as $function$
-declare missing_count integer;
 begin
  if old.closed_at is not null then
   if new is distinct from old then
@@ -26,15 +25,6 @@ begin
  if new.closed_at is not null then
    if auth.uid() is null or old.owner_id is distinct from auth.uid() then
      raise exception 'Only inventory owner can finalize' using errcode='42501';
-   end if;
-   select count(*) into missing_count
-   from public.inventory_items i
-   where i.session_id=old.id and not exists(
-    select 1 from public.inventory_counts c
-    where c.session_id=i.session_id and c.item_id=i.id
-   );
-   if missing_count>0 then
-    raise exception 'Cannot finalize: % drugs have not been counted',missing_count;
    end if;
    new.closed_by:=auth.uid();
  end if;

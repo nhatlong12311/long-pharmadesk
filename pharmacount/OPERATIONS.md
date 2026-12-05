@@ -115,7 +115,7 @@ Khi có kết nối Supabase thật và đã áp dụng migration mới:
 - Một máy đổi quy cách khi máy kia còn bản nhập cũ: máy kia phải nạp lại quy cách.
 - Mô phỏng mất phản hồi sau khi lưu rồi thử lại: không tạo thêm lượt; thử cả reload bản nháp.
 - Thu hồi quyền thành viên/tắt link khách; kiểm tra quyền đọc/ghi thực tế.
-- Chốt khi thiếu dòng bị từ chối. Kiểm đủ rồi chốt thành công; gửi lại xác nhận chốt vẫn trả trạng thái đã chốt.
+- Chủ đợt có thể chốt ngay cả khi còn dòng chưa kiểm; gửi lại xác nhận chốt vẫn trả trạng thái đã chốt.
 - Xuất Excel lịch sử và báo cáo cuối, so số lượt/giá trị với dữ liệu đã nhập. Thử workbook hơn 1.000 dòng và thao tác điện thoại có bàn phím thật.
 
 Các ca này đang chờ thử trên Supabase thật trong đợt rà soát hiện tại. Kết quả test cục bộ, CI và triển khai phải ghi riêng trong [AUDIT.md](AUDIT.md).

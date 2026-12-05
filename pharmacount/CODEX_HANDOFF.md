@@ -58,7 +58,7 @@ Build chỉ phát hành `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `p
 - Retry giữ operation ID và payload gốc. Timeout là kết quả chưa chắc chắn, không phải bằng chứng server chưa commit.
 - Lịch sử lưu original quantities/actual/entry pack; pack recalculation của trạng thái hiện tại không được sửa các giá trị gốc dùng cho audit.
 - Khi đổi đợt/client/user hoặc đăng xuất, bỏ phản hồi cũ. Truy vấn và thao tác thu hồi quyền phải dùng session ID đã chụp, không đọc global state sau await.
-- Chốt đợt chỉ cho owner khi đủ mọi dòng; khóa parent session phối hợp với save/pack edits. Retry chốt đã hoàn tất phải trả kết quả cũ; không mở lại đợt.
+- Chốt đợt chỉ cho owner kể cả khi chưa đủ mọi dòng; khóa parent session phối hợp với save/pack edits. Retry chốt đã hoàn tất phải trả kết quả cũ; không mở lại đợt.
 - Snapshot đã lưu trên cloud là nguồn kết quả chung. Không báo đã lưu bằng cách chuyển một cloud write lỗi thành local write.
 
 ## Migration bắt buộc cho bản này

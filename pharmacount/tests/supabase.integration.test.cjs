@@ -168,10 +168,12 @@ test('same-length factor changes cannot silently reinterpret a frozen draft', as
   assert.deepEqual(rows[1].pack, boxPack);
 });
 
-test('finalization requires complete counts and remains owner-only, immutable, and retryable', async () => {
+test('finalization allows incomplete counts and remains owner-only, immutable, and retryable', async () => {
   const session = await create();
   await invite(session);
-  await assert.rejects(() => as(owner, 'select public.pc_finalize_session($1)', [session]), /have not been counted/);
+  const empty = await create();
+  await as(owner, 'select public.pc_finalize_session($1)', [empty]);
+  assert.equal(await countRows(empty), 0);
   const first = await submit(owner, session, [1, 0]);
   await assert.rejects(() => as(member, 'select public.pc_finalize_session($1)', [session]), codeIs('42501'));
   const close = async () => (await as(owner, 'select public.pc_finalize_session($1) result', [session])).rows[0].result;

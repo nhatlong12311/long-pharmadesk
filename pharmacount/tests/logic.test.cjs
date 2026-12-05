@@ -411,7 +411,7 @@ test('revoking team access clears locally visible cloud inventory',()=>{
  assert.equal(ctx.state.counts.LOCAL.values[0],8);
 });
 
-test('session closing requires ownership and all inventory items counted',async()=>{
+test('session closing requires ownership and allows uncounted items',async()=>{
  const start=script.indexOf("$('finalizeRun').onclick=async()=>");
  const end=script.indexOf('async function loadTeamMembers(){',start);
  assert.ok(start>=0&&end>start,'finalization control not found');
@@ -431,10 +431,7 @@ test('session closing requires ownership and all inventory items counted',async(
  assert.match(lastAlert,/chủ đợt/);
  ctx.state.ownerId='owner';
  await ctx.$('finalizeRun').onclick();
- assert.equal(rpcCalls,0);
- assert.match(lastAlert,/chưa kiểm/);
- ctx.state.counts.A={values:[1]};
- await ctx.$('finalizeRun').onclick();
+ assert.deepEqual(ctx.state.counts,{});
  assert.equal(rpcCalls,1);
  assert.equal(ctx.state.closedAt,'2026-11-23T00:00:00Z');
  assert.equal(elements.finalizeRun.disabled,false);
