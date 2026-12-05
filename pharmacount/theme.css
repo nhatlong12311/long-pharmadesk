@@ -596,3 +596,108 @@ button.danger { background: #9d384c; color: white; }
     overflow-wrap: anywhere;
   }
 }
+
+/* Experimental frosted-glass appearance. Keep counting fields and warnings legible. */
+:root {
+  --glass-panel: rgba(255,255,255,.68);
+  --glass-dense: rgba(255,255,255,.89);
+  --glass-edge: rgba(255,255,255,.85);
+  --glass-shadow: 0 12px 32px -22px rgba(36,66,58,.28);
+  background: #e8efed;
+}
+body {
+  background:
+    radial-gradient(ellipse at 4% 2%, #c9e5ed 0, transparent 44%),
+    radial-gradient(ellipse at 88% 12%, #f0e9e4 0, transparent 46%),
+    radial-gradient(ellipse at 85% 92%, #dce9dc 0, transparent 44%),
+    linear-gradient(145deg,#eaf1f3,#f1eeea 58%,#e9f0e7);
+  background-attachment: fixed;
+}
+.app-frame {
+  background: rgba(255,255,255,.36);
+  border-color: rgba(255,255,255,.76);
+  box-shadow: 0 28px 75px -36px rgba(46,76,66,.32);
+}
+.header-identity, .workspace-card, .activity-section, .catalog-details, .nxt-sidebar, .card {
+  background: var(--glass-panel);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.nxt-sidebar { background: linear-gradient(145deg,rgba(255,255,255,.72),rgba(233,243,230,.73)); }
+.dashboard-search, .icon-button, .workspace-import {
+  background: rgba(255,255,255,.79);
+  border-color: var(--glass-edge);
+}
+.nxt-priority-item { background: rgba(255,255,255,.80); border-color: rgba(255,255,255,.9); }
+.function-dock { background: rgba(255,255,255,.72); border-color: var(--glass-edge); }
+.nav button:not(.active) { background: rgba(255,255,255,.64); }
+.nav button:not(.active):hover, .nav button:not(.active):focus-visible { background: #f0f6ed; }
+.nav button.active { background: #23372e; }
+#countFinder, #editor { background: var(--glass-dense); }
+#countFinder #results { display: grid; gap: 7px; padding: 2px 2px 6px; }
+#countFinder #results .item {
+  border: 1px solid #dce6df;
+  border-radius: 13px;
+  background: rgba(255,255,255,.85);
+}
+#countFinder #results .item[aria-current=true] { background: #e6f1e6; border-color: #a8c6ad; }
+#countFinder #results .item b { color: #183d2b; font-weight: 750; }
+#editor #drugTitle {
+  margin: 0 0 9px;
+  padding: 10px 13px;
+  background: linear-gradient(120deg,#e1f0e4,#f4faf3);
+  border: 1px solid #c7decc;
+  border-inline-start: 4px solid #39744e;
+  border-radius: 15px;
+  color: #123b29;
+  font-size: clamp(1.45rem,2.4vw,1.85rem);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -.035em;
+}
+#drugTitle .drug-name { display: block; overflow-wrap: anywhere; }
+#drugTitle .drug-details {
+  display: block;
+  margin-top: 5px;
+  color: #455e4e;
+  font-size: .58em;
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#editor #drugManufacturer { color: #52665a; }
+#editor #drugMeta { color: #53675b; }
+/* Use blur only on a few large surfaces, not each scrolling result or input. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header-identity, .workspace-card, .activity-section, .nxt-sidebar {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .function-dock {
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+}
+@media (max-width: 799px) {
+  body { background-attachment: scroll; }
+  .app-frame { background: rgba(255,255,255,.27); }
+  .header-identity, .workspace-card, .activity-section, .nxt-sidebar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .count-screen .header-identity { background: var(--glass-dense); }
+  #editor #drugTitle { margin-top: 2px; font-size: 1.55rem; }
+  #drugTitle .drug-details { font-size: .61em; }
+  .count-editor #editor .count-actions { background: #fbfdfb; border-top-color: #dce6dd; }
+}
+/* A readable opaque fallback when users request reduced transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-panel: #f8fbf8; --glass-dense: #fff; --glass-edge: #e1e8e2; }
+  body, .app-frame { background: #f1f4f1; }
+  .header-identity, .workspace-card, .activity-section, .nxt-sidebar, .function-dock {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .function-dock, .nxt-sidebar, .nxt-priority-item, .dashboard-search, .icon-button, .workspace-import,
+  #countFinder #results .item:not([aria-current=true]) { background: #fff; }
+}
