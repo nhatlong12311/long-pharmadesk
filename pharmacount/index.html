@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=28"></head><body>
+<link rel="stylesheet" href="theme.css?v=29-glass-preview"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -248,11 +248,12 @@ function drugDisplay(item){
  };
 }
 const drugManufacturer=item=>drugDisplay(item).manufacturer;
-function drugTitle(item){
+function drugTitleParts(item){
  const {name,strength,unit}=drugDisplay(item);
  const compact=value=>normalize(value).replace(/\s/g,'');
- return [name,compact(strength)&&!compact(name).endsWith(compact(strength))?strength:'',unit].filter(Boolean).join(' · ');
+ return [name,compact(strength)&&!compact(name).endsWith(compact(strength))?strength:'',unit].filter(Boolean);
 }
+function drugTitle(item){return drugTitleParts(item).join(' · ');}
 const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc tại kệ',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
 function show(id,navigate=false){
  const overview=id==='dashboard';
@@ -1288,7 +1289,9 @@ function renderEditor(){
  const x=state.items[selected];if(!x)return;updateConfirmButton();
  const group=inventoryDashboard.groupName(x);
  $('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;
- $('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=drugManufacturer(x);$('drugManufacturer').hidden=!drugManufacturer(x);
+ const [primaryTitle='',...titleDetails]=drugTitleParts(x);
+ $('drugTitle').innerHTML='<span class="drug-name">'+safe(primaryTitle)+'</span>'+(titleDetails.length?' <span class="drug-details">'+safe(titleDetails.join(' · '))+'</span>':'');
+ $('drugManufacturer').textContent=drugManufacturer(x);$('drugManufacturer').hidden=!drugManufacturer(x);
  const shelf=x.shelf&&x.shelf!==group?(/^ke\b/.test(normalize(x.shelf).trim())?x.shelf:'Kệ '+x.shelf):'';
  $('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),'Khu '+group,shelf].filter(Boolean).join(' · ');
  $('quantityHint').hidden=false;renderQuantityInputs(x);$('note').value=draftNote;
