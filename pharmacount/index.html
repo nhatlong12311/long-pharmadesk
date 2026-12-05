@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=18"></head><body>
+<link rel="stylesheet" href="theme.css?v=19"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -1256,7 +1256,7 @@ function renderQuantityInputs(item){
   if(k<0)return '<div class="quantity-tile quantity-missing"><label for="missing-'+index+'">'+name+'</label><input id="missing-'+index+'" disabled placeholder="—"><span class="quantity-help">Chưa có quy cách</span></div>';
   const factor=packs[k].factor;
   return '<div class="quantity-tile"><label for="qty-'+k+'">'+name+
-   (factor>1?' <small>×'+factor+'</small>':'')+'</label><input id="qty-'+k+
+   (factor>1?' <small>×'+factor+'</small>':'')+'</label><span class="input-total"></span><input id="qty-'+k+
    '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" aria-describedby="quantityHint" data-n="'+k+'" value="'+safe(draft[k])+'">'+
    '<button class="quantity-sign" type="button" data-sign="'+k+'" aria-label="Đổi dấu số '+safe(name)+'" aria-pressed="'+(countQuantity(draft[k])<0)+'">+ / −</button></div>';
  }).join('');
@@ -1295,7 +1295,12 @@ function renderCompare(){
  const personal=sum({...x,pack:draftPack},draft);
  const actual=cloud?saved?.actual:personal,delta=x.stock===null||actual==null?null:actual-x.stock;
  $('actualLabel').textContent=cloud?'Số bạn đếm':'Tổng thực kiểm';
- $('actual').textContent=personal.toLocaleString('vi-VN')+' '+x.unit;
+ const valid=draftPack.every((_,k)=>Number.isSafeInteger(countQuantity(draft[k])))&&Number.isSafeInteger(personal);
+ const quantityText=valid?personal.toLocaleString('vi-VN')+' '+x.unit:'—';
+ $('actual').textContent=quantityText;
+ for(const summary of $('quantityInputs').querySelectorAll('.input-total')){
+  summary.textContent=(cloud?'Bạn đếm: ':'Tổng: ')+quantityText;
+ }
  $('teamTotal').hidden=!cloud;
  $('teamTotal').textContent=cloud?'Tổng đã ghi của cả nhóm: '+(saved?Number(saved.actual).toLocaleString('vi-VN')+' '+x.unit:'Chưa có số đếm'):'';
  $('comparison').innerHTML=revealed&&actual!=null

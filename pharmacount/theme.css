@@ -587,3 +587,16 @@ button.danger { background: #9d384c; color: white; }
 .nxt-segments button { font-size: .875rem; }
 .area-count, .activity-person, .activity-quantity small, .activity-time small, .activity-footnote, #dashboardNxtSource,
 .nxt-rank-hint, .progress-definition { font-size: .75rem; }
+
+.input-total { display: none; }
+@media (max-width: 799px) {
+  .quantity-tile:focus-within .input-total {
+    display: block;
+    margin: 0 0 4px;
+    color: #145740;
+    font-size: .84rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
