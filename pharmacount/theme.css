@@ -494,6 +494,7 @@ button.danger { background: #9d384c; color: white; }
 .staging-notice { margin: 0 0 12px; }
 #export .card > button { margin: 3px 4px 3px 0; }
 #reviewList .item:hover { background: #f4faf7; }
+#countFinder #results.touch-scrolling { overscroll-behavior-y: contain; }
 #countFinder #results { margin-top: 10px; max-height: 510px; overflow: auto; }
 @media (max-width: 799px) {
   #countFinder #results { max-height: 308px; }

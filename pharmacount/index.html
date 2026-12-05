@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=21"></head><body>
+<link rel="stylesheet" href="theme.css?v=22"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -275,6 +275,29 @@ function show(id,navigate=false){
  if(overview)renderStats();
  if(navigate){window.scrollTo(0,0);$('pageTitle').focus({preventScroll:true})}
 }
+// Keep native list scrolling, then pass continued finger movement to the page at either edge.
+function enableFinderScroll(list){
+ let previousY=null;
+ function finish(){
+  previousY=null;
+  list.classList.remove('touch-scrolling');
+ }
+ list.addEventListener('touchstart',event=>{
+  if(event.touches.length!==1||list.scrollHeight<=list.clientHeight){finish();return}
+  previousY=event.touches[0].clientY;
+  list.classList.add('touch-scrolling');
+ },{passive:true});
+ list.addEventListener('touchmove',event=>{
+  if(previousY===null||event.touches.length!==1)return;
+  const y=event.touches[0].clientY,delta=previousY-y;
+  previousY=y;
+  const atTop=list.scrollTop<=0,atBottom=list.scrollTop+list.clientHeight>=list.scrollHeight-1;
+  if((delta<0&&atTop)||(delta>0&&atBottom))window.scrollBy({top:delta,behavior:'instant'});
+ },{passive:true});
+ list.addEventListener('touchend',finish,{passive:true});
+ list.addEventListener('touchcancel',finish,{passive:true});
+}
+enableFinderScroll($('results'));
 document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
  if($('count').classList.contains('active')){
   if(button.dataset.tab==='count'||!canLeaveCountDraft())return;
