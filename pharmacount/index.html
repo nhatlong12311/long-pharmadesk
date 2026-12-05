@@ -1257,8 +1257,7 @@ function renderQuantityInputs(item){
   const factor=packs[k].factor;
   return '<div class="quantity-tile"><label for="qty-'+k+'">'+name+
    (factor>1?' <small>×'+factor+'</small>':'')+'</label><span class="input-total"></span><input id="qty-'+k+
-   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" aria-describedby="quantityHint" data-n="'+k+'" value="'+safe(draft[k])+'">'+
-   '<button class="quantity-sign" type="button" data-sign="'+k+'" aria-label="Đổi dấu số '+safe(name)+'" aria-pressed="'+(countQuantity(draft[k])<0)+'">+ / −</button></div>';
+   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" aria-describedby="quantityHint" data-n="'+k+'" value="'+safe(draft[k])+'"></div>';
  }).join('');
  $('setBlisterFactor').hidden=$('setPackFactor').hidden||!isTablet(item);
 }
@@ -1276,15 +1275,8 @@ function renderEditor(){
   el.readOnly=!!recoveredDraft;
   el.oninput=()=>{
    draft[Number(el.dataset.n)]=el.value;revealed=false;markCountEdited();renderCompare();
-   $('quantityInputs').querySelector('[data-sign="'+el.dataset.n+'"]').setAttribute('aria-pressed',String(countQuantity(el.value)<0));
   };
   el.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();const next=inputs[index+1];if(next){next.focus();next.select()}else $('confirm').focus()}};
- });
- $('quantityInputs').querySelectorAll('[data-sign]').forEach(button=>button.onclick=()=>{
-  const k=Number(button.dataset.sign),value=countQuantity(draft[k]);
-  if(recoveredDraft||!Number.isSafeInteger(value))return;
-  draft[k]=String(-value);$('qty-'+k).value=draft[k];button.setAttribute('aria-pressed',String(-value<0));
-  revealed=false;markCountEdited();renderCompare();
  });
  $('note').readOnly=!!recoveredDraft;
  renderCountConflict();renderCompare();

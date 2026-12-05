@@ -35,7 +35,7 @@ Build chỉ phát hành `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `p
 - Tiến độ đếm theo dòng có kết quả; 0 là đã kiểm; tồn chưa biết là null. Không cộng đơn vị khác nhau thành tổng dashboard.
 - Timeline hiển thị lượt đã lưu, không phải người đang gõ; giới hạn hiển thị không được dùng làm giới hạn Excel lịch sử.
 - Mobile `#count[data-mobile-view]` dùng list/editor; body `count-screen`, `count-editor` điều khiển CSS. Desktop vẫn có hai pane.
-- Số lượng có thể âm. Giữ text-backed numeric input và nút đổi dấu; mọi lưu phải kiểm số nguyên an toàn.
+- Số lượng có thể âm. Giữ text-backed numeric input; mọi lưu phải kiểm số nguyên an toàn.
 
 ### Lưu cục bộ và bản nháp
 

@@ -40,13 +40,12 @@ function dom() {
       focus() {ui.focused = this.id;}, select() {this.selectedText = true;}, scrollIntoView() {},
       replaceChildren() {this.children = []; this._html = '';},
       querySelectorAll(selector) {
-        const key = selector === '[data-n]' ? 'n' : selector === '[data-sign]' ? 'sign' : selector === '[data-i]' ? 'i' : null;
+        const key = selector === '[data-n]' ? 'n' : selector === '[data-i]' ? 'i' : null;
         return key ? this.children.filter(child => Object.hasOwn(child.dataset, key)) : [];
       },
       querySelector(selector) {
         if (selector === 'input:not(:disabled)') return this.querySelectorAll('[data-n]').find(child => !child.disabled);
-        const sign = selector.match(/^\[data-sign="([^"]+)"\]$/);
-        return sign ? this.querySelectorAll('[data-sign]').find(child => child.dataset.sign === sign[1]) : null;
+        return null;
       }};
     Object.defineProperty(node, 'innerHTML', {get() {return this._html || '';}, set(value) {
       this._html = value;
@@ -54,7 +53,7 @@ function dom() {
       this.children = [];
       for (const [, tag, contents] of value.matchAll(/<(input|button)\b([^>]*)>/g)) {
         const attrs = Object.fromEntries([...contents.matchAll(/([\w-]+)="([^"]*)"/g)].map(match => [match[1], match[2]]));
-        if (!['data-n', 'data-sign', 'data-i'].some(name => Object.hasOwn(attrs, name))) continue;
+        if (!['data-n', 'data-i'].some(name => Object.hasOwn(attrs, name))) continue;
         const child = element(attrs.id || tag + '-' + this.children.length);
         child.attributes = attrs; child.value = attrs.value || '';
         for (const [name, value] of Object.entries(attrs)) if (name.startsWith('data-')) child.dataset[name.slice(5)] = value;
@@ -118,12 +117,11 @@ function harness(options = {}) {
     answer(value) {answer = value;}, refresh(value) {refreshOK = value;},
     get refreshes() {return refreshes;}, dirty: () => vm.runInContext('countDraftEdited', context),
     input(index, value) {const control = surface.$('qty-' + index); control.value = String(value); control.oninput();},
-    note(value) {surface.$('note').value = value; surface.$('note').oninput();},
-    sign(index) {surface.$('quantityInputs').querySelector('[data-sign="' + index + '"]').onclick();}};
+    note(value) {surface.$('note').value = value; surface.$('note').oninput();}};
 }
 function enter(view, index = 1) {
   view.context.selectItem(index);
-  view.input(0, 2); view.input(1, 3); view.sign(1); view.note('Đếm lại · giữ số âm');
+  view.input(0, 2); view.input(1, -3); view.note('Đếm lại · giữ số âm');
 }
 
 test('recovery resumes another drug with signed values, note, original version and the same uncertain operation ID', async () => {
@@ -286,10 +284,11 @@ test('back to list and rendering preserve dirty input, while canceling another i
   assert.equal(view.session.getItem(DRAFT_KEY), null);
 });
 
-test('numeric keyboard fields, sign action and Enter navigation save an exact signed total and reject fractions', async () => {
+test('numeric keyboard fields, direct signed entry and Enter navigation save an exact signed total and reject fractions', async () => {
   const view = harness();
+  assert.doesNotMatch(view.$('quantityInputs').innerHTML, /data-sign/);
   assert.equal(view.$('qty-0').attributes.inputmode, 'numeric');
-  view.input(0, 2); view.input(1, 3); view.sign(1); view.note('Đã trừ ba viên');
+  view.input(0, 2); view.input(1, -3); view.note('Đã trừ ba viên');
   assert.equal(view.$('actual').textContent, '17 Viên');
   view.$('qty-0').onkeydown({key: 'Enter', preventDefault() {}});
   assert.equal(view.ui.focused, 'qty-1');
@@ -302,7 +301,7 @@ test('numeric keyboard fields, sign action and Enter navigation save an exact si
   assert.equal(view.commits[0].counts.A.note, 'Đã trừ ba viên');
   assert.equal(view.commits[0].counts.A.history[0].actual, 17);
   assert.equal(view.session.getItem(DRAFT_KEY), null);
-  view.input(1, '1.5'); view.sign(1);
+  view.input(1, '1.5');
   await view.$('confirm').onclick();
   assert.equal(view.commits.length, 1);
   assert.equal(view.context.state.counts.A.actual, 17);

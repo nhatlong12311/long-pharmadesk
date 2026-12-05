@@ -384,19 +384,6 @@ main { min-width: 0; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.quantity-sign {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 7px;
-  padding: 6px 8px;
-  border: 1px solid #b7d1c6;
-  border-radius: 10px;
-  background: #fff;
-  color: #315b48;
-  font-size: 1rem;
-  line-height: 1.25;
-}
-.quantity-sign[aria-pressed="true"] { background: #315b48; border-color: #315b48; color: #fff; }
 .quantity-tile input[aria-invalid="true"] { border-color: #a43e42; background: #fff4f1; }
 .picker-state {
   display: inline-flex;
@@ -469,7 +456,6 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
   #editor .quantity-tile label { align-content: flex-start; min-height: 38px; font-size: .85rem; line-height: 1.35; }
   #editor .quantity-tile small { max-width: 100%; overflow-wrap: anywhere; }
   #editor .quantity-tile input { min-height: 54px; padding-inline: 4px; font-size: 1.45rem; }
-  #editor .quantity-sign { min-height: 48px; }
   .mobile-back { display: inline-flex; align-items: center; min-height: 48px; margin-bottom: 8px; padding-inline: 12px; }
   .count-editor #editor .count-actions {
     position: sticky;

@@ -21,7 +21,7 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/khu, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải ưu tiên NXT từ lệch nhiều đến ít theo trị tuyệt đối số lượng.
 - Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
 - Trên điện thoại, màn kiểm thuốc có hai phần **Danh sách / Nhập thuốc**. Chọn thuốc để mở phần nhập; nút **Danh sách thuốc** quay lại tìm kiếm. Desktop vẫn hiển thị hai cột.
-- Ô số dùng bàn phím số và nút **+ / −**. Nhập số nguyên, kể cả 0 hoặc số âm. Nút lưu và thuốc tiếp có vùng chạm lớn; thông tin thuốc, lô, hạn dùng và số cá nhân được giữ rõ.
+- Ô số dùng bàn phím số. Nhập số nguyên, kể cả 0 hoặc số âm. Nút lưu và thuốc tiếp có vùng chạm lớn; thông tin thuốc, lô, hạn dùng và số cá nhân được giữ rõ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
 - Nếu đang có bản nhập chưa xác nhận, đổi thuốc/chức năng có kiểm tra bản nháp. Sau khi lưu phải thấy thông báo đích lưu là **trên thiết bị** hoặc **trên máy chủ**.
 
