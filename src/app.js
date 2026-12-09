@@ -13,6 +13,8 @@ const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().re
 const label={shelf:'Ngoài kệ',whole:'Toàn kho',wait:'Chờ số liệu',ok:'Khớp',diff:'Chênh lệch'};
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 dayInput.value=today;
+$('#month').value=today.slice(0,7);
+let dayReport=null;
 let tab='daily',rows=[],history=[],loadId=0,ready=false,demo=false,started=false,toastTimer,addMode='one';
 const mockRows=[
   ['P01','Paracetamol 500 mg','viên','shelf',{opening:32,incoming:20,returned:2,outgoing:14,actual:40,basis:'total',machine:240,reserve:200}],
@@ -30,6 +32,7 @@ function demoHistory(){const days=new Set([today,...[...mockDB.keys()].map(k=>k.
 async function request(path,data){
  const response=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
  const value=await response.json().catch(()=>({error:'Không đọc được dữ liệu. Hãy tải lại trang.'}));
+ if(response.status===401){location.replace('/');throw Error('Phiên đã hết hạn.');}
  if(!response.ok||value.error) throw Error(value.error||'Chưa lưu được. Vui lòng thử lại.');return value;
 }
 function toast(msg){$('#toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',3300);}
@@ -43,14 +46,18 @@ async function refresh(){
  $('#heading').textContent=tabs[tab][0];$('#subtitle').textContent=tabs[tab][1];
  document.querySelectorAll('nav button').forEach(el=>{el.classList.toggle('active',el.dataset.tab===tab);el.setAttribute('aria-current',el.dataset.tab===tab?'page':'false');});
  $('#daily').hidden=tab!=='daily';$('#filters').hidden=tab==='history';$('#statusWrap').hidden=tab!=='daily';$('#add').hidden=tab==='history';$('#guide').hidden=tab!=='daily';
+ $('#month').hidden=tab!=='history';dayInput.closest('label').hidden=tab==='history';
+ $('#import').hidden=demo||tab!=='daily';$('#fileStatus').hidden=true;
  $('#listTitle').textContent={daily:'Bảng kiểm thuốc',catalog:'Danh sách thuốc',history:'Các ngày đã ghi sổ'}[tab];
  $('#errorbar').hidden=true;modeUI();$('#listing').innerHTML='<p class="loading">Đang tải sổ kiểm…</p>';
  try{
-   if(!started){const d=await request('/api/day/'+today);if(token!==loadId)return;demo=d.rows.length===0;started=true;}
-   let data;if(tab==='history')data=demo?demoHistory():(await request('/api/history')).days;
-   else data=demo?demoRows(day):(await request('/api/day/'+day)).rows;
+   started=true;
+   let data,report=null;
+   if(tab==='history')data=demo?demoHistory().filter(x=>x.day.startsWith($('#month').value)):(await request('/api/history/'+$('#month').value)).days;
+   else if(demo)data=demoRows(day);
+   else {const loaded=await request('/api/day/'+day);data=loaded.rows;report=loaded.report;}
    if(token!==loadId)return;if(tab==='history')history=data;else rows=data;
-   ready=true;modeUI();render();
+   dayReport=report;ready=true;modeUI();fileStatus();render();
  }catch(e){if(token!==loadId)return;rows=[];history=[];render();$('#listing').innerHTML='<p class="loading">Chưa tải được dữ liệu. <button class="linkbtn" id="retry">Thử lại</button></p>';$('#retry').onclick=refresh;$('#errorbar').textContent=e.message;$('#errorbar').hidden=false;}
 }
 const head=cols=>'<div class="scroller"><table><thead><tr>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>';
@@ -70,6 +77,7 @@ function render(){
  for(const x of list){const a=result(x.data);const open='<td><button class="linkbtn" data-drug="'+esc(x.id)+'">'+(tab==='daily'?'Ghi kiểm':'Mở phiếu')+'</button></td>';
  html+=tab==='daily'?'<tr><td><b>'+esc(x.name)+'</b><small>'+esc([x.code,x.unit].filter(Boolean).join(' · '))+'</small></td><td>'+label[x.scope]+'</td><td>'+fmt(x.data.actual)+'</td><td>'+fmt(a.target)+'</td><td>'+badge(a.status)+(a.delta?'<small>'+sfmt(a.delta)+' '+esc(x.unit)+'</small>':'')+'</td>'+open+'</tr>':'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.code||'—')+'</td><td>'+esc(x.unit)+'</td><td>'+label[x.scope]+'</td>'+open+'</tr>';}
  html+=tableEnd;
+ if(tab==='daily'&&list.length)html+=mobileRows(list);
  if(!list.length)html+=rows.length?empty('Không tìm thấy thuốc','Hãy đổi từ khóa hoặc điều kiện lọc.','search'):empty('Chưa có thuốc trong ngày này','Chọn “Thêm thuốc” để nhập từng thuốc hoặc dán danh sách từ Excel.');
  html+='<div class="tablefoot">'+(demo?'Sổ mẫu':'Sổ kiểm')+' · '+dateFmt(dayInput.value)+' · '+list.length+' thuốc</div>';listing.innerHTML=html;
 }
@@ -107,10 +115,14 @@ function edit(row){
  const scopeName=shelf?'kệ':'toàn kho';
  const compareOptions=[['direct','Tồn máy '+(shelf?'riêng ngoài kệ':'toàn kho')],...(shelf?[['total','Tồn máy tổng cả kho và kệ']]:[]),['sales','Số xuất trong ngày trên máy']];
  let content='<h3>Nhập, xuất trong ngày</h3><p class="hint">Ghi tổng lũy kế trong ngày theo đơn vị '+esc(row.unit)+'.</p><div class="fields">'+numInput('opening','Tồn đầu '+scopeName,d.opening)+numInput('incoming',shelf?'Chuyển từ kho ra kệ':'Nhập từ bên ngoài',d.incoming)+numInput('returned','Nhận hoàn trả',d.returned)+numInput('outgoing','Xuất trong ngày',d.outgoing)+'</div>';
- if(row.previous!=null)content+='<p class="hint">Thực đếm cuối hôm trước: '+fmt(row.previous)+' '+esc(row.unit)+'.</p>';
+ if(row.previous!=null)content+='<p class="hint">Lần đếm gần nhất'+(row.previousDay?' ('+dateFmt(row.previousDay)+')':'')+': '+fmt(row.previous)+' '+esc(row.unit)+'.</p>';
+ if(!demo&&row.suggestedOpening==null&&row.previous!=null)content+='<p class="formerror">Có ngày ghi nhập hoặc hoàn nhưng chưa đủ số xuất. Kiểm tra lại tồn đầu trước khi ghi.</p>';
+ if(row.reference)content+='<p class="hint">Tồn máy lấy từ file '+esc(dayReport?.filename)+'.</p>';
  content+='<div class="readout" id="flow"></div><h3>Đối chiếu cuối ngày</h3><label class="field selectfield">Số liệu dùng để đối chiếu<select id="basis">'+compareOptions.map(([v,t])=>'<option value="'+v+'" '+(v===d.basis?'selected':'')+'>'+t+'</option>').join('')+'</select></label><p class="hint" id="basisHint"></p><div class="fields">'+numInput('actual','Thực đếm cuối '+scopeName,d.actual)+numInput('machine','Tồn trên máy',d.machine)+numInput('reserve','Số còn trong kho (không gồm kệ)',d.reserve)+'</div><div class="readout" id="comparison" role="status"></div><label class="field gap">Ghi chú xử lý<textarea id="note" rows="2" maxlength="1200" placeholder="Nguyên nhân chênh lệch hoặc cách xử lý">'+esc(d.note)+'</textarea></label>';
  openDialog(row.name,[demo?'Sổ mẫu':'Phiếu kiểm',dateFmt(dayInput.value),label[row.scope],row.unit].join(' · '),content,demo?'Lưu phiếu mẫu':'Lưu phiếu');
+ if(row.reference){$('#machine').readOnly=true;$('#basis').disabled=true;}
  const read=()=>{const values={...blank(),basis:$('#basis').value,note:$('#note').value};for(const k of ['opening','incoming','returned','outgoing','actual','machine','reserve'])values[k]=$('#'+k).value===''?null:$('#'+k).valueAsNumber;
+ values.autoOpening=!demo&&row.suggestedOpening!=null&&values.opening===row.suggestedOpening;
  if(values.basis!=='total')values.reserve=null;if(values.basis==='sales')values.machine=null;return values;};
  const update=()=>{const v=read(),r=result(v);$('#machine').closest('label').hidden=v.basis==='sales';$('#reserve').closest('label').hidden=v.basis!=='total';
  $('#basisHint').textContent=v.basis==='total'?'Nhập tồn tổng trên máy và số còn trong kho tại cùng thời điểm. Tồn kệ đối chiếu = tồn tổng − số còn trong kho.':v.basis==='sales'?'Điền số xuất của đúng phạm vi từ báo cáo máy vào ô “Xuất trong ngày”. Phiếu sẽ so thực đếm với tồn dự kiến.':'Nhập tồn cuối trên máy của đúng phạm vi, cùng thời điểm với số đếm.';
@@ -119,6 +131,30 @@ function edit(row){
  let info=r.delta==null?'Chờ đủ số liệu đối chiếu.':r.delta===0?'Thực đếm khớp với '+(v.basis==='sales'?'tồn tính từ số xuất máy.':'tồn đối chiếu trên máy.'):(r.delta<0?'Thiếu ':'Thừa ')+fmt(Math.abs(r.delta))+' '+esc(row.unit)+' so với tồn đối chiếu.';
  comp.innerHTML='<b>'+label[r.status]+'</b><p>'+info+'</p>'+(r.target!=null?'<p>Tồn đối chiếu: '+fmt(r.target)+' '+esc(row.unit)+'</p>':'')+(r.flowDelta&&v.basis!=='sales'?'<p>Chênh so với sổ nhập xuất: '+sfmt(r.flowDelta)+' '+esc(row.unit)+'.</p>':'')+(r.invalid?'<p>Phép tính cho tồn âm. Kiểm tra lại số liệu nhập.</p>':'');
  };$('#form').addEventListener('input',update);update();
- postForm(async()=>{const data=read();if(demo)mockDB.set(dayInput.value+'/'+row.id,data);else await request('/api/count',{day:dayInput.value,drug:row.id,revision:row.revision,data});modal.close();await refresh();toast(demo?'Đã cập nhật phiên mẫu.':'Đã lưu phiếu kiểm.');});
+ postForm(async()=>{const data=read();if(demo)mockDB.set(dayInput.value+'/'+row.id,data);else await request('/api/count',{day:dayInput.value,drug:row.id,revision:row.revision,reportRevision:dayReport?.revision??0,data});modal.close();await refresh();toast(demo?'Đã cập nhật phiên mẫu.':'Đã lưu phiếu kiểm.');});
 }
+
+function mobileRows(list){
+ return '<div class="phone-rows">'+list.map(r=>{
+   const a=result(r.data);
+   return '<button class="phone-row" data-drug="'+esc(r.id)+'"><span class="phone-title"><b>'+esc(r.name)+'</b>'+badge(a.status)+'</span><small>'+esc([r.code,label[r.scope],r.unit].filter(Boolean).join(' · '))+'</small><span class="phone-numbers"><span>Thực đếm <b>'+fmt(r.data.actual)+'</b></span><span>Đối chiếu <b>'+fmt(a.target)+'</b></span>'+(a.delta?'<strong>'+sfmt(a.delta)+' '+esc(r.unit)+'</strong>':'')+'</span></button>';
+ }).join('')+'</div>';
+}
+function fileStatus(){
+ const bar=$('#fileStatus');bar.hidden=tab!=='daily'||demo||!dayReport;
+ if(!bar.hidden)bar.textContent='File ngày '+dateFmt(dayInput.value)+' · '+dayReport.filename+' · '+dayReport.count+' thuốc';
+}
+$('#month').onchange=()=>{if(!$('#month').value)$('#month').value=today.slice(0,7);refresh();};
+$('#logout').onclick=async()=>{try{await request('/api/exit',{});location.replace('/');}catch(e){toast(e.message);}};
+modal.addEventListener('close',()=>{if(!demo)refresh();});
+async function syncVisible(){
+ if(demo||tab!=='daily'||!ready||modal.open||document.hidden)return;
+ const version=loadId,day=dayInput.value;
+ try{const data=await request('/api/day/'+day);
+   if(version===loadId&&!modal.open&&dayInput.value===day&&tab==='daily'&&!demo){
+     dayReport=data.report;rows=data.rows;fileStatus();render();
+   }
+ }catch{}
+}
+window.addEventListener('focus',syncVisible);setInterval(syncVisible,25000);
 refresh();

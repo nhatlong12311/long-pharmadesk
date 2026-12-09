@@ -4,6 +4,8 @@ export function localDB(path=':memory:'){
  const sqlite=new DatabaseSync(path);
  if(!sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='drugs'").get())
    sqlite.exec(readFileSync(new URL('../drizzle/0000_inventory.sql',import.meta.url),'utf8'));
+ if(!sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_reports'").get())
+   sqlite.exec(readFileSync(new URL('../drizzle/0001_daily_reports.sql',import.meta.url),'utf8'));
  class Statement{
    constructor(query,args=[]){this.query=query;this.args=args;}
    bind(...args){return new Statement(this.query,args);}

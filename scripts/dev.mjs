@@ -4,7 +4,7 @@ import './build.mjs';
 import {localDB} from './local-db.mjs';
 const {default:worker}=await import('../dist/server/index.js');
 mkdirSync('.local',{recursive:true});
-const env={DB:localDB('.local/inventory.sqlite')};
+const env={DB:localDB('.local/inventory.sqlite'),WARD_CODE:process.env.WARD_CODE,SESSION_KEY:process.env.SESSION_KEY};
 const args=process.argv.slice(2);
 const port=Number(process.env.PORT||args[args.indexOf('--port')+1])||3000;
 createServer(async(req,res)=>{
