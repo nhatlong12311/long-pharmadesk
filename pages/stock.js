@@ -11,7 +11,7 @@ let revision, catalog=[];
 let generation=0, save;
 async function load(){
   const version=++generation;
-  el('catalogForm').inert=true;el('receive').disabled=true;
+  el('remove').disabled=true;el('removeForm').inert=true;el('catalogForm').inert=true;el('receive').disabled=true;
   el('closeDay').disabled=true;el('add').disabled=true;el('import').disabled=true;
   el('items').replaceChildren();
   try{
@@ -19,6 +19,9 @@ async function load(){
     if(version!==generation)return;
     el('receive').disabled=closed||!rows.length;
     revision=revisionId;catalog=rows.sort((a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??''));el('catalogForm').inert=!!closed;
+    el('remove').disabled=closed||!rows.length;el('removeForm').inert=!!closed;
+    if(closed||!rows.length)hideRemove();
+    if(!el('removeForm').hidden)fillRemoveChoices();
     if(closed)resetEditor();
     el('import').disabled=closed||!rows.length;
     el('closeDay').disabled=closed||!rows.length;el('add').disabled=closed;
@@ -46,12 +49,7 @@ async function load(){
       text.append(detail);button.textContent='Nhập số';button.className='secondary';button.onclick=()=>edit(r);
       line.dataset.search=key(r.name)+' '+key(r.code);
       line.append(text);
-      if(!closed){
-        const actions=document.createElement('div'),remove=document.createElement('button');
-        actions.className='row-actions';remove.className='secondary';remove.textContent='Xóa';
-        remove.onclick=()=>confirmRemove(actions,r);
-        actions.append(remove);line.append(button,actions);
-      }
+      if(!closed)line.append(button);
       el('items').append(line);
     }
     filterRows();
@@ -84,7 +82,7 @@ form.onsubmit=async e=>{
   try{await save();modal.close();await load();}catch(err){el('err').textContent=err.message;}finally{button.disabled=false;}
 };
 el('cancel').onclick=()=>modal.close();
-day.onchange=()=>{resetEditor();const url=new URL(location.href);url.searchParams.set('day',day.value);history.replaceState(null,'',url);load();};
+day.onchange=()=>{hideRemove();resetEditor();const url=new URL(location.href);url.searchParams.set('day',day.value);history.replaceState(null,'',url);load();};
 el('closeDay').onclick=()=>{
   const date=day.value,version=revision;
   begin('Chốt ngày '+date);
@@ -163,23 +161,37 @@ function filterRows(){
   el('noMatches').hidden=!lines.length||lines.some(line=>!line.hidden);
 }
 el('search').oninput=filterRows;
-function confirmRemove(actions,row){
-  const date=day.value,previous=[...actions.children];
-  const prompt=document.createElement('span'),confirm=document.createElement('button'),cancel=document.createElement('button');
-  prompt.textContent='Xóa '+row.name+' từ ngày '+date+'?';
-  confirm.textContent='Xác nhận xóa';cancel.textContent='Hủy';cancel.className='secondary';
-  cancel.onclick=()=>{actions.replaceChildren(...previous);previous[0].focus();};
-  confirm.onclick=async()=>{
-    confirm.disabled=true;cancel.disabled=true;
-    try{await api('/api/stockRemove',{day:date,drug:row.id});await load();}
-    catch(e){el('msg').textContent=e.message;confirm.disabled=false;cancel.disabled=false;}
-  };
-  actions.replaceChildren(prompt,confirm,cancel);cancel.focus();
+function fillRemoveChoices(){
+  const select=el('removeChoice'), previous=select.value;
+  select.replaceChildren(new Option('Chọn thuốc…',''));
+  for(const row of catalog)select.add(new Option([row.name,row.code,row.unit].filter(Boolean).join(' · '),row.id));
+  if(catalog.some(row=>row.id===previous))select.value=previous;
 }
+function hideRemove(){
+  el('removeForm').hidden=true;el('removeChoice').value='';el('removeError').textContent='';
+  el('remove').setAttribute('aria-expanded','false');
+}
+el('remove').onclick=()=>{
+  if(!el('removeForm').hidden){hideRemove();return;}
+  resetEditor();fillRemoveChoices();el('removeForm').hidden=false;
+  el('remove').setAttribute('aria-expanded','true');el('removeChoice').focus();
+};
+el('removeCancel').onclick=()=>{hideRemove();el('remove').focus();};
+el('removeForm').onsubmit=async event=>{
+  event.preventDefault();
+  const submit=event.currentTarget.querySelector('[type=submit]');
+  if(submit.disabled||!el('removeChoice').value)return;
+  submit.disabled=true;
+  try{
+    await api('/api/stockRemove',{day:day.value,drug:el('removeChoice').value});
+    hideRemove();await load();(el('remove').disabled?el('add'):el('remove')).focus();
+  }catch(error){el('removeError').textContent=error.message;}
+  finally{submit.disabled=false;}
+};
 function resetEditor(){
   el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
 }
-el('add').onclick=()=>{el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();};
+el('add').onclick=()=>{hideRemove();el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();};
 el('catalogCancel').onclick=()=>{resetEditor();el('add').focus();};
 el('catalogForm').onsubmit=async event=>{
   event.preventDefault();
