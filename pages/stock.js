@@ -183,18 +183,29 @@ async function openNote(r){
     note.focus();
   }catch(error){if(note.isConnected)el('err').textContent=error.message;}
 }
+function readAdjustment(input){
+  const text=input.value.trim().replace(',', '.');
+  if(text==='' || text==='-')return 0;
+  if(!/^[+-]?(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(text) || Math.abs(Number(text))>999999999){
+    throw Error('Điều chỉnh trong nhà cần là số có tối đa 3 chữ số thập phân, từ -999999999 đến 999999999.');
+  }
+  return Number(text);
+}
 function edit(r){
   begin(r.name+' · '+r.unit);
   const prior=document.createElement('p');el('fields').append(prior);
   showPrevious(r,day.value,prior);
   const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===day.value?r.shelf??'':'');
   const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước lượng nhập từ file','number'):null;
-  const adjustment=field('Trong nhà · điều chỉnh cả ngày (+/−)','number',r.adjustment??0);
-  adjustment.min=-999999999;
-  adjustment.inputMode='text';
+  const adjustment=field('Trong nhà · điều chỉnh cả ngày (+/−)','text',r.adjustment || '-');
+  adjustment.required=false;
+  adjustment.inputMode='decimal';
+  const placeAfterMinus=()=>{if(adjustment.value==='-')adjustment.setSelectionRange(1,1);};
+  adjustment.onfocus=placeAfterMinus;
+  adjustment.onclick=placeAfterMinus;
   shelf.focus();
   const request_id=crypto.randomUUID(),date=day.value;
-  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,adjustment:adjustment.valueAsNumber,numbers:{
+  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,adjustment:readAdjustment(adjustment),numbers:{
     warehouse:initial?.valueAsNumber??null,shelf:shelf.valueAsNumber}});
 }
 form.onsubmit=async e=>{
