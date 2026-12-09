@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,6 +83,19 @@ def copy_pharmacount(output):
         shutil.copyfile(source / filename, target / filename)
 
 
+def build_tt_ledger(output):
+    """Publish the reviewed daily ledger revision into its own Pages directory."""
+    revision = "526d27de06e692997f4b3dd3e54ad9e66ac0b3d8"
+    repository = "https://github.com/nhatlong12311/long-pharmadesk.git"
+    with TemporaryDirectory() as checkout:
+        git = ["git", "-C", checkout]
+        subprocess.run([*git, "init", "--quiet"], check=True)
+        subprocess.run([*git, "fetch", "--quiet", "--depth=1", repository, revision], check=True)
+        subprocess.run([*git, "checkout", "--quiet", "--detach", revision], check=True)
+        subprocess.run([sys.executable, str(Path(checkout) / "scripts/build-pages.py"),
+                        str(output.resolve() / "kiem-ke-tt")], check=True)
+
+
 def build(output):
     requirements = WEB / "requirements.txt"
     runtime_version = sha256(
@@ -144,6 +158,7 @@ def build(output):
     (output / "browser.html").write_text(beta.replace(SHEETJS + "dist/xlsx.full.min.js", "./xlsx.full.min.js"), encoding="utf-8")
     (output / ".nojekyll").touch()
     copy_pharmacount(output)
+    build_tt_ledger(output)
     quiz = ROOT / 'pharmaquiz'
     if (quiz / 'index.html').is_file() and (quiz / 'questions.json').is_file():
         target = output / 'pharmaquiz'
