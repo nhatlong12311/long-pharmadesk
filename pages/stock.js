@@ -189,11 +189,13 @@ function edit(r){
   showPrevious(r,day.value,prior);
   const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===day.value?r.shelf??'':'');
   const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước lượng nhập từ file','number'):null;
-  const moved=field('Trong nhà · lượng lấy ra kệ (trừ khỏi tồn)','number',0);
+  const adjustment=field('Trong nhà · điều chỉnh cả ngày (+/−)','number',r.adjustment??0);
+  adjustment.min=-999999999;
+  adjustment.inputMode='text';
   shelf.focus();
   const request_id=crypto.randomUUID(),date=day.value;
-  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,numbers:{
-    warehouse:initial?.valueAsNumber??null,moved:moved.valueAsNumber,shelf:shelf.valueAsNumber}});
+  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,adjustment:adjustment.valueAsNumber,numbers:{
+    warehouse:initial?.valueAsNumber??null,shelf:shelf.valueAsNumber}});
 }
 form.onsubmit=async e=>{
   e.preventDefault();const button=form.querySelector('.primary');if(button.disabled)return;
