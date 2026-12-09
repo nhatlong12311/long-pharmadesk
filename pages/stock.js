@@ -16,7 +16,12 @@ async function load(){
     for(const r of rows){
       const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
       text.textContent=[r.name,r.code].filter(Boolean).join(' · ');
-      detail.textContent=r.seq==null?'Chưa ghi tồn ban đầu':('Trong kho '+r.warehouse+' · Ngoài kệ '+r.shelf+' · Tổng '+(Math.round((r.warehouse+r.shelf)*1000)/1000)+' '+r.unit+' · Lần ghi '+r.day);
+      const counted=r.day===day.value && r.shelf!=null;
+      const shelf=document.createElement('small'), warehouse=document.createElement('small');
+      shelf.textContent='Ngoài kệ · '+(counted?r.shelf+' '+r.unit:'Chờ đếm trong ngày');
+      warehouse.textContent='Trong nhà · '+(r.warehouse==null?'Chưa ghi tồn ban đầu':r.warehouse+' '+r.unit);
+      text.append(shelf,warehouse);
+      detail.textContent=counted?'Tồn thực tế · '+(Math.round((r.warehouse+r.shelf)*1000)/1000)+' '+r.unit:'';
       if(r.ending!=null){
         const diff=Math.round((r.warehouse+r.shelf-r.ending)*1000)/1000;
         detail.textContent+=' · Nhập '+r.incoming+' · Tồn cuối file '+r.ending+' · '+(r.day!==day.value?'Chờ đếm trong ngày':diff===0?'Khớp':(diff>0?'Thừa ':'Thiếu ')+Math.abs(diff)+' '+r.unit);
@@ -37,9 +42,9 @@ function field(label,type,value=''){
 }
 function edit(r){
   begin(r.name+' · '+r.unit);
-  const initial=r.seq==null?field('Tồn kho ban đầu trước lượng nhập từ file','number'):null;
-  const moved=field('Lượng vừa chuyển từ kho ra kệ','number',0);
-  const shelf=field('Tổng số vừa đếm ngoài kệ','number');
+  const shelf=field('Ngoài kệ · số đếm thực tế','number');
+  const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước lượng nhập từ file','number'):null;
+  const moved=field('Trong nhà · lượng lấy ra kệ (trừ khỏi tồn)','number',0);
   const request_id=crypto.randomUUID(),date=day.value;
   save=()=>api('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,numbers:{
     warehouse:initial?.valueAsNumber??null,moved:moved.valueAsNumber,shelf:shelf.valueAsNumber}});
