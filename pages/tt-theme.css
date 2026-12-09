@@ -27,3 +27,24 @@
   .tt-stock nav a,.tt-stock nav button{font-size:.8rem;padding:8px}
   .tt-stock .tt-heading{gap:8px}.tt-stock .tt-actions h2{width:100%}
 }
+.tt-ledger{padding:clamp(8px,2vw,24px)}
+.tt-ledger .app-frame{max-width:1500px}
+.tt-ledger .mast{position:static;border:1px solid #e2e7e1;border-radius:22px;padding:14px;box-shadow:none}
+.tt-ledger .mast .top,.tt-ledger .mast nav{display:grid;gap:7px;width:100%;padding:0;height:auto;min-height:0}
+.tt-ledger .mast .top>*{margin:0}
+.tt-ledger .mast .brand{padding:8px 0}
+.tt-ledger .mast a,.tt-ledger .mast nav button,.tt-ledger #logout{display:flex;align-items:center;gap:8px;text-align:left;text-decoration:none;border:0;padding:10px 12px;min-height:42px;border-radius:12px}
+.tt-ledger .mast nav button.active{background:#263c2e;color:white}
+.tt-ledger main.wrap{width:100%;max-width:none;margin:0;padding:0;min-width:0}
+.tt-ledger .pagehead{margin-top:0}
+.tt-ledger .progress-card{background:#263c2e;color:white}
+.tt-ledger .panel,.tt-ledger .metric,.tt-ledger .progress-card{border-radius:22px}
+.tt-ledger input[type=checkbox]{width:auto;min-height:0}
+@media(max-width:799px){
+  .tt-ledger .workspace-layout{display:block;padding:10px;border-width:3px;border-radius:22px}
+  .tt-ledger .mast{margin-bottom:18px}
+  .tt-ledger .mast .top,.tt-ledger .mast nav{display:flex;flex-wrap:wrap;align-items:center}
+  .tt-ledger .mast nav{order:1;width:100%}
+  .tt-ledger .mast a,.tt-ledger .mast nav button,.tt-ledger #logout{font-size:.85rem;padding:7px}
+  .tt-ledger #datebox{flex-wrap:wrap}
+}

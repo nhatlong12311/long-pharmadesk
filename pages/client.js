@@ -4,7 +4,10 @@
   const apiKey = 'sb_publishable_kCvLH5a10bnvyyHr7sE6AQ_eKWFZekZ';
   const sessionKey = 'kiem-ke-tt.ward-session.v1';
   const gate = new URL('./enter.html', location.href);
-  const home = new URL('./', location.href);
+  const ledger = location.pathname.endsWith('/ledger.html') ||
+    (location.pathname.endsWith('/enter.html') && new URLSearchParams(location.search).get('page') === 'ledger');
+  const home = new URL(ledger ? './ledger.html' : './', location.href);
+  if (ledger) gate.searchParams.set('page', 'ledger');
   const selected = new URLSearchParams(location.search).get('day');
   if (/^\d{4}-\d{2}-\d{2}$/.test(selected || '')) {
     gate.searchParams.set('day', selected);

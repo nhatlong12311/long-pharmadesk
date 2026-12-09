@@ -19,7 +19,11 @@ html = html.replace("<style>/*STYLE*/</style>", '<link rel="stylesheet" href="./
 html = html.replace('<script type="module">/*SCRIPT*/</script>', '<script src="./client.js"></script><script type="module" src="./app.js"></script>')
 html = html.replace("<body>", '<body class="tt-ledger">').replace("</head>", '<link rel="stylesheet" href="./tt-theme.css"></head>')
 shutil.copyfile(root / "pages/tt-theme.css", out / "tt-theme.css")
-(out / "ledger.html").write_text(html.replace('<nav aria-label=', '<a href="./">Tồn kho</a><nav aria-label='), encoding="utf-8")
+html = html.replace('<link rel="stylesheet" href="./style.css">', '<link rel="stylesheet" href="../pharmacount/theme.css"><link rel="stylesheet" href="./style.css">')
+html = html.replace('<header class="mast">', '<div class="app-frame workspace-layout"><header class="mast">')
+html = html.replace('<nav aria-label=', '<a href="./">Tồn kho</a><nav aria-label=')
+html = html.replace('</main>', '</main></div>')
+(out / "ledger.html").write_text(html, encoding="utf-8")
 shutil.copyfile(root / "pages/stock.html", out / "index.html")
 shutil.copyfile(root / "pages/stock.js", out / "stock.js")
 gate = read("src/gate.html").replace('Sổ kiểm thuốc</div>', 'Sổ TT</div>').split("<script>", 1)[0] + '<script src="./client.js"></script></body></html>'
