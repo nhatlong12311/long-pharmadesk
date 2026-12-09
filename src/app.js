@@ -3,11 +3,13 @@ const dayInput=$('#day'), modal=$('#modal'), body=$('#modalBody');
 const shapes={calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',alert:'<path d="m10.2 4.7-8 14A1.6 1.6 0 0 0 3.6 21h16.8a1.6 1.6 0 0 0 1.4-2.3l-8-14a2.1 2.1 0 0 0-3.6 0Z"/><path d="M12 9v4m0 3v.3"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',list:'<path d="M8 5h11v16H4V5h4"/><rect x="8" y="3" width="7" height="4" rx="1"/><path d="M8 11h7m-7 4h5"/>',plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',book:'<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/>',chevron:'<path d="m6 9 6 6 6-6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',box:'<path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8m-9 5v9M7.5 5.5l9 5"/>',history:'<path d="M3 6v5h5M3.5 10a8.5 8.5 0 1 1 .7 7M12 7v5l4 2"/>',pill:'<path d="m4.5 12.5 8-8a5 5 0 0 1 7 7l-8 8a5 5 0 0 1-7-7zM8 9l7 7"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>'};
 const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+shapes[n]+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-const tabs={daily:['Kiểm kê hằng ngày','Nhập tồn thực tế (TT) của từng thuốc để so với tồn máy cùng ngày.','grid'],catalog:['Danh mục thuốc','Quản lý thuốc theo đơn vị đếm và phạm vi kiểm kê.','box'],history:['Lịch sử kiểm kê','Mở một ngày để xem lại số liệu và ghi chú xử lý.','history']};
+const tabs={daily:['Kiểm kê hằng ngày','Toàn kho đối chiếu tồn thực tế. Ngoài kệ đối chiếu số xuất trong ngày.','grid'],catalog:['Danh mục thuốc','Quản lý thuốc theo đơn vị đếm và phạm vi kiểm kê.','box'],history:['Lịch sử kiểm kê','Mở một ngày để xem lại số liệu và ghi chú xử lý.','history']};
 document.querySelectorAll('nav button').forEach(el=>{el.insertAdjacentHTML('afterbegin',icon(tabs[el.dataset.tab][2]));el.onclick=()=>{tab=el.dataset.tab;refresh();};});
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>v==null?'—':Number(v).toLocaleString('vi-VN',{maximumFractionDigits:3});
 const difference=(delta,unit)=>(delta<0?'Thiếu ':'Thừa ')+fmt(Math.abs(delta))+' '+esc(unit);
+const issueDifference=(delta,unit)=>(delta<0?'Thấp hơn file ':'Cao hơn file ')+fmt(Math.abs(delta))+' '+esc(unit);
+const discrepancy=(r,unit)=>r.issue?issueDifference(r.delta,unit):difference(r.delta,unit);
 const dateFmt=v=>v.split('-').reverse().join('/');
 const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','d');
 const label={shelf:'Ngoài kệ',whole:'Toàn kho',wait:'Chờ số liệu',ok:'Khớp',diff:'Chênh lệch'};
@@ -17,18 +19,19 @@ $('#month').value=today.slice(0,7);
 let dayReport=null;
 let tab='daily',rows=[],history=[],loadId=0,ready=false,demo=false,started=false,toastTimer,addMode='one';
 const mockRows=[
-  ['P01','Paracetamol 500 mg','viên','shelf',{opening:32,incoming:20,returned:2,outgoing:14,actual:40,basis:'total',machine:240,reserve:200}],
-  ['P02','Omeprazol 20 mg','viên','shelf',{opening:30,incoming:10,returned:0,outgoing:8,actual:30,basis:'total',machine:132,reserve:100,note:'Đếm lại kệ và kiểm tra số đã xuất.'}],
+  ['P01','Paracetamol 500 mg','viên','shelf',{method:'shelfIssue',dutyIssued:2,opening:52,incoming:0,returned:2,outgoing:14,actual:40,basis:'total',machine:240,reserve:200}],
+  ['P02','Omeprazol 20 mg','viên','shelf',{method:'shelfIssue',dutyIssued:3,opening:40,incoming:0,returned:0,outgoing:8,actual:30,basis:'total',machine:132,reserve:100,note:'Đếm lại kệ và kiểm tra số đã xuất.'}],
   ['P03','Natri clorid 0,9% 500 ml','chai','whole',{opening:56,incoming:12,returned:0,outgoing:8,actual:60,machine:60}],
-  ['P04','Cetirizin 10 mg','viên','shelf',{opening:28,incoming:10,returned:0,basis:'total'}]
+  ['P04','Cetirizin 10 mg','viên','shelf',{method:'shelfIssue',dutyIssued:null,opening:38,incoming:0,returned:0,basis:'total'}]
 ];
+const sampleFlows={P01:{returns:2,issued:16},P02:{returns:0,issued:11},P04:{returns:0,issued:6}};
 const mockDB=new Map();
 function demoRows(day){return mockRows.map(([id,name,unit,scope,sample])=>{
  const previous=mockDB.get(priorDay(day)+'/'+id)?.actual??(priorDay(day)===today?sample.actual??null:null);
  const saved=mockDB.get(day+'/'+id);
- return {id,code:id,name,unit,scope,previous,revision:saved||day===today?1:0,data:saved??{...blank(),opening:previous,basis:scope==='shelf'?'total':'direct',...(day===today?sample:{})}};
+ return {id,code:id,name,unit,scope,previous,reference:day===today?sampleFlows[id]:null,revision:saved||day===today?1:0,data:saved??{...blank(),opening:previous,basis:scope==='shelf'?'total':'direct',...(day===today?sample:{})}};
 });}
-function demoHistory(){const days=new Set([today,...[...mockDB.keys()].map(k=>k.split('/')[0])]);return [...days].sort().reverse().map(day=>{const r=demoRows(day).filter(x=>x.revision);const h={day,total:r.length,ok:0,diff:0,wait:0};r.forEach(x=>h[result(x.data).status]++);return h;});}
+function demoHistory(){const days=new Set([today,...[...mockDB.keys()].map(k=>k.split('/')[0])]);return [...days].sort().reverse().map(day=>{const r=demoRows(day).filter(x=>x.revision);const h={day,total:r.length,ok:0,diff:0,wait:0};r.forEach(x=>h[comparison(x).status]++);return h;});}
 async function request(path,data){
  const response=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
  const value=await response.json().catch(()=>({error:'Không đọc được dữ liệu. Hãy tải lại trang.'}));
@@ -68,14 +71,14 @@ function render(){
  const listing=$('#listing');
  if(tab==='history'){
  listing.innerHTML=history.length?head(['Ngày kiểm','Đã ghi','Khớp','Chênh lệch','Chờ số liệu',''])+history.map(h=>'<tr><td><b>'+dateFmt(h.day)+'</b></td><td>'+h.total+'</td><td>'+h.ok+'</td><td>'+h.diff+'</td><td>'+h.wait+'</td><td><button class="linkbtn" data-day="'+h.day+'">Xem ngày</button></td></tr>').join('')+tableEnd:empty('Chưa có ngày kiểm','Các ngày có phiếu đã lưu sẽ xuất hiện tại đây.','history');return;}
- const count={ok:0,diff:0,wait:0};rows.forEach(x=>count[result(x.data).status]++);const done=count.ok+count.diff,p=rows.length?Math.round(done/rows.length*100):0;
+ const count={ok:0,diff:0,wait:0};rows.forEach(x=>count[comparison(x).status]++);const done=count.ok+count.diff,p=rows.length?Math.round(done/rows.length*100):0;
  $('#progressNum').innerHTML=(ready?done:'—')+' <small>/ '+(ready?rows.length:'—')+'</small>';$('#pct').textContent=p+'%';$('#progressRing').style.setProperty('--p',p+'%');
  for(const k of Object.keys(count))$('#'+k+'Count').textContent=ready?count[k]:'—';
  const query=norm($('#query').value.trim()),scope=$('#scope').value,status=tab==='daily'?$('#status').value:'';
- const list=rows.filter(x=>(!query||norm(x.name+' '+x.code).includes(query))&&(!scope||scope===x.scope)&&(!status||status===result(x.data).status));
- let html=head(tab==='daily'?['Thuốc / Đơn vị','Phạm vi','Tồn thực tế (TT)','Tồn máy đối chiếu','Kết quả','']:['Tên thuốc','Mã thuốc','Đơn vị đếm','Phạm vi kiểm','']);
- for(const x of list){const a=result(x.data);const open='<td><button class="linkbtn" data-drug="'+esc(x.id)+'">'+(tab==='daily'?'Nhập tồn TT':'Mở phiếu')+'</button></td>';
- html+=tab==='daily'?'<tr><td><b>'+esc(x.name)+'</b><small>'+esc([x.code,x.unit].filter(Boolean).join(' · '))+'</small></td><td>'+label[x.scope]+'</td><td>'+fmt(x.data.actual)+'</td><td>'+fmt(a.target)+'</td><td>'+badge(a.status)+(a.delta?'<small>'+difference(a.delta,x.unit)+'</small>':'')+'</td>'+open+'</tr>':'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.code||'—')+'</td><td>'+esc(x.unit)+'</td><td>'+label[x.scope]+'</td>'+open+'</tr>';}
+ const list=rows.filter(x=>(!query||norm(x.name+' '+x.code).includes(query))&&(!scope||scope===x.scope)&&(!status||status===comparison(x).status));
+ let html=head(tab==='daily'?['Thuốc / Đơn vị','Phạm vi','Số kiểm','Số đối chiếu','Kết quả','']:['Tên thuốc','Mã thuốc','Đơn vị đếm','Phạm vi kiểm','']);
+ for(const x of list){const a=comparison(x);const open='<td><button class="linkbtn" data-drug="'+esc(x.id)+'">'+(tab==='daily'?(x.scope==='shelf'?'Kiểm xuất kệ':'Nhập tồn TT'):'Mở phiếu')+'</button></td>';
+ html+=tab==='daily'?'<tr><td><b>'+esc(x.name)+'</b><small>'+esc([x.code,x.unit].filter(Boolean).join(' · '))+'</small></td><td>'+label[x.scope]+'</td><td>'+fmt(a.measured)+'<small>'+(a.issue?'Xuất tính từ kệ':'Tồn TT')+'</small></td><td>'+fmt(a.target)+'<small>'+(a.issue?'Xuất trong file':'Tồn máy')+'</small></td><td>'+badge(a.status)+(a.delta?'<small>'+discrepancy(a,x.unit)+'</small>':'')+'</td>'+open+'</tr>':'<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.code||'—')+'</td><td>'+esc(x.unit)+'</td><td>'+label[x.scope]+'</td>'+open+'</tr>';}
  html+=tableEnd;
  if(tab==='daily'&&list.length)html+=mobileRows(list);
  if(!list.length)html+=rows.length?empty('Không tìm thấy thuốc','Hãy đổi từ khóa hoặc điều kiện lọc.','search'):empty('Chưa có thuốc trong ngày này','Chọn “Thêm thuốc” để nhập từng thuốc hoặc dán danh sách từ Excel.');
@@ -112,8 +115,8 @@ $('#add').onclick=()=>{addMode='one';add();};
 const numInput=(key,title,value)=>input(key,title,value??'','type="number" inputmode="decimal" min="0" max="999999999" step="0.001" placeholder="Chưa nhập"');
 function edit(row){
  if(!row)return;
- const d=row.data, shelf=row.scope==='shelf', scopeName=shelf?'ngoài kệ':'toàn kho';
- const basis=d.basis==='sales'?(shelf?'total':'direct'):d.basis;
+ if(row.scope==='shelf')return editShelf(row);
+ const d=row.data, scopeName='toàn kho';
  const countDay=dayInput.value, reportVersion=dayReport?.revision??0;
  const unit=esc(row.unit);
  const content=`
@@ -122,46 +125,34 @@ function edit(row){
      <label class="field"><span id="machineLabel">Tồn máy</span><input id="machine" name="machine" type="number" inputmode="decimal" min="0" max="999999999" step="0.001" placeholder="Chưa nhập" value="${esc(d.machine??'')}"></label>
    </div>
    ${row.reference?'<p class="hint">Tồn máy từ file '+esc(dayReport?.filename)+' ngày '+dateFmt(countDay)+'.</p>':''}
-   <label class="field selectfield gap" ${!shelf||row.reference?'hidden':''}>Phạm vi của số tồn trên máy
-     <select id="basis"><option value="direct">Tồn máy ${scopeName}</option>${shelf?'<option value="total">Tồn máy tổng cả kho và kệ</option>':''}</select>
-   </label>
-   <div id="reserveBlock" class="gap">
-     ${numInput('reserve','Số còn trong kho (không gồm kệ) · '+unit,d.reserve)}
-     <p class="hint">Tồn kệ để đối chiếu = tồn máy tổng − số còn trong kho.</p>
-   </div>
    <div class="readout" id="comparison" role="status" aria-live="polite"></div>
    <label class="field gap">Ghi chú xử lý<textarea id="note" rows="2" maxlength="1200" placeholder="Ghi lại nguyên nhân hoặc cách xử lý nếu có chênh lệch">${esc(d.note)}</textarea></label>
    <details class="flow-details"><summary>Nhập, xuất trong ngày (tùy chọn)</summary>
      ${row.previous!=null?'<p class="hint">Lần đếm gần nhất'+(row.previousDay?' ('+dateFmt(row.previousDay)+')':'')+': '+fmt(row.previous)+' '+unit+'.</p>':''}
      ${!demo&&row.suggestedOpening==null&&row.previous!=null?'<p class="hint">Kiểm tra tồn đầu vì có ngày ghi nhập hoặc hoàn nhưng chưa đủ số xuất.</p>':''}
      <div class="fields">${numInput('opening','Tồn đầu '+scopeName,d.opening)}
-       ${numInput('incoming',shelf?'Chuyển từ kho ra kệ':'Nhập từ bên ngoài',d.incoming)}
+       ${numInput('incoming','Nhập từ bên ngoài',d.incoming)}
        ${numInput('returned','Nhận hoàn trả',d.returned)}${numInput('outgoing','Xuất trong ngày',d.outgoing)}</div>
      <p class="hint" id="flow"></p>
    </details>`;
  openDialog(row.name,[demo?'Sổ mẫu':'Phiếu kiểm',dateFmt(countDay),label[row.scope],row.unit].join(' · '),content,demo?'Lưu phiếu mẫu':'Lưu tồn TT');
- $('#basis').value=basis;
- if(row.reference){$('#machine').readOnly=true;$('#basis').disabled=true;}
+ if(row.reference?.qty!=null)$('#machine').readOnly=true;
  const read=()=>{
-   const values={...blank(),basis:$('#basis').value,note:$('#note').value};
-   for(const k of ['opening','incoming','returned','outgoing','actual','machine','reserve']){
+   const values={...blank(),basis:'direct',note:$('#note').value};
+   for(const k of ['opening','incoming','returned','outgoing','actual','machine']){
      const field=$('#'+k);values[k]=field.value===''?null:field.valueAsNumber;
    }
    values.autoOpening=!demo&&row.suggestedOpening!=null&&values.opening===row.suggestedOpening;
-   if(values.basis!=='total')values.reserve=null;
    return values;
  };
  const update=()=>{
-   const v=read(),r=result(v),total=v.basis==='total';
-   $('#machineLabel').textContent='Tồn máy '+(total?'tổng cả kho và kệ':scopeName)+' · '+row.unit;
-   $('#reserveBlock').hidden=!total;
+   const v=read(),r=result(v);
+   $('#machineLabel').textContent='Tồn máy toàn kho · '+row.unit;
    $('#flow').textContent='Tồn dự kiến cuối ngày theo nhập, xuất: '+fmt(r.expected)+' '+row.unit+'.';
    const comp=$('#comparison');comp.className='readout '+r.status;
    let message;
-   if(r.invalid)message='Số còn trong kho vượt tồn máy tổng. Kiểm tra lại hai số.';
-   else if(v.actual==null)message='Nhập số lượng đếm được, kể cả khi bằng 0.';
+   if(v.actual==null)message='Nhập số lượng đếm được, kể cả khi bằng 0.';
    else if(v.machine==null)message='Đã nhập tồn TT. Chờ tồn máy cùng ngày để đối chiếu.';
-   else if(r.target==null)message='Nhập số còn trong kho để tính tồn máy ngoài kệ.';
    else message='Tồn TT '+fmt(v.actual)+' '+unit+' · Tồn máy '+scopeName+' '+fmt(r.target)+' '+unit+'.';
    const headline=r.status==='diff'?difference(r.delta,row.unit):label[r.status];
    comp.innerHTML='<b>'+headline+'</b><p>'+message+'</p>';
@@ -176,10 +167,64 @@ function edit(row){
  });
 }
 
+function editShelf(row){
+ const d=row.data,ref=row.reference,day=dayInput.value,reportRevision=dayReport?.revision??0;
+ const unit=esc(row.unit), old=!!row.revision&&d.method!=='shelfIssue';
+ const fileName=demo?'file mẫu':dayReport?.filename;
+ const content=`
+   ${old?'<p class="hint">Phiếu đã lưu trước đây dùng cách đối chiếu tồn. Kiểm tra lại tồn đầu trước khi lưu theo cách đối chiếu số xuất.</p>':''}
+   <div class="fields tt-fields">
+     ${numInput('opening','Tồn đầu kệ · '+unit,d.opening)}
+     ${numInput('actual','Tồn cuối kệ · '+unit,d.actual)}
+   </div>
+   <p class="hint">Nếu có chuyển thuốc từ kho ra kệ, cộng lượng chuyển vào tồn đầu kệ một lần.</p>
+   ${row.previousDay?'<p class="hint">Thực đếm gần nhất ('+dateFmt(row.previousDay)+'): '+fmt(row.previous)+' '+unit+'.</p>':''}
+   <div class="fields">
+     ${numInput('dutyIssued','Xuất trực · '+unit,d.dutyIssued)}
+     <div class="field">Nhập trả từ file<output>${fmt(ref?.returns)} ${unit}</output></div>
+   </div><p class="hint">Nhập 0 nếu trong ngày không có xuất trực.</p>
+   <div class="fields issue-values">
+     <div class="field">Xuất tính từ kệ<output id="issueComputed"></output></div>
+     <div class="field">Xuất trong file<output>${fmt(ref?.issued)} ${unit}</output></div>
+   </div>
+   <p class="hint">Xuất tính từ kệ = tồn đầu kệ − tồn cuối kệ + nhập trả + xuất trực.</p>
+   ${fileName?'<p class="hint">File ngày '+dateFmt(day)+': '+esc(fileName)+'.</p>':''}
+   <div class="readout" id="comparison" role="status" aria-live="polite"></div>
+   <label class="field gap">Ghi chú xử lý<textarea id="note" rows="2" maxlength="1200">${esc(d.note)}</textarea></label>`;
+ openDialog(row.name,[demo?'Sổ mẫu':'Kiểm xuất ngoài kệ',dateFmt(day),row.unit].join(' · '),content,demo?'Lưu phiếu mẫu':'Lưu kiểm xuất kệ');
+ const read=()=>{
+   const data={...d,method:'shelfIssue',autoOpening:false,note:$('#note').value};
+   for(const field of ['opening','actual','dutyIssued'])data[field]=$('#'+field).value===''?null:$('#'+field).valueAsNumber;
+   return data;
+ };
+ const update=()=>{
+   const data=read(),r=shelfIssueResult(data,ref);
+   $('#issueComputed').textContent=fmt(r.measured)+' '+row.unit;
+   const display=$('#comparison');display.className='readout '+r.status;
+   const missing=[];
+   if(data.opening==null)missing.push('tồn đầu kệ');
+   if(data.actual==null)missing.push('tồn cuối kệ');
+   if(data.dutyIssued==null)missing.push('xuất trực');
+   if(ref?.returns==null)missing.push('cột Nhập (nhập trả) trong file');
+   if(ref?.issued==null)missing.push('cột Xuất trong file');
+   const title=r.status==='diff'?issueDifference(r.delta,row.unit):label[r.status];
+   const note=missing.length?'Cần bổ sung '+missing.join(', ')+'.':'Xuất tính từ kệ '+fmt(r.measured)+' '+unit+' · Xuất trong file '+fmt(r.target)+' '+unit+'.';
+   display.innerHTML='<b>'+title+'</b><p>'+note+'</p>';
+ };
+ $('#form').addEventListener('input',update);update();
+ $(d.opening==null?'#opening':'#actual').focus({preventScroll:true});
+ postForm(async()=>{
+   const data=read();
+   if(demo)mockDB.set(day+'/'+row.id,data);
+   else await request('/api/count',{day,drug:row.id,revision:row.revision,reportRevision,data});
+   modal.close();await refresh();toast(demo?'Đã cập nhật phiên mẫu.':'Đã lưu phiếu kiểm xuất kệ.');
+ });
+}
+
 function mobileRows(list){
  return '<div class="phone-rows">'+list.map(r=>{
-   const a=result(r.data);
-   return '<button class="phone-row" data-drug="'+esc(r.id)+'"><span class="phone-title"><b>'+esc(r.name)+'</b>'+badge(a.status)+'</span><small>'+esc([r.code,label[r.scope],r.unit].filter(Boolean).join(' · '))+'</small><span class="phone-numbers"><span>Tồn TT <b>'+fmt(r.data.actual)+'</b></span><span>Tồn máy <b>'+fmt(a.target)+'</b></span>'+(a.delta?'<strong>'+difference(a.delta,r.unit)+'</strong>':'')+'</span></button>';
+   const a=comparison(r);
+   return '<button class="phone-row" data-drug="'+esc(r.id)+'"><span class="phone-title"><b>'+esc(r.name)+'</b>'+badge(a.status)+'</span><small>'+esc([r.code,label[r.scope],r.unit].filter(Boolean).join(' · '))+'</small><span class="phone-numbers"><span>'+(a.issue?'Xuất tính từ kệ':'Tồn TT')+' <b>'+fmt(a.measured)+'</b></span><span>'+(a.issue?'Xuất trong file':'Tồn máy')+' <b>'+fmt(a.target)+'</b></span>'+(a.delta?'<strong>'+discrepancy(a,r.unit)+'</strong>':'')+'</span></button>';
  }).join('')+'</div>';
 }
 function fileStatus(){

@@ -19,16 +19,20 @@ async function dayRows(db,day){
     let opening=previous;
     for(const m of byDrug.get(drug.id)||[]){
       if(m.opening!=null&&!m.autoOpening)opening=m.opening;
+      if(m.method==='shelfIssue'){opening=null;continue;}
       if(m.outgoing!=null)opening=opening==null?null:rnd(opening+(m.incoming||0)+(m.returned||0)-m.outgoing);
       else if(m.incoming||m.returned)opening=null;
     }
     const value=data?JSON.parse(data):{...blank(),opening,basis:last?.basis??(drug.scope==='shelf'?'total':'direct')};
     if(value.autoOpening)value.opening=opening;
     const reference=lines[drug.id]||null;
-    if(reference){value.machine=reference.qty;value.basis=reference.scope==='total'&&drug.scope==='shelf'?'total':'direct';}
+    if(reference?.qty!=null){value.machine=reference.qty;value.basis=reference.scope==='total'&&drug.scope==='shelf'?'total':'direct';}
     return {...drug,data:value,revision:revision??0,previous,previousDay,suggestedOpening:opening,reference};
   });
   return {rows,report:report?{filename:report.filename,at:report.imported_at,revision:report.revision,count:Object.keys(lines).length}:null};
+}
+function validReportQuantity(n){
+  return Number.isFinite(n)&&n>=0&&n<=999999999&&Math.abs(n*1000-Math.round(n*1000))<=0.00015;
 }
 async function applyReport(db,b){
   const entries=b.items;
@@ -37,10 +41,18 @@ async function applyReport(db,b){
   const catalog=(await db.prepare('SELECT id,scope FROM drugs WHERE start<=?').bind(b.day).all()).results;
   const valid=new Map(catalog.map(x=>[x.id,x.scope])),lines=Object.create(null);
   for(const e of entries){
-    if(!e||!valid.has(e.id)||Object.hasOwn(lines,e.id)||!['total','shelf'].includes(e.scope)||(e.scope==='shelf'&&valid.get(e.id)!=='shelf')||
-      typeof e.qty!=='number'||!Number.isFinite(e.qty)||e.qty<0||e.qty>999999999||Math.abs(e.qty*1000-Math.round(e.qty*1000))>0.00015)
-      return fail('Có thuốc trùng, sai phạm vi hoặc số tồn không hợp lệ. Hãy xem lại file.');
-    lines[e.id]={qty:e.qty,scope:e.scope};
+    if(!e||!valid.has(e.id)||Object.hasOwn(lines,e.id)||!['total','shelf'].includes(e.scope)||(e.scope==='shelf'&&valid.get(e.id)!=='shelf'))
+      return fail('Có thuốc trùng hoặc sai phạm vi kiểm.');
+    const keys=valid.get(e.id)==='shelf'?['qty','returns','issued']:['qty'];
+    const entry={scope:e.scope};
+    for(const key of keys){
+      const value=e[key];
+      if(value==null)continue;
+      if(!validReportQuantity(value))return fail('Số liệu trong file không hợp lệ.');
+      entry[key]=value;
+    }
+    if(keys.every(key=>entry[key]==null))return fail('Dòng thuốc chưa có số liệu để nhập.');
+    lines[e.id]=entry;
   }
   const values=[b.filename.trim(),new Date().toISOString(),JSON.stringify(lines),b.day];
   const stmt=b.revision===0?db.prepare('INSERT INTO daily_reports(filename,imported_at,lines,day) VALUES(?,?,?,?) ON CONFLICT DO NOTHING').bind(...values):
@@ -70,11 +82,12 @@ async function monthHistory(db,month){
       let opening=balances.get(id)??null;
       const v=data?{...data}:{...blank(),opening};
       if(v.autoOpening)v.opening=opening;
-      if(ref){v.machine=ref.qty;v.basis=ref.scope==='total'&&scopes.get(id)==='shelf'?'total':'direct';}
-      tally.total++;tally[result(v).status]++;
+      if(ref?.qty!=null){v.machine=ref.qty;v.basis=ref.scope==='total'&&scopes.get(id)==='shelf'?'total':'direct';}
+      tally.total++;tally[comparison({scope:scopes.get(id),data:v,revision:data?1:0,reference:ref}).status]++;
       if(data){
         if(v.opening!=null&&!v.autoOpening)opening=v.opening;
         if(v.actual!=null)opening=v.actual;
+        else if(v.method==='shelfIssue')opening=null;
         else if(v.outgoing!=null)opening=opening==null?null:rnd(opening+(v.incoming||0)+(v.returned||0)-v.outgoing);
         else if(v.incoming||v.returned)opening=null;
         balances.set(id,opening);

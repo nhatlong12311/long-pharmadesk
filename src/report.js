@@ -2,8 +2,11 @@ const reportAliases={
  code:['ma thuoc','ma duoc','ma vat tu','ma hang','ma hang hoa','ma sp','ma','drug code','sku'],
  name:['ten thuoc','ten duoc','ten hang hoa','ten hang','ten san pham','ten vat tu','thuoc','drug name'],
  unit:['don vi tinh','dvt','don vi','unit'],
+ returns:['nhap tra','nhap hoan tra','nhap hoan','so luong nhap tra','nhap','nhap trong ky','sl nhap','so luong nhap','tong nhap'],
+ issued:['xuat','xuat trong ky','sl xuat','so luong xuat','tong xuat','xuat trong ngay'],
  qty:['ton cuoi ky','so luong ton cuoi','so luong ton','ton cuoi ngay','ton cuoi','sl ton','ton kho','ton','ending stock']
 };
+const reportFields={code:'Mã thuốc',name:'Tên thuốc',unit:'Đơn vị đếm',qty:'Tồn cuối trên máy',returns:'Nhập (nhập trả)',issued:'Xuất trong file'};
 const importKey=v=>norm(String(v??'').trim()).replace(/[^a-z0-9]+/g,' ').trim();
 const exactName=v=>String(v??'').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
 function quantity(value,locale){
@@ -15,7 +18,7 @@ function quantity(value,locale){
  return Number(locale==='vi'?s.replaceAll('.','').replace(',','.'):s.replaceAll(',',''));
 }
 function makePreview({raw,formatted,header,mapping,inventory,scope,locale,sumLots}){
- const items=new Map(),issues=[],skipped=[],matched=new Set(),byCode=new Map(),byName=new Map();
+ const items=new Map(),issues=[],skipped=[],byCode=new Map(),byName=new Map();
  for(const drug of inventory){
    if(drug.code)byCode.set(exactName(drug.code),drug);
    const n=exactName(drug.name);if(!byName.has(n))byName.set(n,[]);byName.get(n).push(drug);
@@ -32,15 +35,32 @@ function makePreview({raw,formatted,header,mapping,inventory,scope,locale,sumLot
    if(matches.length!==1){issues.push('Dòng '+(i+1)+': '+(matches.length?'trùng tên, cần mã thuốc':'đơn vị khác danh mục')+'.');continue;}
    const drug=matches[0];
    if(scope==='shelf'&&drug.scope==='whole'){skipped.push({line:i+1,reason:'thuốc kiểm toàn kho'});continue;}
-   const qty=quantity(line[mapping.qty],locale);
-   if(!Number.isFinite(qty)||qty<0||qty>999999999||Math.abs(qty*1000-Math.round(qty*1000))>0.00015){
-     issues.push('Dòng '+(i+1)+': số tồn của '+drug.name+' không hợp lệ.');continue;
+   const prior=items.get(drug.id);
+   if(prior&&!sumLots){issues.push('Dòng '+(i+1)+': '+drug.name+' xuất hiện nhiều lần.');continue;}
+   const keys=drug.scope==='shelf'?['qty','returns','issued']:['qty'];
+   const values={};
+   for(const key of keys){
+     const col=mapping[key];
+     if(col==null||col<0)continue;
+     const cell=line[col];
+     if(cell==null||String(cell).trim()===''){values[key]=null;continue;}
+     const n=quantity(cell,locale);
+     if(!Number.isFinite(n)||n<0||n>999999999||Math.abs(n*1000-Math.round(n*1000))>0.00015){
+       issues.push('Dòng '+(i+1)+': '+reportFields[key]+' của '+drug.name+' không hợp lệ.');continue;
+     }
+     values[key]=n;
    }
-   if(matched.has(drug.id)&&!sumLots){issues.push('Dòng '+(i+1)+': '+drug.name+' xuất hiện nhiều lần.');continue;}
-   matched.add(drug.id);
-   const total=rnd(qty+(items.get(drug.id)?.qty||0));
-   if(total>999999999){issues.push('Tổng số lượng vượt giới hạn ở dòng '+(i+1)+'.');continue;}
-   items.set(drug.id,{id:drug.id,name:drug.name,unit:drug.unit,scope,qty:total});
+   if(Object.keys(values).length===0){skipped.push({line:i+1,reason:'thiếu cột cho phạm vi kiểm'});continue;}
+   const entry={id:drug.id,name:drug.name,unit:drug.unit,scope,drugScope:drug.scope};
+   for(const key of Object.keys(values)){
+     // Missing values in any lot leave that total unknown, including on later lots.
+     entry[key]=values[key]==null||(prior&&prior[key]==null)?null:rnd((prior?.[key]??0)+values[key]);
+     if(entry[key]>999999999)issues.push('Dòng '+(i+1)+': tổng '+reportFields[key]+' vượt giới hạn.');
+   }
+   items.set(drug.id,entry);
+ }
+ for(const entry of items.values()){
+   if([entry.qty,entry.returns,entry.issued].every(n=>n==null))issues.push(entry.name+': các cột số liệu đã chọn còn trống hoặc thiếu số ở một lô.');
  }
  return {items:[...items.values()],issues,skipped};
 }
@@ -60,8 +80,8 @@ function startImport(){
  const date=dayInput.value,version=dayReport?.revision??0;
  let book=null,raw=[],formatted=[],preview=null,filename='',generation=0,sheetApi;
  openDialog('Nhập file tồn kho','Ngày đối chiếu '+dateFmt(date),
- '<div class="fileblock"><label class="field">Chọn file từ điện thoại hoặc máy tính<input id="reportFile" type="file" accept=".xlsx,.xls,.csv,.tsv"></label><p class="hint">Excel hoặc CSV, tối đa 12 MB. Ghép với danh mục bằng mã thuốc hoặc tên và đơn vị.</p></div><div id="mapping"></div><div id="preview"></div>',
- 'Lưu tồn trên máy');
+ '<div class="fileblock"><label class="field">Chọn file từ điện thoại hoặc máy tính<input id="reportFile" type="file" accept=".xlsx,.xls,.csv,.tsv"></label><p class="hint">Excel hoặc CSV, tối đa 12 MB. Thuốc ngoài kệ dùng cột Nhập (nhập trả) và Xuất. Thuốc toàn kho dùng cột Tồn cuối. Ô trống là chưa có số liệu.</p></div><div id="mapping"></div><div id="preview"></div>',
+ 'Lưu số liệu từ file');
  const save=$('#form button[type=submit]');save.disabled=true;
  function showIssue(msg){$('#formErr').textContent=msg;}
  function detectHeader(){
@@ -76,7 +96,7 @@ function startImport(){
    if(!Number.isInteger(h)||h<0||h>=formatted.length){$('#columnPane').innerHTML='';$('#preview').innerHTML='';preview=null;save.disabled=true;return;}
    const heads=formatted[h]||[];
    const options='<option value="-1">Bỏ qua</option>'+Array.from({length:Math.min(heads.length,200)},(_,i)=>'<option value="'+i+'">'+esc(heads[i]||'Cột '+(i+1))+'</option>').join('');
-   $('#columnPane').innerHTML='<h3>Chọn cột trong file</h3><div class="mapgrid">'+[['code','Mã thuốc'],['name','Tên thuốc'],['unit','Đơn vị đếm'],['qty','Tồn cuối trên máy']].map(([k,t])=>selectField('col_'+k,t,options)).join('')+'</div>';
+   $('#columnPane').innerHTML='<h3>Chọn cột trong file</h3><div class="mapgrid">'+Object.entries(reportFields).map(([k,t])=>selectField('col_'+k,t,options)).join('')+'</div>';
    for(const [k,aliases] of Object.entries(reportAliases)){
     const keys=heads.map(importKey);let found=-1;
     for(const alias of aliases){const index=keys.indexOf(alias);if(index>=0){found=index;break;}}
@@ -87,15 +107,15 @@ function startImport(){
  function recalculate(){
    showIssue('');save.disabled=true;preview=null;const target=$('#preview');
    const c={};for(const k of Object.keys(reportAliases))c[k]=Number($('#col_'+k)?.value??-1);
-   if(c.qty<0||(c.code<0&&c.name<0)){target.innerHTML='<p class="import-warning">Chọn cột tồn cuối và ít nhất một cột mã hoặc tên thuốc.</p>';return;}
+   if((c.qty<0&&c.returns<0&&c.issued<0)||(c.code<0&&c.name<0)){target.innerHTML='<p class="import-warning">Chọn mã hoặc tên thuốc và ít nhất một cột số liệu. Với phiếu ngoài kệ, chọn Nhập (nhập trả) và Xuất trong file.</p>';return;}
    const picked=Object.values(c).filter(x=>x>=0);
    if(new Set(picked).size!==picked.length){target.innerHTML='<p class="import-warning">Mỗi ô ánh xạ cần một cột riêng.</p>';return;}
    preview=makePreview({raw,formatted,header:Number($('#headerRow').value)-1,mapping:c,inventory:rows,scope:$('#fileScope').value,locale:$('#numLocale').value,sumLots:$('#sumLots').checked});
    const {items,issues,skipped}=preview;
-   target.innerHTML='<h3>Xem trước · '+items.length+' thuốc</h3>'+(!items.length?'<p class="import-warning">Chưa ghép được thuốc. Kiểm tra danh mục, mã thuốc và cột đã chọn.</p>':'<div class="previewlist">'+items.map(i=>'<div><span>'+esc(i.name)+'</span><b>'+fmt(i.qty)+' '+esc(i.unit)+'</b></div>').join('')+'</div>')+
+   target.innerHTML='<h3>Xem trước · '+items.length+' thuốc</h3>'+(!items.length?'<p class="import-warning">Chưa ghép được thuốc. Kiểm tra danh mục, mã thuốc và cột đã chọn.</p>':'<div class="previewlist">'+items.map(i=>'<div><span>'+esc(i.name)+' ('+esc(i.unit)+')</span><b>'+(i.drugScope==='shelf'?'Nhập trả '+fmt(i.returns)+' · Xuất '+fmt(i.issued)+(i.qty!=null?' · Tồn '+fmt(i.qty):''):'Tồn '+fmt(i.qty))+'</b></div>').join('')+'</div>')+
     (skipped.length?'<details class="hint"><summary>Bỏ qua '+skipped.length+' dòng ngoài phạm vi nhập</summary>'+skipped.slice(0,12).map(x=>'Dòng '+x.line+' · '+esc(x.reason)).join('<br>')+'</details>':'')+
     (issues.length?'<div class="import-warning">'+issues.length+' dòng cần kiểm tra.<br>'+issues.slice(0,8).map(esc).join('<br>')+'</div>':'')+
-    (version?'<p class="import-warning">Khi lưu, các số tồn máy từ file cũ ngày '+dateFmt(date)+' sẽ được thay bằng danh sách trên. Số thực đếm và ghi chú được giữ nguyên.</p>':'');
+    (version?'<p class="import-warning">Khi lưu, các số liệu từ file cũ ngày '+dateFmt(date)+' sẽ được thay bằng danh sách trên. Số thực đếm và ghi chú được giữ nguyên.</p>':'');
    save.disabled=!!issues.length||!items.length;
  }
  function loadSheet(){
@@ -130,8 +150,8 @@ function startImport(){
  };
  postForm(async()=>{
    if(!preview?.items.length||preview.issues.length)throw Error('Cần xem trước file hợp lệ.');
-   const n=preview.items.length;await request('/api/report',{day:date,revision:version,filename,items:preview.items.map(({id,qty,scope})=>({id,qty,scope}))});
-   modal.close();await refresh();toast('Đã lưu tồn trên máy cho '+n+' thuốc.');
+   const n=preview.items.length;await request('/api/report',{day:date,revision:version,filename,items:preview.items.map(({id,qty,scope,returns,issued})=>({id,qty,scope,returns,issued}))});
+   modal.close();await refresh();toast('Đã nhập số liệu từ file cho '+n+' thuốc.');
  });
 }
 $('#import').onclick=startImport;

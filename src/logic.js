@@ -24,3 +24,21 @@ export function validDay(day) {
   const d = new Date(day + 'T12:00:00Z');
   return Number.isFinite(d.valueOf()) && d.toISOString().slice(0,10) === day;
 }
+
+export function shelfIssueResult(data, reference) {
+  const inputs = [data.opening, data.actual, reference?.returns, data.dutyIssued];
+  const measured = inputs.every(Number.isFinite)
+    ? rnd(data.opening - data.actual + reference.returns + data.dutyIssued) : null;
+  const target = reference?.issued ?? null;
+  const delta = measured == null || target == null ? null : rnd(measured - target);
+  return {issue:true, measured, target, delta, status:delta == null ? 'wait' : delta === 0 ? 'ok' : 'diff'};
+}
+
+export function comparison(row) {
+  const {data,scope,reference,revision}=row;
+  // Retain the original stock comparison on previously saved, stock-only slips.
+  if(scope==='shelf' && (!revision || data.method==='shelfIssue' || reference?.returns!=null || reference?.issued!=null)) {
+    return shelfIssueResult(data,reference);
+  }
+  return {...result(data), issue:false, measured:data.actual};
+}

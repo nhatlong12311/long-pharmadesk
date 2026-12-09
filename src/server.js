@@ -46,8 +46,16 @@ async function api(request,env) {
     if(!Number.isInteger(reportVersion)||reportVersion<0)return fail('Phiên bản file không hợp lệ.');
     const saved=await db.prepare(`SELECT c.data,r.lines FROM drugs d LEFT JOIN counts c ON c.drug=d.id AND c.day=?
       LEFT JOIN daily_reports r ON r.day=? WHERE d.id=?`).bind(b.day,b.day,b.drug).first();
-    if(saved?.lines&&Object.hasOwn(JSON.parse(saved.lines),b.drug)){
-      const original=saved.data?JSON.parse(saved.data):null;
+    const original=saved?.data?JSON.parse(saved.data):null;
+    if(b.data.method==='shelfIssue'){
+      if(drug.scope!=='shelf'||(b.data.dutyIssued!==null&&!validReportQuantity(b.data.dutyIssued)))return fail('Số xuất trực không hợp lệ.');
+      d.method='shelfIssue';
+      d.dutyIssued=b.data.dutyIssued;
+      d.autoOpening=false;
+    }else if(original?.method==='shelfIssue'){
+      return fail('Vui lòng tải lại trang và mở phiếu xuất kệ mới nhất.',409);
+    }
+    if(saved?.lines&&JSON.parse(saved.lines)[b.drug]?.qty!=null){
       d.machine=original?.machine??null;
       d.basis=original?.basis??(drug.scope==='shelf'?'total':'direct');
     }
