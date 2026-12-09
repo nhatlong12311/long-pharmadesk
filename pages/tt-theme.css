@@ -1,0 +1,29 @@
+.tt-stock .app-frame{max-width:1400px}
+.tt-stock nav a{color:var(--ink);border-radius:12px;padding:10px 12px;text-decoration:none;font-weight:600}
+.tt-stock nav a[aria-current],.tt-stock nav a:hover{background:var(--tint)}
+.tt-heading,.tt-actions,.tt-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tt-heading{justify-content:space-between;margin:0 0 22px}
+.tt-heading label{margin:0}.tt-heading input{margin-top:4px}
+.tt-actions h2{margin:0 auto 0 0}
+.tt-catalog{padding:clamp(15px,2.5vw,32px)}
+.tt-stock #items{display:grid;gap:10px}
+.tt-stock #items>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#fcfdf9}
+.tt-stock #items span{min-width:0;font-weight:650;overflow-wrap:anywhere}
+.tt-stock #items small{display:block;color:var(--muted);font-weight:500;font-size:.875rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.tt-stock #items small:last-child{color:var(--ink);font-weight:650}
+.tt-stock #items button{flex:none}
+.tt-stock dialog{width:min(460px,calc(100% - 24px));max-height:90dvh;border:1px solid var(--line);border-radius:22px;padding:24px;color:var(--ink);box-shadow:0 20px 65px #263c2e30}
+.tt-stock dialog::backdrop{background:#273a3055}
+.tt-footer{justify-content:flex-end;margin-top:20px}
+.tt-stock #err{color:#973925}.tt-stock #msg:empty,.tt-stock #err:empty{display:none}
+.tt-gate,.tt-ledger{font-family:Aptos,"Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at 4% 2%,#c9e5ed,transparent 44%),radial-gradient(ellipse at 85% 92%,#dce9dc,transparent 44%),linear-gradient(145deg,#eaf1f3,#f1eeea 58%,#e9f0e7);min-height:100vh;--teal:#263c2e;--ink:#22362a;--light:#eef3eb;--line:#e2e7e1}
+.tt-gate main,.tt-ledger .panel{border-radius:22px;box-shadow:0 12px 40px #34453812}
+.tt-gate .brand{color:#263c2e}.tt-gate .mark,.tt-gate button,.tt-ledger .primary{background:#263c2e}
+.tt-ledger .mast{background:#fff;color:#22362a}.tt-ledger .mast a,.tt-ledger .mast button,.tt-ledger .mast .brand{color:#263c2e}
+@media(max-width:799px){
+  .tt-stock .workspace-layout{display:block;padding:14px;border-width:3px;border-radius:22px}
+  .tt-stock .sidebar{display:grid;gap:6px;margin-bottom:18px}
+  .tt-stock nav.workspace-card{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px}
+  .tt-stock nav a,.tt-stock nav button{font-size:.8rem;padding:8px}
+  .tt-stock .tt-heading{gap:8px}.tt-stock .tt-actions h2{width:100%}
+}

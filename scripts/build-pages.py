@@ -17,10 +17,13 @@ html = html.replace('Kết quả được so với cột Xuất của cùng thu�
                     'Mỗi lần lưu sẽ thay số cũ ở ô vừa sửa. Khi chốt ngày, sổ chỉ giữ chênh lệch từng thuốc.')
 html = html.replace("<style>/*STYLE*/</style>", '<link rel="stylesheet" href="./style.css">')
 html = html.replace('<script type="module">/*SCRIPT*/</script>', '<script src="./client.js"></script><script type="module" src="./app.js"></script>')
+html = html.replace("<body>", '<body class="tt-ledger">').replace("</head>", '<link rel="stylesheet" href="./tt-theme.css"></head>')
+shutil.copyfile(root / "pages/tt-theme.css", out / "tt-theme.css")
 (out / "ledger.html").write_text(html.replace('<nav aria-label=', '<a href="./">Tồn kho</a><nav aria-label='), encoding="utf-8")
 shutil.copyfile(root / "pages/stock.html", out / "index.html")
 shutil.copyfile(root / "pages/stock.js", out / "stock.js")
 gate = read("src/gate.html").replace('Sổ kiểm thuốc</div>', 'Sổ TT</div>').split("<script>", 1)[0] + '<script src="./client.js"></script></body></html>'
+gate = gate.replace("<body>", '<body class="tt-gate">').replace("</head>", '<link rel="stylesheet" href="./tt-theme.css"></head>')
 (out / "enter.html").write_text(gate, encoding="utf-8")
 # report.js attaches import controls after the UI has been initialized.
 app = "\n".join(read(name) for name in ("src/logic.js", "pages/day.js", "src/app.js", "src/report.js"))
