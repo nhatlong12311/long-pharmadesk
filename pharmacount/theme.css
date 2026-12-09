@@ -490,7 +490,7 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
     bottom: 0;
     z-index: 6;
     display: grid;
-    grid-template-columns: minmax(0,1.5fr) minmax(96px,1fr);
+    grid-template-columns: minmax(0,2fr) minmax(80px,1fr);
     gap: 8px;
     margin-top: 14px;
     padding: 10px 0 max(10px,env(safe-area-inset-bottom));
