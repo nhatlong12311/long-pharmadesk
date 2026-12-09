@@ -86,7 +86,7 @@ main { min-width: 0; }
 .nav button { position: relative; display: grid; place-items: center; flex: 0 1 44px; width: 44px; height: 44px; min-height: 44px; min-width: 36px; padding: 0; border-radius: 50%; background: transparent; color: #53634b; }
 .nav button svg { width: 21px; height: 21px; }
 .nav button:hover { background: #edf3e8; filter: none; }
-.nav button.active { background: #273a2d; color: #f6faf0; box-shadow: 0 4px 12px #2a442326; }
+.nav button.active { background: #080808; color: #fff; box-shadow: 0 4px 12px #0002; }
 .nav-tooltip { position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translate(-50%,4px); padding: 7px 10px; border-radius: 9px; background: #26392c; color: #fff; font-size: .75rem; line-height: 1.3; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; box-shadow: 0 5px 12px #26392c1f; }
 .nav button:hover .nav-tooltip, .nav button:focus-visible .nav-tooltip { opacity: 1; visibility: visible; transform: translate(-50%,0); }
 .eyebrow { font-size: .67rem; font-weight: 600; letter-spacing: .13em; color: #647463; margin-bottom: 8px; }
