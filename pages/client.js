@@ -4,17 +4,14 @@
   const apiKey = 'sb_publishable_kCvLH5a10bnvyyHr7sE6AQ_eKWFZekZ';
   const sessionKey = 'kiem-ke-tt.ward-session.v1';
   const gate = new URL('./enter.html', location.href);
-  const ledger = location.pathname.endsWith('/ledger.html') ||
-    (location.pathname.endsWith('/enter.html') && new URLSearchParams(location.search).get('page') === 'ledger');
-  const home = new URL(ledger ? './ledger.html' : './', location.href);
-  if (ledger) gate.searchParams.set('page', 'ledger');
+  const home = new URL('./', location.href);
   const selected = new URLSearchParams(location.search).get('day');
   if (/^\d{4}-\d{2}-\d{2}$/.test(selected || '')) {
     gate.searchParams.set('day', selected);
     home.searchParams.set('day', selected);
   }
   async function rpc(action, payload) {
-    const url = action === "stockDay" || action === "stockSave" || action === "stockImport" ? endpoint.replace("tt_daily_ledger","tt_stock") : endpoint;
+    const url = action === "stockDay" || action === "stockSave" || action === "stockImport" || action === "stockClose" ? endpoint.replace("tt_daily_ledger","tt_stock") : endpoint;
     const response = await fetch(url, {
       method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
       headers: {apikey: apiKey, 'Content-Type': 'application/json'},

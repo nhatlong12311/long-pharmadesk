@@ -2,17 +2,22 @@ const el=id=>document.getElementById(id);
 const modal=document.querySelector('dialog'), form=modal.querySelector('form');
 const day=el('day'), api=globalThis.ttDaily.request;
 day.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
-let catalog=[];
+const selectedDay=new URLSearchParams(location.search).get('day');
+if(selectedDay && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay)){
+  const today=day.value;day.value=selectedDay;if(!day.value)day.value=today;
+}
+let revision, catalog=[];
 let generation=0, save;
 async function load(){
   const version=++generation;
-  el('import').disabled=true;
+  el('closeDay').disabled=true;el('add').disabled=true;el('import').disabled=true;
   el('items').replaceChildren();
   try{
-    const {rows}=await api('/api/stockDay',{day:day.value});
+    const {rows,closed,version:revisionId}=await api('/api/stockDay',{day:day.value});
     if(version!==generation)return;
-    catalog=rows;el('import').disabled=!rows.length;
-    el('msg').textContent=rows.length?'':'Chưa có thuốc trong ngày này.';
+    revision=revisionId;catalog=rows;el('import').disabled=closed||!rows.length;
+    el('closeDay').disabled=closed||!rows.length;el('add').disabled=closed;
+    el('msg').textContent=closed?'Đã chốt ngày '+day.value:rows.length?'':'Chưa có thuốc trong ngày này.';
     for(const r of rows){
       const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
       text.textContent=[r.name,r.code].filter(Boolean).join(' · ');
@@ -27,7 +32,7 @@ async function load(){
         detail.textContent+=' · Nhập '+r.incoming+' · Tồn cuối file '+r.ending+' · '+(r.day!==day.value?'Chờ đếm trong ngày':diff===0?'Khớp':(diff>0?'Thừa ':'Thiếu ')+Math.abs(diff)+' '+r.unit);
       }
       text.append(detail);button.textContent='Nhập số';button.className='secondary';button.onclick=()=>edit(r);
-      line.append(text,button);el('items').append(line);
+      line.append(text);if(!closed)line.append(button);el('items').append(line);
     }
   }catch(e){if(version===generation)el('msg').textContent=e.message;}
 }
@@ -61,7 +66,13 @@ form.onsubmit=async e=>{
   try{await save();modal.close();await load();}catch(err){el('err').textContent=err.message;}finally{button.disabled=false;}
 };
 el('cancel').onclick=()=>modal.close();
-day.onchange=load;
+day.onchange=()=>{const url=new URL(location.href);url.searchParams.set('day',day.value);history.replaceState(null,'',url);load();};
+el('closeDay').onclick=()=>{
+  const date=day.value,version=revision;
+  begin('Chốt ngày '+date);
+  el('fields').textContent='Ghi nhận tồn thực tế và kết quả đối chiếu với Tồn cuối. Sau khi chốt, ngày này chỉ còn để xem.';
+  save=()=>api('/api/stockClose',{day:date,version});
+};
 window.addEventListener('focus',()=>{if(!modal.open)load();});
 el('logout').onclick=async()=>{try{await api('/api/exit',{});location.replace('enter.html');}catch(e){el('msg').textContent=e.message;}};
 load();
