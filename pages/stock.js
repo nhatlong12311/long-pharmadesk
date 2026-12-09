@@ -11,20 +11,20 @@ let revision, catalog=[];
 let generation=0, save;
 async function load(){
   const version=++generation;
-  el('remove').disabled=true;el('removeForm').inert=true;el('catalogForm').inert=true;el('receive').disabled=true;
-  el('closeDay').disabled=true;el('add').disabled=true;el('import').disabled=true;
+  el('removeForm').inert=true;el('catalogForm').inert=true;el('receive').disabled=true;
+  el('closeDay').disabled=true;el('manage').disabled=true;el('import').disabled=true;
   el('items').replaceChildren();
   try{
     const {rows,closed,version:revisionId}=await api('/api/stockDay',{day:day.value});
     if(version!==generation)return;
     el('receive').disabled=closed||!rows.length;
     revision=revisionId;catalog=rows.sort((a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??''));el('catalogForm').inert=!!closed;
-    el('remove').disabled=closed||!rows.length;el('removeForm').inert=!!closed;
+    el('manage').options[2].disabled=closed||!rows.length;el('removeForm').inert=!!closed;
     if(closed||!rows.length)hideRemove();
     if(!el('removeForm').hidden)fillRemoveChoices();
     if(closed)resetEditor();
     el('import').disabled=closed||!rows.length;
-    el('closeDay').disabled=closed||!rows.length;el('add').disabled=closed;
+    el('closeDay').disabled=closed||!rows.length;el('manage').disabled=closed;
     el('msg').textContent=closed?'Đã chốt ngày '+day.value:rows.length?'':'Chưa có thuốc trong ngày này.';
     for(const r of rows){
       const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
@@ -169,14 +169,14 @@ function fillRemoveChoices(){
 }
 function hideRemove(){
   el('removeForm').hidden=true;el('removeChoice').value='';el('removeError').textContent='';
-  el('remove').setAttribute('aria-expanded','false');
+
 }
-el('remove').onclick=()=>{
-  if(!el('removeForm').hidden){hideRemove();return;}
+function showRemove(){
+
   resetEditor();fillRemoveChoices();el('removeForm').hidden=false;
-  el('remove').setAttribute('aria-expanded','true');el('removeChoice').focus();
+  el('removeChoice').focus();
 };
-el('removeCancel').onclick=()=>{hideRemove();el('remove').focus();};
+el('removeCancel').onclick=()=>{hideRemove();el('manage').focus();};
 el('removeForm').onsubmit=async event=>{
   event.preventDefault();
   const submit=event.currentTarget.querySelector('[type=submit]');
@@ -184,22 +184,27 @@ el('removeForm').onsubmit=async event=>{
   submit.disabled=true;
   try{
     await api('/api/stockRemove',{day:day.value,drug:el('removeChoice').value});
-    hideRemove();await load();(el('remove').disabled?el('add'):el('remove')).focus();
+    hideRemove();await load();el('manage').focus();
   }catch(error){el('removeError').textContent=error.message;}
   finally{submit.disabled=false;}
 };
 function resetEditor(){
   el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
 }
-el('add').onclick=()=>{hideRemove();el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();};
-el('catalogCancel').onclick=()=>{resetEditor();el('add').focus();};
+el('manage').onchange=event=>{
+  const action=event.target.value;
+  event.target.value='';
+  if(action==='remove'){showRemove();return;}
+  if(action!=='add')return;
+  hideRemove();el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();};
+el('catalogCancel').onclick=()=>{resetEditor();el('manage').focus();};
 el('catalogForm').onsubmit=async event=>{
   event.preventDefault();
   const editor=event.currentTarget,submit=editor.querySelector('button');
   if(submit.disabled)return;
   submit.disabled=true;el('catalogError').textContent='';
   const item=Object.fromEntries(new FormData(editor));item.scope='shelf';
-  try{await api('/api/drugs',{day:day.value,items:[item]});editor.reset();editor.hidden=true;await load();el('add').focus();}
+  try{await api('/api/drugs',{day:day.value,items:[item]});editor.reset();editor.hidden=true;await load();el('manage').focus();}
   catch(e){el('catalogError').textContent=e.message;}
   finally{submit.disabled=false;}
 };

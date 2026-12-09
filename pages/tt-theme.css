@@ -69,3 +69,5 @@
   .stock-summary>small{grid-column:1/-1;grid-row:3}
   .tt-stock dialog input{font-size:16px}
 }
+
+.tt-actions #manage{width:auto;min-height:44px;padding:6px 28px 6px 9px;font-size:.875rem}

@@ -12,7 +12,7 @@
   </aside>
   <main>
     <header class="tt-heading"><h1>Kiểm kê hằng ngày</h1><label>Ngày xem<input id="day" type="date"></label></header>
-    <section class="workspace-card tt-catalog"><div class="tt-actions"><h2>Thuốc kiểm kê</h2><button class="secondary" id="import" disabled>Nhập file kho</button><button id="add">Thêm thuốc</button><button type="button" class="secondary" id="remove" aria-controls="removeForm" aria-expanded="false" disabled>Xóa thuốc</button><button id="closeDay" disabled>Chốt ngày</button></div>
+    <section class="workspace-card tt-catalog"><div class="tt-actions"><h2>Thuốc kiểm kê</h2><button class="secondary" id="import" disabled>Nhập file kho</button><select id="manage" aria-label="Thêm/Xóa thuốc" disabled><option value="">Thêm/Xóa</option><option value="add">Thêm</option><option value="remove" disabled>Xóa</option></select><button id="closeDay" disabled>Chốt ngày</button></div>
       <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>
       <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
         <p id="catalogError" role="alert"></p>
