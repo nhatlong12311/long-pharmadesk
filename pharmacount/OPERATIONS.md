@@ -67,10 +67,10 @@ Nút **Xem thành viên đã được mời** đọc quyền của đợt đang 
 
 1. Mở link đúng đợt; đăng nhập email được mời hoặc nhập tên nếu dùng link khách.
 2. Chọn khu/kệ hoặc tìm theo tên, mã, lô.
-3. Chọn đúng thuốc để mở màn nhập. Kiểm tra lô, hạn dùng và quy cách trước khi đếm.
+3. Chọn đúng thuốc để mở bảng đếm. Kiểm tra lô, hạn dùng và quy cách trước khi đếm.
 4. Nhập hộp/vỉ/đơn vị lẻ theo các ô đang có. Nhập số âm trực tiếp khi cần điều chỉnh giảm; số 0 vẫn là một kết quả đã kiểm.
-5. Xem **Số bạn đếm**, ghi chú nếu cần và bấm xác nhận.
-6. Chờ thông báo **đã lưu trên máy chủ** rồi chọn **Thuốc tiếp**. **Danh sách thuốc** quay lại bộ tìm kiếm.
+5. Xem **Số bạn đếm** và bấm **Xác nhận đã đếm**.
+6. Chờ thông báo **đã lưu trên máy chủ** rồi bấm **Đóng** để quay lại danh sách và chọn thuốc cần đếm.
 7. Nếu có bản nhập chưa lưu, đọc thông báo trước khi rời thuốc. Bản khôi phục từ tab vẫn phải được xem lại và xác nhận.
 
 Số đếm của từng người là **kết quả hiện tại của phần người đó kiểm**. Nhập lại 25 sau lần 20 thay phần 20 bằng 25, không cộng thành 45. Phần của người khác vẫn được cộng vào tổng nhóm.

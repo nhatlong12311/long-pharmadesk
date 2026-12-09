@@ -184,7 +184,7 @@ test('a packaging edit rejected by storage keeps quantities, history, pack and d
   const view = runtime(), run = view.context.state, before = JSON.stringify(run);
   view.context.draft = {0: '2', 1: '-3'};
   view.context.prompt = () => '20';
-  view.context.$('note').value = 'Bản nháp';
+  view.context.draftNote = 'Bản nháp';
   view.store.fail = true;
   vm.runInContext(section('const num=v=>', 'const latest=i=>')
     + section('function localHistoryEntry(', 'function upgradeLocalBlisters(')
@@ -192,7 +192,7 @@ test('a packaging edit rejected by storage keeps quantities, history, pack and d
   await view.context.editCountUnit('Hộp');
   assert.equal(JSON.stringify(run), before);
   assert.deepEqual(copy(view.context.draft), {0: '2', 1: '-3'});
-  assert.equal(view.context.$('note').value, 'Bản nháp');
+  assert.equal(view.context.draftNote, 'Bản nháp');
   assert.equal(view.alerts.length, 1);
   assert.deepEqual(view.renders, []);
 });
@@ -202,7 +202,6 @@ test('a saved packaging edit updates frozen draft units without rewriting previo
   Object.assign(view.context, {draft: {0: '2', 1: '-3'}, draftPack: copy(run.items[0].pack),
     draftNote: 'Bản nháp', countDraftEdited: true, prompt: () => '20', renderResults: () => {}});
   let remembered = 0, renderedPack;
-  view.context.$('note').value = 'Bản nháp';
   view.context.rememberCountDraft = () => {remembered++;};
   view.context.renderEditor = () => {renderedPack = copy(view.context.draftPack);};
   vm.runInContext(section('const num=v=>', 'const latest=i=>')

@@ -34,7 +34,7 @@ function view(items, counts = {}) {
     drugDisplay: item => item, drugTitle: item => item.name, drugManufacturer: () => '',
     lotLabel: value => value ? 'Lô ' + value : '', dashboardNumber: String,
     formatNxt: value => value === null ? '—' : String(value),
-    latest: index => counts[items[index].id], sum: () => 0, updateNextButton() {},
+    latest: index => counts[items[index].id], sum: () => 0,
     show: tab => {context.shown = tab;}, openCountItem: index => {context.opened = index;},
     openDashboardItem() {}, focusCountQuantity() {}};
   vm.createContext(context);

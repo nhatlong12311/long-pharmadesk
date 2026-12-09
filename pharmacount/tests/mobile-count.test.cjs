@@ -22,8 +22,7 @@ const core = section('const safe=', 'function lotLabel(')
   + section('let visibleItemIndices=[];', 'function countFromSnapshot(')
   + section('function countFromSnapshot(', 'async function cloudRequest(')
   + section('async function cloudWrite(', 'async function fetchCloudRows(')
-  + section("$('confirm').onclick=async()=>", 'function renderReview(')
-  + section("$('backToList').onclick=", 'let shelfChartKey');
+  + section("$('confirm').onclick=async()=>", 'function renderReview(');
 
 function classList(initial = []) {
   const names = new Set(initial);
@@ -37,6 +36,7 @@ function dom() {
       dataset: {}, attributes: {}, children: [], classList: classList(id === 'count' ? ['active'] : []),
       setAttribute(name, value) {this.attributes[name] = String(value);},
       removeAttribute(name) {delete this.attributes[name];},
+      open: false, showModal() {this.open = true;}, close() {this.open = false; this.onclose?.();},
       focus() {ui.focused = this.id;}, select() {this.selectedText = true;}, scrollIntoView() {},
       replaceChildren() {this.children = []; this._html = '';},
       querySelectorAll(selector) {
@@ -45,7 +45,8 @@ function dom() {
       },
       querySelector(selector) {
         if (selector === 'input:not(:disabled)') return this.querySelectorAll('[data-n]').find(child => !child.disabled);
-        return null;
+        const index = selector.match(/^\[data-i="(\d+)"\]$/)?.[1];
+        return this.querySelectorAll('[data-i]').find(child => child.dataset.i === index);
       }};
     Object.defineProperty(node, 'innerHTML', {get() {return this._html || '';}, set(value) {
       this._html = value;
@@ -116,19 +117,18 @@ function harness(options = {}) {
   return {context, session, requests, alerts, commits, prompts, ...surface,
     answer(value) {answer = value;}, refresh(value) {refreshOK = value;},
     get refreshes() {return refreshes;}, dirty: () => vm.runInContext('countDraftEdited', context),
-    input(index, value) {const control = surface.$('qty-' + index); control.value = String(value); control.oninput();},
-    note(value) {surface.$('note').value = value; surface.$('note').oninput();}};
+    input(index, value) {const control = surface.$('qty-' + index); control.value = String(value); control.oninput();}};
 }
 function enter(view, index = 1) {
   view.context.selectItem(index);
-  view.input(0, 2); view.input(1, -3); view.note('Đếm lại · giữ số âm');
+  view.input(0, 2); view.input(1, -3);
 }
 
 test('recovery resumes another drug with signed values, note, original version and the same uncertain operation ID', async () => {
   const first = harness({source: 'cloud', rpc: async () => {throw Error('Mất kết nối');}});
   enter(first);
   await assert.rejects(first.context.cloudWrite(first.context.state.items[1],
-    {values: [2, -3], note: first.$('note').value, pack: first.context.draftPack}, '5'), /Mất kết nối/);
+    {values: [2, -3], note: first.context.draftNote, pack: first.context.draftPack}, '5'), /Mất kết nối/);
   const stored = JSON.parse(first.session.getItem(DRAFT_KEY)), operation = stored.operation.id;
   assert.equal(first.context.state.counts.B.actual, 10, 'An uncertain request must not pretend to be saved');
   assert.equal(stored.items, undefined, 'Draft storage contains no full cloud catalog');
@@ -140,12 +140,12 @@ test('recovery resumes another drug with signed values, note, original version a
   next.$('restoreDraft').onclick();
   assert.equal(next.context.state.items[next.context.selected].id, 'B');
   assert.equal(next.$('actual').textContent, '17 Viên');
-  assert.equal(next.$('note').value, 'Đếm lại · giữ số âm');
+  assert.equal(next.context.draftNote, 'Ghi chú đã lưu');
   assert.equal(next.context.state.counts.B.actual, 10);
   await next.$('confirm').onclick();
   assert.equal(next.requests.length, 1);
   assert.deepEqual(next.requests[0].payload.p_values, [2, -3]);
-  assert.equal(next.requests[0].payload.p_note, 'Đếm lại · giữ số âm');
+  assert.equal(next.requests[0].payload.p_note, 'Ghi chú đã lưu');
   assert.equal(next.requests[0].payload.p_expected, '5');
   assert.equal(next.requests[0].payload.p_operation, operation);
   assert.equal(next.context.state.counts.B.actual, 17);
@@ -174,7 +174,7 @@ test('recovery ignores another run or account and rejects malformed or missing-i
     assert.equal(view.context.readRememberedDraft(), null);
     assert.equal(view.$('draftRecovery').hidden, true);
     assert.equal(view.context.selected, 0);
-    assert.notEqual(view.$('note').value, 'Đếm lại · giữ số âm');
+    assert.notEqual(view.context.draftNote, 'Ghi chú đã lưu');
     assert.equal(view.requests.length, 0);
   });
 });
@@ -213,7 +213,7 @@ test('a failed refresh during explicit reload retains the unsaved draft and its 
   assert.equal(view.session.getItem(DRAFT_KEY), before);
   assert.equal(view.dirty(), true);
   assert.equal(view.$('actual').textContent, '17 Viên');
-  assert.equal(view.$('note').value, 'Đếm lại · giữ số âm');
+  assert.equal(view.context.draftNote, 'Ghi chú đã lưu');
   assert.equal(view.context.state.counts.B.actual, 20);
 });
 
@@ -225,14 +225,14 @@ test('typing while a reload is pending is preserved when the refresh finishes', 
   view.refresh(() => new Promise(resolve => {release = resolve;}));
   const pending = view.$('reloadCount').onclick();
   assert.equal(view.refreshes, 1);
-  view.input(0, 3); view.note('Sửa tiếp trong lúc chờ');
+  view.input(0, 3);
   release(true); await pending;
   assert.equal(view.$('actual').textContent, '27 Viên');
-  assert.equal(view.$('note').value, 'Sửa tiếp trong lúc chờ');
+  assert.equal(view.context.draftNote, 'Ghi chú đã lưu');
   assert.equal(view.dirty(), true);
   const kept = JSON.parse(view.session.getItem(DRAFT_KEY));
   assert.deepEqual(kept.values, ['3', '-3']);
-  assert.equal(kept.note, 'Sửa tiếp trong lúc chờ');
+  assert.equal(kept.note, 'Ghi chú đã lưu');
   assert.equal(kept.pack[0].factor, 10);
 });
 
@@ -246,7 +246,7 @@ test('same-identity conflict keeps typed fields until the user explicitly choose
   await view.$('confirm').onclick();
   assert.equal(view.context.state.counts.B.actual, 34);
   assert.equal(view.$('actual').textContent, '17 Viên');
-  assert.equal(view.$('note').value, 'Đếm lại · giữ số âm');
+  assert.equal(view.context.draftNote, 'Ghi chú đã lưu');
   assert.equal(view.context.draftVersion, '5');
   assert.equal(view.$('confirm').disabled, true);
   assert.equal(view.$('keepCountDraft').hidden, false);
@@ -263,14 +263,17 @@ test('same-identity conflict keeps typed fields until the user explicitly choose
 
 test('back to list and rendering preserve dirty input, while canceling another item selection does not switch', () => {
   const view = harness(); enter(view, 0);
-  view.context.focusCountQuantity();
-  assert.equal(view.$('count').dataset.mobileView, 'editor');
+  assert.equal(view.$('editor').open, false);
+  view.$('results').children[0].onclick();
+  assert.equal(view.$('editor').open, true);
+  assert.equal(view.ui.focused, 'qty-0');
   const before = view.session.getItem(DRAFT_KEY);
-  view.$('backToList').onclick(); view.context.renderCount();
-  assert.equal(view.$('count').dataset.mobileView, 'list');
+  view.$('closeCount').onclick(); view.context.renderCount();
+  assert.equal(view.$('editor').open, false);
+  assert.equal(view.ui.focused, 'button-0');
   assert.equal(view.context.openCountItem(0), true);
   assert.equal(view.$('actual').textContent, '17 Viên');
-  assert.equal(view.$('note').value, 'Đếm lại · giữ số âm');
+  assert.equal(view.context.draftNote, '');
   view.answer(false);
   assert.equal(view.context.openCountItem(1), false);
   assert.equal(view.context.selected, 0);
@@ -288,7 +291,7 @@ test('numeric keyboard fields, direct signed entry and Enter navigation save an 
   const view = harness();
   assert.doesNotMatch(view.$('quantityInputs').innerHTML, /data-sign/);
   assert.equal(view.$('qty-0').attributes.inputmode, 'numeric');
-  view.input(0, 2); view.input(1, -3); view.note('Đã trừ ba viên');
+  view.input(0, 2); view.input(1, -3);
   assert.equal(view.$('actual').textContent, '17 Viên');
   view.$('qty-0').onkeydown({key: 'Enter', preventDefault() {}});
   assert.equal(view.ui.focused, 'qty-1');
@@ -298,7 +301,7 @@ test('numeric keyboard fields, direct signed entry and Enter navigation save an 
   assert.equal(view.commits.length, 1);
   assert.deepEqual(view.commits[0].counts.A.values, [2, -3]);
   assert.equal(view.commits[0].counts.A.actual, 17);
-  assert.equal(view.commits[0].counts.A.note, 'Đã trừ ba viên');
+  assert.equal(view.commits[0].counts.A.note, '');
   assert.equal(view.commits[0].counts.A.history[0].actual, 17);
   assert.equal(view.session.getItem(DRAFT_KEY), null);
   view.input(1, '1.5');
@@ -315,11 +318,11 @@ test('a rejected local commit keeps the typed numbers and recovery record withou
   assert.equal(view.commits.length, 0);
   assert.deepEqual(view.context.state.counts, {});
   assert.equal(view.$('actual').textContent, '17 Viên');
-  assert.equal(view.$('note').value, 'Đếm lại · giữ số âm');
+  assert.equal(view.context.draftNote, '');
   assert.equal(view.dirty(), true);
   assert.equal(view.$('confirm').disabled, false);
   assert.match(view.$('saveState').textContent, /Chưa xác nhận/);
   const kept = JSON.parse(view.session.getItem(DRAFT_KEY));
   assert.deepEqual(kept.values, ['2', '-3']);
-  assert.equal(kept.note, 'Đếm lại · giữ số âm');
+  assert.equal(kept.note, '');
 });

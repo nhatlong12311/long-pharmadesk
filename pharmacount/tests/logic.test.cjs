@@ -585,12 +585,12 @@ async function confirmWithSnapshot({switchItem=false,networkError=false}={}){
   client:{rpc:async name=>{
    calls.push(name);
    return response;
-  }},ownCount:()=>ctx.state.counts.A.own,save:()=>{},renderCompare:()=>{},showFinalizeControls:()=>vm.runInContext('updateConfirmButton()',ctx),
+  }},ownCount:()=>ctx.state.counts.A.own,save:()=>{},renderResults:()=>{},renderCompare:()=>{},showFinalizeControls:()=>vm.runInContext('updateConfirmButton()',ctx),
   revealed:false,alert:message=>alerts.push(message)};
  ctx.draftScope=ctx.countRunScope();
  vm.createContext(ctx);
  vm.runInContext(slice('let savingDraft=null;', 'function markCountEdited(){')+cloudWriteCode+
-  slice("$('confirm').onclick=async()=>{","$('next').onclick="),ctx);
+  slice("$('confirm').onclick=async()=>{","$('closeCount').onclick="),ctx);
  const saving=$('confirm').onclick();
  assert.equal($('confirm').textContent,'Đang lưu…');
  await Promise.resolve();
