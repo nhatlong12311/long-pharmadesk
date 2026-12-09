@@ -39,18 +39,6 @@ function renderDay(date,data){
   showStatus();
   renderCards();
 }
-function comparison(){return location.hash==='#doi-chieu';}
-function changeSection(){
-  const compare=comparison();
-  document.querySelector('h1').textContent=compare?'Danh sách đối chiếu':'Kiểm kê hằng ngày';
-  document.title=document.querySelector('h1').textContent;
-  for(const id of ['receive','closeDay','import','manage'])el(id).hidden=compare;
-  for(const [id,active] of [['compareLink',compare],['countLink',!compare]]){
-    if(active)el(id).setAttribute('aria-current','page');else el(id).removeAttribute('aria-current');
-  }
-  hideRemove();resetEditor();renderCards();
-}
-window.addEventListener('hashchange',changeSection);
 function renderCards(){
   const list=document.createDocumentFragment();
   for(const r of catalog){
@@ -76,13 +64,15 @@ function renderCards(){
     text.append(detail);
     line.dataset.search=key(r.name)+' '+key(r.code);
     line.append(text);
-    if(comparison()){
-      button.textContent='Ghi chú';button.className='secondary';button.onclick=()=>openNote(r);
-      line.append(button);
-    }else if(!closedDay){
-      line.tabIndex=0;line.setAttribute('role','button');line.onclick=()=>edit(r);
-      line.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit(r);}};
+    if(!closedDay){
+      const open=document.createElement('button');
+      open.className='open-count';
+      open.setAttribute('aria-label','Kiểm kê '+r.name);
+      open.onclick=()=>edit(r);
+      line.append(open);
     }
+    button.textContent='Ghi chú';button.className='secondary note-button';
+    button.onclick=()=>openNote(r);line.append(button);
     list.append(line);
   }
   el('items').replaceChildren(list);
@@ -387,16 +377,15 @@ el('receive').onclick=()=>{
   save=()=>write('/api/stockManual',{day:day.value,drug:select.value,request_id,numbers:{amount:amount.valueAsNumber}});
 };
 
-if(!el('compareLink') || !el('countLink')){
+if(!el('countLink') || el('compareLink')){
   const url=new URL(location.href);
-  if(!url.searchParams.has('so-tt-ui')){
-    url.searchParams.set('so-tt-ui','2');
+  if(url.searchParams.get('so-tt-ui')!=='3'){
+    url.searchParams.set('so-tt-ui','3');
     location.replace(url);
   }else{
     el('msg').textContent='Trang sổ chưa tải đủ. Hãy tải lại trang.';
   }
 }else{
-  changeSection();
   load();
   window.addEventListener('pageshow',event=>{
     if(event.persisted && !modal.open)load();
