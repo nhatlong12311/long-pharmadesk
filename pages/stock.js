@@ -2,18 +2,25 @@ const el=id=>document.getElementById(id);
 const modal=document.querySelector('dialog'), form=modal.querySelector('form');
 const day=el('day'), api=globalThis.ttDaily.request;
 day.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+let catalog=[];
 let generation=0, save;
 async function load(){
   const version=++generation;
+  el('import').disabled=true;
   el('items').replaceChildren();
   try{
     const {rows}=await api('/api/stockDay',{day:day.value});
     if(version!==generation)return;
+    catalog=rows;el('import').disabled=!rows.length;
     el('msg').textContent=rows.length?'':'Chưa có thuốc trong ngày này.';
     for(const r of rows){
       const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
       text.textContent=[r.name,r.code].filter(Boolean).join(' · ');
       detail.textContent=r.seq==null?'Chưa ghi tồn ban đầu':('Trong kho '+r.warehouse+' · Ngoài kệ '+r.shelf+' · Tổng '+(Math.round((r.warehouse+r.shelf)*1000)/1000)+' '+r.unit+' · Lần ghi '+r.day);
+      if(r.ending!=null){
+        const diff=Math.round((r.warehouse+r.shelf-r.ending)*1000)/1000;
+        detail.textContent+=' · Nhập '+r.incoming+' · Tồn cuối file '+r.ending+' · '+(r.day!==day.value?'Chờ đếm trong ngày':diff===0?'Khớp':(diff>0?'Thừa ':'Thiếu ')+Math.abs(diff)+' '+r.unit);
+      }
       text.append(detail);button.textContent='Nhập số';button.className='secondary';button.onclick=()=>edit(r);
       line.append(text,button);el('items').append(line);
     }
@@ -30,7 +37,7 @@ function field(label,type,value=''){
 }
 function edit(r){
   begin(r.name+' · '+r.unit);
-  const initial=r.seq==null?field('Tồn trong kho ban đầu','number'):null;
+  const initial=r.seq==null?field('Tồn kho ban đầu trước lượng nhập từ file','number'):null;
   const moved=field('Lượng vừa chuyển từ kho ra kệ','number',0);
   const shelf=field('Tổng số vừa đếm ngoài kệ','number');
   const request_id=crypto.randomUUID(),date=day.value;
@@ -53,3 +60,57 @@ day.onchange=load;
 window.addEventListener('focus',()=>{if(!modal.open)load();});
 el('logout').onclick=async()=>{try{await api('/api/exit',{});location.replace('enter.html');}catch(e){el('msg').textContent=e.message;}};
 load();
+
+const key=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').replace(/\s+/g,' ');
+el('import').onclick=()=>{
+  const date=day.value, inventory=catalog;
+  begin('Nhập file kho · '+date);
+  const file=field('File Excel hoặc CSV','file');
+  file.accept='.xls,.xlsx,.csv,.tsv';
+  const preview=document.createElement('p');el('fields').append(preview);
+  let items=[],version=0;
+  file.onchange=async()=>{
+    items=[];preview.textContent='';el('err').textContent='';
+    const id=++version;
+    try{
+      const f=file.files[0];if(!f)return;
+      if(f.size>12*1024*1024)throw Error('File vượt quá 12 MB.');
+      const csv=/\.(csv|tsv)$/i.test(f.name);
+      const book=XLSX.read(csv?await f.text():await f.arrayBuffer(),{type:csv?'string':'array',raw:true});
+      if(id!==version)return;
+      for(const name of book.SheetNames){
+        const sheet=book.Sheets[name];
+        const lines=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+        const formatted=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+        const columns=(row)=>{
+          const h=row.map(key),idx=(...labels)=>h.findIndex(v=>labels.includes(v));
+          return {code:idx('ma','ma thuoc','ma duoc','ma hang','ma vat tu','ma hang hoa'),name:idx('ten thuoc','ten hang','ten hang hoa','ten duoc','ten vat tu'),incoming:idx('nhap','sl nhap','so luong nhap','nhap trong ky','tong nhap'),ending:idx('ton cuoi','ton cuoi ky','ton cuoi ngay','sl ton cuoi','so luong ton cuoi')};
+        };
+        const header=lines.findIndex(row=>{const c=columns(row);return Math.max(c.code,c.name)>=0&&Math.min(c.incoming,c.ending)>=0;});
+        if(header<0)continue;
+        const c=columns(lines[header]), totals=new Map();let skipped=0;
+        for(let i=header+1;i<lines.length;i++){
+          const row=lines[i],code=key(formatted[i][c.code]),nm=key(row[c.name]);
+          if(!code&&!nm)continue;
+          const matches=inventory.filter(r=>code?key(r.code)===code:key(r.name)===nm);
+          if(!matches.length){skipped++;continue;}
+          if(matches.length!==1)throw Error('Dòng '+(i+1)+' trùng tên. Hãy dùng mã thuốc.');
+          const drug=matches[0],item=totals.get(drug.id)||{id:drug.id,incoming:0,ending:0};
+          for(const k of ['incoming','ending']){
+            const raw=row[c[k]],str=String(raw).trim();
+            const n=typeof raw==='number'?raw:/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,3})?$/.test(str)?Number(str.replaceAll('.','').replace(',','.')):NaN;
+            if(!Number.isFinite(n)||n<0)throw Error('Dòng '+(i+1)+' thiếu hoặc sai số '+(k==='incoming'?'Nhập':'Tồn cuối')+'.');
+            item[k]=Math.round((item[k]+n)*1000)/1000;
+          }
+          totals.set(drug.id,item);
+        }
+        if(!totals.size)throw Error('Chưa ghép được thuốc nào với danh mục.');
+        items=[...totals.values()];
+        preview.textContent='Trang '+name+' · '+items.length+' thuốc · bỏ qua '+skipped+' dòng ngoài danh mục. Các dòng cùng thuốc được cộng theo lô. Bấm Ghi để thay toàn bộ số liệu file của ngày này.';
+        return;
+      }
+      throw Error('Cần cột Mã hoặc Tên thuốc, Nhập và Tồn cuối.');
+    }catch(e){el('err').textContent=e.message;}
+  };
+  save=()=>{if(!items.length)throw Error('Hãy chọn file hợp lệ.');return api('/api/stockImport',{day:date,items});};
+};

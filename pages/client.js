@@ -11,7 +11,7 @@
     home.searchParams.set('day', selected);
   }
   async function rpc(action, payload) {
-    const url = action === "stockDay" || action === "stockSave" ? endpoint.replace("tt_daily_ledger","tt_stock") : endpoint;
+    const url = action === "stockDay" || action === "stockSave" || action === "stockImport" ? endpoint.replace("tt_daily_ledger","tt_stock") : endpoint;
     const response = await fetch(url, {
       method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
       headers: {apikey: apiKey, 'Content-Type': 'application/json'},
