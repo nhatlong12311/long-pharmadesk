@@ -120,3 +120,7 @@
  .tt-stock nav.workspace-card{flex:1 1 100%}
  .tt-stock nav a{font-size:.875rem}
 }
+
+.tt-stock #items .stock-summary{min-width:0}
+.tt-stock #items .card-note{grid-column:1/-1;grid-row:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:.8125rem;font-weight:500}
+.tt-stock #fields textarea{min-height:0}
