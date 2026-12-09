@@ -88,9 +88,11 @@ function renderCards(){
   el('items').replaceChildren(list);
   filterRows();
 }
-async function load(){
+let firstLoadRetry;
+async function load(retryInitial=true){
   const date=day.value;
   if(!date || writing || !ttDaily.hasSession() || pending?.date===date)return;
+  clearTimeout(firstLoadRetry);
   const id=++generation;
   pending={date,id};
   if(displayedDay!==date){
@@ -108,6 +110,11 @@ async function load(){
     if(id===generation && date===day.value){
       el('msg').textContent=(displayedDay?'Đang hiển thị số đã tải. ':'')+error.message;
       el('retry').hidden=false;
+      if(!displayedDay && retryInitial===true){
+        firstLoadRetry=setTimeout(()=>{
+          if(generation===id && day.value===date)load(false);
+        },1000);
+      }
     }
   }finally{
     if(pending?.id===id)pending=null;
@@ -380,5 +387,18 @@ el('receive').onclick=()=>{
   save=()=>write('/api/stockManual',{day:day.value,drug:select.value,request_id,numbers:{amount:amount.valueAsNumber}});
 };
 
-changeSection();
-load();
+if(!el('compareLink') || !el('countLink')){
+  const url=new URL(location.href);
+  if(!url.searchParams.has('so-tt-ui')){
+    url.searchParams.set('so-tt-ui','2');
+    location.replace(url);
+  }else{
+    el('msg').textContent='Trang sổ chưa tải đủ. Hãy tải lại trang.';
+  }
+}else{
+  changeSection();
+  load();
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted && !modal.open)load();
+  });
+}
