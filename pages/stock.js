@@ -25,7 +25,8 @@ async function load(){
     el('msg').textContent=closed?'Đã chốt ngày '+day.value:rows.length?'':'Chưa có thuốc trong ngày này.';
     for(const r of rows){
       const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
-      text.textContent=[r.name,r.code].filter(Boolean).join(' · ');
+      const name=document.createElement('strong');name.className='drug-name';
+      name.textContent=[r.name,r.code].filter(Boolean).join(' · ');text.className='stock-summary';text.append(name);
       const counted=r.day===day.value && r.shelf!=null;
       const total=counted && r.warehouse!=null?Math.round((r.warehouse+r.shelf)*1000)/1000:null;
       const quantity=value=>value==null?'—':value.toLocaleString('vi-VN')+' '+r.unit;
@@ -49,7 +50,7 @@ async function load(){
         const actions=document.createElement('div'),remove=document.createElement('button');
         actions.className='row-actions';remove.className='secondary';remove.textContent='Xóa';
         remove.onclick=()=>confirmRemove(actions,r);
-        actions.append(button,remove);line.append(actions);
+        actions.append(remove);line.append(button,actions);
       }
       el('items').append(line);
     }
@@ -167,7 +168,7 @@ function confirmRemove(actions,row){
   const prompt=document.createElement('span'),confirm=document.createElement('button'),cancel=document.createElement('button');
   prompt.textContent='Xóa '+row.name+' từ ngày '+date+'?';
   confirm.textContent='Xác nhận xóa';cancel.textContent='Hủy';cancel.className='secondary';
-  cancel.onclick=()=>{actions.replaceChildren(...previous);previous[1].focus();};
+  cancel.onclick=()=>{actions.replaceChildren(...previous);previous[0].focus();};
   confirm.onclick=async()=>{
     confirm.disabled=true;cancel.disabled=true;
     try{await api('/api/stockRemove',{day:date,drug:row.id});await load();}

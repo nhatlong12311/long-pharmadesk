@@ -54,6 +54,22 @@
 .reconciliation.matched{color:#17553b;background:#e1f1e4}
 .reconciliation.different{color:#894309;background:#ffedda}
 .reconciliation.pending{color:#44505d;background:#edf0f2}
-@media(max-width:599px){.tt-stock #items>div{display:grid}.tt-stock #items button{justify-self:end}}
+
 #catalogError{color:#973925}
 .row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+
+.stock-summary{flex:1}
+@media(max-width:799px){
+  .tt-stock{padding:6px}
+  .tt-stock .workspace-layout{padding:9px}
+  .tt-stock #items>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 8px;padding:12px}
+  .stock-summary{display:contents}
+  .drug-name{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
+  .tt-stock #items>div>button{grid-column:2;grid-row:1;min-height:44px;white-space:nowrap}
+  .stock-metrics{grid-column:1/-1;grid-row:2;margin:0}
+  .stock-summary>small{grid-column:1;grid-row:3}
+  .row-actions{grid-column:2;grid-row:3}
+  .row-actions:has(span){grid-row:4;grid-column:1/-1}
+  .tt-stock #items .row-actions button{padding:8px 10px;min-height:44px}
+  .tt-stock dialog input{font-size:16px}
+}
