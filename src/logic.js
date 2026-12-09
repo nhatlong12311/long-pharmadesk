@@ -3,12 +3,17 @@ const rnd = n => Math.round(n * 1000) / 1000;
 export function result(d) {
   const available = d.opening == null ? null : rnd(d.opening + (d.incoming ?? 0) + (d.returned ?? 0));
   const expected = available == null || d.outgoing == null ? null : rnd(available - d.outgoing);
-  const target = d.basis === 'sales' ? expected : d.basis === 'total' ? (d.machine == null || d.reserve == null ? null : rnd(d.machine - d.reserve)) : d.machine;
+  let target = d.machine ?? null;
+  let invalid = false;
+  if (d.basis === 'total') {
+    invalid = target != null && d.reserve != null && d.reserve > target;
+    target = target == null || d.reserve == null || invalid ? null : rnd(target - d.reserve);
+  }
+  // Older sales-based slips record a projected balance but no machine closing stock.
+  if (d.basis === 'sales') target = null;
   const delta = d.actual == null || target == null ? null : rnd(d.actual - target);
-  const flowDelta = d.actual == null || expected == null ? null : rnd(d.actual - expected);
-  const invalid = (target != null && target < 0) || (expected != null && expected < 0);
-  const status = invalid || (delta != null && delta !== 0) || (flowDelta != null && flowDelta !== 0) ? 'diff' : delta === 0 ? 'ok' : 'wait';
-  return {available,expected,target,delta,flowDelta,invalid,status};
+  const status = delta == null ? 'wait' : delta === 0 ? 'ok' : 'diff';
+  return {available,expected,target,delta,invalid,status};
 }
 export function priorDay(day) {
   const date = new Date(day + 'T12:00:00Z'); date.setUTCDate(date.getUTCDate()-1);
