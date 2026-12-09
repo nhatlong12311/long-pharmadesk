@@ -190,11 +190,9 @@ function edit(r){
   const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===day.value?r.shelf??'':'');
   const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước lượng nhập từ file','number'):null;
   const moved=field('Trong nhà · lượng lấy ra kệ (trừ khỏi tồn)','number',0);
-  const machine=field('Tồn máy (Tồn cuối) · '+r.unit,'number',r.ending??'');
-  machine.required=false;
   shelf.focus();
   const request_id=crypto.randomUUID(),date=day.value;
-  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,...(machine.value!=='' && machine.valueAsNumber!==r.ending?{ending:machine.valueAsNumber}:{}),numbers:{
+  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,numbers:{
     warehouse:initial?.valueAsNumber??null,moved:moved.valueAsNumber,shelf:shelf.valueAsNumber}});
 }
 form.onsubmit=async e=>{
