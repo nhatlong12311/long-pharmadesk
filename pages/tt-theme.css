@@ -48,3 +48,10 @@
   .tt-ledger .mast a,.tt-ledger .mast nav button,.tt-ledger #logout{font-size:.85rem;padding:7px}
   .tt-ledger #datebox{flex-wrap:wrap}
 }
+.stock-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,28px);margin:6px 0}
+.stock-metrics strong{display:block;font-variant-numeric:tabular-nums}
+.reconciliation{display:inline-block;border-radius:8px;padding:3px 8px;font-size:.82rem}
+.reconciliation.matched{color:#17553b;background:#e1f1e4}
+.reconciliation.different{color:#894309;background:#ffedda}
+.reconciliation.pending{color:#44505d;background:#edf0f2}
+@media(max-width:599px){.tt-stock #items>div{display:grid}.tt-stock #items button{justify-self:end}}

@@ -24,16 +24,21 @@ async function load(){
       const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
       text.textContent=[r.name,r.code].filter(Boolean).join(' · ');
       const counted=r.day===day.value && r.shelf!=null;
-      const shelf=document.createElement('small'), warehouse=document.createElement('small');
-      shelf.textContent='Ngoài kệ · '+(counted?r.shelf+' '+r.unit:'Chờ đếm trong ngày');
-      warehouse.textContent='Trong nhà · '+(r.warehouse==null?'Chưa ghi tồn ban đầu':r.warehouse+' '+r.unit);
-      text.append(shelf,warehouse);
-      detail.textContent=counted?'Tồn thực tế · '+(Math.round((r.warehouse+r.shelf)*1000)/1000)+' '+r.unit:'';
-      if(r.incoming!=null && r.ending==null)detail.textContent+=' · Nhập từ kho chính '+r.incoming+' '+r.unit;
-      if(r.ending!=null){
-        const diff=Math.round((r.warehouse+r.shelf-r.ending)*1000)/1000;
-        detail.textContent+=' · Nhập '+r.incoming+' · Tồn cuối file '+r.ending+' · '+(r.day!==day.value?'Chờ đếm trong ngày':diff===0?'Khớp':(diff>0?'Thừa ':'Thiếu ')+Math.abs(diff)+' '+r.unit);
+      const total=counted && r.warehouse!=null?Math.round((r.warehouse+r.shelf)*1000)/1000:null;
+      const quantity=value=>value==null?'—':value.toLocaleString('vi-VN')+' '+r.unit;
+      const metrics=document.createElement('div');metrics.className='stock-metrics';
+      for(const [label,value] of [['Ngoài kệ',counted?r.shelf:null],['Trong nhà',r.warehouse],['Tồn thực tế',total]]){
+        const cell=document.createElement('div'),caption=document.createElement('small'),number=document.createElement('strong');
+        caption.textContent=label;number.textContent=quantity(value);cell.append(caption,number);metrics.append(cell);
       }
+      text.append(metrics);
+      const delta=r.ending!=null && total!=null?Math.round((total-r.ending)*1000)/1000:null;
+      detail.textContent='Tồn máy · '+quantity(r.ending);
+      const badge=document.createElement('b');
+      badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':'different');
+      badge.textContent=r.ending==null?'Chờ nhập tồn máy':total==null?'Chờ kiểm đếm':delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+quantity(Math.abs(delta));
+      detail.append(' ',badge);
+      if(r.incoming!=null)detail.append(' · Nhập từ kho chính '+quantity(r.incoming));
       text.append(detail);button.textContent='Nhập số';button.className='secondary';button.onclick=()=>edit(r);
       line.append(text);if(!closed)line.append(button);el('items').append(line);
     }
@@ -54,8 +59,10 @@ function edit(r){
   const shelf=field('Ngoài kệ · số đếm thực tế','number');
   const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước lượng nhập từ file','number'):null;
   const moved=field('Trong nhà · lượng lấy ra kệ (trừ khỏi tồn)','number',0);
+  const machine=field('Tồn máy (Tồn cuối) · '+r.unit,'number',r.ending??'');
+  machine.required=false;
   const request_id=crypto.randomUUID(),date=day.value;
-  save=()=>api('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,numbers:{
+  save=()=>api('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,...(machine.value!=='' && machine.valueAsNumber!==r.ending?{ending:machine.valueAsNumber}:{}),numbers:{
     warehouse:initial?.valueAsNumber??null,moved:moved.valueAsNumber,shelf:shelf.valueAsNumber}});
 }
 el('add').onclick=()=>{
@@ -116,8 +123,8 @@ function openImport(receiptsOnly){
           const matches=inventory.filter(r=>code?key(r.code)===code:key(r.name)===nm);
           if(!matches.length){skipped++;continue;}
           if(matches.length!==1)throw Error('Dòng '+(i+1)+' trùng tên. Hãy dùng mã thuốc.');
-          const drug=matches[0],item=totals.get(drug.id)||{id:drug.id,incoming:0,...(receiptsOnly?{}:{ending:0})};
-          for(const k of (receiptsOnly?['incoming']:['incoming','ending'])){
+          const drug=matches[0],item=totals.get(drug.id)||{id:drug.id,incoming:0,...(c.ending<0?{}:{ending:0})};
+          for(const k of (c.ending<0?['incoming']:['incoming','ending'])){
             const raw=row[c[k]],str=String(raw).trim();
             const n=typeof raw==='number'?raw:/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,3})?$/.test(str)?Number(str.replaceAll('.','').replace(',','.')):NaN;
             if(!Number.isFinite(n)||n<0)throw Error('Dòng '+(i+1)+' thiếu hoặc sai số '+(k==='incoming'?'Nhập':'Tồn cuối')+'.');
