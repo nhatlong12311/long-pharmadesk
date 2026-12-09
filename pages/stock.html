@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <link rel="preconnect" href="https://vclaewofygbnpzmgbznm.supabase.co" crossorigin>
   <title>Kiểm kê hằng ngày</title>
   <link rel="stylesheet" href="../pharmacount/theme.css"><link rel="stylesheet" href="./tt-theme.css">
 </head>
@@ -16,10 +17,10 @@
       <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>
       <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
         <p id="catalogError" role="alert"></p>
-      <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc"><p id="noMatches" hidden>Không tìm thấy thuốc.</p><p id="msg" role="status"></p><div id="items"></div>
+      <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc"><p id="noMatches" hidden>Không tìm thấy thuốc.</p><p id="msg" role="status"></p><button id="retry" class="secondary" hidden>Thử kết nối lại</button><div id="items"></div>
     </section>
   </main>
 </div>
-<dialog><form><h2 id="title"></h2><div id="fields"></div><p id="err" role="alert"></p><div class="tt-footer"><button type="button" class="secondary" id="cancel">Đóng</button><button class="primary">Ghi</button></div></form></dialog>
-<script src="client.js"></script><script src="../xlsx.full.min.js"></script><script src="stock.js" type="module"></script>
+<dialog aria-labelledby="title"><form><h2 id="title"></h2><div class="tt-form-body"><div id="fields"></div><p id="err" role="alert"></p></div><div class="tt-footer"><button type="button" class="secondary" id="cancel">Đóng</button><button class="primary">Ghi</button></div></form></dialog>
+<script src="client.js"></script><script src="stock.js" type="module"></script>
 </body></html>

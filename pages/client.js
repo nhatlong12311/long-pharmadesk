@@ -11,13 +11,23 @@
     home.searchParams.set('day', selected);
   }
   async function rpc(action, payload) {
-    const url = action === "stockDay" || action === "stockSave" || action === "stockImport" || action === "stockClose" || action === "stockRemove" || action === "stockReceipt" || action === "stockManual" ? endpoint.replace("tt_daily_ledger","tt_stock") : endpoint;
-    const response = await fetch(url, {
-      method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
-      headers: {apikey: apiKey, 'Content-Type': 'application/json'},
-      body: JSON.stringify({action, session_token: sessionStorage.getItem(sessionKey) || '', payload})
-    });
-    const data = await response.json();
+    const url = action.startsWith('stock') ? endpoint.replace('tt_daily_ledger', 'tt_stock_sync') : endpoint;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), action === 'stockDay' ? 15000 : 45000);
+    let response, data;
+    try {
+      response = await fetch(url, {
+        method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+        signal: controller.signal,
+        headers: {apikey: apiKey, 'Content-Type': 'application/json'},
+        body: JSON.stringify({action, session_token: sessionStorage.getItem(sessionKey) || '', payload})
+      });
+      data = await response.json();
+    } catch {
+      throw Error('Chưa nhận được phản hồi từ sổ khoa. Kiểm tra kết nối mạng.');
+    } finally {
+      clearTimeout(timeout);
+    }
     if (data.unauthorized) {
       sessionStorage.removeItem(sessionKey);
       location.replace(gate);
@@ -42,14 +52,14 @@
     if (action === 'exit') sessionStorage.removeItem(sessionKey);
     return result;
   }
-  globalThis.ttDaily = {request, gate, home};
+  globalThis.ttDaily = {request, gate, home, hasSession: () => Boolean(sessionStorage.getItem(sessionKey))};
   if (location.pathname.endsWith('/enter.html')) {
     document.querySelector('form').onsubmit = async event => {
       event.preventDefault();
       const button = event.target.querySelector('button');
       const message = document.getElementById('msg');
       button.disabled = true;
-      message.textContent = '';
+      message.textContent = 'Đang mở sổ…';
       try {
         const {token} = await rpc('enter', {code: document.getElementById('code').value});
         sessionStorage.setItem(sessionKey, token);

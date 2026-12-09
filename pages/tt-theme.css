@@ -20,13 +20,6 @@
 .tt-gate main,.tt-ledger .panel{border-radius:22px;box-shadow:0 12px 40px #34453812}
 .tt-gate .brand{color:#263c2e}.tt-gate .mark,.tt-gate button,.tt-ledger .primary{background:#263c2e}
 .tt-ledger .mast{background:#fff;color:#22362a}.tt-ledger .mast a,.tt-ledger .mast button,.tt-ledger .mast .brand{color:#263c2e}
-@media(max-width:799px){
-  .tt-stock .workspace-layout{display:block;padding:14px;border-width:3px;border-radius:22px}
-  .tt-stock .sidebar{display:grid;gap:6px;margin-bottom:18px}
-  .tt-stock nav.workspace-card{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px}
-  .tt-stock nav a,.tt-stock nav button{font-size:.8rem;padding:8px}
-  .tt-stock .tt-heading{gap:8px}.tt-stock .tt-actions h2{width:100%}
-}
 .tt-ledger{padding:clamp(8px,2vw,24px)}
 .tt-ledger .app-frame{max-width:1500px}
 .tt-ledger .mast{position:static;border:1px solid #e2e7e1;border-radius:22px;padding:14px;box-shadow:none}
@@ -58,16 +51,56 @@
 #catalogError{color:#973925}
 
 .stock-summary{flex:1}
+.tt-stock #catalogError:empty,.tt-stock #removeError:empty{display:none}
+.tt-stock #msg{font-size:.875rem;color:var(--muted)}
+.tt-stock #retry{justify-self:start}
+.tt-actions #manage{width:auto;min-height:44px;padding:6px 28px 6px 9px;font-size:.875rem}
+.tt-stock .tt-form-body{min-height:0;overflow:auto}
+.tt-stock #fields label{margin:0}
+.tt-stock #fields{display:grid;gap:12px}
+.tt-stock #fields input,.tt-stock #fields select{display:block;margin-top:4px}
+.tt-stock dialog form{display:flex;flex-direction:column;max-height:calc(90dvh - 50px)}
+.tt-stock dialog h2{overflow-wrap:anywhere;flex:none}
+.tt-stock dialog .tt-footer{flex:none}
+.tt-stock #err:not(:empty){margin-top:10px}
 @media(max-width:799px){
-  .tt-stock{padding:6px}
-  .tt-stock .workspace-layout{padding:9px}
-  .tt-stock #items>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 8px;padding:12px}
+  .tt-stock{padding:0;background-attachment:scroll}
+  .tt-stock .workspace-layout{display:block;min-height:100dvh;padding:8px 10px max(16px,env(safe-area-inset-bottom));border:0;border-radius:0}
+  .tt-stock .sidebar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px;padding:3px 6px;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .tt-stock .header-identity,.tt-stock nav.workspace-card{padding:0;border:0;box-shadow:none}
+  .tt-stock .header-identity{width:auto}
+  .tt-stock .brand{min-height:44px;padding-inline:4px;gap:6px}
+  .tt-stock .brand-mark{flex-basis:26px;height:26px;border-radius:8px}
+  .tt-stock nav.workspace-card{display:flex;align-items:center;gap:3px}
+  .tt-stock nav a[aria-current]{display:none}
+  .tt-stock nav button{font-size:.8rem;padding:6px 8px;white-space:nowrap}
+  .tt-stock nav #logout{background:transparent}
+  .tt-stock .tt-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 2px 10px}
+  .tt-stock h1{font-size:clamp(1.25rem,5.1vw,1.75rem);letter-spacing:-.04em;line-height:1.15}
+  .tt-stock .tt-heading label{font-size:.75rem;color:var(--muted)}
+  .tt-stock .tt-heading input{display:block;width:9.15em;margin-top:2px;padding:7px 6px;font-size:16px}
+  .tt-stock .tt-catalog{padding:10px;gap:8px;border-radius:16px}
+  .tt-stock .tt-actions{display:grid;grid-template-columns:auto auto 1fr;gap:5px}
+  .tt-stock .tt-actions h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tt-stock .tt-actions button,.tt-stock .tt-actions select{font-size:.8125rem;white-space:nowrap}
+  .tt-stock .tt-actions button{padding:7px 10px}
+  .tt-stock .tt-actions #closeDay{justify-self:end}
+  .tt-stock #search,.tt-stock form input,.tt-stock form select{font-size:16px}
+  .tt-stock #items{gap:8px}
+  .tt-stock #items>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:9px 10px;border-radius:13px}
   .stock-summary{display:contents}
   .drug-name{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
-  .tt-stock #items>div>button{grid-column:2;grid-row:1;min-height:44px;white-space:nowrap}
+  .tt-stock #items>div>button{grid-column:2;grid-row:1;min-height:44px;padding:7px 12px;white-space:nowrap}
   .stock-metrics{grid-column:1/-1;grid-row:2;margin:0}
+  .stock-metrics>div+div{border-left:1px solid var(--line);padding-left:8px}
   .stock-summary>small{grid-column:1/-1;grid-row:3}
-  .tt-stock dialog input{font-size:16px}
+  .tt-stock dialog{position:fixed;inset:auto 0 0;width:min(100%,520px);max-width:100%;max-height:96dvh;margin:0 auto;padding:16px 16px max(12px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+  .tt-stock dialog form{max-height:calc(96dvh - 30px - env(safe-area-inset-bottom))}
+  .tt-stock dialog .tt-form-body{overscroll-behavior:contain;padding-inline:3px}
+  .tt-stock dialog .tt-footer{display:grid;grid-template-columns:1fr 2fr;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 }
-
-.tt-actions #manage{width:auto;min-height:44px;padding:6px 28px 6px 9px;font-size:.875rem}
+@media(max-width:359px){
+  .tt-stock .tt-actions{gap:3px}
+  .tt-stock .tt-actions button{padding-inline:7px}
+  .tt-stock .tt-actions #manage{padding-left:6px;padding-right:21px;background-position:right 6px center}
+}
