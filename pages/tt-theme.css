@@ -55,14 +55,5 @@
 .reconciliation.different{color:#894309;background:#ffedda}
 .reconciliation.pending{color:#44505d;background:#edf0f2}
 @media(max-width:599px){.tt-stock #items>div{display:grid}.tt-stock #items button{justify-self:end}}
-.catalog-group{min-width:0}
-#catalog{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-#catalog::after{content:'';width:.45rem;height:.45rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-#catalog[aria-expanded=true]::after{transform:rotate(225deg)}
-#catalogPanel{padding:.6rem 0;overflow-wrap:anywhere}
-#catalogList{list-style:none;margin:0 0 .6rem;padding:0;max-height:45vh;overflow:auto}
-#catalogList li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
-#catalogList li span{flex:1 1 90px}
-#catalogList button{padding:5px 8px}
 #catalogError{color:#973925}
-@media(max-width:799px){.catalog-group:has(#catalog[aria-expanded=true]){flex-basis:100%}}
+.row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}

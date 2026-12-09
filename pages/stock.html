@@ -8,17 +8,14 @@
 <body class="tt-stock"><div class="app-frame workspace-layout">
   <aside class="sidebar">
     <header class="header-identity"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">+</span><strong>Sổ TT</strong></a></header>
-    <nav class="workspace-card" aria-label="Điều hướng"><a href="./" aria-current="page">Kiểm kê hằng ngày</a><div class="catalog-group"><button class="secondary" id="catalog" aria-expanded="false" aria-controls="catalogPanel" disabled>Danh mục thuốc</button>
-      <section id="catalogPanel" aria-label="Danh mục thuốc" hidden>
-        <input type="search" id="catalogSearch" aria-label="Tìm theo tên hoặc mã thuốc" placeholder="Tìm tên hoặc mã thuốc"><ul id="catalogList"></ul><button type="button" class="secondary" id="catalogAdd">Thêm thuốc</button>
-        <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
-        <p id="catalogError" role="alert"></p>
-      </section></div><button class="secondary" id="receive" disabled>Nhập từ kho chính</button><button class="secondary" id="logout">Thoát sổ</button></nav>
+    <nav class="workspace-card" aria-label="Điều hướng"><a href="./" aria-current="page">Kiểm kê hằng ngày</a><button class="secondary" id="receive" disabled>Nhập từ kho chính</button><button class="secondary" id="logout">Thoát sổ</button></nav>
   </aside>
   <main>
     <header class="tt-heading"><h1>Kiểm kê hằng ngày</h1><label>Ngày xem<input id="day" type="date"></label></header>
-    <section class="workspace-card tt-catalog"><div class="tt-actions"><h2>Danh mục thuốc</h2><button class="secondary" id="import" disabled>Nhập file kho</button><button id="add">Thêm thuốc</button><button id="closeDay" disabled>Chốt ngày</button></div>
-      <p id="msg" role="status"></p><div id="items"></div>
+    <section class="workspace-card tt-catalog"><div class="tt-actions"><h2>Thuốc kiểm kê</h2><button class="secondary" id="import" disabled>Nhập file kho</button><button id="add">Thêm thuốc</button><button id="closeDay" disabled>Chốt ngày</button></div>
+      <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
+        <p id="catalogError" role="alert"></p>
+      <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc"><p id="noMatches" hidden>Không tìm thấy thuốc.</p><p id="msg" role="status"></p><div id="items"></div>
     </section>
   </main>
 </div>

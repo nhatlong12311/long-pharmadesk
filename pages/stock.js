@@ -11,15 +11,15 @@ let revision, catalog=[];
 let generation=0, save;
 async function load(){
   const version=++generation;
-  el('catalogPanel').inert=true;el('catalog').disabled=true;el('receive').disabled=true;
+  el('catalogForm').inert=true;el('receive').disabled=true;
   el('closeDay').disabled=true;el('add').disabled=true;el('import').disabled=true;
   el('items').replaceChildren();
   try{
     const {rows,closed,version:revisionId}=await api('/api/stockDay',{day:day.value});
     if(version!==generation)return;
-    el('catalog').disabled=closed;el('receive').disabled=closed||!rows.length;
-    revision=revisionId;catalog=rows.sort((a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??''));el('catalogPanel').inert=!!closed;
-    if(closed)setCatalogOpen(false);else renderCatalog();
+    el('receive').disabled=closed||!rows.length;
+    revision=revisionId;catalog=rows.sort((a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??''));el('catalogForm').inert=!!closed;
+    if(closed)resetEditor();
     el('import').disabled=closed||!rows.length;
     el('closeDay').disabled=closed||!rows.length;el('add').disabled=closed;
     el('msg').textContent=closed?'Đã chốt ngày '+day.value:rows.length?'':'Chưa có thuốc trong ngày này.';
@@ -43,8 +43,17 @@ async function load(){
       detail.append(' ',badge);
       if(r.incoming!=null)detail.append(' · Nhập từ kho chính '+quantity(r.incoming));
       text.append(detail);button.textContent='Nhập số';button.className='secondary';button.onclick=()=>edit(r);
-      line.append(text);if(!closed)line.append(button);el('items').append(line);
+      line.dataset.search=key(r.name)+' '+key(r.code);
+      line.append(text);
+      if(!closed){
+        const actions=document.createElement('div'),remove=document.createElement('button');
+        actions.className='row-actions';remove.className='secondary';remove.textContent='Xóa';
+        remove.onclick=()=>confirmRemove(actions,r);
+        actions.append(button,remove);line.append(actions);
+      }
+      el('items').append(line);
     }
+    filterRows();
   }catch(e){if(version===generation)el('msg').textContent=e.message;}
 }
 function begin(title){
@@ -74,7 +83,7 @@ form.onsubmit=async e=>{
   try{await save();modal.close();await load();}catch(err){el('err').textContent=err.message;}finally{button.disabled=false;}
 };
 el('cancel').onclick=()=>modal.close();
-day.onchange=()=>{setCatalogOpen(false);const url=new URL(location.href);url.searchParams.set('day',day.value);history.replaceState(null,'',url);load();};
+day.onchange=()=>{resetEditor();const url=new URL(location.href);url.searchParams.set('day',day.value);history.replaceState(null,'',url);load();};
 el('closeDay').onclick=()=>{
   const date=day.value,version=revision;
   begin('Chốt ngày '+date);
@@ -146,51 +155,38 @@ function menuButton(title,action){
   button.type='button';button.className='secondary';button.textContent=title;button.onclick=action;
   el('fields').append(button);
 }
-function setCatalogOpen(open){
-  el('catalog').setAttribute('aria-expanded',String(open));
-  el('catalogPanel').hidden=!open;
-  if(!open){
-    el('catalogSearch').value='';el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
-    renderCatalog();
-  }
+function filterRows(){
+  const query=key(el('search').value);
+  const lines=Array.from(el('items').children);
+  for(const line of lines)line.hidden=!line.dataset.search.includes(query);
+  el('noMatches').hidden=!lines.length||lines.some(line=>!line.hidden);
 }
-function renderCatalog(){
-  const list=el('catalogList');list.replaceChildren();
-  const query=key(el('catalogSearch').value);
-  const matches=catalog.filter(row=>key(row.name).includes(query)||key(row.code).includes(query));
-  if(!matches.length){const empty=document.createElement('li');empty.textContent=catalog.length?'Không tìm thấy thuốc.':'Chưa có thuốc.';list.append(empty);}
-  for(const row of matches){
-    const li=document.createElement('li'),label=document.createElement('span'),remove=document.createElement('button');
-    label.textContent=[row.name,row.code,row.unit].filter(Boolean).join(' · ');
-    remove.type='button';remove.className='secondary';remove.textContent='Xóa';
-    remove.onclick=()=>{
-      const date=day.value,confirm=document.createElement('button'),cancel=document.createElement('button');
-      label.textContent='Xóa '+row.name+' khỏi danh mục từ ngày '+date+'?';
-      confirm.textContent='Xác nhận xóa';cancel.textContent='Hủy';cancel.className='secondary';
-      cancel.onclick=renderCatalog;
-      confirm.onclick=async()=>{
-        confirm.disabled=true;cancel.disabled=true;
-        try{await api('/api/stockRemove',{day:date,drug:row.id});await load();}
-        catch(e){el('catalogError').textContent=e.message;confirm.disabled=false;cancel.disabled=false;}
-      };
-      li.replaceChildren(label,confirm,cancel);cancel.focus();
-    };
-    li.append(label,remove);list.append(li);
-  }
+el('search').oninput=filterRows;
+function confirmRemove(actions,row){
+  const date=day.value,previous=[...actions.children];
+  const prompt=document.createElement('span'),confirm=document.createElement('button'),cancel=document.createElement('button');
+  prompt.textContent='Xóa '+row.name+' từ ngày '+date+'?';
+  confirm.textContent='Xác nhận xóa';cancel.textContent='Hủy';cancel.className='secondary';
+  cancel.onclick=()=>{actions.replaceChildren(...previous);previous[1].focus();};
+  confirm.onclick=async()=>{
+    confirm.disabled=true;cancel.disabled=true;
+    try{await api('/api/stockRemove',{day:date,drug:row.id});await load();}
+    catch(e){el('msg').textContent=e.message;confirm.disabled=false;cancel.disabled=false;}
+  };
+  actions.replaceChildren(prompt,confirm,cancel);cancel.focus();
 }
-el('catalogSearch').oninput=renderCatalog;
-el('catalog').onclick=()=>setCatalogOpen(el('catalogPanel').hidden);
-el('add').onclick=el('catalogAdd').onclick=()=>{
-  setCatalogOpen(true);el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();
-};
-el('catalogCancel').onclick=()=>{el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogAdd').focus();};
+function resetEditor(){
+  el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
+}
+el('add').onclick=()=>{el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();};
+el('catalogCancel').onclick=()=>{resetEditor();el('add').focus();};
 el('catalogForm').onsubmit=async event=>{
   event.preventDefault();
   const editor=event.currentTarget,submit=editor.querySelector('button');
   if(submit.disabled)return;
   submit.disabled=true;el('catalogError').textContent='';
   const item=Object.fromEntries(new FormData(editor));item.scope='shelf';
-  try{await api('/api/drugs',{day:day.value,items:[item]});editor.reset();editor.hidden=true;await load();el('catalogAdd').focus();}
+  try{await api('/api/drugs',{day:day.value,items:[item]});editor.reset();editor.hidden=true;await load();el('add').focus();}
   catch(e){el('catalogError').textContent=e.message;}
   finally{submit.disabled=false;}
 };
