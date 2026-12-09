@@ -25,7 +25,7 @@ function element() {
 function view(items, counts = {}) {
   const elements = new Map();
   const state = {items, counts, source: 'local'};
-  const context = {state, selected: 0, inventoryDashboard, visibleItemIndices: [], shelfChartKey: undefined,
+  const context = {Option: class {constructor(text,value){Object.assign(this,{text,value});}}, state, selected: 0, inventoryDashboard, visibleItemIndices: [], shelfChartKey: undefined,
     dashboardScope: 'test-run', dashboardTimelineKey: '', dashboardHistory: {run: state, rows: []},
     dashboardActivityFollowsLatest: false, navigator: {onLine: true},
     document: {activeElement: null, createElement: element},
@@ -50,13 +50,13 @@ const item = (id, sourceSheet, shelf = 'Kệ chung') => ({id, sourceSheet, shelf
 test('count filters distinguish shared shelves across sheets and intersect group with shelf', () => {
   const context = view([item('a', 'Sheet A'), item('b', 'Sheet A', 'Kệ phụ'),
     item('c', 'Sheet B')], {a: {actual: 0}});
-  context.$('groupFilter').value = 'Sheet A';
+  context.$('shelfFilter').value = 'group:Sheet A';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [0, 1]);
-  context.$('shelfFilter').value = 'Kệ phụ';
+  context.$('shelfFilter').value = 'shelf:Kệ phụ';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
-  context.$('shelfFilter').value = '';
+  context.$('shelfFilter').value = 'group:Sheet A';
   context.$('statusFilter').value = 'pending';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1], 'Saved zero is not pending');
@@ -69,12 +69,13 @@ test('every source group gets a circle and opening a group clears stale filters'
   const buttons = context.$('shelfProgress').children;
   assert.equal(buttons.length, 7);
   for (const id of ['quickSearch', 'shelfFilter', 'statusFilter']) context.$(id).value = 'stale';
+  context.$('shelfFilter').add = () => {};
   buttons[5].onclick();
   assert.equal(context.shown, 'count');
-  assert.equal(context.$('groupFilter').value, 'Sheet 5');
+  assert.equal(context.$('shelfFilter').value, 'group:Sheet 5');
   assert.deepEqual(Array.from(context.visibleItemIndices), [5]);
   assert.equal(context.opened, 5);
-  for (const id of ['quickSearch', 'shelfFilter', 'statusFilter']) assert.equal(context.$(id).value, '');
+  for (const id of ['quickSearch', 'statusFilter']) assert.equal(context.$(id).value, '');
 });
 
 test('horizontal timeline follows chronological order within a sheet and preserves saved quantities', () => {

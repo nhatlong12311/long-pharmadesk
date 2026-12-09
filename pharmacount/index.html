@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=33"></head><body>
+<link rel="stylesheet" href="theme.css?v=34"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -84,10 +84,10 @@
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
   </div></details>
 </section>
-<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tìm mã, tên, hàm lượng, nhóm, kệ hoặc lô..." enterkeyhint="search"><div class="count-filters"><select aria-label="Lọc theo nhóm / sheet" id="groupFilter"><option value="">Tất cả nhóm / sheet</option></select><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
+<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tìm mã, tên, hàm lượng, nhóm, kệ hoặc lô..." enterkeyhint="search"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p><p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p><div id="quantityInputs" class="grid"></div>
 <div id="countConflict" class="count-conflict" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
-<div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted">Ẩn tồn máy đến khi xác nhận đếm</div></div>
+<div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted"></div></div>
 <div class="row count-actions"><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="closeCount" type="button">Đóng</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
 <div class="row pack-actions"><button id="setPackFactor" class="secondary" type="button">Sửa quy cách hộp</button><button id="setBlisterFactor" class="secondary" type="button">Sửa quy cách vỉ</button></div>
 </dialog></section>
@@ -322,7 +322,7 @@ $('openCount').onclick=()=>show('count',true);
 $('dashboardSearch').onsubmit=event=>{
  event.preventDefault();
  $('quickSearch').value=$('dashboardSearchText').value;
- $('groupFilter').value='';
+
  $('shelfFilter').value='';
  $('statusFilter').value='';
  show('count',true);
@@ -338,7 +338,7 @@ function openDashboardItem(index,query=''){
  if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
  $('quickSearch').value=query;$('statusFilter').value='';
  show('count',true);
- $('groupFilter').value='';$('shelfFilter').value='';renderResults();
+$('shelfFilter').value='';renderResults();
  if(openCountItem(index))focusCountQuantity();
 }
 function renderShelfChart(groups){
@@ -364,7 +364,10 @@ function renderShelfChart(groups){
   button.innerHTML='<span class="area-name">'+safe(group.name)+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+'/'+dashboardNumber(group.total)+'</span>';
   button.onclick=()=>{
    $('quickSearch').value='';$('statusFilter').value='';$('shelfFilter').value='';
-   show('count',true);$('groupFilter').value=group.name;renderResults();
+   show('count',true);
+   const filter=$('shelfFilter');
+   filter.add(new Option(group.name,'group:'+group.name));
+   filter.value='group:'+group.name;renderResults();
    if(visibleItemIndices.length)openCountItem(visibleItemIndices[0]);
   };
   container.append(button);
@@ -1186,13 +1189,11 @@ function selectItem(i){
 }
 function renderCount(){
  const keepDraft=countDraftEdited&&draftScope===countRunScope()&&state.items[selected]?.id===draftItemId;
- for(const [id,names,label] of [
-  ['groupFilter',inventoryDashboard.summarize(state.items,state.counts).areas.map(area=>area.name),'Tất cả khu / sheet'],
-  ['shelfFilter',[...new Set(state.items.map(x=>x.shelf||'Chưa phân kệ'))].sort(),'Tất cả kệ']
- ]){
-  const old=$(id).value;$(id).innerHTML='<option value="">'+label+'</option>'+names.map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');
-  $(id).value=names.includes(old)?old:'';
- }
+ const filter=$('shelfFilter'),old=filter.value;
+ const shelves=[...new Set(state.items.map(item=>item.shelf||'Chưa phân kệ'))].sort();
+ filter.innerHTML='<option value="">Tất cả kệ</option>'+shelves.map(name=>'<option value="shelf:'+safe(name)+'">'+safe(name)+'</option>').join('');
+ if(old.startsWith('group:')&&state.items.some(item=>inventoryDashboard.groupName(item)===old.slice(6)))filter.add(new Option(old.slice(6),old));
+ filter.value=old;
  renderResults();if(state.items.length){if(keepDraft)renderEditor();else selectItem(Math.min(selected,state.items.length-1));}else{
  $('drugTitle').textContent='Chưa có danh mục';$('drugManufacturer').hidden=true;$('drugManufacturer').textContent='';$('drugMeta').textContent='Hãy nhập Excel ở Tổng quan';
  $('position').textContent='';$('quantityInputs').replaceChildren();
@@ -1202,9 +1203,8 @@ function renderCount(){
  }
  renderCountConnection();offerDraftRecovery();
 }
-function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFilter').value,shelf=$('shelfFilter').value,group=$('groupFilter').value;let ids=state.items.map((x,i)=>i).filter(i=>{const x=state.items[i],c=latest(i),diff=c&&x.stock!==null&&(c.actual??sum(x,c.values))!==x.stock;return(!q||normalize([drugTitle(x),x.name,drugManufacturer(x),x.code,x.lot,x.shelf,inventoryDashboard.groupName(x)].join(' ')).includes(q))&&(!group||inventoryDashboard.groupName(x)===group)&&(!shelf||(x.shelf||'Chưa phân kệ')===shelf)&&(!f||f==='pending'&&!c||f==='diff'&&diff||f==='ok'&&c&&x.stock!==null&&!diff)});
+function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFilter').value,scope=$('shelfFilter').value,group=scope.startsWith('group:')?scope.slice(6):'',shelf=scope.startsWith('shelf:')?scope.slice(6):'';let ids=state.items.map((x,i)=>i).filter(i=>{const x=state.items[i],c=latest(i),diff=c&&x.stock!==null&&(c.actual??sum(x,c.values))!==x.stock;return(!q||normalize([drugTitle(x),x.name,drugManufacturer(x),x.code,x.lot,x.shelf,inventoryDashboard.groupName(x)].join(' ')).includes(q))&&(!group||inventoryDashboard.groupName(x)===group)&&(!shelf||(x.shelf||'Chưa phân kệ')===shelf)&&(!f||f==='pending'&&!c||f==='diff'&&diff||f==='ok'&&c&&x.stock!==null&&!diff)});
  visibleItemIndices=ids;
- $('groupFilter').dataset.appliedGroup=group;
  const filtered=Boolean(q||group||shelf||f);
  $('finderStatus').textContent=!state.items.length ? 'Đợt kiểm kê chưa có mặt hàng.' :
    filtered ? (ids.length ? 'Tìm thấy '+ids.length+' mặt hàng.' : 'Không tìm thấy thuốc phù hợp.') : '';
@@ -1225,16 +1225,11 @@ function renderResults(){const q=normalize($('quickSearch').value),f=$('statusFi
  });
 }
 $('resetFinder').onclick=()=>{
- for(const id of ['quickSearch','groupFilter','shelfFilter','statusFilter'])$(id).value='';
+ for(const id of ['quickSearch','shelfFilter','statusFilter'])$(id).value='';
  renderResults();
  $('quickSearch').focus();
 };
 $('quickSearch').oninput=renderResults;$('shelfFilter').onchange=renderResults;$('statusFilter').onchange=renderResults;
-$('groupFilter').onchange=()=>{
- const filter=$('groupFilter'),previous=filter.dataset.appliedGroup||'';
- renderResults();
- if(visibleItemIndices.length&&!openCountItem(visibleItemIndices[0])){filter.value=previous;renderResults()}
-};
 let savingDraft=null;
 function updateConfirmButton(){
  const button=$('confirm');
@@ -1302,7 +1297,7 @@ function renderCompare(){
  $('teamTotal').textContent=cloud?'Tổng đã ghi của cả nhóm: '+(saved?Number(saved.actual).toLocaleString('vi-VN')+' '+x.unit:'Chưa có số đếm'):'';
  $('comparison').innerHTML=revealed&&actual!=null
    ? (x.stock===null?'Tồn máy: chưa có dữ liệu đối chiếu':'<div>Tồn trên máy: <b>'+x.stock.toLocaleString('vi-VN')+'</b></div><span class="pill '+(delta?'bad':'ok')+'">'+(delta?'Chênh lệch: '+(delta>0?'+':'')+delta:'Đã khớp')+'</span>')
-   : 'Tồn máy được ẩn đến khi xác nhận để hạn chế đếm theo số dự kiến';
+   : '';
 }
 function countFromSnapshot(r){
  return {values:r.count_values,note:r.note,actual:Number(r.actual),checkedAt:r.created_at,
