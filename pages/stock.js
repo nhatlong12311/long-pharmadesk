@@ -21,10 +21,14 @@ function showStatus(){
   el('retry').hidden=true;
   el('msg').textContent=closedDay?'Đã chốt ngày '+day.value:catalog.length?'':'Chưa có thuốc trong ngày này.';
 }
+let cardNotes={};
 function renderDay(date,data){
+  const notesChanged=data.notes && JSON.stringify(cardNotes)!==JSON.stringify(data.notes);
+  if(data.notes)cardNotes=data.notes;
   lastSync=Date.now();
   if(data.unchanged || (data.version && revision===data.version && displayedDay===date && closedDay===!!data.closed)){
     showStatus();
+    if(notesChanged)renderCards();
     return;
   }
   const {rows,closed}=data;
@@ -62,6 +66,12 @@ function renderCards(){
     detail.append(' ',badge);
     if(r.incoming!=null)detail.append(' · Nhập từ kho chính '+quantity(r.incoming));
     text.append(detail);
+    if(cardNotes[r.id]?.trim()){
+      const preview=document.createElement('small');
+      preview.className='card-note';
+      preview.textContent='Ghi chú · '+cardNotes[r.id];
+      text.append(preview);
+    }
     line.dataset.search=key(r.name)+' '+key(r.code);
     line.append(text);
     if(!closedDay){
@@ -86,7 +96,7 @@ async function load(retryInitial=true){
   const id=++generation;
   pending={date,id};
   if(displayedDay!==date){
-    displayedDay='';catalog=[];revision=undefined;closedDay=false;
+    displayedDay='';catalog=[];cardNotes={};revision=undefined;closedDay=false;
     controls(false,false);
     el('items').replaceChildren();
     el('noMatches').hidden=true;
@@ -94,7 +104,7 @@ async function load(retryInitial=true){
     el('msg').textContent='Đang tải số tồn…';
   }
   try{
-    const data=await api('/api/stockDay',{day:date,knownVersion:revision});
+    const data=await api('/api/stockDay',{day:date,knownVersion:revision,includeNotes:true});
     if(id===generation && date===day.value)renderDay(date,data);
   }catch(error){
     if(id===generation && date===day.value){
@@ -171,7 +181,7 @@ async function openNote(r){
   begin('Ghi chú · '+r.name);
   const label=document.createElement('label'),note=document.createElement('textarea');
   label.className='stock-field';label.textContent='Ghi chú ngày '+date;
-  note.maxLength=2000;note.rows=4;label.append(note);el('fields').append(label);
+  note.maxLength=2000;note.rows=2;label.append(note);el('fields').append(label);
   note.disabled=true;form.querySelector('.primary').hidden=true;
   save=()=>{throw Error('Chưa tải được ghi chú.');};
   try{
@@ -179,7 +189,13 @@ async function openNote(r){
     if(!note.isConnected || !modal.open)return;
     note.value=data.note??'';note.disabled=false;note.readOnly=closedDay;
     form.querySelector('.primary').hidden=closedDay;
-    save=()=>write('/api/noteSave',{day:date,drug:r.id,previous:data.note,note:note.value});
+    save=async()=>{
+      const saved=await write('/api/noteSave',{day:date,drug:r.id,previous:data.note,note:note.value});
+      if(displayedDay===date){
+        cardNotes[r.id]=saved.note;
+        renderCards();
+      }
+    };
     note.focus();
   }catch(error){if(note.isConnected)el('err').textContent=error.message;}
 }
