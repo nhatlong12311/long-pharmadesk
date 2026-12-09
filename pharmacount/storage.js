@@ -95,7 +95,31 @@ const inventoryStorage = (() => {
     return {commit, recovery};
   }
 
-  return {create, validateBackup, validateNxt};
+  function packKey(item) {
+    return 'pharmacount-pack-v1:' + JSON.stringify([item.code, item.unit].map(v => String(v || '').trim().toLowerCase()));
+  }
+  function rememberPacks(storage, items, missingOnly = false) {
+    const records = new Map();
+    for (const item of items) {
+      if (!item.code?.trim() || !item.unit || !packValid(item.pack)) continue;
+      const key = packKey(item);
+      const pack = JSON.stringify(item.pack);
+      records.set(key, records.has(key) && records.get(key) !== pack ? null : pack);
+    }
+    for (const [key, pack] of records) {
+      if (missingOnly && storage.getItem(key) !== null) continue;
+      if (pack === null) storage.removeItem(key);
+      else if (JSON.parse(pack).some(p => p.name !== 'Đơn vị lẻ')) storage.setItem(key, pack);
+    }
+  }
+  function recallPack(storage, item) {
+    if (!item.code || !item.unit || item.packText || item.pack.some(p => p.name !== 'Đơn vị lẻ')) return item;
+    try {
+      const pack = JSON.parse(storage.getItem(packKey(item)));
+      return packValid(pack) ? {...item, pack} : item;
+    } catch { return item; }
+  }
+  return {create, validateBackup, validateNxt, rememberPacks, recallPack};
 })();
 
 if (typeof module !== 'undefined') module.exports = inventoryStorage;

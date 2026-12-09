@@ -64,7 +64,7 @@ function inventoryHarness(confirmations = [true, true], options = {}) {
     importBtn: {}, importInfo: {textContent: ''}};
   const saves = [], views = [], alerts = [], prompts = [];
   let renders = 0;
-  const context = {state: existingRun(), selected: 1, $: id => elements[id],
+  const context = {state: existingRun(), selected: 1, inventoryStorage: require("../storage.js"), localStorage: {getItem: () => null}, $: id => elements[id],
     confirm: message => {prompts.push(message); return confirmations.shift() ?? false;},
     alert: message => alerts.push(message), crypto: {randomUUID: () => 'new-local'},
     newData: () => ({source: 'local', localId: 'new-local', sessionId: null, name: 'Đợt mới', items: [], counts: {}}),

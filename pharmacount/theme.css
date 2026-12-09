@@ -620,3 +620,6 @@ button.danger { background: #9d384c; color: white; }
 }
 
 #countFinder #results .item { padding-inline-end: 6rem; }
+
+#editor .pack-actions { gap: 0 12px; align-items: baseline; color: var(--muted); }
+#editor .pack-actions button { font-size: .82rem; background: transparent; color: #275d44; text-decoration: underline; padding: 7px 2px; }

@@ -269,7 +269,7 @@ test('duplicate import warnings distinguish sheets but still flag repeated rows 
  const sample={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'01','Số lô':'LOT','ĐVT':'Viên'};
  const rows=[{...sample,'Sheet nguồn':'Nhóm A'},{...sample,'Sheet nguồn':'Nhóm B'},{...sample,'Sheet nguồn':'Nhóm B'}];
  const elements={importInfo:{}},prompts=[];
- const ctx={state:{source:'local',items:[],counts:{}},selected:0,parseRows:parser().parseRows,
+ const ctx={state:{source:'local',items:[],counts:{}},selected:0,inventoryStorage:require('../storage.js'),localStorage:{getItem:()=>null},parseRows:parser().parseRows,
   $:id=>elements[id],confirm:message=>{prompts.push(message);return true},
   crypto:{randomUUID:()=> 'new-local-run'},newData:()=>({source:'local',localId:'new-local-run',items:[],counts:{}}),
   commitLocalState:async candidate=>{ctx.state=candidate},renderStats:()=>{},renderCount:()=>{},show:()=>{}};

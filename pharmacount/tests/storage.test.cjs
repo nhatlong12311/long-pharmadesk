@@ -217,3 +217,16 @@ test('a saved packaging edit updates frozen draft units without rewriting previo
   assert.equal(view.context.draftNote, 'Bản nháp');
   assert.equal(remembered, 1);
 });
+
+test('new inventories recall package factors by drug code and unit, respecting new explicit packaging', () => {
+  const store = memory(), drug = initialRun().items[0];
+  const next = {...drug, id:'new-lot', pack:[{name:'Đơn vị lẻ',factor:1}]};
+  storage.rememberPacks(store,[drug]);
+  assert.deepEqual(storage.recallPack(store,next).pack,drug.pack);
+  const edited = {...drug, pack:[{name:'Hộp',factor:28},{name:'Vỉ',factor:7},...next.pack]};
+  storage.rememberPacks(store,[edited]);
+  storage.rememberPacks(store,[drug],true);
+  assert.deepEqual(storage.recallPack(store,next).pack,edited.pack);
+  assert.equal(storage.recallPack(store,drug),drug);
+  assert.deepEqual(storage.recallPack(store,{...next,unit:'Viên'}).pack,next.pack);
+});

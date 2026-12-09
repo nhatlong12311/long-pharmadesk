@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=34"></head><body>
+<link rel="stylesheet" href="theme.css?v=35"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -89,7 +89,7 @@
 <div id="countConflict" class="count-conflict" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
 <div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted"></div></div>
 <div class="row count-actions"><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="closeCount" type="button">Đóng</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
-<div class="row pack-actions"><button id="setPackFactor" class="secondary" type="button">Sửa quy cách hộp</button><button id="setBlisterFactor" class="secondary" type="button">Sửa quy cách vỉ</button></div>
+<div class="row pack-actions"><small id="packSummary"></small><button id="setPackFactor" class="secondary" type="button">Đổi hộp</button><button id="setBlisterFactor" class="secondary" type="button">Đổi vỉ</button></div>
 </dialog></section>
 <section id="history" class="tab"><div class="card">
 <div class="row history-actions"><button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button><button type="button" id="exportHistory">Xuất Excel lịch sử</button></div>
@@ -156,7 +156,7 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js?v=2"></script>
 <script src="dashboard.js?v=5"></script>
-<script src="storage.js?v=1"></script>
+<script src="storage.js?v=2"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
@@ -186,6 +186,10 @@ async function commitLocalState(candidate,run=state){
  return localPersistence.commit(candidate,{
   isCurrent:()=>state===run&&run.source===source&&run.localId===localId&&run.sessionId===sessionId,
   onCommit:committed=>{
+   if(!sameItems){
+    try{inventoryStorage.rememberPacks(localStorage,committed.items.length?committed.items:run.items)}
+    catch{alert('Đã lưu đợt kiểm. Thiết bị thiếu chỗ để nhớ quy cách cho đợt sau.')}
+   }
    if(source==='local'&&committed.localId===localId){
     if(sameItems)committed.items=run.items;
     if(sameCounts)committed.counts=run.counts;
@@ -632,7 +636,7 @@ function importRows(rows){
  const headers=Object.keys(rows[0]);
  const has=aliases=>headers.some(h=>aliases.some(a=>normalize(h)===normalize(a)||normalize(h).includes(normalize(a))));
  if(!has(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên'])&&!has(['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']))throw Error('Không nhận diện được cột tên/mã thuốc. Hãy kiểm tra hàng tiêu đề.');
- const hasStock=has(['Số lượng tồn','SL tồn','Tồn cuối','Tồn kho','Số lượng']),items=parseRows(rows);
+ const hasStock=has(['Số lượng tồn','SL tồn','Tồn cuối','Tồn kho','Số lượng']),items=parseRows(rows).map(item=>inventoryStorage.recallPack(localStorage,item));
  if(!items.length)throw Error('Không tìm thấy dữ liệu thuốc. Kiểm tra hàng tiêu đề Excel.');
  const invalid=items.filter(x=>x.stock!==null&&(!Number.isSafeInteger(x.stock)||x.stock<0));
  if(invalid.length)throw Error('Có '+invalid.length+' dòng tồn kho âm, thiếu, không hợp lệ hoặc không nguyên. Ví dụ: '+invalid.slice(0,3).map(x=>x.name+' ('+String(x.stock)+')').join(', ')+'. Hãy sửa file trước khi nhập.');
@@ -847,6 +851,10 @@ async function editCountUnit(name){
     }
     if(isCurrent()){
       const refreshed=await refreshCloudCounts(true);
+      if(refreshed&&isCurrent()&&!user.is_anonymous){
+        try{inventoryStorage.rememberPacks(localStorage,run.items.filter(row=>row.id===item.id))}
+        catch{alert('Đã lưu quy cách trong đợt chung. Thiết bị thiếu chỗ để nhớ cho đợt sau.')}
+      }
       if(isCurrent())$('saveState').textContent=refreshed?'Đã cập nhật quy cách và tính lại tổng.':'Đã lưu quy cách. Hãy tải lại để xem tổng mới.';
     }
     return;
@@ -1251,6 +1259,8 @@ function isTablet(item){
 }
 function renderQuantityInputs(item){
  const packs=draftPack;
+ const factors=packs.filter(p=>p.name!=='Đơn vị lẻ').map(p=>'1 '+p.name.toLowerCase()+' = '+p.factor+' '+item.unit);
+ $('packSummary').textContent='Quy cách · '+(factors.join(' · ')||item.unit);
  const names=isTablet(item)?['Hộp','Vỉ','Đơn vị lẻ']:['Hộp','Đơn vị lẻ'];
  $('quantityInputs').innerHTML=names.map((name,index)=>{
   const k=packs.findIndex(pack=>pack.name===name);
@@ -2299,6 +2309,10 @@ if(guestToken!==null){
  $('guestPanel').classList.remove('hidden');
  show('count');
 }else try{const config=JSON.parse(localStorage.getItem(CONFIG)||'null');if(config){$('sbUrl').value=config.url;$('sbKey').value=config.key}connect().then(()=>maybeAutoJoinCloud()).catch(e=>{$('authState').textContent='Không kết nối được: '+e.message})}catch{}
-upgradeLocalBlisters(state);renderStats();renderCount();
+upgradeLocalBlisters(state);
+if(state.source==='local'&&guestToken===null){
+ try{inventoryStorage.rememberPacks(localStorage,state.items,true)}catch{}
+}
+renderStats();renderCount();
 })();
 </script></body></html>
