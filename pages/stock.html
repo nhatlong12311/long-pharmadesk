@@ -1,0 +1,6 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sổ tồn kho hằng ngày</title><link rel="stylesheet" href="style.css">
+<header class="mast"><div class="wrap top"><b class="brand">Sổ TT</b><a href="ledger.html">Đối chiếu file và chốt ngày</a><button id="logout">Thoát sổ</button></div></header>
+<main class="wrap"><div class="pagehead"><div><h1>Tồn kho hằng ngày</h1><p>Số tồn được chuyển tiếp từ lần ghi gần nhất.</p></div><label>Ngày xem <input id="day" type="date"></label></div>
+<section class="panel"><div class="panelhead"><h2>Danh mục thuốc</h2><button class="secondary" id="add">Thêm thuốc</button></div><p id="msg" role="status"></p><div id="items" class="closed-results"></div></section></main>
+<dialog><form class="modalmain"><h2 id="title"></h2><div id="fields"></div><p id="err" role="alert"></p><div class="modalfoot"><button type="button" id="cancel">Đóng</button><button class="primary">Ghi</button></div></form></dialog>
+<script src="client.js"></script><script src="stock.js" type="module"></script></html>
