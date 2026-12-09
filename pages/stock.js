@@ -6,6 +6,7 @@ const selectedDay=new URLSearchParams(location.search).get('day');
 if(selectedDay && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay)){
   const today=day.value;day.value=selectedDay;if(!day.value)day.value=today;
 }
+const alphabet=new Intl.Collator('vi',{sensitivity:'accent',numeric:true});
 let revision, catalog=[];
 let generation=0, save;
 async function load(){
@@ -17,7 +18,7 @@ async function load(){
     const {rows,closed,version:revisionId}=await api('/api/stockDay',{day:day.value});
     if(version!==generation)return;
     el('catalog').disabled=closed;el('receive').disabled=closed||!rows.length;
-    revision=revisionId;catalog=rows;el('catalogPanel').inert=!!closed;
+    revision=revisionId;catalog=rows.sort((a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??''));el('catalogPanel').inert=!!closed;
     if(closed)setCatalogOpen(false);else renderCatalog();
     el('import').disabled=closed||!rows.length;
     el('closeDay').disabled=closed||!rows.length;el('add').disabled=closed;
@@ -149,14 +150,16 @@ function setCatalogOpen(open){
   el('catalog').setAttribute('aria-expanded',String(open));
   el('catalogPanel').hidden=!open;
   if(!open){
-    el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
+    el('catalogSearch').value='';el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
     renderCatalog();
   }
 }
 function renderCatalog(){
   const list=el('catalogList');list.replaceChildren();
-  if(!catalog.length){const empty=document.createElement('li');empty.textContent='Chưa có thuốc.';list.append(empty);}
-  for(const row of catalog){
+  const query=key(el('catalogSearch').value);
+  const matches=catalog.filter(row=>key(row.name).includes(query)||key(row.code).includes(query));
+  if(!matches.length){const empty=document.createElement('li');empty.textContent=catalog.length?'Không tìm thấy thuốc.':'Chưa có thuốc.';list.append(empty);}
+  for(const row of matches){
     const li=document.createElement('li'),label=document.createElement('span'),remove=document.createElement('button');
     label.textContent=[row.name,row.code,row.unit].filter(Boolean).join(' · ');
     remove.type='button';remove.className='secondary';remove.textContent='Xóa';
@@ -175,6 +178,7 @@ function renderCatalog(){
     li.append(label,remove);list.append(li);
   }
 }
+el('catalogSearch').oninput=renderCatalog;
 el('catalog').onclick=()=>setCatalogOpen(el('catalogPanel').hidden);
 el('add').onclick=el('catalogAdd').onclick=()=>{
   setCatalogOpen(true);el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();
