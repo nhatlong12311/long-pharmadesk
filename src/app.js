@@ -46,9 +46,9 @@ async function refresh(){
  $('#listTitle').textContent={daily:'Bảng kiểm thuốc',catalog:'Danh sách thuốc',history:'Các ngày đã ghi sổ'}[tab];
  $('#errorbar').hidden=true;modeUI();$('#listing').innerHTML='<p class="loading">Đang tải sổ kiểm…</p>';
  try{
-   if(!started){const d=await request('/api/day?day='+today);if(token!==loadId)return;demo=d.rows.length===0;started=true;}
+   if(!started){const d=await request('/api/day/'+today);if(token!==loadId)return;demo=d.rows.length===0;started=true;}
    let data;if(tab==='history')data=demo?demoHistory():(await request('/api/history')).days;
-   else data=demo?demoRows(day):(await request('/api/day?day='+day)).rows;
+   else data=demo?demoRows(day):(await request('/api/day/'+day)).rows;
    if(token!==loadId)return;if(tab==='history')history=data;else rows=data;
    ready=true;modeUI();render();
  }catch(e){if(token!==loadId)return;rows=[];history=[];render();$('#listing').innerHTML='<p class="loading">Chưa tải được dữ liệu. <button class="linkbtn" id="retry">Thử lại</button></p>';$('#retry').onclick=refresh;$('#errorbar').textContent=e.message;$('#errorbar').hidden=false;}

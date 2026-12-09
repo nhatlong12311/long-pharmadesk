@@ -3,8 +3,8 @@ const fail = (message,status=400) => json({error:message},status);
 async function api(request,env) {
   const url=new URL(request.url), db=env.DB;
   if (request.method==='POST' && request.headers.get('Origin') && request.headers.get('Origin')!==url.origin) return fail('Nguồn yêu cầu không hợp lệ.',403);
-  if (url.pathname==='/api/day' && request.method==='GET') {
-    const day=url.searchParams.get('day');
+  if (url.pathname.startsWith('/api/day/') && request.method==='GET') {
+    const day=url.pathname.slice('/api/day/'.length);
     if(!validDay(day)) return fail('Ngày kiểm không hợp lệ.');
     const {results}=await db.prepare(`SELECT d.*, c.data, c.revision, p.data AS previous FROM drugs d
       LEFT JOIN counts c ON c.drug=d.id AND c.day=?
