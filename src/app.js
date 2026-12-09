@@ -16,6 +16,8 @@ const label={shelf:'Ngoài kệ',whole:'Toàn kho',wait:'Chờ số liệu',ok:'
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 dayInput.value=today;
 $('#month').value=today.slice(0,7);
+const pages = globalThis.ttDaily;
+let dayState = {closed:false, revision:0};
 let dayReport=null;
 let tab='daily',rows=[],history=[],loadId=0,ready=false,demo=false,started=false,toastTimer,addMode='one';
 const mockRows=[
@@ -33,6 +35,7 @@ function demoRows(day){return mockRows.map(([id,name,unit,scope,sample])=>{
 });}
 function demoHistory(){const days=new Set([today,...[...mockDB.keys()].map(k=>k.split('/')[0])]);return [...days].sort().reverse().map(day=>{const r=demoRows(day).filter(x=>x.revision);const h={day,total:r.length,ok:0,diff:0,wait:0};r.forEach(x=>h[comparison(x).status]++);return h;});}
 async function request(path,data){
+ if(pages)return pages.request(path,data);
  const response=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
  const value=await response.json().catch(()=>({error:'Không đọc được dữ liệu. Hãy tải lại trang.'}));
  if(response.status===401){location.replace('/');throw Error('Phiên đã hết hạn.');}
@@ -42,9 +45,13 @@ function toast(msg){$('#toast').textContent=msg;clearTimeout(toastTimer);toastTi
 function modeUI(){const btn=$('#modebtn');btn.textContent=demo?'Về sổ thật':'Xem mẫu';$('#demoflag').hidden=!demo;$('#add').innerHTML=icon('plus')+(demo?'Nhập thuốc thật':'Thêm thuốc');}
 $('#datebox').insertAdjacentHTML('afterbegin','<button class="modebtn" id="modebtn">Xem mẫu</button>');
 $('#heading').insertAdjacentHTML('afterend','<span class="demoflag" id="demoflag" hidden>Dữ liệu mẫu</span>');
+if(pages) initDailyPages();
 $('#modebtn').onclick=()=>{demo=!demo;started=true;refresh();};
 dayInput.onchange=()=>{if(!dayInput.value)dayInput.value=today;refresh();};
 async function refresh(){
+ if(pages && tab!=='history'){
+   const url=new URL(location.href);url.searchParams.set('day',dayInput.value);window.history.replaceState(null,'',url);
+ }
  const token=++loadId;const day=dayInput.value;ready=false;
  $('#heading').textContent=tabs[tab][0];$('#subtitle').textContent=tabs[tab][1];
  document.querySelectorAll('nav button').forEach(el=>{el.classList.toggle('active',el.dataset.tab===tab);el.setAttribute('aria-current',el.dataset.tab===tab?'page':'false');});
@@ -55,12 +62,12 @@ async function refresh(){
  $('#errorbar').hidden=true;modeUI();$('#listing').innerHTML='<p class="loading">Đang tải sổ kiểm…</p>';
  try{
    started=true;
-   let data,report=null;
+   let data,report=null,state={closed:false,revision:0};
    if(tab==='history')data=demo?demoHistory().filter(x=>x.day.startsWith($('#month').value)):(await request('/api/history/'+$('#month').value)).days;
    else if(demo)data=demoRows(day);
-   else {const loaded=await request('/api/day/'+day);data=loaded.rows;report=loaded.report;}
+   else {const loaded=await request('/api/day/'+day);data=loaded.rows;report=loaded.report;state={closed:loaded.closed,revision:loaded.revision};}
    if(token!==loadId)return;if(tab==='history')history=data;else rows=data;
-   dayReport=report;ready=true;modeUI();fileStatus();render();
+   dayState=state;dayReport=report;ready=true;modeUI();fileStatus();render();
  }catch(e){if(token!==loadId)return;rows=[];history=[];render();$('#listing').innerHTML='<p class="loading">Chưa tải được dữ liệu. <button class="linkbtn" id="retry">Thử lại</button></p>';$('#retry').onclick=refresh;$('#errorbar').textContent=e.message;$('#errorbar').hidden=false;}
 }
 const head=cols=>'<div class="scroller"><table><thead><tr>'+cols.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>';
@@ -69,8 +76,9 @@ const empty=(title,desc,n='box')=>'<div class="empty"><div class="empty-icon">'+
 const badge=s=>'<span class="badge '+s+'">'+label[s]+'</span>';
 function render(){
  const listing=$('#listing');
+ if(pages){updateCloseButton();if(ready && !demo && dayState.closed && tab!=='history'){renderClosedDay();return;}}
  if(tab==='history'){
- listing.innerHTML=history.length?head(['Ngày kiểm','Đã ghi','Khớp','Chênh lệch','Chờ số liệu',''])+history.map(h=>'<tr><td><b>'+dateFmt(h.day)+'</b></td><td>'+h.total+'</td><td>'+h.ok+'</td><td>'+h.diff+'</td><td>'+h.wait+'</td><td><button class="linkbtn" data-day="'+h.day+'">Xem ngày</button></td></tr>').join('')+tableEnd:empty('Chưa có ngày kiểm','Các ngày có phiếu đã lưu sẽ xuất hiện tại đây.','history');return;}
+ listing.innerHTML=history.length?head(['Ngày kiểm','Đã ghi','Khớp','Chênh lệch',...(pages&&!demo?[]:['Chờ số liệu']),''])+history.map(h=>'<tr><td><b>'+dateFmt(h.day)+'</b></td><td>'+h.total+'</td><td>'+h.ok+'</td><td>'+h.diff+'</td>'+(pages&&!demo?'':'<td>'+h.wait+'</td>')+'<td><button class="linkbtn" data-day="'+h.day+'">Xem ngày</button></td></tr>').join('')+tableEnd:empty('Chưa có ngày kiểm','Các ngày có phiếu đã lưu sẽ xuất hiện tại đây.','history');return;}
  const count={ok:0,diff:0,wait:0};rows.forEach(x=>count[comparison(x).status]++);const done=count.ok+count.diff,p=rows.length?Math.round(done/rows.length*100):0;
  $('#progressNum').innerHTML=(ready?done:'—')+' <small>/ '+(ready?rows.length:'—')+'</small>';$('#pct').textContent=p+'%';$('#progressRing').style.setProperty('--p',p+'%');
  for(const k of Object.keys(count))$('#'+k+'Count').textContent=ready?count[k]:'—';
@@ -89,6 +97,7 @@ document.querySelectorAll('[data-filter]').forEach(el=>el.onclick=()=>{$('#statu
 $('#listing').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.drug)edit(rows.find(x=>x.id===b.dataset.drug));if(b.dataset.day){dayInput.value=b.dataset.day;tab='daily';refresh();}};
 function openDialog(title,desc,content,submitLabel){
  body.innerHTML='<form id="form"><div class="modalhead"><div><h2>'+esc(title)+'</h2><small>'+esc(desc)+'</small></div><button type="button" class="close" aria-label="Đóng">'+icon('x')+'</button></div><div class="modalmain">'+content+'<p class="formerror" id="formErr" role="alert"></p></div><div class="modalfoot"><button class="secondary closebtn" type="button">Đóng</button><button type="submit" class="primary">'+submitLabel+'</button></div></form>';
+ if(pages)$('#form').addEventListener('input',event=>{event.target.dataset.edited='1';});
  body.querySelectorAll('.close,.closebtn').forEach(x=>x.onclick=()=>modal.close());if(!modal.open)modal.showModal();
 }
 function postForm(action){$('#form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;$('#formErr').textContent='';try{await action();}catch(err){$('#formErr').textContent=err.message;$('#formErr').scrollIntoView({block:'nearest'});}finally{button.disabled=false;}};}
@@ -114,7 +123,7 @@ function add(){
 $('#add').onclick=()=>{addMode='one';add();};
 const numInput=(key,title,value)=>input(key,title,value??'','type="number" inputmode="decimal" min="0" max="999999999" step="0.001" placeholder="Chưa nhập"');
 function edit(row){
- if(!row)return;
+ if(!row || (pages&&!demo&&dayState.closed))return;
  if(row.scope==='shelf')return editShelf(row);
  const d=row.data, scopeName='toàn kho';
  const countDay=dayInput.value, reportVersion=dayReport?.revision??0;
@@ -137,6 +146,7 @@ function edit(row){
    </details>`;
  openDialog(row.name,[demo?'Sổ mẫu':'Phiếu kiểm',dateFmt(countDay),label[row.scope],row.unit].join(' · '),content,demo?'Lưu phiếu mẫu':'Lưu tồn TT');
  if(row.reference?.qty!=null)$('#machine').readOnly=true;
+ if(pages&&!demo){$('#note').closest('label').hidden=true;$('.flow-details').hidden=true;}
  const read=()=>{
    const values={...blank(),basis:'direct',note:$('#note').value};
    for(const k of ['opening','incoming','returned','outgoing','actual','machine']){
@@ -162,6 +172,7 @@ function edit(row){
  postForm(async()=>{
    const data=read();
    if(demo)mockDB.set(countDay+'/'+row.id,data);
+   else if(pages)await saveChangedFields(countDay,row,row.reference?.qty!=null?['actual']:['actual','machine'],data);
    else await request('/api/count',{day:countDay,drug:row.id,revision:row.revision,reportRevision:reportVersion,data});
    modal.close();await refresh();toast(demo?'Đã cập nhật phiên mẫu.':'Đã lưu phiếu kiểm.');
  });
@@ -181,7 +192,7 @@ function editShelf(row){
    ${row.previousDay?'<p class="hint">Thực đếm gần nhất ('+dateFmt(row.previousDay)+'): '+fmt(row.previous)+' '+unit+'.</p>':''}
    <div class="fields">
      ${numInput('dutyIssued','Xuất trực · '+unit,d.dutyIssued)}
-     <div class="field">Nhập trả từ file<output>${fmt(ref?.returns)} ${unit}</output></div>
+     <div class="field">Nhập trả từ file<output>${fmt(pages?(ref?.returns??0):ref?.returns)} ${unit}</output></div>
    </div><p class="hint">Nhập 0 nếu trong ngày không có xuất trực.</p>
    <div class="fields issue-values">
      <div class="field">Xuất tính từ kệ<output id="issueComputed"></output></div>
@@ -192,20 +203,22 @@ function editShelf(row){
    <div class="readout" id="comparison" role="status" aria-live="polite"></div>
    <label class="field gap">Ghi chú xử lý<textarea id="note" rows="2" maxlength="1200">${esc(d.note)}</textarea></label>`;
  openDialog(row.name,[demo?'Sổ mẫu':'Kiểm xuất ngoài kệ',dateFmt(day),row.unit].join(' · '),content,demo?'Lưu phiếu mẫu':'Lưu kiểm xuất kệ');
+ if(pages&&!demo)$('#note').closest('label').hidden=true;
  const read=()=>{
    const data={...d,method:'shelfIssue',autoOpening:false,note:$('#note').value};
    for(const field of ['opening','actual','dutyIssued'])data[field]=$('#'+field).value===''?null:$('#'+field).valueAsNumber;
+   if(pages)data.dutyIssued??=0;
    return data;
  };
  const update=()=>{
-   const data=read(),r=shelfIssueResult(data,ref);
+   const data=read(),r=shelfIssueResult(data,pages?{...ref,returns:ref?.returns??0}:ref);
    $('#issueComputed').textContent=fmt(r.measured)+' '+row.unit;
    const display=$('#comparison');display.className='readout '+r.status;
    const missing=[];
    if(data.opening==null)missing.push('tồn đầu kệ');
    if(data.actual==null)missing.push('tồn cuối kệ');
-   if(data.dutyIssued==null)missing.push('xuất trực');
-   if(ref?.returns==null)missing.push('cột Nhập (nhập trả) trong file');
+   if(!pages&&data.dutyIssued==null)missing.push('xuất trực');
+   if(!pages&&ref?.returns==null)missing.push('cột Nhập (nhập trả) trong file');
    if(ref?.issued==null)missing.push('cột Xuất trong file');
    const title=r.status==='diff'?issueDifference(r.delta,row.unit):label[r.status];
    const note=missing.length?'Cần bổ sung '+missing.join(', ')+'.':'Xuất tính từ kệ '+fmt(r.measured)+' '+unit+' · Xuất trong file '+fmt(r.target)+' '+unit+'.';
@@ -216,6 +229,7 @@ function editShelf(row){
  postForm(async()=>{
    const data=read();
    if(demo)mockDB.set(day+'/'+row.id,data);
+   else if(pages)await saveChangedFields(day,row,['opening','actual','dutyIssued'],data);
    else await request('/api/count',{day,drug:row.id,revision:row.revision,reportRevision,data});
    modal.close();await refresh();toast(demo?'Đã cập nhật phiên mẫu.':'Đã lưu phiếu kiểm xuất kệ.');
  });
@@ -232,14 +246,14 @@ function fileStatus(){
  if(!bar.hidden)bar.textContent='File ngày '+dateFmt(dayInput.value)+' · '+dayReport.filename+' · '+dayReport.count+' thuốc';
 }
 $('#month').onchange=()=>{if(!$('#month').value)$('#month').value=today.slice(0,7);refresh();};
-$('#logout').onclick=async()=>{try{await request('/api/exit',{});location.replace('/');}catch(e){toast(e.message);}};
+$('#logout').onclick=async()=>{try{await request('/api/exit',{});location.replace(pages?pages.gate:'/');}catch(e){toast(e.message);}};
 modal.addEventListener('close',()=>{if(!demo)refresh();});
 async function syncVisible(){
  if(demo||tab!=='daily'||!ready||modal.open||document.hidden)return;
  const version=loadId,day=dayInput.value;
  try{const data=await request('/api/day/'+day);
    if(version===loadId&&!modal.open&&dayInput.value===day&&tab==='daily'&&!demo){
-     dayReport=data.report;rows=data.rows;fileStatus();render();
+     dayState={closed:data.closed,revision:data.revision};dayReport=data.report;rows=data.rows;fileStatus();render();
    }
  }catch{}
 }

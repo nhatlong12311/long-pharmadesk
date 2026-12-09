@@ -43,7 +43,7 @@ function makePreview({raw,formatted,header,mapping,inventory,scope,locale,sumLot
      const col=mapping[key];
      if(col==null||col<0)continue;
      const cell=line[col];
-     if(cell==null||String(cell).trim()===''){values[key]=null;continue;}
+     if(cell==null||String(cell).trim()===''){values[key]=globalThis.ttDaily&&key==='returns'?0:null;continue;}
      const n=quantity(cell,locale);
      if(!Number.isFinite(n)||n<0||n>999999999||Math.abs(n*1000-Math.round(n*1000))>0.00015){
        issues.push('Dòng '+(i+1)+': '+reportFields[key]+' của '+drug.name+' không hợp lệ.');continue;
@@ -60,6 +60,9 @@ function makePreview({raw,formatted,header,mapping,inventory,scope,locale,sumLot
    items.set(drug.id,entry);
  }
  for(const entry of items.values()){
+   if(globalThis.ttDaily && (entry.drugScope==='shelf'?entry.issued:entry.qty)==null){
+     issues.push(entry.name+': thiếu '+(entry.drugScope==='shelf'?'số Xuất':'tồn cuối')+' để đối chiếu.');continue;
+   }
    if([entry.qty,entry.returns,entry.issued].every(n=>n==null))issues.push(entry.name+': các cột số liệu đã chọn còn trống hoặc thiếu số ở một lô.');
  }
  return {items:[...items.values()],issues,skipped};
@@ -68,7 +71,7 @@ let readerPromise;
 function sheetReader(){
  if(globalThis.XLSX)return Promise.resolve(globalThis.XLSX);
  if(!readerPromise)readerPromise=new Promise((resolve,reject)=>{
-  const tag=document.createElement('script');tag.src='/sheet-reader.js';
+  const tag=document.createElement('script');tag.src=globalThis.ttDaily?'../xlsx.full.min.js':'/sheet-reader.js';
   tag.onload=()=>globalThis.XLSX?resolve(globalThis.XLSX):(readerPromise=null,reject(Error('Chưa tải được bộ đọc Excel.')));
   tag.onerror=()=>{readerPromise=null;reject(Error('Chưa tải được bộ đọc Excel. Vui lòng thử lại.'));};
   document.head.append(tag);
@@ -112,7 +115,7 @@ function startImport(){
    if(new Set(picked).size!==picked.length){target.innerHTML='<p class="import-warning">Mỗi ô ánh xạ cần một cột riêng.</p>';return;}
    preview=makePreview({raw,formatted,header:Number($('#headerRow').value)-1,mapping:c,inventory:rows,scope:$('#fileScope').value,locale:$('#numLocale').value,sumLots:$('#sumLots').checked});
    const {items,issues,skipped}=preview;
-   target.innerHTML='<h3>Xem trước · '+items.length+' thuốc</h3>'+(!items.length?'<p class="import-warning">Chưa ghép được thuốc. Kiểm tra danh mục, mã thuốc và cột đã chọn.</p>':'<div class="previewlist">'+items.map(i=>'<div><span>'+esc(i.name)+' ('+esc(i.unit)+')</span><b>'+(i.drugScope==='shelf'?'Nhập trả '+fmt(i.returns)+' · Xuất '+fmt(i.issued)+(i.qty!=null?' · Tồn '+fmt(i.qty):''):'Tồn '+fmt(i.qty))+'</b></div>').join('')+'</div>')+
+   target.innerHTML='<h3>Xem trước · '+items.length+' thuốc</h3>'+(!items.length?'<p class="import-warning">Chưa ghép được thuốc. Kiểm tra danh mục, mã thuốc và cột đã chọn.</p>':'<div class="previewlist">'+items.map(i=>'<div><span>'+esc(i.name)+' ('+esc(i.unit)+')</span><b>'+(i.drugScope==='shelf'?'Nhập trả '+fmt(globalThis.ttDaily?(i.returns??0):i.returns)+' · Xuất '+fmt(i.issued)+(i.qty!=null?' · Tồn '+fmt(i.qty):''):'Tồn '+fmt(i.qty))+'</b></div>').join('')+'</div>')+
     (skipped.length?'<details class="hint"><summary>Bỏ qua '+skipped.length+' dòng ngoài phạm vi nhập</summary>'+skipped.slice(0,12).map(x=>'Dòng '+x.line+' · '+esc(x.reason)).join('<br>')+'</details>':'')+
     (issues.length?'<div class="import-warning">'+issues.length+' dòng cần kiểm tra.<br>'+issues.slice(0,8).map(esc).join('<br>')+'</div>':'')+
     (version?'<p class="import-warning">Khi lưu, các số liệu từ file cũ ngày '+dateFmt(date)+' sẽ được thay bằng danh sách trên. Số thực đếm và ghi chú được giữ nguyên.</p>':'');

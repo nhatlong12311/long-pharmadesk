@@ -1,0 +1,64 @@
+// Only the ward session token is kept in this tab. The public key grants no table access.
+(() => {
+  const endpoint = 'https://vclaewofygbnpzmgbznm.supabase.co/rest/v1/rpc/tt_daily_ledger';
+  const apiKey = 'sb_publishable_kCvLH5a10bnvyyHr7sE6AQ_eKWFZekZ';
+  const sessionKey = 'kiem-ke-tt.ward-session.v1';
+  const gate = new URL('./enter.html', location.href);
+  const home = new URL('./', location.href);
+  const selected = new URLSearchParams(location.search).get('day');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(selected || '')) {
+    gate.searchParams.set('day', selected);
+    home.searchParams.set('day', selected);
+  }
+  async function rpc(action, payload) {
+    const response = await fetch(endpoint, {
+      method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+      headers: {apikey: apiKey, 'Content-Type': 'application/json'},
+      body: JSON.stringify({action, session_token: sessionStorage.getItem(sessionKey) || '', payload})
+    });
+    const data = await response.json();
+    if (data.unauthorized) {
+      sessionStorage.removeItem(sessionKey);
+      location.replace(gate);
+    }
+    if (!response.ok || data.error) throw Error(data.error || data.message || 'Chưa kết nối được sổ khoa.');
+    return data;
+  }
+  async function request(path, payload = {}) {
+    const [, , action, date] = path.split('/');
+    if (action === 'day') {
+      const data = await rpc(action, {day: date});
+      for (const row of data.rows) {
+        row.reference = row.ref && {...row.ref, returns: row.ref.returns ?? 0};
+        row.data = {...row.draft, method: row.scope === 'shelf' ? 'shelfIssue' : 'direct',
+          basis: 'direct', dutyIssued: row.draft?.dutyIssued ?? 0,
+          machine: row.ref?.qty ?? row.draft?.machine ?? null};
+      }
+      return data;
+    }
+    if (action === 'history') return rpc(action, {month: date});
+    const result = await rpc(action, payload);
+    if (action === 'exit') sessionStorage.removeItem(sessionKey);
+    return result;
+  }
+  globalThis.ttDaily = {request, gate, home};
+  if (location.pathname.endsWith('/enter.html')) {
+    document.querySelector('form').onsubmit = async event => {
+      event.preventDefault();
+      const button = event.target.querySelector('button');
+      const message = document.getElementById('msg');
+      button.disabled = true;
+      message.textContent = '';
+      try {
+        const {token} = await rpc('enter', {code: document.getElementById('code').value});
+        sessionStorage.setItem(sessionKey, token);
+        location.replace(home);
+      } catch (error) {
+        message.textContent = error.message;
+        button.disabled = false;
+      }
+    };
+  } else if (!sessionStorage.getItem(sessionKey)) {
+    location.replace(gate);
+  }
+})();
