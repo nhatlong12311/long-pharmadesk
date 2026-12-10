@@ -12,6 +12,8 @@ let generation=0, pending, writing=false, lastSync=0, save;
 
 function controls(enabled, hasRows){
   for(const id of ['receive','closeDay','import'])el(id).disabled=!enabled || !hasRows;
+  el('closeDay').hidden=closedDay;
+  el('printDay').hidden=!closedDay || !hasRows;
   el('manage').disabled=!enabled;
   el('manage').options[2].disabled=!enabled || !hasRows;
   el('catalogForm').inert=!enabled;
@@ -28,7 +30,7 @@ function renderDay(date,data){
   lastSync=Date.now();
   if(data.unchanged || (data.version && revision===data.version && displayedDay===date && closedDay===!!data.closed)){
     showStatus();
-    if(notesChanged)renderCards();
+    if(notesChanged){renderCards();if(closedDay)renderPrintReport();}
     return;
   }
   const {rows,closed}=data;
@@ -42,23 +44,58 @@ function renderDay(date,data){
   if(closed)resetEditor();
   showStatus();
   renderCards();
+  if(closedDay)renderPrintReport();
 }
+function countedStock(row,date){
+  const shelf=row.day===date ? row.shelf : null;
+  const total=shelf!=null && row.warehouse!=null ? Math.round((row.warehouse+shelf)*1000)/1000 : null;
+  const delta=total!=null && row.ending!=null ? Math.round((total-row.ending)*1000)/1000 : null;
+  return {shelf,total,delta};
+}
+function renderPrintReport(){
+  const printable=closedDay && displayedDay===day.value && catalog.length>0;
+  document.body.classList.toggle('tt-printing',printable);
+  const body=el('reportRows');
+  if(!printable){
+    body.replaceChildren();
+    el('reportDate').textContent='';
+    return;
+  }
+  const [year,month,dayNumber]=displayedDay.split('-');
+  el('reportDate').textContent='Ngày '+dayNumber+' tháng '+month+' năm '+year;
+  const quantity=value=>value==null?'—':value.toLocaleString('vi-VN');
+  const rows=document.createDocumentFragment();
+  for(const drug of catalog){
+    const {shelf,total,delta}=countedStock(drug,displayedDay);
+    const difference=delta>0?'+'+quantity(delta):quantity(delta);
+    const tr=document.createElement('tr');
+    for(const value of [[drug.name,drug.code].filter(Boolean).join(' · '),drug.unit,
+        quantity(shelf),quantity(drug.warehouse),quantity(total),quantity(drug.ending),
+        difference,cardNotes[drug.id]??'']){
+      tr.insertCell().textContent=value;
+    }
+    rows.append(tr);
+  }
+  body.replaceChildren(rows);
+}
+function printClosedDay(){
+  if(closedDay && displayedDay===day.value && catalog.length)window.print();
+}
+el('printDay')?.addEventListener('click',printClosedDay);
 function renderCards(){
   const list=document.createDocumentFragment();
   for(const r of catalog){
     const line=document.createElement('div'), text=document.createElement('span'), detail=document.createElement('small'), button=document.createElement('button');
     const name=document.createElement('strong');name.className='drug-name';
     name.textContent=[r.name,r.code].filter(Boolean).join(' · ');text.className='stock-summary';text.append(name);
-    const counted=r.day===day.value && r.shelf!=null;
-    const total=counted && r.warehouse!=null?Math.round((r.warehouse+r.shelf)*1000)/1000:null;
+    const {shelf,total,delta}=countedStock(r,day.value);
     const quantity=value=>value==null?'—':value.toLocaleString('vi-VN')+' '+r.unit;
     const metrics=document.createElement('div');metrics.className='stock-metrics';
-    for(const [label,value] of [['Ngoài kệ',counted?r.shelf:null],['Trong nhà',r.warehouse],['Tồn thực tế',total]]){
+    for(const [label,value] of [['Ngoài kệ',shelf],['Trong nhà',r.warehouse],['Tồn thực tế',total]]){
       const cell=document.createElement('div'),caption=document.createElement('small'),number=document.createElement('strong');
       caption.textContent=label;number.textContent=quantity(value);cell.append(caption,number);metrics.append(cell);
     }
     text.append(metrics);
-    const delta=r.ending!=null && total!=null?Math.round((total-r.ending)*1000)/1000:null;
     detail.textContent='Tồn máy · '+quantity(r.ending);
     const badge=document.createElement('b');
     badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':'different');
@@ -98,6 +135,7 @@ async function load(retryInitial=true){
   if(displayedDay!==date){
     displayedDay='';catalog=[];cardNotes={};revision=undefined;closedDay=false;
     controls(false,false);
+    renderPrintReport();
     el('items').replaceChildren();
     el('noMatches').hidden=true;
     el('retry').hidden=true;
@@ -150,6 +188,7 @@ window.addEventListener('online',refreshWhenIdle);
 document.addEventListener('visibilitychange',refreshWhenIdle);
 window.setInterval(refreshWhenIdle,15000);
 function begin(title){
+  form.querySelector('.primary').textContent='Ghi';
   form.querySelector('.primary').hidden=false;
   el('title').textContent=title;el('fields').replaceChildren();el('err').textContent='';if(!modal.open)modal.showModal();
 }
@@ -226,16 +265,18 @@ function edit(r){
 }
 form.onsubmit=async e=>{
   e.preventDefault();const button=form.querySelector('.primary');if(button.disabled)return;
+  const label=button.textContent;
   button.disabled=true;el('cancel').disabled=true;button.textContent='Đang ghi…';el('err').textContent='';
   el('fields').inert=true;
   try{
-    await save();
+    const result=await save();
     modal.close();
+    if(result?.closed)printClosedDay();
   }catch(err){
     el('err').textContent=err.message;
     lastSync=0;
   }finally{
-    button.disabled=false;el('cancel').disabled=false;el('fields').inert=false;button.textContent='Ghi';
+    button.disabled=false;el('cancel').disabled=false;el('fields').inert=false;button.textContent=label;
   }
 };
 modal.addEventListener('cancel',event=>{if(writing)event.preventDefault();});
@@ -246,8 +287,9 @@ day.onchange=()=>{if(!day.value){day.value=displayedDay || new Intl.DateTimeForm
 el('closeDay').onclick=()=>{
   const date=day.value,version=revision;
   begin('Chốt ngày '+date);
-  el('fields').textContent='Ghi nhận tồn thực tế và kết quả đối chiếu với Tồn cuối. Sau khi chốt, ngày này chỉ còn để xem.';
-  save=()=>write('/api/stockClose',{day:date,version});
+  el('fields').textContent='Sau khi chốt, số kiểm kê của ngày này sẽ được khóa và phiếu in sẽ mở.';
+  form.querySelector('.primary').textContent='Chốt và in';
+  save=()=>write('/api/stockClose',{day:date,version,includeNotes:true});
 };
 el('logout').onclick=async()=>{try{await api('/api/exit',{});location.replace('enter.html');}catch(e){el('msg').textContent=e.message;}};
 
@@ -404,10 +446,10 @@ el('receive').onclick=()=>{
   save=()=>write('/api/stockManual',{day:day.value,drug:select.value,request_id,numbers:{amount:amount.valueAsNumber}});
 };
 
-if(!el('countLink') || el('compareLink')){
+if(!el('countLink') || !el('printDay') || el('compareLink')){
   const url=new URL(location.href);
-  if(url.searchParams.get('so-tt-ui')!=='3'){
-    url.searchParams.set('so-tt-ui','3');
+  if(url.searchParams.get('so-tt-ui')!=='4'){
+    url.searchParams.set('so-tt-ui','4');
     location.replace(url);
   }else{
     el('msg').textContent='Trang sổ chưa tải đủ. Hãy tải lại trang.';
