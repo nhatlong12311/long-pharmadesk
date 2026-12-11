@@ -162,6 +162,44 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   await Promise.all([a.close(),b.close()]);
 });
 
+test('mobile drug rows fit two lines, recover legacy details and show full text in the editor',async()=>{
+  const p=await phone(320);
+  const name='Thuốc mẫu 10 mg, tên rất dài để kiểm tra trên màn hình nhỏ';
+  const ingredient='Hoạt chất A và hoạt chất B';
+  const manufacturer='Công ty sản xuất thuốc mẫu';
+  const items=[
+    {...item,name,strength:name,lot:'0',expiry:'12/2028',raw:{'Hoạt chất':ingredient,'Hãng SX':manufacturer}},
+    {...item,id:'002',code:'002',name:'Mẫu B',lot:'',strength:'Mẫu B',raw:{'Mã hoạt chất':'HC-02'}},
+    {...item,id:'003',code:'003',catalog:{name:'Mẫu C',ingredient:'Chất C',manufacturer:'Hãng C'}}
+  ];
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'picker.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  await p.tap('[data-tab=count]');
+  const rows=p.locator('#results .item'),first=rows.first();
+  assert.equal(await first.locator('.picker-title').textContent(),name+' · viên');
+  assert.equal(await first.locator('.picker-meta').textContent(),ingredient+' · '+manufacturer+' · Lô 0 · HSD 12/2028');
+  assert.equal(await rows.nth(1).locator('.picker-meta').count(),0);
+  assert.equal(await rows.last().locator('.picker-meta').textContent(),'Chất C · Hãng C · Lô 01');
+  for(const width of [320,360,390,430]){
+    await p.setViewportSize({width,height:800});
+    assert.ok(await first.evaluate(row=>{
+      const [title,meta,badge]=row.children;
+      return row.scrollWidth<=row.clientWidth &&
+        title.getBoundingClientRect().right<=badge.getBoundingClientRect().left &&
+        meta.getBoundingClientRect().top>=badge.getBoundingClientRect().bottom &&
+        [title,meta].every(el=>getComputedStyle(el).whiteSpace==='nowrap'&&el.scrollHeight<=el.clientHeight+1) &&
+        [title.firstElementChild,meta.firstElementChild].every(el=>getComputedStyle(el).textOverflow==='ellipsis');
+    }),'List row must stay compact at width '+width);
+  }
+  await p.fill('#quickSearch','hoat chat A');
+  assert.equal(await rows.count(),1);
+  await first.tap();
+  assert.equal(await p.textContent('#drugManufacturer'),ingredient+' · '+manufacturer);
+  assert.match(await p.textContent('#drugMeta'),/Lô 0 · HSD 12\/2028/);
+  await p.close();
+});
+
 test('NXT reopens the exact lot, handles multiple shelves, and preserves review filters',async()=>{
   const p=await phone(360);
   const items=[item,{...item,id:'001-b',shelf:'B'}, {...item,id:'001-c',lot:'02',shelf:'C'},

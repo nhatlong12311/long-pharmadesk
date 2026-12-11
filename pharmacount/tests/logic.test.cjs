@@ -23,12 +23,12 @@ test('signed counts subtract loose units and reject fractional input',()=>{
 });
 test('catalog worker detects ambiguous multiple pack sizes',()=>{const rows=[['STT','MÃ','TÊN DƯỢC, VTYT, HC','','','','','','ĐVT','','QUY CÁCH ĐÓNG GÓI'],[1,'A','Drug A','','','','','','Viên','','Hộp 10 vỉ x 10 viên'],[2,'B','Drug B','','','','','','Viên','','Hộp 3 vỉ x 10 viên, hộp 10 vỉ x 10 viên'],[3,'C','Drug C','','','','','','Lọ','','Hộp 1 lọ'],[4,'X','Other','','','','','','Viên','','Hộp 100 viên']];const messages=[];const ctx={self:{postMessage:m=>messages.push(m)},importScripts:()=>{},XLSX:{read:()=>({SheetNames:['Sheet2'],Sheets:{Sheet2:{'!ref':'A1:K5'}}}),utils:{decode_range:()=>({e:{r:4,c:10}}),sheet_to_json:()=>rows}}};vm.createContext(ctx);vm.runInContext(worker,ctx);ctx.self.onmessage({data:{buffer:new ArrayBuffer(1),codes:['A','B','C']}});const result=messages.find(m=>m.type==='done');assert.ok(result,JSON.stringify(messages));assert.deepEqual(Array.from(result.entries,e=>e.factor),[100,0,1])});
 test('catalog worker extracts display data even without a packaging column',()=>{
- const rows=[['MÃ','TÊN DƯỢC, VTYT, HC','Hàm lượng','ĐVT','Hãng sản xuất'],
-   ['A-1','Thuốc mẫu','500 mg','Viên','Hãng giả'],['A/1','Thuốc khác','5 mg','Lọ','Hãng khác']];
+ const rows=[['MÃ','TÊN DƯỢC, VTYT, HC','Hàm lượng','ĐVT','Hãng sản xuất','MÃ HOẠT CHẤT','TÊN HOẠT CHẤT'],
+   ['A-1','Thuốc mẫu','500 mg','Viên','Hãng giả','HC-01','Dược chất A'],['A/1','Thuốc khác','5 mg','Lọ','Hãng khác']];
  const messages=[];
  const ctx={self:{postMessage:message=>messages.push(message)},importScripts:()=>{},
-   XLSX:{read:()=>({SheetNames:['Danh mục'],Sheets:{'Danh mục':{'!ref':'A1:E3'}}}),
-    utils:{decode_range:()=>({e:{r:2,c:4}}),sheet_to_json:()=>rows}}};
+   XLSX:{read:()=>({SheetNames:['Danh mục'],Sheets:{'Danh mục':{'!ref':'A1:G3'}}}),
+    utils:{decode_range:()=>({e:{r:2,c:6}}),sheet_to_json:()=>rows}}};
  vm.createContext(ctx);vm.runInContext(worker,ctx);
  ctx.self.onmessage({data:{buffer:new ArrayBuffer(1),codes:['A-1']}});
  const records=messages.find(message=>message.type==='done').entries;
@@ -37,6 +37,25 @@ test('catalog worker extracts display data even without a packaging column',()=>
  assert.equal(records[0].strength,'500 mg');
  assert.equal(records[0].unit,'Viên');
  assert.equal(records[0].manufacturer,'Hãng giả');
+ assert.equal(records[0].ingredient,'Dược chất A');
+ rows[0].pop();
+ rows[0][1]='Tên thuốc, nồng độ, hàm lượng';
+ rows[0][2]='';
+ ctx.self.onmessage({data:{buffer:new ArrayBuffer(1),codes:['A-1']}});
+ const noIngredient=messages.at(-1).entries[0];
+ assert.equal(noIngredient.ingredient,'');
+ assert.equal(noIngredient.strength,'');
+});
+
+test('inventory reads explicit ingredient and manufacturer names and skips codes or combined drug names',()=>{
+ const [full,partial]=parser().parseRows([
+  {'Tên thuốc':'Mẫu','Tên hoạt chất':'Chất A','Hãng SX':'Hãng thử'},
+  {'Tên thuốc, nồng độ, hàm lượng':'Mẫu 10 mg','Mã hoạt chất':'HC-12','Mã nhà sản xuất':'SX-12'}
+ ]);
+ assert.equal(full.ingredient,'Chất A');
+ assert.equal(full.manufacturer,'Hãng thử');
+ assert.equal(partial.ingredient,'');
+ assert.equal(partial.manufacturer,'');
 });
 
 test('older inventory names separate manufacturer, lot and expiry without changing saved fields',()=>{

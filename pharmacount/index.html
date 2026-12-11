@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=39"></head><body>
+<link rel="stylesheet" href="theme.css?v=40"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -228,6 +228,15 @@ function lotLabel(value){
 }
 function drugDisplay(item){
  const profile=item.catalog?.name?item.catalog:item.display;
+ // Older inventories retained the source columns without a separate ingredient field.
+ let legacy;
+ if(item.ingredient==null&&item.raw&&typeof item.raw==='object'){
+   legacy=legacyDrugDetails.get(item.raw);
+   if(!legacy){
+     legacy=readDrugDetails(rowFields(item.raw));
+     legacyDrugDetails.set(item.raw,legacy);
+   }
+ }
  const original=String(item.name||item.code||'').trim();
  let legacyName=original;
  let embeddedManufacturer='';
@@ -236,7 +245,7 @@ function drugDisplay(item){
  if(suffix&&item.lot&&suffix[1].trim().toLowerCase()===String(item.lot).trim().toLowerCase()){
    legacyName=legacyName.slice(0,suffix.index).trim();
  }
- const manufacturer=item.manufacturer||'';
+ const manufacturer=item.manufacturer||legacy?.manufacturer||'';
  const parenthetical=legacyName.match(/^(.*?)\s+\(((?:[^()]|\([^()]*\))+?)\)$/);
  if(parenthetical){
    const candidate=parenthetical[2].trim();
@@ -249,11 +258,13 @@ function drugDisplay(item){
  }
  return {
    name:profile?.name||legacyName||original,
+   ingredient:profile?.ingredient||item.ingredient||legacy?.ingredient||'',
    strength:profile?.strength||item.strength||'',
    unit:profile?.unit||item.unit||'',
    manufacturer:profile?.manufacturer||manufacturer||embeddedManufacturer
  };
 }
+const legacyDrugDetails=new WeakMap();
 const drugManufacturer=item=>drugDisplay(item).manufacturer;
 function drugTitle(item){
  const {name,strength,unit}=drugDisplay(item);
@@ -625,6 +636,12 @@ function rowFields(row){
   return '';
  };
 }
+function readDrugDetails(read){
+ // Require an actual ingredient name, never a column such as "Mã hoạt chất".
+ const ingredient=read(['Hoạt chất','Tên hoạt chất','Hoạt chất chính','Tên hoạt chất chính','Dược chất','Tên dược chất','Thành phần hoạt chất','Active ingredient','INN'],false);
+ const manufacturer=read(['Hãng sản xuất','Nhà sản xuất','Tên nhà sản xuất','Tên hãng sản xuất','Cơ sở sản xuất','Hãng SX','Nhà SX','Hãng SX thuốc','Manufacturer'],false);
+ return {ingredient:String(ingredient??'').trim(),manufacturer:String(manufacturer??'').trim()};
+}
 function inferBlisterPack(pack,description,unit){
  if(!Array.isArray(pack)||!/^vi[eê]n$/iu.test(String(unit).trim()))return pack;
  const match=String(description).trim().match(/^(?:h[oộ]p\s*)?([1-9]\d{0,6})\s*v[ỉi]\s*[x×]\s*([1-9]\d{0,6})\s*vi[eê]n$/iu);
@@ -674,7 +691,7 @@ function parseRows(rows){
   const strength=read(['Hàm lượng','Nồng độ, hàm lượng']);
   return {id:'r'+i+'_'+normalize(code)+'_'+normalize(lot)+'_'+normalize(shelf),
    name:String(name||code),strength:strength===name?'':String(strength||''),
-   manufacturer:String(read(['Hãng sản xuất','Nhà sản xuất','Tên nhà sản xuất'])||''),
+   ...readDrugDetails(read),
    code:String(code??''),lot:String(lot??''),expiry:displayDate(expiry),
    inventoryFileName:typeof r['File danh mục kiểm kê']==='string'?r['File danh mục kiểm kê']:'',
    sourceSheet:typeof r['Sheet nguồn']==='string'?r['Sheet nguồn']:'',
@@ -790,7 +807,7 @@ $('mergePacks').onclick = async () => {
   try {
     const buffer = await file.arrayBuffer();
     const result = await new Promise((resolve, reject) => {
-      worker = new Worker('./pack-worker.js?v=2');
+      worker = new Worker('./pack-worker.js?v=3');
       timeout = setTimeout(() => reject(Error('Đọc file quá lâu. Hãy lưu lại .xlsx chỉ có bảng danh mục và thử lại.')), 120000);
       worker.onmessage = e => {
         if (e.data.type === 'progress') status.textContent = e.data.message;
@@ -818,8 +835,8 @@ $('mergePacks').onclick = async () => {
       if(!options.length){issues.push({item,status:'Không có mã tương ứng trong danh mục thuốc',pack:''});return item}
       matched++;
       const profiles=new Map();
-      for(const {name,strength,unit,manufacturer} of options){
-        if(name)profiles.set(JSON.stringify([name,strength,unit,manufacturer]),{name,strength,unit,manufacturer});
+      for(const {name,strength,unit,manufacturer,ingredient} of options){
+        if(name)profiles.set(JSON.stringify([name,strength,unit,manufacturer,ingredient]),{name,strength,unit,manufacturer,ingredient});
       }
       const updated=profiles.size===1?{...item,catalog:profiles.values().next().value}:item;
       if(profiles.size>1)issues.push({item,status:'Mã có nhiều thông tin thuốc khác nhau',pack:''});
@@ -1307,7 +1324,8 @@ function renderResults(){
   if(terms.length){
    let text=pickerSearch.get(item);
    if(text===undefined){
-    text=normalize([drugTitle(item),item.name,drugManufacturer(item),item.code,item.lot,item.shelf,inventoryDashboard.groupName(item)].join(' '));
+    const {ingredient,manufacturer}=drugDisplay(item);
+    text=normalize([drugTitle(item),item.name,ingredient,manufacturer,item.code,item.lot,item.shelf,inventoryDashboard.groupName(item)].join(' '));
     pickerSearch.set(item,text);
    }
    if(!terms.every(term=>text.includes(term)))return;
@@ -1320,11 +1338,14 @@ function renderResults(){
   filtered?(ids.length?'Tìm thấy '+ids.length+' mặt hàng.':'Không tìm thấy thuốc phù hợp.'):'';
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
  const markup=ids.map(i=>{
-  const item=state.items[i],{name,strength,unit}=drugDisplay(item);
-  const label=[unit,lotLabel(item.lot)].filter(Boolean).join(' · ');
-  return '<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'"><b>'+safe(name)+'</b>'+
-    (label?' · '+safe(label):'')+
-    (strength?'<small class="muted picker-strength">'+safe(strength)+'</small>':'')+
+  const item=state.items[i],{name,unit,ingredient,manufacturer}=drugDisplay(item);
+  const details=[ingredient,manufacturer].map(v=>String(v??'').trim()).filter(Boolean).join(' · ');
+  const expiry=String(item.expiry??'').trim();
+  const batch=[lotLabel(item.lot),expiry&&'HSD '+expiry].filter(Boolean).join(' · ');
+  const meta=[details,batch].filter(Boolean).map(text=>'<span>'+safe(text)+'</span>').join(' · ');
+  return '<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+
+    '<span class="picker-title"><b>'+safe(name)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
+    (meta?'<small class="muted picker-meta">'+meta+'</small>':'')+
     '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small></button>';
  }).join('');
  if(markup===pickerMarkup)return;
@@ -1384,7 +1405,9 @@ function renderEditor(){
  const x=state.items[selected];if(!x)return;updateConfirmButton();
  const group=inventoryDashboard.groupName(x);
  $('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;
- $('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=drugManufacturer(x);$('drugManufacturer').hidden=!drugManufacturer(x);
+ const {ingredient,manufacturer}=drugDisplay(x);
+ const details=[ingredient,manufacturer].filter(Boolean).join(' · ');
+ $('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=details;$('drugManufacturer').hidden=!details;
  const shelf=x.shelf&&x.shelf!==group?(/^ke\b/.test(normalize(x.shelf).trim())?x.shelf:'Kệ '+x.shelf):'';
  $('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),'Khu '+group,shelf].filter(Boolean).join(' · ');
  renderQuantityInputs(x);

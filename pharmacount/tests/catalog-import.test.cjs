@@ -132,7 +132,7 @@ test('an inventory storage failure leaves the previous inventory and history vis
 
 const mergeResult = () => ({type: 'done', identifiedSheets: 1, scanned: 2,
   entries: ['A', 'B'].map(id => ({code: '00' + id, name: 'Tên danh mục ' + id,
-    strength: '5 mg', unit: 'Viên', manufacturer: 'Hãng thử', packText: 'Hộp 20 viên', factor: 20}))});
+    strength: '5 mg', ingredient: 'Hoạt chất thử', unit: 'Viên', manufacturer: 'Hãng thử', packText: 'Hộp 20 viên', factor: 20}))});
 function mergeHarness(options = {}) {
   const filename = 'Danh mục thuốc tháng 12.xlsx';
   const elements = {packExcel: {files: [{name: filename, arrayBuffer: async () => {
@@ -151,7 +151,7 @@ function mergeHarness(options = {}) {
     }, renderStats: () => {}, renderCount: () => {renders++;},
     setTimeout: () => {timers.add(1); return 1;}, clearTimeout: timer => timers.delete(timer),
     Worker: class {
-      constructor(url) {assert.equal(url, './pack-worker.js?v=2'); workers.push(this); this.terminated = false;}
+      constructor(url) {assert.equal(url, './pack-worker.js?v=3'); workers.push(this); this.terminated = false;}
       postMessage(message) {
         posts.push(message);
         queueMicrotask(() => this.onmessage({data: options.result || mergeResult()}));
@@ -183,6 +183,7 @@ test('confirmed drug merge stores its filename while preserving inventory source
   assert.equal(run.items[0].pack, originalItems[0].pack, 'A saved zero is counted and must retain its conversion');
   assert.equal(run.items[1].pack[0].factor, 20, 'An uncounted item can receive the new conversion');
   assert.equal(run.items[0].catalog.name, 'Tên danh mục A');
+  assert.equal(run.items[0].catalog.ingredient, 'Hoạt chất thử');
   assert.equal(run.counts, counts);
   assert.equal(JSON.stringify(run.counts), countsBefore);
   assert.equal(JSON.stringify(originalItems), itemsBefore);

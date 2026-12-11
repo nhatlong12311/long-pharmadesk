@@ -10,10 +10,10 @@ self.onmessage = (event) => {
       .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     const catalogCode = value => String(value ?? "").trim().toLowerCase();
     const sourceCodes = new Set(codes.map(catalogCode));
-    const index = (row, aliases) => {
+    const index = (row, aliases, partial = true) => {
       const values = row.map(normalize);
       let n = values.findIndex(v => aliases.some(a => v === a));
-      if (n < 0) n = values.findIndex(v => aliases.some(a => v.includes(a) && v.length < a.length + 15));
+      if (partial && n < 0) n = values.findIndex(v => aliases.some(a => v.includes(a) && v.length < a.length + 15));
       return n;
     };
     const book = XLSX.read(buffer, { type: "array", cellDates: false, bookVBA: false });
@@ -32,7 +32,7 @@ self.onmessage = (event) => {
       });
       const codeCols = ["ma", "ma duoc", "ma thuoc", "ma hang", "ma san pham", "ma vat tu"];
       const packCols = ["quy cach dong goi", "quy cach", "dong goi"];
-      const nameCols = ["ten thuoc", "ten duoc", "ten duoc vtyt hc", "ten hang"];
+      const nameCols = ["ten thuoc", "ten thuoc nong do ham luong", "ten duoc", "ten duoc vtyt hc", "ten hang"];
       let header = -1;
       for (let i = 0; i < Math.min(100, rows.length); i++) {
         const line = rows[i];
@@ -46,7 +46,8 @@ self.onmessage = (event) => {
         packColumn = index(title, packCols),
         nameColumn = index(title, nameCols),
         strengthColumn = index(title, ["ham luong", "nong do ham luong", "nong do"]),
-        manufacturerColumn = index(title, ["hang san xuat", "nha san xuat", "ten nha san xuat", "co so san xuat"]),
+        ingredientColumn = index(title, ["hoat chat", "ten hoat chat", "hoat chat chinh", "ten hoat chat chinh", "duoc chat", "ten duoc chat", "thanh phan hoat chat", "active ingredient", "inn"], false),
+        manufacturerColumn = index(title, ["hang san xuat", "nha san xuat", "ten nha san xuat", "ten hang san xuat", "co so san xuat", "hang sx", "nha sx", "hang sx thuoc", "manufacturer"], false),
         unitColumn = index(title, ["dvt", "don vi tinh", "don vi"]),
         factorColumn = index(title, ["he so quy doi", "vien hop", "so vien hop", "so don vi hop"]);
       for (let i = header + 1; i < rows.length; i++) {
@@ -78,7 +79,8 @@ self.onmessage = (event) => {
           ? Number(blisterMatch[2]) : 0;
         result.push({
           code, name: String(line[nameColumn] ?? "").trim(),
-          strength: String(line[strengthColumn] ?? "").trim(),
+          ingredient: String(line[ingredientColumn] ?? "").trim(),
+          strength: strengthColumn === nameColumn ? "" : String(line[strengthColumn] ?? "").trim(),
           manufacturer: String(line[manufacturerColumn] ?? "").trim(),
           unit: String(line[unitColumn] ?? "").trim(),
           packText, factor, blister, sheet: sheetName, row: i + 1

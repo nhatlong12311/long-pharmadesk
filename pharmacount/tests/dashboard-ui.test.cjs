@@ -114,15 +114,20 @@ test('workspace latest save uses the audit person when a team snapshot has the s
   assert.equal(context.$('workspaceSavedDrug').textContent, 'Shared drug');
 });
 
-test('the compact list shows unit and lot after the name, with strength on its own line', () => {
-  const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01', strength: '500 mg'};
+test('the picker separates name and unit from ingredient, maker, lot and expiry without repeating strength', () => {
+  const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01', strength: '500 mg',
+    ingredient: 'Dược chất', manufacturer: 'Hãng thử', expiry: '12/2028'};
   const context = view([first, item('Khác', 'Kho viên', 'A-02')], {a: {actual: 0}});
   context.renderResults();
   const text = context.$('results').innerHTML;
-  assert.ok(text.includes('<b>Mẫu</b> · Viên · Lô 01<small class="muted picker-strength">500 mg</small>'));
-  assert.ok(text.includes('<b>Khác</b> · Viên<small class="picker-state" data-state="pending">Chưa kiểm</small>'));
+  assert.ok(text.includes('<b>Mẫu</b><span> · Viên</span></span>'));
+  assert.ok(text.includes('<span>Dược chất · Hãng thử</span> · <span>Lô 01 · HSD 12/2028</span>'));
+  assert.ok(text.includes('<b>Khác</b><span> · Viên</span></span><small class="picker-state" data-state="pending">Chưa kiểm</small>'));
   assert.ok(text.includes('data-state="done">Đã kiểm</small>'));
-  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|picker-location|picker-detail/);
+  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|500 mg|picker-strength/);
+  context.$('quickSearch').value = 'Dược chất';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [0]);
 });
 
 test('identical lots remain searchable by code and shelf, and the done filter includes saved zero', () => {
