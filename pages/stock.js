@@ -10,10 +10,54 @@ const alphabet=new Intl.Collator('vi',{sensitivity:'accent',numeric:true});
 let revision, catalog=[], displayedDay='', closedDay=false;
 let generation=0, pending, writing=false, lastSync=0, save;
 
+const sampleDrugs=[
+  {"name": "Auropen 3.0", "unit": "Lọ", "codes": ["Q139.822"], "labels": ["Auropennz 3.0 2g + 1g (ngoài file tồn mẫu)"]},
+  {"name": "Cefamandol 0,5g", "unit": "Lọ", "codes": ["Q139.893"], "labels": ["Cefamandol 0,5g 0,5g"]},
+  {"name": "Cefamandol 2g", "unit": "Lọ", "codes": ["Q139.1866", "Q1572.1421"], "labels": ["Cefamandol 2g 2g (ngoài file tồn mẫu)", "Cefamandol 2G 2000mg (ngoài file tồn mẫu)"]},
+  {"name": "Cefoxitin 2000 Tenamyd", "unit": "Lọ", "codes": ["Q139.151"], "labels": ["Cefoxitin 2000 2g"]},
+  {"name": "Cefopefast 2g", "unit": "Lọ", "codes": ["Q139.907"], "labels": ["CEFOPERAZONE 2000 2g / Cefopefast 2000 2g"]},
+  {"name": "Ceftibiotic 2g", "unit": "Lọ", "codes": ["Q139.924"], "labels": ["Ceftibiotic 2000 2g"]},
+  {"name": "Ceftibiotic 1g", "unit": "Lọ", "codes": ["Q139.923"], "labels": ["Ceftibiotic 1000 1g"]},
+  {"name": "Ciproven 10mg/ml 20ml", "unit": "Lọ", "codes": ["Q139.1925"], "labels": ["Ciproven 10 mg/ml 10mg/ml; 20ml"]},
+  {"name": "Colirex 3MIU", "unit": "Lọ", "codes": ["Q139.1967", "Q1572.1502"], "labels": ["Colirex 3 MIU 3.000.000IU (ngoài file tồn mẫu)", "Colirex 3MIU 3MIU (ngoài file tồn mẫu)"]},
+  {"name": "Colistimed 2MIU", "unit": "Lọ", "codes": ["Q2907.283", "Q139.1964", "Q1572.1499"], "labels": ["Colistimed 2.000.000IU (ngoài file tồn mẫu)", "Colistimed 2.000.000IU (ngoài file tồn mẫu)", "Colistimed 2 MIU (ngoài file tồn mẫu)"]},
+  {"name": "Colistimed 3MIU", "unit": "Lọ", "codes": ["Q139.1966"], "labels": ["Colistimed 3.000.000IU"]},
+  {"name": "Foximcz - 1000 1g", "unit": "Lọ", "codes": ["Q139.914"], "labels": ["Foximcz - 1000 1g"]},
+  {"name": "Keyuni 150mg", "unit": "Túi", "codes": ["Q139.2564"], "labels": ["Keyuni 150 3mg/ml; 50ml"]},
+  {"name": "Meronem 1g", "unit": "Lọ", "codes": ["Q140.108"], "labels": ["Meronem 1000mg"]},
+  {"name": "Tenafathin 2g", "unit": "Lọ", "codes": ["Q2907.152"], "labels": ["Tenafathin 2000 2g"]},
+  {"name": "Fentanyl Kalceks 0.1mg/ 2ml", "unit": "Ống", "codes": ["Q994.5"], "labels": ["Fentanyl Kalceks 0,05mg/ml 0.1mg/ 2ml; 2ml"]},
+  {"name": "Fentanyl 2ml Braun", "unit": "Ống", "codes": ["Q139.278"], "labels": ["Fentanyl B.Braun 0.1mg/2ml 0,05mg/ml; 2ml"]},
+  {"name": "Morphin 10mg/ml A", "unit": "Ống", "codes": ["Q139.2485", "Q1572.1879"], "labels": ["MORPHIN 10mg/ml; 1ml / Morphin (Morphin hydroclorid 10mg/ml) 10mg/ml; 1ml", "Morphin (Morphin hydroclorid 10mg/ml) 10mg/1ml"]},
+  {"name": "Morphin 30mg VIÊN", "unit": "Viên", "codes": ["Q139.2486"], "labels": ["Morphin 30mg 30mg"]},
+  {"name": "Opiphine 10mg/ml", "unit": "Ống", "codes": ["Q994.1"], "labels": ["Opiphine 10mg/ml"]},
+  {"name": "Pethidine 100mg/ 2ml", "unit": "Ống", "codes": ["Q994.2", "Q1572.444"], "labels": ["Pethidine-hameln 50mg/ml 100mg/2ml", "Pethidine-hameln 50mg/ml 100mg/2ml; 2ml"]},
+  {"name": "Diazepam 10mg/2ml VN", "unit": "Ống", "codes": ["Q139.2010", "Q139.3086"], "labels": ["Diazepam 10mg/2ml 5mg/ml; 2ml", "Diazepam 10mg/2ml 5mg/ml; 2ml"]},
+  {"name": "Diazepam 5mg", "unit": "Viên", "codes": ["Q139.2009", "Q1572.1538", "Q1572.2350"], "labels": ["Diazepam 5mg 5mg (ngoài file tồn mẫu)", "Diazepam 5mg 5mg (ngoài file tồn mẫu)", "Diazepam 5mg 5mg (ngoài file tồn mẫu)"]},
+  {"name": "Ephedrine 30mg/ml", "unit": "Ống", "codes": ["Q139.247"], "labels": ["Ephedrine Aguettant 30mg/ml 30mg/ml; 1ml"]},
+  {"name": "Ephedrine 3mg/ml 10ml", "unit": "Bơm tiêm", "codes": ["Q139.248"], "labels": ["Ephedrine Aguettant 3mg/ml 3mg/ml; 10ml (ngoài file tồn mẫu)"]},
+  {"name": "Etomidate-Lipuro 2mg/ml", "unit": "Ống", "codes": ["Q139.261"], "labels": ["Etomidate-Lipuro 2mg/ml; 10ml"]},
+  {"name": "Seduxen 5mg", "unit": "Viên", "codes": ["Q139.212"], "labels": ["Seduxen 5 mg 5mg"]},
+  {"name": "Zodalan 5mg/1ml", "unit": "Ống", "codes": ["Q139.2468"], "labels": ["Zodalan 5mg/1ml"]},
+  {"name": "FLEXBUMIN", "unit": "Túi", "codes": ["Q139.34"], "labels": ["Flexbumin 20% 10g/50ml"]},
+  {"name": "Lovenox 0,4", "unit": "Bơm tiêm", "codes": ["Q2908.44"], "labels": ["Lovenox 4000 anti-Xa IU/0,4ml tương đương 40mg/0,4ml"]},
+  {"name": "Lovenox 0,6", "unit": "Bơm tiêm", "codes": ["Q140.104"], "labels": ["Lovenox 6000 anti-Xa IU/0,6ml tương đương 60mg/0,6ml"]},
+  {"name": "Noradrenalin ( Pháp)", "unit": "Ống", "codes": ["Q139.500"], "labels": ["Noradrenaline Base Aguettant 1mg/ml 4mg/4ml"]},
+  {"name": "SaVi Tenofovir 300mg", "unit": "Viên", "codes": ["Q139.1355"], "labels": ["SaVi Tenofovir 300 300mg"]},
+  {"name": "A.T Granisetron 1mg/ml", "unit": "Ống", "codes": ["Q139.2223", "Q139.2222"], "labels": ["A.T Granisetron Inj 1 mg/ml 1mg/ml; 3ml", "A.T Granisetron Inj 1 mg/ml 1mg/ml"]},
+  {"name": "Nexium Mups 40mg", "unit": "Viên", "codes": ["Q140.120"], "labels": ["Nexium Mups 40mg"]},
+  {"name": "Pantoloc i.v 40mg", "unit": "Lọ", "codes": ["Q140.133", "Q1573.97"], "labels": ["Pantoloc i.v 40mg (ngoài file tồn mẫu)", "PANTOLOC I.V 40mg (ngoài file tồn mẫu)"]},
+  {"name": "Pradaxa 110mg", "unit": "Viên", "codes": ["Q140.137"], "labels": ["Pradaxa 110mg"]},
+  {"name": "Pradaxa 150mg", "unit": "Viên", "codes": ["Q139.197", "Q140.138"], "labels": ["Pradaxa 150mg", "Pradaxa 150mg"]},
+  {"name": "Jardiance 25mg", "unit": "Viên", "codes": ["Q139.241"], "labels": ["Jardiance 25mg"]},
+  {"name": "Xarelto 20mg", "unit": "Viên", "codes": ["Q140.191", "Q1573.153"], "labels": ["Xarelto 20 mg (ngoài file tồn mẫu)", "Xarelto 20 mg (ngoài file tồn mẫu)"]},
+  {"name": "Pacephene 500mg/50ml", "unit": "Chai", "codes": ["Q139.2626"], "labels": ["Pacephene 500mg/50ml"]}
+];
 function controls(enabled, hasRows){
   for(const id of ['receive','closeDay','import'])el(id).disabled=!enabled || !hasRows;
   el('closeDay').hidden=closedDay;
   el('printDay').hidden=!closedDay || !hasRows;
+  el('excelDay').hidden=!closedDay || !hasRows;
   el('manage').disabled=!enabled;
   el('manage').options[2].disabled=!enabled || !hasRows;
   el('catalogForm').inert=!enabled;
@@ -71,21 +115,100 @@ function renderPrintReport(){
   }
   const [year,month,dayNumber]=displayedDay.split('-');
   el('reportDate').textContent='Ngày '+dayNumber+' tháng '+month+' năm '+year;
-  const quantity=value=>value==null?'—':value.toLocaleString('vi-VN');
   const rows=document.createDocumentFragment();
-  for(const drug of catalog){
-    const {shelf,total,delta}=countedStock(drug,displayedDay);
-    const difference=delta>0?'+'+quantity(delta):quantity(delta);
+  for(const row of reportValues()){
     const tr=document.createElement('tr');
-    for(const value of [[drug.name,drug.code].filter(Boolean).join(' · '),drug.unit,
-        quantity(shelf),quantity(drug.warehouse),quantity(total),quantity(drug.ending),
-        difference,cardNotes[drug.id]??'']){
-      tr.insertCell().textContent=value;
-    }
+    for(const value of row)tr.insertCell().textContent=value==null?'—':String(value);
     rows.append(tr);
   }
   body.replaceChildren(rows);
 }
+function openSampleDrugs(){
+  const date=day.value;
+  begin('Thêm thuốc từ mẫu KK hằng ngày');
+  const choices=[];
+  for(const entry of sampleDrugs){
+    const label=document.createElement('label'),select=document.createElement('select');
+    label.textContent=entry.name;label.className='stock-field';label.append(select);el('fields').append(label);
+    const exists=catalog.some(row=>entry.codes.includes(sttKey(row.code)) || key(row.name)===key(entry.name));
+    select.add(new Option(exists?'Đã có trong sổ':'Chọn STT để thêm',''));
+    select.disabled=exists;
+    entry.codes.forEach((code,i)=>select.add(new Option(code+' · '+entry.labels[i],code)));
+    choices.push({entry,select});
+  }
+  save=async()=>{
+    const items=choices.filter(({select})=>select.value).map(({entry,select})=>({
+      name:entry.name,unit:entry.unit,code:select.value,scope:'shelf'
+    }));
+    if(!items.length)throw Error('Chọn STT cho thuốc cần thêm.');
+    await write('/api/drugs',{day:date,items});await load();
+  };
+}
+function reportValues(){
+  const rank=row=>{
+    const i=sampleDrugs.findIndex(entry=>entry.codes.includes(sttKey(row.code)) || key(entry.name)===key(row.name));
+    return i<0?sampleDrugs.length:i;
+  };
+  return [...catalog].sort((a,b)=>rank(a)-rank(b)).map(row=>[
+    row.name,countedStock(row,displayedDay).total,row.ending??null,cardNotes[row.id]??''
+  ]);
+}
+el('excelDay')?.addEventListener('click',async()=>{
+  if(!closedDay || day.value!==displayedDay)return;
+  const date=displayedDay,values=reportValues(),button=el('excelDay');
+  button.disabled=true;
+  try{
+    const XLSX=await loadSpreadsheet();
+    const [year,month,dayNumber]=date.split('-');
+    const rows=[['KIỂM KÊ HÀNG NGÀY'],['Ngày '+dayNumber+' tháng '+month+' năm '+year],[],
+      ['Tên thuốc','Tồn TT','Tồn máy','Ghi chú'],...values];
+    const sheet=XLSX.utils.aoa_to_sheet(rows,{sheetStubs:true});
+    sheet['!cols']=[{wch:42},{wch:15},{wch:15},{wch:35}];
+    sheet['!merges']=[XLSX.utils.decode_range('A1:D1'),XLSX.utils.decode_range('A2:D2')];
+    const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'kiemke');
+    const zip=XLSX.CFB.read(new Uint8Array(XLSX.write(book,{type:'array',bookType:'xlsx'})),{type:'array'});
+    const file=XLSX.CFB.find(zip,'/xl/worksheets/sheet1.xml');
+    const xml=new DOMParser().parseFromString(new TextDecoder().decode(file.content),'application/xml');
+    const ns=xml.documentElement.namespaceURI;
+    for(const row of xml.getElementsByTagNameNS(ns,'row')){
+      const n=Number(row.getAttribute('r'));
+      if(n>=4){
+        for(const col of ['A','B','C','D']){
+          const address=col+n;
+          let cell=row.querySelector('[r="'+address+'"]');
+          if(!cell){
+            cell=xml.createElementNS(ns,'c');cell.setAttribute('r',address);
+            const next=[...row.children].find(c=>c.getAttribute('r')>address);
+            row.insertBefore(cell,next??null);
+          }
+        }
+      }
+      for(const cell of row.children)cell.setAttribute('s',n===1?'1':n===2?'2':n===4?'3':'4');
+      if(n===1){row.setAttribute('ht','25');row.setAttribute('customHeight','1');}
+    }
+    const setup=xml.createElementNS(ns,'pageSetup');
+    setup.setAttribute('paperSize','9');setup.setAttribute('orientation','portrait');
+    setup.setAttribute('fitToWidth','1');setup.setAttribute('fitToHeight','0');
+    xml.documentElement.append(setup);
+    let props=xml.getElementsByTagNameNS(ns,'sheetPr')[0];
+    if(!props){props=xml.createElementNS(ns,'sheetPr');xml.documentElement.prepend(props);}
+    const fit=xml.createElementNS(ns,'pageSetUpPr');fit.setAttribute('fitToPage','1');props.append(fit);
+    const put=(path,data)=>{
+      const part=XLSX.CFB.find(zip,'/'+path);part.content=new TextEncoder().encode(data);part.size=part.content.length;
+    };
+    put('xl/worksheets/sheet1.xml',new XMLSerializer().serializeToString(xml));
+    const fonts=[['12',false],['16',true],['12',true]].map(([size,bold])=>'<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><name val="Times New Roman"/></font>').join('');
+    const sides=['left','right','top','bottom'].map(side=>'<'+side+' style="thin"/>').join('');
+    const xf=(font,border,alignment)=>'<xf numFmtId="0" fontId="'+font+'" fillId="0" borderId="'+border+'" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1" '+alignment+'/></xf>';
+    put('xl/styles.xml','<styleSheet xmlns="'+ns+'"><fonts count="3">'+fonts+'</fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border/><border>'+sides+'</border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5">'+[xf(0,0,''),xf(1,0,'horizontal="center"'),xf(0,0,'horizontal="center"'),xf(2,1,'horizontal="center"'),xf(0,1,'')].join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+    const data=XLSX.CFB.write(zip,{type:'buffer',fileType:'zip',compression:true});
+    const url=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const link=document.createElement('a');link.href=url;link.download='KK-hang-ngay-'+date+'.xlsx';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(error){el('msg').textContent='Chưa xuất được Excel. '+error.message;}
+  finally{button.disabled=false;}
+});
+
 function printClosedDay(){
   if(closedDay && displayedDay===day.value && catalog.length)window.print();
 }
@@ -297,7 +420,10 @@ el('closeDay').onclick=()=>{
   begin('Chốt ngày '+date);
   el('fields').textContent='Sau khi chốt, số kiểm kê của ngày này sẽ được khóa và phiếu in sẽ mở.';
   form.querySelector('.primary').textContent='Chốt và in';
-  save=()=>write('/api/stockClose',{day:date,version,includeNotes:true});
+  save=async()=>{
+    await write('/api/stockClose',{day:date,version,includeNotes:true});
+    if(closedDay)el('printReport').scrollIntoView({block:'start'});
+  };
 };
 el('logout').onclick=async()=>{try{await api('/api/exit',{});location.replace('enter.html');}catch(e){el('msg').textContent=e.message;}};
 
@@ -549,6 +675,7 @@ function resetEditor(){
 el('manage').onchange=event=>{
   const action=event.target.value;
   event.target.value='';
+  if(action==='sample'){openSampleDrugs();return;}
   if(action==='remove'){showRemove();return;}
   if(action!=='add')return;
   hideRemove();el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();};
@@ -574,10 +701,10 @@ el('receive').onclick=()=>{
   save=()=>write('/api/stockManual',{day:day.value,drug:select.value,request_id,numbers:{amount:amount.valueAsNumber}});
 };
 
-if(!el('countLink') || !el('printDay') || el('compareLink')){
+if(!el('countLink') || !el('excelDay') || el('compareLink')){
   const url=new URL(location.href);
-  if(url.searchParams.get('so-tt-ui')!=='4'){
-    url.searchParams.set('so-tt-ui','4');
+  if(url.searchParams.get('so-tt-ui')!=='5'){
+    url.searchParams.set('so-tt-ui','5');
     location.replace(url);
   }else{
     el('msg').textContent='Trang sổ chưa tải đủ. Hãy tải lại trang.';

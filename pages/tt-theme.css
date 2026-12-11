@@ -148,3 +148,9 @@
   #printReport td:first-child,#printReport td:last-child{text-align:left}
   #printReport td:first-child{font-weight:bold}
 }
+@media screen {
+  .tt-stock.tt-printing #printReport{display:block;max-width:950px;margin:1rem auto;background:white;border-radius:14px;padding:1rem}
+  #printReport h1,#reportDate{text-align:center}
+  #printReport table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #printReport th,#printReport td{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
+}
