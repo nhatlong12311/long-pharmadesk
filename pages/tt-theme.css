@@ -47,6 +47,9 @@
 .reconciliation.matched{color:#17553b;background:#e1f1e4}
 .reconciliation.different{color:#894309;background:#ffedda}
 .reconciliation.pending{color:#44505d;background:#edf0f2}
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .open-reconciliation .reference-detail{display:none}
+}
 
 #catalogError{color:#973925}
 
