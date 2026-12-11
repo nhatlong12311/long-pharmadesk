@@ -39,7 +39,7 @@ test('pack inference never treats intermediate containers as base units or guess
   const rows = [['Mã thuốc', 'Tên thuốc', 'ĐVT', 'Quy cách', 'Hệ số quy đổi'],
     ...fixtures.map(([code, unit, pack, explicit]) => [code, 'Thuốc thử', unit, pack, explicit])];
   const messages = [];
-  const context = {self: {postMessage: message => messages.push(message)}, importScripts: () => {},
+  const context = {self: {postMessage: message => messages.push(message)}, inventoryCatalog: require("../catalog.js"), importScripts: () => {},
     XLSX: {read: () => ({SheetNames: ['Danh mục'], Sheets: {'Danh mục': {'!ref': 'A1:E9'}}}),
       utils: {decode_range: () => ({e: {r: 8, c: 4}}), sheet_to_json: () => rows}}};
   vm.createContext(context); vm.runInContext(worker, context);

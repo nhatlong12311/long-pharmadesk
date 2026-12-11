@@ -4,14 +4,15 @@
 
 Tài liệu hiện hành: [Vận hành và kết nối nhiều máy](OPERATIONS.md), [Kết quả rà soát ngày 05/12/2026](AUDIT.md), [Bàn giao kỹ thuật](CODEX_HANDOFF.md).
 
-## Hai loại danh mục
+## Dùng danh mục thuốc chung
 
-| Chức năng | Ô chọn file | Mục đích |
-|---|---|---|
-| Danh mục kiểm kê | **Tệp danh mục** | Nhập các dòng thuốc cần kiểm kê; mỗi sheet có thuốc là một khu |
-| Danh mục thuốc | **Danh mục thuốc (.xlsx)** | Ghép thông tin thuốc và quy cách theo mã thuốc |
+Mỗi đợt mới chỉ cần nhập **Tệp danh mục** kiểm kê. Mỗi sheet có thuốc là một khu. PharmaCount tự tra thông tin theo mã dược và đối chiếu đơn vị tính. Số lô, hạn dùng, vị trí và tồn kho vẫn lấy từ từng dòng kiểm kê.
 
-Hai khối bên trái hiển thị tên file đã nhập thành công riêng biệt. Hủy hoặc lỗi nhập không đổi tên file đang dùng. Tên file, nguồn sheet và thứ tự sheet được giữ cùng dữ liệu thuốc khi sao lưu hoặc đưa lên đám mây.
+Dữ liệu công khai trong `catalog-data.js` chỉ gồm mã dược (B), tên dược (C), tên hoạt chất (E), hàm lượng (F), đơn vị tính (I), quy cách đóng gói (K) và hãng sản xuất (L). Không đưa workbook gốc vào kho mã. Giữ nguyên dấu câu, số 0 đầu và khoảng trắng bên trong mã khi cập nhật danh mục.
+
+- Khi nhập đợt mới, ưu tiên quy cách đã có trong tệp kiểm kê hoặc đã nhớ trên máy. Ứng dụng chỉ tự quy đổi khi xác định được hệ số theo đúng đơn vị. Mở dòng thuốc để xem mô tả quy cách và hệ số đang tính.
+- Nếu một hộp có các vỉ khác cỡ, chỉ dùng tổng số viên trong hộp khi xác minh được tổng. Đếm vỉ rời theo số viên thực tế.
+- Đợt đang dùng giữ nguyên số đếm và hệ số đã lưu. Nút **Ghép file bổ sung** cho phép chọn danh mục riêng nếu cần, sau khi nhập danh mục kiểm kê.
 
 Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn/Lẻ và mẫu có Số lô/Hạn dùng bỏ Chẵn/Lẻ. Giữ từng dòng nguồn và từng lô; sheet trống không tạo khu. Cột Chẵn/Lẻ không được dùng làm tồn máy. Trường không có trong file để trống; tồn máy chưa biết là `null`, không phải 0.
 
@@ -89,7 +90,7 @@ Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**
 
 Kiểm thử trình duyệt dùng Playwright và hai phiên Chromium độc lập để mô phỏng hai khách cùng đợt. Kịch bản kiểm tra cập nhật định kỳ, mất mạng, kết nối lại và gửi lại khi mất phản hồi. Một kịch bản riêng kiểm tra chọn lô/kệ và bộ lọc NXT. SDK Supabase gọi máy chủ cục bộ mô phỏng Auth và PostgREST. Các hàm SQL chạy trên PGlite. Phạm vi này chưa bao gồm điện thoại thật, Supabase trực tuyến hay kết nối Realtime.
 
-`web/build.py` chỉ phát hành sáu tệp: `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
+`web/build.py` chỉ phát hành tám tệp gồm `index.html`, `catalog.js`, `catalog-data.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
 
 ## Điều kiện cập nhật bản cloud này
 

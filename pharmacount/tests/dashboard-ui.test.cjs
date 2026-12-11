@@ -120,11 +120,11 @@ test('the picker separates name and unit from ingredient, maker, lot and expiry 
   const context = view([first, item('Khác', 'Kho viên', 'A-02')], {a: {actual: 0}});
   context.renderResults();
   const text = context.$('results').innerHTML;
-  assert.ok(text.includes('<b>Mẫu</b><span> · Viên</span></span>'));
+  assert.ok(text.includes('<b>Mẫu 500 mg</b><span> · Viên</span></span>'));
   assert.ok(text.includes('<span>Dược chất · Hãng thử</span> · <span>Lô 01 · HSD 12/2028</span>'));
   assert.ok(text.includes('<b>Khác</b><span> · Viên</span></span><small class="picker-state" data-state="pending">Chưa kiểm</small>'));
   assert.ok(text.includes('data-state="done">Đã kiểm</small>'));
-  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|500 mg|picker-strength/);
+  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|picker-strength/);
   context.$('quickSearch').value = 'Dược chất';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [0]);

@@ -77,7 +77,8 @@ function inventoryHarness(confirmations = [true, true], options = {}) {
       Sheets: Object.fromEntries(Object.keys(grids).map(name => [name, {name}]))}),
       utils: {sheet_to_json: (sheet, options) => options.header === 1 ? grids[sheet.name] : fallbackRows}}};
   vm.createContext(context);
-  vm.runInContext(numbers + section('function normalize(s){', "$('sampleBtn').onclick="), context);
+  vm.runInContext(numbers + section('function packLabel(', 'function remapQuantities(')
+    + section('function normalize(s){', "$('sampleBtn').onclick="), context);
   return {context, elements, saves, views, alerts, prompts, grids, fallbackRows, filename,
     get renders() {return renders;}};
 }
@@ -151,7 +152,7 @@ function mergeHarness(options = {}) {
     }, renderStats: () => {}, renderCount: () => {renders++;},
     setTimeout: () => {timers.add(1); return 1;}, clearTimeout: timer => timers.delete(timer),
     Worker: class {
-      constructor(url) {assert.equal(url, './pack-worker.js?v=3'); workers.push(this); this.terminated = false;}
+      constructor(url) {assert.equal(url, './pack-worker.js?v=4'); workers.push(this); this.terminated = false;}
       postMessage(message) {
         posts.push(message);
         queueMicrotask(() => this.onmessage({data: options.result || mergeResult()}));
@@ -248,4 +249,36 @@ test('movement and packaging quantities are not stock, and a combined name colum
   ]);
   assert.equal(rows[0].strength, '');
   assert.deepEqual(Array.from(rows, row => row.stock), [null, null, 0, 12, 14, 50]);
+});
+
+test('new inventories use the shared catalog without importing a second file and keep lots separate', async () => {
+  const source = require('../catalog.js').create([['001','Mẫu','Thành phần','2mg','Viên','Hộp 3 vỉ x 10 viên','Hãng']]);
+  const rows = freeze(['A','B'].map(lot => ({'Mã dược':'001','Tên dược':'Thuốc cũ','Số lô':lot,'ĐVT':'Viên'})));
+  for (let i = 0; i < 2; i++) {
+    const view = inventoryHarness();
+    view.context.pharmaCatalog = source;
+    await view.context.importRows(rows);
+    assert.match(view.prompts[0], /Danh mục chung khớp 2\/2/);
+    const [first, second] = view.saves[0].items;
+    assert.deepEqual([first.lot, second.lot], ['A','B']);
+    assert.notEqual(first.id, second.id);
+    assert.equal(first.catalog.name, 'Mẫu');
+    assert.equal(second.catalog.ingredient, 'Thành phần');
+    assert.deepEqual(first.pack.map(p => p.factor), [30,1,10]);
+    assert.equal(second.packText, 'Hộp 3 vỉ x 10 viên');
+  }
+});
+
+test('an unclear supplemental pack cannot erase a known conversion', async () => {
+  const result = mergeResult();
+  result.entries[1].factor = 0;
+  result.entries[1].packText = 'Hộp 10 hoặc 20 viên';
+  const view = mergeHarness({result});
+  const before = view.context.state.items[1];
+  await view.elements.mergePacks.onclick();
+  const after = view.context.state.items[1];
+  assert.equal(after.pack, before.pack);
+  assert.equal(after.packText, before.packText);
+  assert.equal(after.catalog.ingredient, 'Hoạt chất thử');
+  assert.equal(view.context.packIssues.length, 1);
 });

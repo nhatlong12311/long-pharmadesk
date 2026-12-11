@@ -18,7 +18,7 @@ const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'0
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
-const files = new Set(['/dashboard.js','/storage.js','/nxt.js','/theme.css']);
+const files = new Set(['/catalog-data.js','/catalog.js','/dashboard.js','/storage.js','/nxt.js','/theme.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -253,5 +253,24 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   await p.locator('#count.active').waitFor();
   await p.tap('[data-i="4"]');
   assert.equal(await p.inputValue('#qty-0'),'7','Closing with a draft must retain its original item');
+  await p.close();
+});
+
+test('existing counts get shared details on a fresh phone without changing saved quantities',async()=>{
+  const p=await phone(390);
+  const previous={...item,code:'DUPHAT201',name:'Duphaston, 10mg, Hà Lan',expiry:'12/2030'};
+  const counts={[previous.id]:{actual:2,values:[2]}};
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'old.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items:[previous],counts}))});
+  await p.tap('[data-tab=count]');
+  const row=p.locator('#results .item');
+  assert.equal(await row.locator('.picker-title').textContent(),'Duphaston 10mg · Viên');
+  assert.equal(await row.locator('.picker-meta').textContent(),'Dydrogesteron · Abbott Biologicals B.V · Lô 01 · HSD 12/2030');
+  await row.tap();
+  assert.match(await p.textContent('#packSummary'),/Hộp 1 vỉ x 20 viên/);
+  assert.equal(await p.inputValue('#qty-0'),'2');
+  assert.equal(await p.locator('#quantityInputs [data-n]').count(),1);
+  assert.equal(await p.textContent('#actual'),'2 viên');
   await p.close();
 });

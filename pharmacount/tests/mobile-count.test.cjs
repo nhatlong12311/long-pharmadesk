@@ -18,6 +18,7 @@ const DRAFT_KEY = 'test-count-draft';
 const core = section('const safe=', 'function lotLabel(')
   + section('function normalize(s){', 'function field(')
   + section('function localHistoryEntry(', 'function upgradeLocalBlisters(')
+  + section('function packLabel(', 'function remapQuantities(')
   + section('function ownCount(', 'function localCountHistory(')
   + section('let visibleItemIndices=[];', 'function countFromSnapshot(')
   + section('function countFromSnapshot(', 'async function cloudRequest(')

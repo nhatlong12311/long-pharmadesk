@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=40"></head><body>
+<link rel="stylesheet" href="theme.css?v=41"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -17,8 +17,8 @@
   </section>
   <section class="workspace-card" aria-labelledby="drugCatalogCardTitle">
     <div class="workspace-card-heading"><h2 id="drugCatalogCardTitle">Danh mục thuốc</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
-    <button id="sidebarDrugCatalog" class="workspace-import" type="button" aria-controls="packExcel" aria-describedby="workspaceDrugCatalogFile">Nhập danh mục thuốc</button>
-    <p id="workspaceDrugCatalogFile" class="workspace-file">Chưa nhập file</p>
+    <button id="sidebarDrugCatalog" class="workspace-import" type="button" aria-controls="packExcel" aria-describedby="workspaceDrugCatalogFile">Ghép file bổ sung</button>
+    <p id="workspaceDrugCatalogFile" class="workspace-file">Đang tải danh mục chung…</p>
   </section>
   <section class="workspace-card workspace-overview" aria-labelledby="workspaceSummaryTitle">
     <div class="workspace-card-heading"><h2 id="workspaceSummaryTitle">Thông tin đợt</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
@@ -76,7 +76,7 @@
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
       </section>
       <section class="import-section" aria-labelledby="drugImportTitle">
-        <h2 id="drugImportTitle">Danh mục thuốc</h2><p class="muted">Bổ sung thông tin thuốc và quy cách theo mã thuốc.</p>
+        <h2 id="drugImportTitle">Danh mục thuốc</h2><p class="muted" id="sharedCatalogInfo"></p>
         <label for="packExcel">Danh mục thuốc (.xlsx)</label><input id="packExcel" type="file" accept=".xlsx">
         <button class="secondary" id="mergePacks">Ghép thông tin thuốc và quy cách</button><p id="packInfo" class="muted"></p><button id="downloadPackIssues" class="secondary" disabled>Xuất danh sách quy cách cần rà soát</button>
       </section>
@@ -162,6 +162,8 @@
 <script src="nxt.js?v=2"></script>
 <script src="dashboard.js?v=5"></script>
 <script src="storage.js?v=2"></script>
+<script src="catalog.js?v=1"></script>
+<script src="catalog-data.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
@@ -228,9 +230,10 @@ function lotLabel(value){
 }
 function drugDisplay(item){
  const profile=item.catalog?.name?item.catalog:item.display;
+ const common=globalThis.pharmaCatalog?.find(item);
  // Older inventories retained the source columns without a separate ingredient field.
  let legacy;
- if(item.ingredient==null&&item.raw&&typeof item.raw==='object'){
+ if((!item.ingredient||!item.manufacturer)&&item.raw&&typeof item.raw==='object'){
    legacy=legacyDrugDetails.get(item.raw);
    if(!legacy){
      legacy=readDrugDetails(rowFields(item.raw));
@@ -257,11 +260,11 @@ function drugDisplay(item){
    }
  }
  return {
-   name:profile?.name||legacyName||original,
-   ingredient:profile?.ingredient||item.ingredient||legacy?.ingredient||'',
-   strength:profile?.strength||item.strength||'',
-   unit:profile?.unit||item.unit||'',
-   manufacturer:profile?.manufacturer||manufacturer||embeddedManufacturer
+   name:profile?.name||common?.name||legacyName||original,
+   ingredient:item.catalog?.ingredient||profile?.ingredient||item.ingredient||legacy?.ingredient||common?.ingredient||'',
+   strength:profile?.strength||common?.strength||(item.strength!==item.name&&item.strength)||'',
+   unit:profile?.unit||common?.unit||item.unit||'',
+   manufacturer:item.catalog?.manufacturer||profile?.manufacturer||manufacturer||embeddedManufacturer||common?.manufacturer||''
  };
 }
 const legacyDrugDetails=new WeakMap();
@@ -531,8 +534,12 @@ function renderWorkspaceInfo(events=[]){
  const files=inventoryDashboard.catalogFiles(state.items);
  const inventoryFile=$('workspaceInventoryFile'),drugFile=$('workspaceDrugCatalogFile');
  inventoryFile.textContent=files.inventory||(files.hasInventory?'Đã có danh mục · chưa lưu tên file':'Chưa nhập file');
- drugFile.textContent=files.drugs||(files.hasDrugCatalog?'Đã có dữ liệu · chưa lưu tên file':'Chưa nhập file');
- inventoryFile.title=files.inventory;drugFile.title=files.drugs;
+ const size=globalThis.pharmaCatalog?.size;
+ const label=size?'Danh mục chung · '+dashboardNumber(size)+' mã':'Chưa tải được danh mục chung';
+ drugFile.textContent=files.drugs||label;
+ $('sharedCatalogInfo').textContent=size?label+'. Tự ghép theo mã khi nhập danh mục kiểm kê. Chỉ chọn file dưới đây nếu cần bổ sung cho đợt này.':
+   'Chưa tải được danh mục chung. Hãy tải lại trang hoặc ghép file thuốc riêng cho đợt này.';
+ inventoryFile.title=files.inventory;drugFile.title=drugFile.textContent;
  $('sidebarInventory').disabled=state.source==='cloud';
  $('sidebarDrugCatalog').disabled=state.source==='cloud'||!state.items.length;
  $('sidebarInventory').title=state.source==='cloud'?'Danh mục đã dùng cho đợt chung':'Mở ô Tệp danh mục';
@@ -623,10 +630,10 @@ function field(o,aliases){return rowFields(o)(aliases)}
 function rowFields(row){
  // Normalize each header once per row, including the units in ordinary XLSX headers.
  const columns=Object.keys(row).map(key=>({key,label:normalize(key).trim()}));
- return (aliases,partial=true)=>{
+ return (aliases,partial=true,skipEmpty=false)=>{
   const names=aliases.map(name=>normalize(name).trim());
   for(const name of names){
-   const column=columns.find(c=>c.label===name);
+   const column=columns.find(c=>c.label===name&&(!skipEmpty||String(row[c.key]??'').trim()));
    if(column)return row[column.key];
   }
   if(partial)for(const name of names){
@@ -638,8 +645,10 @@ function rowFields(row){
 }
 function readDrugDetails(read){
  // Require an actual ingredient name, never a column such as "Mã hoạt chất".
- const ingredient=read(['Hoạt chất','Tên hoạt chất','Hoạt chất chính','Tên hoạt chất chính','Dược chất','Tên dược chất','Thành phần hoạt chất','Active ingredient','INN'],false);
- const manufacturer=read(['Hãng sản xuất','Nhà sản xuất','Tên nhà sản xuất','Tên hãng sản xuất','Cơ sở sản xuất','Hãng SX','Nhà SX','Hãng SX thuốc','Manufacturer'],false);
+ const ingredient=read(['Hoạt chất','Tên hoạt chất','Hoạt chất chính','Tên hoạt chất chính','Dược chất','Tên dược chất','Thành phần hoạt chất',
+   'Hoạt chất (INN)','Tên hoạt chất (INN)','Hoạt chất, hàm lượng','Tên hoạt chất, hàm lượng','Hoạt chất, nồng độ, hàm lượng','Tên hoạt chất, nồng độ, hàm lượng','Active ingredient','INN'],false,true);
+ const manufacturer=read(['Hãng sản xuất','Nhà sản xuất','Tên nhà sản xuất','Tên hãng sản xuất','Cơ sở sản xuất','Tên cơ sở sản xuất',
+   'Hãng SX','Nhà SX','Tên hãng SX','Tên nhà SX','Cơ sở SX','Tên cơ sở SX','Hãng SX thuốc','Hãng sản xuất, nước sản xuất','Nhà sản xuất, nước sản xuất','Manufacturer'],false,true);
  return {ingredient:String(ingredient??'').trim(),manufacturer:String(manufacturer??'').trim()};
 }
 function inferBlisterPack(pack,description,unit){
@@ -704,7 +713,14 @@ function importRows(rows){
  const headers=Object.keys(rows[0]);
  const has=aliases=>headers.some(h=>aliases.some(a=>normalize(h)===normalize(a)||normalize(h).includes(normalize(a))));
  if(!has(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên'])&&!has(['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']))throw Error('Không nhận diện được cột tên/mã thuốc. Hãy kiểm tra hàng tiêu đề.');
- const items=parseRows(rows).map(item=>inventoryStorage.recallPack(localStorage,item));
+ const shared=globalThis.pharmaCatalog;
+ let matched=0;
+ const items=parseRows(rows).map(row=>{
+  const item=inventoryStorage.recallPack(localStorage,row);
+  const prepared=shared?.prepare(item)??item;
+  if(prepared!==item)matched++;
+  return prepared;
+ });
  if(!items.length)throw Error('Không tìm thấy dữ liệu thuốc. Kiểm tra hàng tiêu đề Excel.');
  const hasStock=items.some(item=>item.stock!==null);
  const invalid=items.filter(x=>x.stock!==null&&(!Number.isSafeInteger(x.stock)||x.stock<0));
@@ -716,20 +732,21 @@ function importRows(rows){
   ids.add(identity);
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
+ const summary=shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.';
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+x.name,x.code,x.lot&&'Lô '+x.lot,
    'tồn '+(x.stock===null?'chưa có':x.stock),x.sourceSheet&&'nhóm '+x.sourceSheet,x.shelf!==x.sourceSheet&&x.shelf,
-   box?'hộp ×'+box.factor:'chưa có hệ số hộp'].filter(Boolean).join(' | ');
+   box?packLabel(x,'Hộp').toLowerCase()+' ×'+box.factor:'chưa có hệ số hộp'].filter(Boolean).join(' | ');
  }).join('\n');
- if(!confirm('XEM TRƯỚC '+Math.min(items.length,20)+'/'+items.length+' DÒNG\n\n'+preview+'\n\n'+(!hasStock?'Danh mục không có tồn máy; KHÔNG tự kết luận chênh lệch.\n':'')+duplicateWarning+'\nKiểm tra mã, lô, tồn và hệ số quy đổi. Tiếp tục nhập?'))return;
+ if(!confirm('XEM TRƯỚC '+Math.min(items.length,20)+'/'+items.length+' DÒNG\n'+summary+'\n\n'+preview+'\n\n'+(!hasStock?'Danh mục không có tồn máy; KHÔNG tự kết luận chênh lệch.\n':'')+duplicateWarning+'\nKiểm tra mã, lô, tồn và hệ số quy đổi. Tiếp tục nhập?'))return;
  if(state.items.length&&!confirm('Thay danh mục hiện tại và xóa kết quả đã nhập trên thiết bị? Hãy sao lưu JSON/Excel trước.'))return;
  if(state.source==='cloud')throw Error('Đang tham gia đợt chung. Hãy ngắt kết nối trước khi thay danh mục.');
  const run=state;
  return commitLocalState({...newData(),name:run.name,items},run).then(()=>{
   selected=0;renderStats();
   const sheets=new Set(items.map(item=>item.sourceSheet).filter(Boolean));
-  $('importInfo').textContent='Đã nhận '+items.length+' dòng'+(sheets.size?' từ '+sheets.size+' sheet':'')+'; '+collisions.length+' dòng trùng trong cùng sheet/mã/lô/kệ cần rà soát. Giữ nguyên từng dòng Excel để tránh mất dữ liệu.';
+  $('importInfo').textContent='Đã nhận '+items.length+' dòng'+(sheets.size?' từ '+sheets.size+' sheet':'')+'. '+summary+' '+collisions.length+' dòng trùng trong cùng sheet/mã/lô/kệ cần rà soát.';
   show('count',true);
  });
 }
@@ -807,7 +824,7 @@ $('mergePacks').onclick = async () => {
   try {
     const buffer = await file.arrayBuffer();
     const result = await new Promise((resolve, reject) => {
-      worker = new Worker('./pack-worker.js?v=3');
+      worker = new Worker('./pack-worker.js?v=4');
       timeout = setTimeout(() => reject(Error('Đọc file quá lâu. Hãy lưu lại .xlsx chỉ có bảng danh mục và thử lại.')), 120000);
       worker.onmessage = e => {
         if (e.data.type === 'progress') status.textContent = e.data.message;
@@ -819,7 +836,7 @@ $('mergePacks').onclick = async () => {
       worker.postMessage({ buffer, codes: [...new Set(itemsAtStart.map(i => i.code))] }, [buffer]);
     });
     if(state!==run||run.source!=='local'||run.items!==itemsAtStart)throw Error('Danh mục kiểm kê đã thay đổi. Hãy chọn lại tệp.');
-    if(!result.identifiedSheets)throw Error('Không nhận diện được cột mã thuốc và tên thuốc hoặc quy cách.');
+    if(!result.identifiedSheets)throw Error('Không nhận diện được cột mã thuốc và ít nhất một cột tên thuốc, hoạt chất, hãng sản xuất hoặc quy cách.');
     const normalized=value=>normalize(value).trim();
     const catalogCode=value=>String(value??'').trim().toLowerCase();
     const map=new Map();
@@ -828,7 +845,7 @@ $('mergePacks').onclick = async () => {
       if(!map.has(key))map.set(key,[]);
       map.get(key).push(entry);
     }
-    let matched=0,ambiguous=0,unknown=0,preserved=0;
+    let matched=0,ambiguous=0,unknown=0,preserved=0,withIngredient=0,withMaker=0;
     const issues=[];
     const next=itemsAtStart.map(item=>{
       const options=map.get(catalogCode(item.code))||[];
@@ -836,9 +853,19 @@ $('mergePacks').onclick = async () => {
       matched++;
       const profiles=new Map();
       for(const {name,strength,unit,manufacturer,ingredient} of options){
-        if(name)profiles.set(JSON.stringify([name,strength,unit,manufacturer,ingredient]),{name,strength,unit,manufacturer,ingredient});
+        if(!name&&!ingredient&&!manufacturer)continue;
+        const data=name?{name,strength,unit}:{};
+        if(ingredient)data.ingredient=ingredient;
+        if(manufacturer)data.manufacturer=manufacturer;
+        profiles.set(JSON.stringify(data),data);
       }
-      const updated=profiles.size===1?{...item,catalog:profiles.values().next().value}:item;
+      let updated=item;
+      if(profiles.size===1){
+        const profile=profiles.values().next().value;
+        if(profile.ingredient)withIngredient++;
+        if(profile.manufacturer)withMaker++;
+        updated={...item,catalog:profile.name?profile:{...item.catalog,...profile}};
+      }
       if(profiles.size>1)issues.push({item,status:'Mã có nhiều thông tin thuốc khác nhau',pack:''});
       const packs=options.filter(option=>option.packText||option.factor);
       if(!packs.length)return updated;
@@ -852,13 +879,18 @@ $('mergePacks').onclick = async () => {
         return updated;
       }
       const pack=unique[0];
-      if(!pack.factor){unknown++;issues.push({item,status:'Không xác định chắc chắn số đơn vị/hộp',pack:pack.packText})}
+      if(!pack.factor){
+        unknown++;issues.push({item,status:'Không xác định chắc chắn số đơn vị/hộp',pack:pack.packText});
+        return item.packText||item.pack.some(p=>p.name!=='Đơn vị lẻ')?updated:{...updated,packText:pack.packText};
+      }
       const units=pack.factor>1?[{name:'Hộp',factor:pack.factor},{name:'Đơn vị lẻ',factor:1}]:[{name:'Đơn vị lẻ',factor:1}];
       if(pack.blister>0)units.push({name:'Vỉ',factor:pack.blister});
       return {...updated,packText:pack.packText||item.packText,pack:inferBlisterPack(units,pack.packText,item.unit)};
     });
     if (!matched) throw Error('Đã quét ' + result.scanned + ' dòng nhưng không tìm thấy mã trùng với danh mục kiểm kê.');
+    const coverage='Có hoạt chất cho '+withIngredient+'/'+matched+' dòng, có hãng sản xuất cho '+withMaker+'/'+matched+' dòng.';
     if (confirm('Đã quét ' + result.scanned.toLocaleString('vi-VN') + ' dòng.\n'
+      + coverage+'\n'
       + 'Khớp mã: ' + matched + '. Hệ số chưa rõ: ' + unknown + '.\n'
       + 'Có nhiều quy cách: ' + ambiguous + '. Đã có số kiểm nên giữ nguyên: ' + preserved + '.\n\n'
       + 'Cập nhật tên hiển thị và quy cách cho các dòng phù hợp?')) {
@@ -867,7 +899,7 @@ $('mergePacks').onclick = async () => {
       packIssues=issues;
       $('downloadPackIssues').disabled=!packIssues.length;
       renderStats(); renderCount();
-      status.textContent = 'Đã ghép danh mục thuốc cho ' + matched + ' dòng; ' + issues.length + ' dòng cần rà soát.';
+      status.textContent = 'Đã ghép danh mục thuốc cho ' + matched + ' dòng. ' + coverage+' '+issues.length+' dòng cần rà soát.';
     } else {
       status.textContent = 'Đã hủy, dữ liệu không thay đổi.';
     }
@@ -893,7 +925,7 @@ async function editCountUnit(name){
   if (lock || (cloud && (!client || !user || !run.packEditing || run.closedAt))) return;
   const item = state.items[selected];
   if (!item) return;
-  const label=name.toLowerCase();
+  const label=packLabel(item,name).toLowerCase();
   const entered = prompt('Số ' + item.unit + ' trong 1 '+label+' đối với ' + item.name + ':', item.pack.find(p=>p.name===name)?.factor || '');
   if (entered === null) return;
   const factor = Number(entered);
@@ -950,7 +982,7 @@ async function editCountUnit(name){
     if(saved)counts[lot.id]={...saved,values,actual,
       history:saved.history??[localHistoryEntry(saved,lot.pack,false)]};
     replacements.set(lot.id,{...lot,pack:next,
-      packText:next.filter(p=>p.name==='Hộp'||p.name==='Vỉ').map(p=>'1 '+p.name.toLowerCase()+' = '+p.factor+' '+lot.unit).join(' · ')});
+      packText:next.filter(p=>p.name==='Hộp'||p.name==='Vỉ').map(p=>'1 '+packLabel(lot,p.name).toLowerCase()+' = '+p.factor+' '+lot.unit).join(' · ')});
   }
   try{
     await commitLocalState({...run,counts,items:run.items.map(lot=>replacements.get(lot.id)||lot)},run);
@@ -963,6 +995,11 @@ async function editCountUnit(name){
     }
     renderStats();renderResults();
   }catch(error){alert(error.message)}
+}
+// Preserve 'Hộp' as the storage and sync key, while showing the actual outer container.
+function packLabel(item,name){
+ const text=item.packText||globalThis.pharmaCatalog?.find(item)?.packText||'';
+ return name==='Hộp'&&/^\s*(?:1 )?th[ùu]ng[\s/]/iu.test(text)?'Thùng':name;
 }
 function remapQuantities(previous,next,values,initial){
  return next.map(p=>{
@@ -1338,13 +1375,16 @@ function renderResults(){
   filtered?(ids.length?'Tìm thấy '+ids.length+' mặt hàng.':'Không tìm thấy thuốc phù hợp.'):'';
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
  const markup=ids.map(i=>{
-  const item=state.items[i],{name,unit,ingredient,manufacturer}=drugDisplay(item);
+  const item=state.items[i],{name,unit,ingredient,manufacturer,strength}=drugDisplay(item);
+  const dose=String(strength||'').trim();
+  const compact=value=>normalize(value).replace(/\s/g,'');
+  const title=dose&&!compact(name).includes(compact(dose))?name+' '+dose:name;
   const details=[ingredient,manufacturer].map(v=>String(v??'').trim()).filter(Boolean).join(' · ');
   const expiry=String(item.expiry??'').trim();
   const batch=[lotLabel(item.lot),expiry&&'HSD '+expiry].filter(Boolean).join(' · ');
   const meta=[details,batch].filter(Boolean).map(text=>'<span>'+safe(text)+'</span>').join(' · ');
   return '<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+
-    '<span class="picker-title"><b>'+safe(name)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
+    '<span class="picker-title"><b>'+safe(title)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
     (meta?'<small class="muted picker-meta">'+meta+'</small>':'')+
     '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small></button>';
  }).join('');
@@ -1388,14 +1428,16 @@ function isTablet(item){
 }
 function renderQuantityInputs(item){
  const packs=draftPack;
- const factors=packs.filter(p=>p.name!=='Đơn vị lẻ').map(p=>'1 '+p.name.toLowerCase()+' = '+p.factor+' '+item.unit);
- $('packSummary').textContent='Quy cách · '+(factors.join(' · ')||item.unit);
+ const factors=packs.filter(p=>p.name!=='Đơn vị lẻ').map(p=>'1 '+packLabel(item,p.name).toLowerCase()+' = '+p.factor+' '+item.unit);
+ $('setPackFactor').textContent='Đổi '+packLabel(item,'Hộp').toLowerCase();
+ const description=item.packText||globalThis.pharmaCatalog?.find(item)?.packText;
+ $('packSummary').textContent=[description&&'Quy cách · '+description,factors.length?'Đang tính · '+factors.join(' · '):'Đếm theo '+item.unit].filter(Boolean).join(' · ');
  const names=isTablet(item)?['Hộp','Vỉ','Đơn vị lẻ']:['Hộp','Đơn vị lẻ'];
  $('quantityInputs').innerHTML=names.map((name,index)=>{
-  const k=packs.findIndex(pack=>pack.name===name);
-  if(k<0)return '<div class="quantity-tile quantity-missing"><label for="missing-'+index+'">'+name+'</label><input id="missing-'+index+'" disabled placeholder="—"><span class="quantity-help">Chưa có quy cách</span></div>';
+  const k=packs.findIndex(pack=>pack.name===name),label=packLabel(item,name);
+  if(k<0)return '<div class="quantity-tile quantity-missing"><label for="missing-'+index+'">'+label+'</label><input id="missing-'+index+'" disabled placeholder="—"><span class="quantity-help">Chưa có quy cách</span></div>';
   const factor=packs[k].factor;
-  return '<div class="quantity-tile"><label for="qty-'+k+'">'+name+
+  return '<div class="quantity-tile"><label for="qty-'+k+'">'+label+
    (factor>1?' <small>×'+factor+'</small>':'')+'</label><input id="qty-'+k+
    '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" data-n="'+k+'" value="'+safe(draft[k])+'"></div>';
  }).join('');
