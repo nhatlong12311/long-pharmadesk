@@ -280,20 +280,8 @@ html:has(#editor[open]) { overflow: hidden; }
 #export.active { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 18px; align-items: start; }
 #review.active { display: grid; gap: 18px; }
 .count-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
-#results .item {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
-  gap: 2px 8px;
-  align-items: start;
-  line-height: 1.4;
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 68px;
-}
-#results .picker-state { margin: 0; }
-#results .picker-detail, #results .picker-location { grid-column: 1 / -1; }
-#results .picker-detail { font-size: .9rem; font-weight: 500; }
-#results .picker-location { font-size: .82rem; }
-#countFinder .row h2 { margin: 0; }
+#results .item { position: relative; }
+#results .picker-state { position: absolute; inset-block-start: 10px; inset-inline-end: 8px; margin: 0; }
 #comparison:empty { display: none; }
 @media (max-width: 1320px) {
   body { padding: 15px; }
@@ -492,9 +480,6 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
   #results .item { min-height: 56px; padding: 11px 9px; }
   #results .item[aria-current="true"] { box-shadow: inset 3px 0 #426b3c; }
   #countFinder :is(input,select) { min-height: 48px; font-size: 1rem; }
-  .count-filters select { padding-left: 9px; padding-right: 25px; background-position: right 8px center; }
-  #countFinder .row h2 { font-size: 1.1rem; }
-  #quickSearch::placeholder { font-size: .9rem; }
   #editor #drugTitle { margin-top: 2px; font-size: 1.2rem; line-height: 1.4; }
   #editor #drugMeta { font-size: .85rem; line-height: 1.55; }
   #editor #quantityInputs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; }
@@ -535,7 +520,7 @@ button.danger { background: #9d384c; color: white; }
 #countFinder #results.touch-scrolling { overscroll-behavior-y: contain; }
 #countFinder #results { margin-top: 10px; max-height: 510px; overflow: auto; }
 @media (max-width: 799px) {
-  #countFinder #results { max-height: clamp(260px,calc(100dvh - 465px),520px); }
+  #countFinder #results { max-height: 308px; }
 }
 
 .manufacturer, #drugManufacturer { margin: 3px 0 8px; color: var(--muted); font-size: .82rem; }
@@ -660,6 +645,8 @@ button.danger { background: #9d384c; color: white; }
 @media (prefers-reduced-transparency: reduce) {
   body, .app-frame { background: #f1f4f1; }
 }
+
+#countFinder #results .item { padding-inline-end: 6rem; }
 
 #editor #countConflict:not([hidden]) ~ .pack-actions button { display: none; }
 #editor .pack-actions { gap: 0 12px; align-items: baseline; color: var(--muted); }

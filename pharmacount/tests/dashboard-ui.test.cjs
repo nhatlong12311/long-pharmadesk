@@ -114,15 +114,21 @@ test('workspace latest save uses the audit person when a team snapshot has the s
   assert.equal(context.$('workspaceSavedDrug').textContent, 'Shared drug');
 });
 
-test('identical lots show their shelf, and the done filter includes saved zero without stock', () => {
+test('the compact list shows unit and lot after the name, with strength on its own line', () => {
+  const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01', strength: '500 mg'};
+  const context = view([first, item('Khác', 'Kho viên', 'A-02')], {a: {actual: 0}});
+  context.renderResults();
+  const text = context.$('results').innerHTML;
+  assert.ok(text.includes('<b>Mẫu</b> · Viên · Lô 01<small class="muted picker-strength">500 mg</small>'));
+  assert.ok(text.includes('<b>Khác</b> · Viên<small class="picker-state" data-state="pending">Chưa kiểm</small>'));
+  assert.ok(text.includes('data-state="done">Đã kiểm</small>'));
+  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|picker-location|picker-detail/);
+});
+
+test('identical lots remain searchable by code and shelf, and the done filter includes saved zero', () => {
   const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01'};
   const second = {...first, id: 'b', shelf: 'A-02'};
   const context = view([first, second], {b: {actual: 0}});
-  context.renderResults();
-  const text = context.$('results').innerHTML;
-  assert.match(text, /Mã 001/);
-  assert.match(text, /A-01/);
-  assert.match(text, /A-02/);
   context.$('statusFilter').value = 'done';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
@@ -130,7 +136,8 @@ test('identical lots show their shelf, and the done filter includes saved zero w
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), []);
   context.$('statusFilter').value = '';
-  context.$('quickSearch').value = '  A-02   Mẫu  ';
+  context.$('quickSearch').value = '  A-02   Mẫu  001 ';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
+  assert.equal(context.$('finderStatus').textContent, 'Tìm thấy 1 mặt hàng.');
 });

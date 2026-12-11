@@ -369,6 +369,17 @@ test('local recovery compares the saved item revision, including zero, and allow
   assert.deepEqual(Array.from(saved.counts.A.history, entry => entry.actual), [4, 3]);
 });
 
+test('the shelf heading tracks the selected group, shelf and original list position', () => {
+  const state = run();
+  state.items[1].sourceSheet = 'Kho viên';
+  const view = harness({state});
+  assert.equal(view.$('position').textContent, 'Nhóm A · 1/2');
+  view.$('quickSearch').value = 'thuoc b';
+  view.context.renderResults();
+  view.$('results').children[0].onclick();
+  assert.equal(view.$('position').textContent, 'Nhóm Kho viên · B · 2/2');
+});
+
 test('the finder keeps filters for the current run and clears them when switching inventories', () => {
   const view = harness();
   view.$('statusFilter').value = 'pending';

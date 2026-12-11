@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=38"></head><body>
+<link rel="stylesheet" href="theme.css?v=39"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -84,7 +84,7 @@
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
   </div></details>
 </section>
-<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tên, mã, lô, kệ hoặc hàm lượng" enterkeyhint="search"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
+<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Tìm mã, tên, hàm lượng, nhóm, kệ hoặc lô..." enterkeyhint="search"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p><p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p><div id="quantityInputs" class="grid"></div>
 <div id="countConflict" class="count-conflict" role="alert" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
 <div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual" aria-live="polite">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted"></div></div>
@@ -1294,7 +1294,6 @@ function renderResults(){
  const status=$('statusFilter').value,scope=$('shelfFilter').value;
  const group=scope.startsWith('group:')?scope.slice(6):'',shelf=scope.startsWith('shelf:')?scope.slice(6):'';
  const ids=[];
- let checked=0;
  state.items.forEach((item,i)=>{
   if(group&&inventoryDashboard.groupName(item)!==group)return;
   if(shelf&&(item.shelf||'Chưa phân kệ')!==shelf)return;
@@ -1314,24 +1313,19 @@ function renderResults(){
    if(!terms.every(term=>text.includes(term)))return;
   }
   ids.push(i);
-  if(count)checked++;
  });
  visibleItemIndices=ids;
  const filtered=Boolean(terms.length||group||shelf||status);
- $('position').textContent=ids.length?'Đã kiểm '+checked+'/'+ids.length:'';
  $('finderStatus').textContent=!state.items.length?'Đợt kiểm kê chưa có mặt hàng.':
-  filtered?(ids.length?'Tìm thấy '+ids.length+' dòng.':'Không tìm thấy thuốc phù hợp.'):'';
+  filtered?(ids.length?'Tìm thấy '+ids.length+' mặt hàng.':'Không tìm thấy thuốc phù hợp.'):'';
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
  const markup=ids.map(i=>{
   const item=state.items[i],{name,strength,unit}=drugDisplay(item);
-  const detail=[strength,unit,lotLabel(item.lot)].filter(Boolean).join(' · ');
-  const area=inventoryDashboard.groupName(item);
-  const shelf=item.shelf&&item.shelf!==area?(/^ke\b/.test(normalize(item.shelf).trim())?item.shelf:'Kệ '+item.shelf):'';
-  const location=[item.code&&'Mã '+item.code,area,shelf].filter(Boolean).join(' · ');
+  const label=[unit,lotLabel(item.lot)].filter(Boolean).join(' · ');
   return '<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'"><b>'+safe(name)+'</b>'+
-   '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>'+
-   (detail?'<span class="picker-detail">'+safe(detail)+'</span>':'')+
-   '<small class="muted picker-location">'+safe(location)+'</small></button>';
+    (label?' · '+safe(label):'')+
+    (strength?'<small class="muted picker-strength">'+safe(strength)+'</small>':'')+
+    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small></button>';
  }).join('');
  if(markup===pickerMarkup)return;
  $('results').innerHTML=markup;
@@ -1389,6 +1383,7 @@ function renderQuantityInputs(item){
 function renderEditor(){
  const x=state.items[selected];if(!x)return;updateConfirmButton();
  const group=inventoryDashboard.groupName(x);
+ $('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;
  $('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=drugManufacturer(x);$('drugManufacturer').hidden=!drugManufacturer(x);
  const shelf=x.shelf&&x.shelf!==group?(/^ke\b/.test(normalize(x.shelf).trim())?x.shelf:'Kệ '+x.shelf):'';
  $('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),'Khu '+group,shelf].filter(Boolean).join(' · ');
