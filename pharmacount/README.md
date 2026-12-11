@@ -1,6 +1,6 @@
 # PharmaCount — kiểm kê kho Dược
 
-Mã nguồn đang được hoàn thiện trên nhánh `feat/pharmacount-orbit-dashboard`, trong [PR #39](https://github.com/nhatlong12311/long-pharmadesk/pull/39). PharmaCount ghi nhận số đếm, đối chiếu và xuất báo cáo; không tự sửa tồn của phần mềm kho gốc.
+[PharmaCount](https://nhatlong12311.github.io/long-pharmadesk/pharmacount/) ghi nhận số đếm, đối chiếu và xuất báo cáo. Ứng dụng không tự sửa tồn của phần mềm kho gốc.
 
 Tài liệu hiện hành: [Vận hành và kết nối nhiều máy](OPERATIONS.md), [Kết quả rà soát ngày 05/12/2026](AUDIT.md), [Bàn giao kỹ thuật](CODEX_HANDOFF.md).
 
@@ -46,7 +46,7 @@ JSON backup được kiểm tra danh mục, ID, quy cách, số đếm, lịch s
 
 Bản nháp có thể được đề nghị khôi phục sau khi tải lại tab. Người kiểm phải xem lại và bấm xác nhận; khôi phục bản nháp không tạo một lượt kiểm. Nếu phiên bản số đếm hoặc quy cách đã đổi trên máy khác, ứng dụng yêu cầu xử lý xung đột trước khi lưu.
 
-SessionStorage không phải hàng đợi tự gửi khi có mạng. Đóng tab, xóa dữ liệu trình duyệt hoặc trình duyệt không giữ được bản nháp có thể làm mất phần chưa xác nhận. Khi cloud báo chưa xác nhận hoặc mất mạng, giữ trang đang nhập, kiểm tra trạng thái rồi thử lại. Chỉ coi là đã lưu cloud khi có phản hồi máy chủ.
+Khi mất mạng, giữ tab đang nhập mở. Khi kết nối lại, ứng dụng cập nhật tổng của nhóm và giữ số đang nhập để bạn kiểm tra. Bản nháp không tự gửi. Nếu chưa có xác nhận từ máy chủ, bấm xác nhận lại với cùng số và ghi chú. Ứng dụng dùng lại mã thao tác để tránh ghi trùng nếu máy chủ đã lưu nhưng phản hồi bị mất. Đóng tab hoặc xóa dữ liệu trình duyệt có thể làm mất bản nháp.
 
 ## Cách nhiều máy cùng làm việc
 
@@ -74,15 +74,20 @@ Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách
 
 NXT so tồn cuối với tổng đã kiểm theo mã/lô và đơn vị. Nếu thiếu lượt kiểm hoặc đơn vị không phù hợp, hiển thị chưa đủ đối chiếu. File không có lô được so với tổng các lô cùng mã sau khi kiểm đủ; không suy diễn tồn thiếu thành 0. Xếp ưu tiên theo số lượng trong đơn vị của từng thuốc, không theo tiền.
 
+Từ **Tổng quan** hoặc **Đối chiếu NXT**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Sau khi lưu, bấm **Đóng** để trở về danh sách với từ khóa và bộ lọc cũ. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
+
 ## Cài kiểm thử và xuất bản
 
-Từ thư mục gốc repository:
+Chạy các lệnh sau từ thư mục gốc với Node.js 22 trở lên. Đặt `CHROMIUM_PATH` theo vị trí Chrome hoặc Chromium trên máy.
 
     npm ci --prefix pharmacount
     node --test pharmacount/tests/*.test.cjs
+    CHROMIUM_PATH=/usr/bin/chromium node --test pharmacount/tests/mobile.browser.cjs
     python3 -m unittest discover -s pharmacount/tests -p 'test_*.py' -v
 
 Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**, khóa trong `pharmacount/package-lock.json`. Nó không được đưa vào website. Test SQL thực thi migration/RPC trên PostgreSQL/WASM, với Auth claims và quyền mặc định của Supabase được mô phỏng.
+
+Kiểm thử trình duyệt dùng Playwright và hai phiên Chromium độc lập để mô phỏng hai khách cùng đợt. Kịch bản kiểm tra cập nhật định kỳ, mất mạng, kết nối lại và gửi lại khi mất phản hồi. Một kịch bản riêng kiểm tra chọn lô/kệ và bộ lọc NXT. SDK Supabase gọi máy chủ cục bộ mô phỏng Auth và PostgREST. Các hàm SQL chạy trên PGlite. Phạm vi này chưa bao gồm điện thoại thật, Supabase trực tuyến hay kết nối Realtime.
 
 `web/build.py` chỉ phát hành sáu tệp: `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
 
@@ -90,4 +95,4 @@ Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**
 
 **Phải áp dụng `supabase-count-consistency.sql` sau `supabase-count-receipt.sql` trước khi dùng frontend mới để lưu đợt chung.** Thứ tự đầy đủ và cách kiểm hai máy nằm trong [OPERATIONS.md](OPERATIONS.md). Sau cập nhật, các tab cũ cần tải lại vì lưu mới phải gửi snapshot quy cách.
 
-Trong đợt rà soát này, **218/218 kiểm thử Node** (gồm 8 ca PostgreSQL/PGlite) và **2/2 kiểm thử artifact** đạt. Đã thử browser ở khung 360px, 390px, tablet 768px, desktop và xung đột giữa hai tab cục bộ. CI cần đối chiếu theo head SHA tại mục Checks của PR. Kết nối quản trị Supabase chưa được kết nối, migration mới chưa chạy trên Supabase thật và chưa thử lại bằng hai tài khoản thật. [AUDIT.md](AUDIT.md) ghi rõ phạm vi bằng chứng.
+Xem kết quả theo từng commit trong [GitHub Actions](https://github.com/nhatlong12311/long-pharmadesk/actions/workflows/pharmacount-check.yml). [AUDIT.md](AUDIT.md) ghi lại phạm vi đợt rà soát ngày 05/12/2026.

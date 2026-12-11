@@ -2,6 +2,8 @@
   "name": "pharmacount-tests",
   "private": true,
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.1"
+    "@electric-sql/pglite": "0.6.1",
+    "@supabase/supabase-js": "2.120.0",
+    "playwright-core": "1.58.2"
   }
 }

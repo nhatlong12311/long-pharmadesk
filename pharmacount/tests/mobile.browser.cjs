@@ -1,0 +1,219 @@
+'use strict';
+
+// Chromium talks to a loopback-only Supabase test double via the actual browser SDK.
+// Auth and the HTTP adapter are simulated. SQL, count RPCs and browser storage are real.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {randomUUID} = require('node:crypto');
+const {createServer} = require('node:http');
+const {readFileSync} = require('node:fs');
+const path = require('node:path');
+const {chromium} = require('playwright-core');
+const {testDatabase, queryAs} = require('./test-db.cjs');
+
+const base = path.join(__dirname, '..');
+const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: false};
+const guests = [0, 1].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
+  stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
+const errors = [], operations = [];
+let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
+const files = new Set(['/dashboard.js','/storage.js','/nxt.js','/theme.css']);
+const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
+
+async function handle(req,res) {
+  const url = new URL(req.url,origin), route = url.pathname;
+  if (route === '/') {
+    const html = readFileSync(path.join(base,'index.html'),'utf8')
+      .replace(/id="sbUrl" value="[^"]*"/,'id="sbUrl" value="'+origin+'"')
+      .replace(/id="sbKey" value="[^"]*"/,'id="sbKey" value="local-test"');
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    return res.end(html);
+  }
+  if (files.has(route)) {
+    res.setHeader('Content-Type',route.endsWith('.css')?'text/css':'application/javascript');
+    return res.end(readFileSync(path.join(base,route)));
+  }
+  res.setHeader('Content-Type','application/json');
+  const send = body => res.end(JSON.stringify(body,(_,v)=>typeof v==='bigint'?String(v):v));
+  if (route==='/auth/v1/signup') {
+    const guest = guests[guestIndex++];
+    return send({access_token:guest.sub,token_type:'bearer',refresh_token:randomUUID(),
+      expires_in:3600,user:{id:guest.sub,is_anonymous:true,role:'authenticated'}});
+  }
+  const user = guests.find(g=>req.headers.authorization==='Bearer '+g.sub);
+  if (!user) { res.statusCode=401; return send({message:'Test identity required'}); }
+  let body='';
+  for await (const part of req) body+=part;
+  const args = JSON.parse(body||'{}');
+  const query = (sql,params) => as(user,sql,params);
+  switch (route) {
+    case '/rest/v1/rpc/pc_join_inventory':
+      return send((await query('select pc_join_inventory($1,$2) id',[args.p_token,args.p_name]))[0].id);
+    case '/rest/v1/inventory_sessions': {
+      const rows = await query('select * from inventory_sessions where id=$1',[url.searchParams.get('id').slice(3)]);
+      return send(req.headers.accept.includes('vnd.pgrst.object')?rows[0]:rows);
+    }
+    case '/rest/v1/inventory_items':
+      return send(await query('select id,drug from inventory_items where session_id=$1 order by id',
+        [url.searchParams.get('session_id').slice(3)]));
+    case '/rest/v1/rpc/pc_inventory_count_snapshot':
+      return send(await query('select * from pc_inventory_count_snapshot($1,$2,$3,$4)',
+        [args.p_session,args.p_offset,args.p_limit,args.p_item]));
+    case '/rest/v1/rpc/pc_submit_count': {
+      operations.push(args.p_operation);
+      const [row] = await query('select pc_submit_count($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb) receipt',
+        [args.p_session,args.p_item,args.p_expected,args.p_operation,args.p_values,args.p_note,args.p_expected_pack]);
+      if (dropReceipt) return res.destroy();
+      return send(row.receipt);
+    }
+    default: throw Error('Unexpected request '+route);
+  }
+}
+
+test.before(async()=>{
+  db=await testDatabase([owner,...guests]);
+  server=createServer((req,res)=>handle(req,res).catch(error=>{
+    errors.push(error.message);res.statusCode=500;res.end(JSON.stringify({message:error.message}));
+  }));
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  origin='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+});
+test.after(async()=>{
+  await browser?.close();
+  server?.close();
+  await db?.close();
+  assert.deepEqual(errors,[]);
+});
+
+async function phone(width,params='') {
+  const page=await browser.newPage({viewport:{width,height:800},hasTouch:true,isMobile:true,locale:'vi-VN'});
+  page.setDefaultTimeout(10000);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',async d=>{if(d.type()==='alert'&&!d.message().includes('Chưa xác nhận')) errors.push(d.message());await d.accept();});
+  await page.route('https://**/*',route=>{
+    const url=route.request().url();
+    if(url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js'))
+      return route.fulfill({path:path.join(base,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),contentType:'application/javascript'});
+    // No Excel import in this suite and no external requests.
+    if(!url.includes('cdn.sheetjs.com'))errors.push('Unexpected outbound host: '+new URL(url).host);
+    return route.fulfill({body:'',contentType:'application/javascript'});
+  });
+  await page.goto(origin+'/'+params);
+  return page;
+}
+async function join(width,token,name){
+  const p=await phone(width,'?guest='+token);
+  await p.fill('#guestName',name);
+  await p.tap('#guestSubmit');
+  await p.tap('#results [data-i="0"]');
+  return p;
+}
+async function save(p,value){
+  await p.fill('#qty-0',String(value));
+  await p.tap('#confirm');
+  await p.locator('#saveState').filter({hasText:'trên máy chủ'}).waitFor();
+}
+async function waitTotal(p,amount){
+  await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
+}
+
+test('two guest phones poll, disconnect, reconnect and retry a lost receipt without double counting',async()=>{
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Đợt thử',[item]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const history=()=>as(owner,'select * from pc_count_history($1,null)',[id]);
+  const a=await join(360,token,'An'),b=await join(390,token,'Bình');
+  const draft=()=>b.evaluate(()=>JSON.parse(sessionStorage.getItem('pharmacount-pending-draft-v1')));
+  await save(a,20);
+  await waitTotal(b,20); // No manual refresh. Anonymous guest polling interval is 5s.
+  assert.equal(await b.inputValue('#qty-0'),'0');
+  await b.context().setOffline(true);
+  await b.locator('#countConnection[data-state=offline]').waitFor();
+  await b.fill('#qty-0','30');
+  await b.tap('#confirm');
+  await b.locator('#saveState').filter({hasText:'Giữ tab mở'}).waitFor();
+  const offlineDraft=await draft();
+  assert.deepEqual(offlineDraft.values,['30']);
+  assert.ok(offlineDraft.operation.id);
+  assert.equal((await history()).length,1);
+  await save(a,25);
+  await b.context().setOffline(false);
+  await waitTotal(b,25);
+  assert.equal(await b.inputValue('#qty-0'),'30');
+  assert.equal((await history()).length,2,'Reconnect must not submit an unconfirmed draft');
+  const beforeSubmit=operations.length;
+  dropReceipt=true;
+  await b.tap('#confirm');
+  await b.locator('#saveState').filter({hasText:'Giữ tab mở'}).waitFor();
+  dropReceipt=false;
+  const beforeRetry=operations.length;
+  assert.ok(beforeRetry>beforeSubmit);
+  assert.equal((await history()).length,3);
+  await b.tap('#confirm');
+  await b.locator('#saveState').filter({hasText:'trên máy chủ'}).waitFor();
+  assert.ok(operations.length>beforeRetry);
+  assert.deepEqual([...new Set(operations.slice(beforeSubmit))],[offlineDraft.operation.id]);
+  assert.equal(await draft(),null);
+  assert.equal((await history()).length,3);
+  await Promise.all([waitTotal(a,55),waitTotal(b,55)]);
+  assert.equal(await a.inputValue('#qty-0'),'25');
+  assert.equal(await b.inputValue('#qty-0'),'30');
+  await Promise.all([a.close(),b.close()]);
+});
+
+test('NXT reopens the exact lot, handles multiple shelves, and preserves review filters',async()=>{
+  const p=await phone(360);
+  const items=[item,{...item,id:'001-b',shelf:'B'}, {...item,id:'001-c',lot:'02',shelf:'C'},
+    {...item,id:'002-a',code:'002'}, {...item,id:'002-b',code:'002',lot:'03'}];
+  const counts=Object.fromEntries(items.map(x=>[x.id,{actual:10,values:[10]}]));
+  const rows=[['001','01',22],['001','02',9],['002','',21],['003','01',12]].map(
+    ([code,lot,amount])=>({code,lot,unit:'vien',amount}));
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'synthetic.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts,nxtReport:{name:'NXT',rows}}))});
+  await p.tap('[data-tab=review]');
+  const result=p.locator('#nxtResults tr');
+  assert.equal(await result.count(),4);
+  assert.equal(await result.filter({hasText:'003'}).locator('button').count(),0);
+  await result.filter({hasText:'002'}).locator('button').press('Enter');
+  const choices=p.locator('#nxtChoices button');
+  assert.equal(await choices.count(),2);
+  assert.match(await choices.last().innerText(),/Lô 03/);
+  await p.keyboard.press('Escape');
+  await p.fill('#nxtSearch','001');
+  await p.selectOption('#nxtFilter','Thừa');
+  await result.locator('td').nth(3).tap();
+  assert.match(await p.innerText('#drugMeta'),/Lô 02.*Khu C/);
+  await p.fill('#qty-0','9');
+  await p.tap('#confirm');
+  await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
+  await p.tap('#closeCount');
+  await p.locator('#review.active').waitFor();
+  assert.equal(await p.inputValue('#nxtSearch'),'001');
+  assert.equal(await p.inputValue('#nxtFilter'),'Thừa');
+  assert.match(await p.innerText('#nxtResults'),/Không có dòng/);
+  await p.selectOption('#nxtFilter','Thiếu');
+  await result.locator('button').tap();
+  assert.equal(await choices.count(),2);
+  await choices.last().tap();
+  assert.match(await p.innerText('#drugMeta'),/Lô 01.*Khu B/);
+  await p.fill('#qty-0','12');
+  await p.tap('#confirm');
+  await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
+  await p.tap('#closeCount');
+  await p.locator('#review.active').waitFor();
+  const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts);
+  assert.deepEqual(items.map(x=>saved[x.id].actual),[10,12,9,10,10]);
+  await p.tap('[data-tab=dashboard]');
+  await p.locator('#dashboardNxtList button').filter({hasText:'002'}).tap();
+  assert.equal(await choices.count(),2);
+  await choices.last().tap();
+  assert.match(await p.innerText('#drugMeta'),/Mã 002.*Lô 03/);
+  await p.fill('#qty-0','7');
+  await p.tap('#closeCount');
+  await p.locator('#count.active').waitFor();
+  await p.tap('[data-i="4"]');
+  assert.equal(await p.inputValue('#qty-0'),'7','Closing with a draft must retain its original item');
+  await p.close();
+});

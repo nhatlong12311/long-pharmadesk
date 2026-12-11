@@ -664,3 +664,29 @@ button.danger { background: #9d384c; color: white; }
 #editor #countConflict:not([hidden]) ~ .pack-actions button { display: none; }
 #editor .pack-actions { gap: 0 12px; align-items: baseline; color: var(--muted); }
 #editor .pack-actions button { font-size: .82rem; background: transparent; color: #275d44; text-decoration: underline; padding: 7px 2px; }
+
+/* NXT rows can be opened from any cell or from the native keyboard control. */
+.nxt-table tr[data-nxt-row] { cursor: pointer; }
+.nxt-table tr[data-nxt-row]:is(:hover,:focus-within) { background: #f3f8f0; }
+.nxt-table td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nxt-open { display: block; width: 100%; padding: 0; text-align: left; background: transparent; color: var(--ink); }
+.nxt-open:focus-visible { outline-offset: 2px; }
+.nxt-meta, .nxt-action, #nxtChoices span { display: block; font-size: .84rem; line-height: 1.5; margin-top: 3px; }
+.nxt-meta { color: var(--muted); font-weight: 400; }
+.nxt-action { color: #216042; font-weight: 650; }
+#nxtPicker { width: min(520px,calc(100% - 24px)); max-height: calc(100dvh - 40px); margin: auto; color: var(--ink); overscroll-behavior: contain; }
+#nxtPicker::backdrop { background: #263c2e66; }
+html:has(#nxtPicker[open]) { overflow: hidden; }
+#nxtPickerHint { margin: 6px 0 12px; overflow-wrap: anywhere; }
+#nxtChoices button { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
+#nxtChoices button:hover { background: var(--tint); }
+@media (max-width: 700px) {
+  .nxt-table table { min-width: 0; }
+  .nxt-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .nxt-table tbody, .nxt-table table { display: block; }
+  .nxt-table tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 12px; margin: 8px 2px; border: 1px solid var(--line); border-radius: 14px; }
+  .nxt-table td { border: 0; padding: 0; font-size: .9rem; text-align: left; }
+  .nxt-table td:first-child, .nxt-table td:last-child { grid-column: 1/-1; }
+  .nxt-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); margin-bottom: 3px; }
+  .nxt-table td:last-child:not(:first-child) { font-weight: 650; border-top: 1px solid var(--line); padding-top: 6px; }
+}

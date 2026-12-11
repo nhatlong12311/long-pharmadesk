@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=37"></head><body>
+<link rel="stylesheet" href="theme.css?v=38"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -144,6 +144,11 @@
 </main>
 </div>
 </div>
+<dialog id="nxtPicker" class="card" aria-labelledby="nxtPickerTitle" aria-describedby="nxtPickerHint">
+ <div class="row space"><h2 id="nxtPickerTitle">Chọn lô và kệ</h2><form method="dialog"><button class="secondary">Đóng</button></form></div>
+ <p class="muted" id="nxtPickerHint"></p>
+ <div id="nxtChoices"></div>
+</dialog>
 <nav id="workspaceDock" class="nav function-dock" aria-label="Chức năng kiểm kê">
   <button type="button" data-tab="dashboard" class="active" aria-current="page" aria-label="Tổng quan" title="Tổng quan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="nav-tooltip" aria-hidden="true">Tổng quan</span></button>
   <button type="button" data-tab="count" aria-label="Kiểm thuốc" title="Kiểm thuốc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M8 11l2 2 5-5M9 17h6"/></svg><span class="nav-tooltip" aria-hidden="true">Kiểm thuốc</span></button>
@@ -268,6 +273,7 @@ function show(id,navigate=false){
  $('pageTitle').textContent=pageTitles[id];
  document.body.classList.toggle('count-screen',id==='count');
  if(id!=='count'&&$('editor').open)$('editor').close();
+ if($('nxtPicker').open)$('nxtPicker').close();
  for(const key of ['dashboardTools','dashboardProgress','overviewMetrics'])$(key).classList.toggle('hidden',!overview);
  if(id==='count')renderCount();
  if(id==='review')renderReview();
@@ -340,10 +346,11 @@ const dashboardNumber=value=>Number(value).toLocaleString('vi-VN');
 function openDashboardItem(index,query=''){
  if(!state.items[index])return;
  if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
- $('quickSearch').value=query;$('statusFilter').value='';
+ $('quickSearch').value=query;$('statusFilter').value='';$('shelfFilter').value='';
  show('count',true);
-$('shelfFilter').value='';renderResults();
- if(openCountItem(index))focusCountQuantity();
+ if(!openCountItem(index))return false;
+ focusCountQuantity();
+ return true;
 }
 function renderShelfChart(groups){
  const key=JSON.stringify(groups);
@@ -457,8 +464,8 @@ function renderDashboardNxt(){
  }).join('')+(shown.length>30?'<p class="nxt-more">Đang hiện 30 / '+shown.length+' dòng. Mở toàn bộ đối chiếu để xem tiếp.</p>':'');
  list.querySelectorAll('[data-nxt-index]').forEach(button=>{
   button.onclick=()=>{
-   const row=shown[Number(button.dataset.nxtIndex)],index=state.items.findIndex(item=>item.id===row.matches[0]?.id);
-   if(index>=0)openDashboardItem(index,row.code);
+   const row=shown[Number(button.dataset.nxtIndex)];
+   if(row.matches.length)openNxtRow(row,'dashboard');
    else{show('review',true);$('nxtSearch').value=row.code;$('nxtFilter').value='all';renderNxtReview();$('nxtSearch').focus()}
   };
   if(button.dataset.nxtId===oldFocus)button.focus({preventScroll:true});
@@ -1633,7 +1640,11 @@ $('confirm').onclick=async()=>{
    }
   }
  }catch(e){
-  const message='Chưa xác nhận được số đếm: '+e.message;
+  const networkError=run.source==='cloud'&&(e.code==='PC_TIMEOUT'||
+   /failed to fetch|load failed|networkerror|network request failed|mất kết nối/i.test(e.message));
+  const message=networkError
+   ?'Chưa xác nhận được số đếm. Giữ tab mở và bấm xác nhận lại với cùng số khi có mạng.'
+   :'Chưa xác nhận được số đếm. '+e.message;
   if(isCurrent()&&run.items[selected]?.id===x.id)$('saveState').textContent=message;
   alert(message);
  }
@@ -1702,9 +1713,52 @@ function compareNxt(source,run,counts){
  }));
  return inventoryNxt.compare(source.rows,run.items,totals);
 }
+function nxtAction(row){
+ if(!row.matches.length)return '';
+ if(row.matches.length>1)return 'Chọn lô/kệ ('+row.matches.length+')';
+ return state.closedAt?'Xem số đếm':row.actual===null?'Kiểm đếm':'Kiểm lại';
+}
+function openNxtRow(row,origin){
+ if(!row.matches.length||user?.is_anonymous)return;
+ const run=state,scrollY=window.scrollY,table=$('nxtResults').closest('.nxt-table');
+ const top=table.scrollTop,left=table.scrollLeft;
+ function openItem(id){
+  // Only resolve an exact inventory ID from the matched rows, never a search result.
+  if(state!==run||user?.is_anonymous)return;
+  const index=run.items.findIndex(item=>item.id===id);
+  if(index<0||!openDashboardItem(index,row.code))return;
+  $('editor').addEventListener('close',()=>{
+   if(state!==run||$('editor').open||!$('count').classList.contains('active')||
+      countDraftEdited||savingDraft!==null||recoveredDraft)return;
+   show(origin);
+   table.scrollTop=top;table.scrollLeft=left;
+   window.scrollTo(0,scrollY);
+   const target=Array.from($(origin).querySelectorAll('[data-nxt-id]')).find(el=>el.dataset.nxtId===row.id);
+   (target||$(origin==='review'?'nxtFilter':'openNxtReport')).focus({preventScroll:true});
+  },{once:true});
+ }
+ if(row.matches.length===1)return openItem(row.matches[0].id);
+ const picker=$('nxtPicker'),choices=$('nxtChoices');
+ $('nxtPickerHint').textContent=[row.code.toUpperCase(),row.lot?'Lô '+row.lot:'Tất cả lô',row.matches.length+' dòng kiểm kê'].join(' · ');
+ choices.replaceChildren();
+ for(const [i,item] of row.matches.entries()){
+  const button=document.createElement('button');
+  button.type='button';button.className='item';
+  const group=inventoryDashboard.groupName(item);
+  const detail=[lotLabel(item.lot)||'Chưa có số lô',group,item.shelf!==group&&item.shelf,
+   item.expiry&&'HSD '+item.expiry,item.raw?.['Dòng nguồn']&&'Dòng '+item.raw['Dòng nguồn']].filter(Boolean);
+  button.innerHTML='<b>'+safe((i+1)+'. '+drugTitle(item))+'</b><span>'+safe(detail.join(' · '))+'</span>';
+  button.onclick=()=>{picker.close();openItem(item.id)};
+  choices.append(button);
+ }
+ picker.showModal();
+ picker.scrollTop=0;
+}
+$('nxtPicker').onclose=()=>$('nxtChoices').replaceChildren();
 function renderNxtReview(){
  if(user?.is_anonymous)return;
  const results=$('nxtResults'),sourceLabel=$('nxtSource'),scope=nxtKey(state);
+ results.onclick=null;
  if(results.dataset.scope!==scope){
   results.dataset.scope=scope;
   $('nxtFile').value='';$('nxtStatus').textContent='';
@@ -1723,11 +1777,23 @@ function renderNxtReview(){
  const filtered=rows.filter(row=>mode==='all'||(mode==='unresolved'?row.delta===null:row.reason===mode));
  const query=normalize($('nxtSearch').value).trim();
  const shown=filtered.filter(row=>!query||normalize([row.label,row.code,row.lot,drugNxtName(row)].join(' ')).includes(query));
- results.innerHTML=shown.length?shown.map(row=>'<tr><td><strong>'+safe(drugNxtName(row))+
-  '</strong><span class="muted manufacturer">'+safe(row.code.toUpperCase()+' · '+(row.lot?'Lô '+row.lot:'Tất cả lô'))+
-  '</span></td><td>'+formatNxt(row.amount)+'</td><td>'+formatNxt(row.actual)+'</td><td>'+formatNxt(row.delta,true)+
-  '</td><td class="'+(row.delta!==null&&row.delta!==0?'nxt-difference':'')+'">'+safe(row.reason)+'</td></tr>').join('')
-  : '<tr><td colspan="5" class="muted">Không có dòng phù hợp.</td></tr>';
+ const focused=document.activeElement?.dataset.nxtId;
+ results.innerHTML=shown.length?shown.map((row,index)=>{
+  const action=nxtAction(row),title=drugNxtName(row);
+  const meta=row.code.toUpperCase()+' · '+(row.lot?'Lô '+row.lot:'Tất cả lô');
+  const identity='<strong>'+safe(title)+'</strong><span class="nxt-meta">'+safe(meta)+'</span>';
+  const drug=action?'<button type="button" class="nxt-open" data-nxt-id="'+safe(row.id)+'" aria-haspopup="dialog">'+
+   identity+'<span class="nxt-action">'+action+' →</span></button>':identity;
+  return '<tr'+(action?' data-nxt-row="'+index+'"':'')+'><td>'+drug+'</td>'+
+   '<td data-label="Tồn cuối">'+formatNxt(row.amount)+'</td><td data-label="Thực kiểm">'+formatNxt(row.actual)+'</td>'+
+   '<td data-label="Chênh lệch">'+formatNxt(row.delta,true)+'</td>'+
+   '<td class="'+(row.delta!==null&&row.delta!==0?'nxt-difference':'')+'">'+safe(row.reason)+'</td></tr>';
+ }).join(''):'<tr><td colspan="5" class="muted">Không có dòng phù hợp.</td></tr>';
+ results.onclick=event=>{
+  const tr=event.target.closest('tr[data-nxt-row]');
+  if(tr&&results.contains(tr))openNxtRow(shown[Number(tr.dataset.nxtRow)],'review');
+ };
+ if(focused)Array.from(results.querySelectorAll('[data-nxt-id]')).find(el=>el.dataset.nxtId===focused)?.focus({preventScroll:true});
 }
 const formatNxt=(value,signed=false)=>value===null?'—':(signed&&value>0?'+':'')+value.toLocaleString('vi-VN');
 const drugNxtName=row=>row.matches[0]?drugTitle(row.matches[0]):row.label||row.code;

@@ -4,18 +4,9 @@
 // Supabase's default public-table grants are simulated; no live service is used.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const {randomUUID} = require('node:crypto');
-const {PGlite} = require('@electric-sql/pglite');
+const {testDatabase, queryAs} = require('./test-db.cjs');
 
-const base = path.join(__dirname, '..');
-const migrations = ['supabase.sql', 'supabase-count-rpc.sql', 'supabase-latest-counts.sql',
-  'supabase-team-permissions.sql', 'supabase-finalization.sql', 'supabase-finalization-item-guard.sql',
-  'supabase-rpc-permissions.sql', 'supabase-guest-links.sql', 'supabase-per-person-counts.sql',
-  'supabase-signed-counts.sql', 'supabase-live-pack.sql', 'supabase-blister.sql', 'supabase-infer-blisters.sql',
-  'supabase-session-pack.sql', 'supabase-count-history.sql', 'supabase-count-receipt.sql',
-  'supabase-count-consistency.sql'];
 const account = (email, is_anonymous = false) => ({sub: randomUUID(), email, is_anonymous});
 const owner = account('owner@example.test'), member = account('member@example.test');
 const outsider = account('outsider@example.test'), guest = account('', true);
@@ -26,34 +17,9 @@ const item = (id = 'A', pack = boxPack) => ({id, code: id, name: 'Synthetic drug
   inventoryFileName: 'synthetic-inventory.xlsx', drugCatalogFileName: 'synthetic-drugs.xlsx'});
 let db;
 
-test.before(async () => {
-  db = await PGlite.create();
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    create schema auth;
-    create table auth.users(id uuid primary key);
-    create function auth.jwt() returns jsonb language sql stable as
-      $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
-    create function auth.uid() returns uuid language sql stable as
-      $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
-    grant usage on schema auth, public to anon, authenticated;
-    alter default privileges in schema public grant all on tables to anon, authenticated;
-    alter default privileges in schema public grant all on sequences to anon, authenticated;
-  `);
-  for (const user of [owner, member, outsider, guest])
-    await db.query('insert into auth.users(id) values($1)', [user.sub]);
-  for (const migration of migrations)
-    await db.exec(fs.readFileSync(path.join(base, migration), 'utf8'));
-});
+test.before(async () => { db = await testDatabase([owner, member, outsider, guest]); });
 test.after(async () => { if (db) await db.close(); });
-
-async function as(user, sql, params = []) {
-  await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify(user || {})]);
-  await db.exec(user ? 'set role authenticated' : 'set role anon');
-  try { return await db.query(sql, params); }
-  finally { await db.exec('reset role'); }
-}
+const as = (user, sql, params) => queryAs(db, user, sql, params);
 async function create(items = [item()]) {
   return (await as(owner, 'select public.pc_create_session($1,$2::jsonb) id',
     ['Synthetic integration inventory', items])).rows[0].id;
