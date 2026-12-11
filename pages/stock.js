@@ -128,25 +128,30 @@ function openSampleDrugs(){
   begin('Thêm thuốc từ mẫu KK hằng ngày');
   const choices=[];
   for(const entry of sampleDrugs){
-    const label=document.createElement('label'),select=document.createElement('select');
-    label.textContent=entry.name;label.className='stock-field';label.append(select);el('fields').append(label);
-    const exists=catalog.some(row=>entry.codes.includes(sttKey(row.code)) || key(row.name)===key(entry.name));
-    select.add(new Option(exists?'Đã có trong sổ':'Chọn STT để thêm',''));
-    select.disabled=exists;
-    entry.codes.forEach((code,i)=>select.add(new Option(code+' · '+entry.labels[i],code)));
-    choices.push({entry,select});
+    const box=document.createElement('fieldset'),legend=document.createElement('legend');
+    legend.textContent=entry.name;box.append(legend);el('fields').append(box);
+    const exists=catalog.some(row=>stockCodes(row.code).some(code=>entry.codes.includes(code)) || key(row.name)===key(entry.name));
+    if(exists){legend.append(' · Đã có trong sổ');continue;}
+    const inputs=entry.codes.map((code,i)=>{
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';input.value=code;input.style.cssText='display:inline-block;width:auto;min-height:0;margin-right:6px';
+      label.append(input,code+' · '+entry.labels[i]);box.append(label);return input;
+    });
+    choices.push({entry,inputs});
   }
   save=async()=>{
-    const items=choices.filter(({select})=>select.value).map(({entry,select})=>({
-      name:entry.name,unit:entry.unit,code:select.value,scope:'shelf'
-    }));
+    const items=[];
+    for(const {entry,inputs} of choices){
+      const codes=inputs.filter(input=>input.checked).map(input=>input.value);
+      if(codes.length)items.push({name:entry.name,unit:entry.unit,code:codes.join(' | '),scope:'shelf'});
+    }
     if(!items.length)throw Error('Chọn STT cho thuốc cần thêm.');
     await write('/api/drugs',{day:date,items});await load();
   };
 }
 function reportValues(){
   const rank=row=>{
-    const i=sampleDrugs.findIndex(entry=>entry.codes.includes(sttKey(row.code)) || key(entry.name)===key(row.name));
+    const i=sampleDrugs.findIndex(entry=>stockCodes(row.code).some(code=>entry.codes.includes(code)) || key(entry.name)===key(row.name));
     return i<0?sampleDrugs.length:i;
   };
   return [...catalog].sort((a,b)=>rank(a)-rank(b)).map(row=>[
@@ -497,13 +502,16 @@ function catalogNames(xlsx,book){
   if(!names.size)throw Error('Danh mục cần cột C tên dược, F hàm lượng và P mã thông tư.');
   return names;
 }
+function stockCodes(value){
+  return String(value??'').split(' | ').map(sttKey).filter(Boolean);
+}
 function reviewStt(container,groups,names,inventory,receiptsOnly){
   const picks=[];
   for(const drug of inventory){
     const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');
     legend.textContent=drug.name+' · '+drug.unit;fieldset.append(legend);
     const select=document.createElement('select');select.setAttribute('aria-label','STT cho '+drug.name);
-    select.add(new Option('Bỏ qua thuốc này',''));
+    select.add(new Option('Thêm mã STT…',''));
     const sameUnit=[...groups.values()].filter(g=>!g.unit||key(g.unit)===key(drug.unit));
     const compact=s=>key(s).replace(/[^a-z0-9]/g,'');
     const target=compact(drug.name);
@@ -519,31 +527,48 @@ function reviewStt(container,groups,names,inventory,receiptsOnly){
       }
       select.append(group);
     }
-    select.value=groups.has(sttKey(drug.code))?sttKey(drug.code):'';
-    const alias=document.createElement('input');alias.maxLength=150;alias.setAttribute('aria-label','Tên hiển thị');
-    const qty=document.createElement('small');
+    const original=stockCodes(drug.code);
+    const selected=new Set(original.filter(code=>!groups.has(code)||sameUnit.some(g=>g.code===code)));
+    const chips=document.createElement('div'),alias=document.createElement('input'),qty=document.createElement('small');
+    alias.maxLength=150;alias.setAttribute('aria-label','Tên hiển thị');alias.value=drug.name;
+    const matches=()=>[...selected].map(code=>groups.get(code)).filter(Boolean);
+    function total(rows,field){return Math.round(rows.reduce((n,g)=>n+g[field],0)*1000)/1000;}
     function update(){
-      const g=groups.get(select.value);
-      alias.hidden=receiptsOnly||!g;alias.disabled=!g;qty.textContent='';
-      if(!g)return;
-      const choices=[...(names.get(g.code)??[])];
-      alias.value=g.code===sttKey(drug.code)?drug.name:(choices[0]??drug.name);
-      const incomingLabel=receiptsOnly?'Kho chính: ':'Nhập theo file: ';
-      const returned=!receiptsOnly && drug.main_known!==false?' · Nhập trả: '+Math.round((g.incoming-(drug.incoming??0))*1000)/1000:'';
-      qty.textContent=incomingLabel+g.incoming+returned+(receiptsOnly?'':' · Tồn cuối: '+g.ending)+(choices.length>1?' · Nhiều tên cùng STT: '+choices.join(' / '):'');
+      chips.replaceChildren();
+      for(const code of selected){
+        const remove=document.createElement('button');remove.type='button';remove.className='secondary';
+        remove.textContent=code+(groups.has(code)?'':' (ngoài file)')+' ×';remove.setAttribute('aria-label','Bỏ mã '+code);
+        remove.onclick=()=>{selected.delete(code);update();};chips.append(remove);
+      }
+      for(const option of select.options)option.disabled=selected.has(option.value);
+      const rows=matches(),incoming=total(rows,'incoming');
+      alias.hidden=receiptsOnly||!rows.length;qty.textContent='';
+      if(rows.length){
+        const returned=!receiptsOnly && drug.main_known!==false?' · Nhập trả: '+Math.round((incoming-(drug.incoming??0))*1000)/1000:'';
+        qty.textContent=(receiptsOnly?'Kho chính: ':'Nhập theo file: ')+incoming+returned+(receiptsOnly?'':' · Tồn cuối: '+total(rows,'ending'));
+      }
     }
-    select.onchange=update;update();fieldset.append(select,alias,qty);container.append(fieldset);
-    picks.push({drug,select,alias});
+    select.onchange=()=>{
+      const code=select.value;if(!code)return;
+      if(!selected.size && alias.value===drug.name)alias.value=[...(names.get(code)??[])][0]??drug.name;
+      selected.add(code);select.value='';update();
+    };
+    update();fieldset.append(select,chips,alias,qty);container.append(fieldset);
+    picks.push({drug,selected,original,alias,matches,total});
   }
   return ()=>{
     const items=[],seen=new Set();
-    for(const {drug,select,alias} of picks){
-      const g=groups.get(select.value);if(!g)continue;
-      if(seen.has(g.code))throw Error('STT '+g.code+' đã chọn cho hai thuốc.');
-      if(!receiptsOnly && g.code!==sttKey(drug.code) && !names.has(g.code))throw Error('Cần file danh mục có mã '+g.code+' để ghép lần đầu.');
-      if(!receiptsOnly && !alias.value.trim())throw Error('Điền tên hiển thị cho '+g.code+'.');
-      seen.add(g.code);
-      items.push(receiptsOnly?{id:drug.id,incoming:g.incoming}:{id:drug.id,stt:g.code,name:alias.value.trim(),previousName:drug.name,previousCode:drug.code,incoming:g.incoming,ending:g.ending});
+    for(const {drug,selected,original,alias,matches,total} of picks){
+      const rows=matches();if(!rows.length)continue;
+      for(const code of selected){
+        if(seen.has(code))throw Error('STT '+code+' đã chọn cho hai thuốc.');
+        if(!receiptsOnly && !original.includes(code) && !names.has(code))throw Error('Cần file danh mục có mã '+code+' để ghép lần đầu.');
+        seen.add(code);
+      }
+      if(!receiptsOnly && !alias.value.trim())throw Error('Điền tên hiển thị cho '+drug.name+'.');
+      const item={id:drug.id,incoming:total(rows,'incoming')};
+      if(!receiptsOnly)Object.assign(item,{stt:[...selected].join(' | '),name:alias.value.trim(),ending:total(rows,'ending')});
+      items.push(item);
     }
     if(!items.length)throw Error('Chọn STT cho ít nhất một thuốc cần kiểm.');
     return items;
