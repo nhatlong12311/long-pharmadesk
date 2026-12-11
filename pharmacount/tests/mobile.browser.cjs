@@ -164,13 +164,13 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
 
 test('mobile drug rows fit two lines, recover legacy details and show full text in the editor',async()=>{
   const p=await phone(320);
-  const name='Thuốc mẫu 10 mg, tên rất dài để kiểm tra trên màn hình nhỏ';
+  const name='Thuốc mẫu tên rất dài để kiểm tra trên màn hình nhỏ';
   const ingredient='Hoạt chất A và hoạt chất B';
   const manufacturer='Công ty sản xuất thuốc mẫu';
   const items=[
-    {...item,name,strength:name,lot:'0',expiry:'12/2028',raw:{'Hoạt chất':ingredient,'Hãng SX':manufacturer}},
+    {...item,name,strength:'10 mg',lot:'0',expiry:'12/2028',raw:{'Hoạt chất':ingredient,'Hãng SX':manufacturer}},
     {...item,id:'002',code:'002',name:'Mẫu B',lot:'',strength:'Mẫu B',raw:{'Mã hoạt chất':'HC-02'}},
-    {...item,id:'003',code:'003',catalog:{name:'Mẫu C',ingredient:'Chất C',manufacturer:'Hãng C'}}
+    {...item,id:'003',code:'003',catalog:{name:'Mẫu C 200mg',strength:'200 mg',ingredient:'Chất C',manufacturer:'Hãng C'}}
   ];
   await p.tap('[data-tab=export]');
   await p.setInputFiles('#restore',{name:'picker.json',mimeType:'application/json',
@@ -178,9 +178,10 @@ test('mobile drug rows fit two lines, recover legacy details and show full text 
   await p.tap('[data-tab=count]');
   const rows=p.locator('#results .item'),first=rows.first();
   assert.equal(await first.locator('.picker-title').textContent(),name+' · viên');
-  assert.equal(await first.locator('.picker-meta').textContent(),ingredient+' · '+manufacturer+' · Lô 0 · HSD 12/2028');
+  assert.equal(await first.locator('.picker-meta').textContent(),'10 mg · '+manufacturer+' · Lô 0 · HSD 12/2028');
   assert.equal(await rows.nth(1).locator('.picker-meta').count(),0);
-  assert.equal(await rows.last().locator('.picker-meta').textContent(),'Chất C · Hãng C · Lô 01');
+  assert.equal(await rows.last().locator('.picker-title').textContent(),'Mẫu C 200mg · viên');
+  assert.equal(await rows.last().locator('.picker-meta').textContent(),'Hãng C · Lô 01');
   for(const width of [320,360,390,430]){
     await p.setViewportSize({width,height:800});
     assert.ok(await first.evaluate(row=>{
@@ -192,7 +193,11 @@ test('mobile drug rows fit two lines, recover legacy details and show full text 
         [title.firstElementChild,meta.firstElementChild].every(el=>getComputedStyle(el).textOverflow==='ellipsis');
     }),'List row must stay compact at width '+width);
   }
-  await p.fill('#quickSearch','hoat chat A');
+  for(const query of ['hoat chat A','cong ty','001','10mg','2028','vien','thuoc mau 10mg']){
+    await p.fill('#quickSearch',query);
+    assert.equal(await rows.count(),0,query);
+  }
+  await p.fill('#quickSearch','  th Uocma u  ten  ');
   assert.equal(await rows.count(),1);
   await first.tap();
   assert.equal(await p.textContent('#drugManufacturer'),ingredient+' · '+manufacturer);
@@ -203,7 +208,7 @@ test('mobile drug rows fit two lines, recover legacy details and show full text 
 test('NXT reopens the exact lot, handles multiple shelves, and preserves review filters',async()=>{
   const p=await phone(360);
   const items=[item,{...item,id:'001-b',shelf:'B'}, {...item,id:'001-c',lot:'02',shelf:'C'},
-    {...item,id:'002-a',code:'002'}, {...item,id:'002-b',code:'002',lot:'03'}];
+    {...item,id:'002-a',code:'002',name:'Mẫu khác'}, {...item,id:'002-b',code:'002',name:'Mẫu khác',lot:'03'}];
   const counts=Object.fromEntries(items.map(x=>[x.id,{actual:10,values:[10]}]));
   const rows=[['001','01',22],['001','02',9],['002','',21],['003','01',12]].map(
     ([code,lot,amount])=>({code,lot,unit:'vien',amount}));
@@ -220,6 +225,9 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   assert.match(await choices.last().innerText(),/Lô 03/);
   await p.keyboard.press('Escape');
   await p.fill('#nxtSearch','001');
+  assert.match(await p.innerText('#nxtResults'),/Không có dòng/);
+  await p.fill('#nxtSearch','thu ocma u');
+  assert.equal(await result.count(),2);
   await p.selectOption('#nxtFilter','Thừa');
   await result.locator('td').nth(3).tap();
   assert.match(await p.innerText('#drugMeta'),/Lô 02.*Khu C/);
@@ -228,7 +236,7 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
   await p.tap('#closeCount');
   await p.locator('#review.active').waitFor();
-  assert.equal(await p.inputValue('#nxtSearch'),'001');
+  assert.equal(await p.inputValue('#nxtSearch'),'thu ocma u');
   assert.equal(await p.inputValue('#nxtFilter'),'Thừa');
   assert.match(await p.innerText('#nxtResults'),/Không có dòng/);
   await p.selectOption('#nxtFilter','Thiếu');
@@ -244,6 +252,12 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts);
   assert.deepEqual(items.map(x=>saved[x.id].actual),[10,12,9,10,10]);
   await p.tap('[data-tab=dashboard]');
+  await p.tap('[data-nxt-mode=unresolved]');
+  await p.locator('#dashboardNxtList button').filter({hasText:'003'}).tap();
+  assert.equal(await p.inputValue('#nxtSearch'),'');
+  assert.match(await p.locator('#nxtResults tr:focus').innerText(),/003/);
+  await p.tap('[data-tab=dashboard]');
+  await p.tap('[data-nxt-mode=difference]');
   await p.locator('#dashboardNxtList button').filter({hasText:'002'}).tap();
   assert.equal(await choices.count(),2);
   await choices.last().tap();
@@ -263,10 +277,18 @@ test('existing counts get shared details on a fresh phone without changing saved
   await p.tap('[data-tab=export]');
   await p.setInputFiles('#restore',{name:'old.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({items:[previous],counts}))});
-  await p.tap('[data-tab=count]');
+  await p.tap('[data-tab=dashboard]');
+  await p.fill('#dashboardSearchText','D u pha ston');
+  await p.press('#dashboardSearchText','Enter');
+  await p.locator('#count.active').waitFor();
   const row=p.locator('#results .item');
-  assert.equal(await row.locator('.picker-title').textContent(),'Duphaston 10mg · Viên');
-  assert.equal(await row.locator('.picker-meta').textContent(),'Dydrogesteron · Abbott Biologicals B.V · Lô 01 · HSD 12/2030');
+  assert.equal(await row.locator('.picker-title').textContent(),'Duphaston · Viên');
+  assert.equal(await row.locator('.picker-meta').textContent(),'10mg · Abbott Biologicals B.V · Lô 01 · HSD 12/2030');
+  for(const query of ['DUPHAT201','10mg','Dydrogesteron','Abbott','Hà Lan','01']){
+    await p.fill('#quickSearch',query);
+    assert.equal(await row.count(),0,query);
+  }
+  await p.fill('#quickSearch','Duphaston');
   await row.tap();
   assert.match(await p.textContent('#packSummary'),/Hộp 1 vỉ x 20 viên/);
   assert.equal(await p.inputValue('#qty-0'),'2');

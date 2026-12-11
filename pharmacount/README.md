@@ -21,6 +21,8 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Tổng quan nền trắng; vòng giữa thể hiện tiến độ theo dòng thuốc/lô, các vòng nhỏ theo đúng sheet. Số khu thay đổi theo danh mục, số đã kiểm/tổng hiển thị như **7/10**. Không cộng các đơn vị viên, lọ, hộp thành một số lượng chung.
 - Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/khu, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải ưu tiên NXT từ lệch nhiều đến ít theo trị tuyệt đối số lượng.
 - Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
+- Tìm theo tên thuốc tại **Tổng quan**, **Kiểm tại kệ** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Bộ lọc kệ và trạng thái vẫn dùng riêng.
+- Dòng trên hiện tên thuốc và đơn vị tính. Dòng dưới hiện hàm lượng, hãng sản xuất, số lô và hạn dùng nếu có. Hàm lượng đã có trong tên được giữ nguyên và không lặp lại bên dưới.
 - Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Bấm **Đóng** để quay về đúng danh sách đang lọc.
 - Ô số dùng bàn phím số. Nhập số nguyên, kể cả 0 hoặc số âm. Nút xác nhận và đóng có vùng chạm lớn; thông tin thuốc, lô, hạn dùng và số cá nhân được giữ rõ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.

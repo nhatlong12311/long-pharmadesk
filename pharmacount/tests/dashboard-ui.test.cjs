@@ -30,7 +30,7 @@ function view(items, counts = {}) {
     dashboardActivityFollowsLatest: false, navigator: {onLine: true},
     document: {activeElement: null, createElement: element},
     $: id => {if (!elements.has(id)) elements.set(id, element()); return elements.get(id);},
-    safe: value => String(value ?? ''), normalize: value => String(value ?? '').toLowerCase(),
+    safe: value => String(value ?? ''),
     drugDisplay: item => item, drugTitle: item => item.name, drugManufacturer: () => '',
     lotLabel: value => value ? 'Lô ' + value : '', dashboardNumber: String,
     formatNxt: value => value === null ? '—' : String(value),
@@ -38,7 +38,8 @@ function view(items, counts = {}) {
     show: tab => {context.shown = tab;}, openCountItem: index => {context.opened = index;},
     openDashboardItem() {}, focusCountQuantity() {}};
   vm.createContext(context);
-  vm.runInContext(section('function renderShelfChart(groups){', 'function renderStats(){')
+  vm.runInContext(section('function normalize(s){', 'function field(')
+    + section('function renderShelfChart(groups){', 'function renderStats(){')
     + section('function renderResults(){', "$('resetFinder').onclick=")
     + section('function renderDashboardActivity(fetchUpdates=true){', 'async function refreshDashboardActivity('), context);
   return context;
@@ -114,23 +115,25 @@ test('workspace latest save uses the audit person when a team snapshot has the s
   assert.equal(context.$('workspaceSavedDrug').textContent, 'Shared drug');
 });
 
-test('the picker separates name and unit from ingredient, maker, lot and expiry without repeating strength', () => {
+test('the picker separates name and unit from strength, maker, lot and expiry', () => {
   const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01', strength: '500 mg',
     ingredient: 'Dược chất', manufacturer: 'Hãng thử', expiry: '12/2028'};
   const context = view([first, item('Khác', 'Kho viên', 'A-02')], {a: {actual: 0}});
   context.renderResults();
   const text = context.$('results').innerHTML;
-  assert.ok(text.includes('<b>Mẫu 500 mg</b><span> · Viên</span></span>'));
-  assert.ok(text.includes('<span>Dược chất · Hãng thử</span> · <span>Lô 01 · HSD 12/2028</span>'));
+  assert.ok(text.includes('<b>Mẫu</b><span> · Viên</span></span>'));
+  assert.ok(text.includes('<span>500 mg · Hãng thử</span> · <span>Lô 01 · HSD 12/2028</span>'));
   assert.ok(text.includes('<b>Khác</b><span> · Viên</span></span><small class="picker-state" data-state="pending">Chưa kiểm</small>'));
   assert.ok(text.includes('data-state="done">Đã kiểm</small>'));
-  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|picker-strength/);
-  context.$('quickSearch').value = 'Dược chất';
-  context.renderResults();
-  assert.deepEqual(Array.from(context.visibleItemIndices), [0]);
+  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|Dược chất|picker-strength/);
+  for (const text of ['Dược chất','Hãng thử','01','001','500mg','12/2028','Viên','Kho viên','A-01']) {
+    context.$('quickSearch').value = text;
+    context.renderResults();
+    assert.deepEqual(Array.from(context.visibleItemIndices), [], text);
+  }
 });
 
-test('identical lots remain searchable by code and shelf, and the done filter includes saved zero', () => {
+test('name search combines with shelf filters, and the done filter includes saved zero', () => {
   const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01'};
   const second = {...first, id: 'b', shelf: 'A-02'};
   const context = view([first, second], {b: {actual: 0}});
@@ -141,8 +144,42 @@ test('identical lots remain searchable by code and shelf, and the done filter in
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), []);
   context.$('statusFilter').value = '';
-  context.$('quickSearch').value = '  A-02   Mẫu  001 ';
+  context.$('quickSearch').value = ' M  ẫ u  ';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [0,1]);
+  context.$('shelfFilter').value = 'shelf:A-02';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
   assert.equal(context.$('finderStatus').textContent, 'Tìm thấy 1 mặt hàng.');
+});
+
+test('only a contiguous part of the display name matches after folding Vietnamese accents and spaces', () => {
+  const context = view([{name:'Nước cất pha tiêm'}, {name:'Nước cất ống nhựa',ingredient:'Nước cất pha tiêm'},
+    {name:'Mẫu B',code:'nuoccatphatiem'}, {name:'ONLY-CODE',code:'ONLY-CODE'}]);
+  for (const query of ['nuoccatphatiem', ' nƯỚC   c ất pha Tiêm ', 'catpha', 'c a t p h a']) {
+    context.$('quickSearch').value = query;
+    context.renderResults();
+    assert.deepEqual(Array.from(context.visibleItemIndices), [0], query);
+  }
+  for (const query of ['nuoc tiem', 'tiem nuoc','only-code']) {
+    context.$('quickSearch').value = query;
+    context.renderResults();
+    assert.deepEqual(Array.from(context.visibleItemIndices), [], query);
+  }
+  context.$('quickSearch').value = '   ';
+  context.renderResults();
+  assert.equal(context.visibleItemIndices.length, 4);
+});
+
+test('retain strength in a brand name and omit only a duplicate on the lower line', () => {
+  const context = view([]);
+  for (const [name,strength,below] of [
+    ['Utrogestan 200mg','200mg',''], ['Mẫu 200 mg XR','200mg',''],
+    ['Mẫu 110mg','10mg','10mg'], ['Mẫu 0.5mg','5mg','5mg'],
+    ['Mẫu 0,5mg','5 mg','5 mg'], ['Mẫu 10','100','100']
+  ]) {
+    const display=context.pickerDrug({name,strength});
+    assert.equal(display.name,name);
+    assert.equal(display.strength,below,name);
+  }
 });
