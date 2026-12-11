@@ -54,6 +54,7 @@ const sampleDrugs=[
   {"name": "Pacephene 500mg/50ml", "unit": "Chai", "codes": ["Q139.2626"], "labels": ["Pacephene 500mg/50ml"]}
 ];
 function controls(enabled, hasRows){
+  if(el('settings'))el('settings').disabled=!enabled||!hasRows;
   for(const id of ['receive','closeDay','import'])el(id).disabled=!enabled || !hasRows;
   el('closeDay').hidden=closedDay;
   el('printDay').hidden=!closedDay || !hasRows;
@@ -514,6 +515,75 @@ function catalogNames(xlsx,book){
 function stockCodes(value){
   return String(value??'').split(' | ').map(sttKey).filter(Boolean);
 }
+el('settings')?.addEventListener('click',()=>{
+  begin('Tên hiển thị và mã STT');
+  const area=el('fields');
+  const picker=document.createElement('select'),label=document.createElement('label');
+  label.className='stock-field';label.textContent='Thuốc đang kiểm';label.append(picker);area.append(label);
+  for(const row of catalog)picker.add(new Option(row.name+' · '+row.unit+' · '+(row.code||'chưa ghép mã'),row.id));
+  const alias=field('Tên hiển thị','text');alias.maxLength=150;
+  const input=field('Chọn hoặc nhập mã STT','text');input.required=false;
+  const list=document.createElement('datalist');list.id='settingsCodes';input.setAttribute('list',list.id);area.append(list);
+  const add=document.createElement('button'),chips=document.createElement('div');
+  add.type='button';add.className='secondary';add.textContent='Thêm mã';area.append(add,chips);
+  const file=field('Lấy thêm mã từ file danh mục','file');file.required=false;file.accept='.xlsx,.xls';
+  const hint=document.createElement('small');hint.textContent='Trình duyệt này sẽ dùng tên và mã đã lưu cho các lần nhập sau.';area.append(hint);
+  const choices=new Map();
+  for(const entry of sampleDrugs)entry.codes.forEach((c,i)=>choices.set(c,entry.labels[i]));
+  for(const row of catalog)for(const c of stockCodes(row.code))if(!choices.has(c))choices.set(c,row.name);
+  function showChoices(){
+    list.replaceChildren();
+    for(const [code,name] of choices)list.append(new Option(name,code));
+  }
+  showChoices();
+  file.onchange=async()=>{
+    try{
+      if(!file.files.length)return;
+      const xlsx=await loadSpreadsheet();
+      const names=catalogNames(xlsx,xlsx.read(await file.files[0].arrayBuffer(),{type:'array'}));
+      for(const [code,labels] of names)choices.set(code,[...labels].join(' / '));
+      showChoices();
+    }catch(error){el('err').textContent=error.message;}
+  };
+  let row,selected;
+  function showSelected(){
+    chips.replaceChildren();
+    for(const code of selected){
+      const remove=document.createElement('button');remove.className='secondary';remove.type='button';
+      remove.textContent=code+' ×';remove.setAttribute('aria-label','Bỏ mã '+code);
+      remove.onclick=()=>{selected.delete(code);showSelected();};chips.append(remove);
+    }
+  }
+  function selectDrug(){
+    row=catalog.find(item=>item.id===picker.value);
+    alias.value=row.name;selected=new Set(stockCodes(row.code));input.value='';showSelected();
+    el('err').textContent='';
+  }
+  picker.onchange=selectDrug;selectDrug();
+  function addCode(){
+    const code=sttKey(input.value);if(!code)return;
+    if(code.includes('|')||code.length>60)throw Error('Hãy nhập từng mã STT, tối đa 60 ký tự.');
+    selected.add(code);input.value='';showSelected();
+  }
+  add.onclick=()=>{try{addCode();el('err').textContent='';}catch(error){el('err').textContent=error.message;}};
+  input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();add.click();}};
+  save=()=>{
+    addCode();
+    const name=alias.value.trim();
+    if(!name)throw Error('Điền tên hiển thị.');
+    const names=savedStockNames();
+    for(const other of catalog){
+      if(other.id===row.id)continue;
+      for(const c of stockCodes(names[other.id]?.code??other.code)){
+        if(selected.has(c))throw Error('Mã '+c+' đang ghép với '+other.name+'.');
+      }
+    }
+    names[row.id]={name,code:[...selected].join(' | ')};
+    localStorage.setItem(sttSettings,JSON.stringify(names));
+    catalog=applyStockNames(catalog).sort((a,b)=>alphabet.compare(a.name,b.name));
+    renderCards();
+  };
+});
 function reviewStt(container,groups,names,inventory,receiptsOnly){
   const picks=[];
   for(const drug of inventory){
