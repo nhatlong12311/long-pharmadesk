@@ -20,7 +20,7 @@ gate = gate.replace("<body>", '<body class="tt-gate">').replace(
     "</head>", '<link rel="preconnect" href="https://vclaewofygbnpzmgbznm.supabase.co" crossorigin>'
     '<link rel="stylesheet" href="./tt-theme.css"></head>'
 )
-for name in ("tt-theme.css", "client.js", "stock.js"):
+for name in ("tt-theme.css", "client.js", "stock.js", "stock-files.js"):
     source = root / "pages" / name
     shutil.copyfile(source, out / name)
     version = sha256(source.read_bytes()).hexdigest()[:12]

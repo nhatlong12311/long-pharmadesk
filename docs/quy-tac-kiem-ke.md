@@ -7,17 +7,25 @@
 3. Trong **Thêm/Xóa → Thêm từ mẫu KK**, chọn thuốc và các STT đã xác nhận. Với thuốc mới ngoài mẫu, chọn **Thêm** để tạo thuốc rồi vào **Tên và mã STT** để ghép mã. Tên hiển thị có thể sửa độc lập với STT.
 4. Khi thay mẫu cho các lần sau, cập nhật mảng `sampleDrugs` trong `pages/stock.js` theo thứ tự của sheet mới. Mỗi dòng gồm `name`, `unit`, danh sách mã ứng viên `codes` và nhãn `labels` theo cùng thứ tự. Mã chưa thấy trong file tồn có thể ghi rõ trong nhãn. Chỉ ghép các mã người dùng xác nhận. Việc thêm mẫu không tự tạo thuốc trong sổ.
 
+## Chỉnh tên và ghép mã
+
+- Vào **Tên và mã STT**, chọn thuốc, sửa tên và tìm theo mã hoặc tên dược. Có thể nạp file danh mục để tìm trong cột C và F theo mã cột P. Bấm vào kết quả để thêm mã, hoặc gõ mã mới rồi chọn **Thêm mã**. Dấu × chỉ gỡ mã khỏi thuốc đang sửa.
+- Có thể chuyển qua nhiều thuốc trước khi bấm **Ghi**. Số trên nút Ghi là số thuốc đã sửa. Muốn chuyển một mã sang thuốc khác, gỡ mã bên thuốc cũ và thêm vào thuốc mới trong cùng lượt. Đóng mà chưa ghi sẽ bỏ các sửa đổi.
+- Tên và mã được lưu theo ID thuốc trong trình duyệt. Lần nhập sau trên cùng trình duyệt tự nạp các mã đã ghép. Máy khác hoặc trình duyệt đã xóa dữ liệu trang web có thể dùng cấu hình khác. GitHub lưu quy tắc và mẫu gợi ý.
+
 ## Áp dụng khi nhập file tồn hằng ngày
 
 - Gộp các dòng theo STT. Cộng riêng **Nhập** và **Tồn cuối** cho mỗi mã. Dòng thiếu STT được đếm và bỏ qua.
-- Với mỗi thuốc, lấy các STT đã lưu có mặt trong file và cùng đơn vị tính. Cộng mỗi STT một lần. Một mã không được dùng cho hai thuốc trong cùng lần nhập.
+- Với mỗi thuốc, lấy các STT đã lưu có mặt trong file và cùng đơn vị tính. Cộng mỗi STT một lần. Một mã không được dùng cho hai thuốc. Mã ngoài file vẫn được giữ cho lần sau. Nếu mã trong file khác đơn vị tính, kiểm tra lại trước khi ghi.
+- Trong phần xem trước, chọn **Thêm mã** để tìm mã cùng đơn vị. Ghép lần đầu tại đây cần file danh mục có mã tương ứng. Có thể nạp danh mục sau file tồn mà vẫn giữ các lựa chọn. Với file có STT, chỉ thuốc khớp được ghi. Thuốc không có mã khớp giữ nguyên số đã lưu.
+- **Nhập từ kho chính → Nhập từ file** dùng STT và Nhập, không cần Tồn cuối. Nhập lại file kho chính sẽ thay tổng nhận trong ngày của từng thuốc khớp. Nếu nhập tay, chỉ ghi số vừa nhận thêm.
 - **Tồn máy** bằng tổng **Tồn cuối** của các STT đã chọn. **Nhập trả** bằng tổng **Nhập** của các mã đó trừ số nhận từ kho chính của thuốc trong cùng ngày. Số nhận kho chính cộng vào tồn trong nhà một lần.
 - **Tồn TT** bằng tồn trong nhà cộng số đếm ngoài kệ. Khi chốt ngày, phiếu in và Excel lấy tên thuốc, Tồn TT, Tồn máy và ghi chú.
-- Tên hiển thị và các STT sửa ở mục **Tên và mã STT** được lưu theo ID thuốc trong trình duyệt. Lần nhập sau trên cùng trình duyệt tự nạp các mã đã ghép. Máy khác có thể có cấu hình riêng.
+- Khi sửa điều chỉnh trong nhà, số mới thay cho điều chỉnh trước đó của cùng ngày. Ví dụ tồn gốc 500, nhập −50 được 450, sửa thành −65 được 435.
 
 ## Tạo lại bảng gợi ý từ ba file Excel
 
-Chạy lệnh dưới đây với Python có thư viện `openpyxl`. Bảng CSV giữ thứ tự mẫu, liệt kê các ứng viên có chung từ trong tên và đánh dấu mã có trong file tồn. Dùng hàm lượng, đơn vị và quy cách để duyệt các ứng viên trước khi đưa vào sổ. Với tên viết tắt hoặc sai chính tả, tra thêm trong danh mục.
+Chạy lệnh dưới đây với Python có thư viện `openpyxl`. Bảng CSV giữ thứ tự mẫu, ưu tiên các ứng viên có nhiều từ trùng trong tên dược và đánh dấu mã có trong file tồn. Bỏ qua các từ chỉ hàm lượng hoặc dạng dùng khi tìm theo tên. Một số tên dài có thêm một hoặc hai chữ cái ở cuối cũng được đưa vào để kiểm tra thủ công. Dùng hàm lượng, đơn vị và quy cách để duyệt các ứng viên trước khi đưa vào sổ. Với tên viết tắt hoặc sai chính tả, tra thêm trong danh mục.
 
 ```sh
 python scripts/goi-y-stt.py "KK hang ngay.xlsx" "danh muc(1).xlsx" "tonkho.xlsx" > goi-y-stt.csv
