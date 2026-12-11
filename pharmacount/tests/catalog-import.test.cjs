@@ -72,7 +72,7 @@ function inventoryHarness(confirmations = [true, true], options = {}) {
       if(options.commitError)throw Error('Không lưu được trên thiết bị');
       context.state = next; saves.push(plain(next));
     },
-    renderStats: () => {}, renderCount: () => {renders++;}, show: tab => views.push(tab),
+    renderStats: () => {}, renderCount: () => {renders++;}, show: tab => {views.push(tab); if(tab==='count')context.renderCount();},
     XLSX: {read: () => ({SheetNames: Object.keys(grids),
       Sheets: Object.fromEntries(Object.keys(grids).map(name => [name, {name}]))}),
       utils: {sheet_to_json: (sheet, options) => options.header === 1 ? grids[sheet.name] : fallbackRows}}};
@@ -214,4 +214,37 @@ test('canceled and failed drug merges leave filenames, catalog items, counts and
     assert.match(view.elements.packInfo.textContent, status);
     assertMergeReset(view);
   });
+});
+
+test('numeric zero identifiers survive inventory import and match the NXT lot', () => {
+  const view = inventoryHarness();
+  const [item] = view.context.parseRows([{'Mã thuốc': 0, 'Tên thuốc': 'Mẫu', 'Số lô': 0, 'Kệ': 0, 'ĐVT': 'lọ'}]);
+  assert.equal(item.code, '0');
+  assert.equal(item.lot, '0');
+  assert.equal(item.shelf, '0');
+  const rows = [{code: '0', lot: '0', amount: 12, unit: 'lo'}];
+  const [result] = require('../nxt.js').compare(rows, [item], {[item.id]: {actual: 12}});
+  assert.equal(result.reason, 'Khớp');
+});
+
+test('preview reports the actual box factor even if loose units are first', async () => {
+  const view = inventoryHarness();
+  await view.context.importRows([{'Mã thuốc': 'A', 'Tên thuốc': 'Mẫu', 'ĐVT': 'viên',
+    'Quy cách': 'Hộp 10 vỉ x 10 viên', 'Số lô': 0}]);
+  assert.match(view.prompts[0], /hộp ×100/);
+  assert.match(view.prompts[0], /Lô 0/);
+});
+
+test('movement and packaging quantities are not stock, and a combined name column is not a separate strength', () => {
+  const view = inventoryHarness();
+  const rows = view.context.parseRows([
+    {'Mã dược': 'A', 'Tên thuốc, nồng độ, hàm lượng': 'Mẫu 100 mg', 'Số lượng nhập': 500, 'Số lượng xuất': 10},
+    {'Mã dược': 'B', 'Tên thuốc': 'Mẫu B', 'Số lượng/hộp': 100, 'Tồn kho đầu kỳ': 80},
+    {'Mã dược': 'C', 'Tên thuốc': 'Mẫu C', 'Số lượng nhập': 200, 'Tồn máy': 0},
+    {'Mã dược': 'D', 'Tên thuốc': 'Mẫu D', 'Số lượng': 12},
+    {'Mã dược': 'E', 'Tên thuốc': 'Mẫu E', 'SL tồn cuối kỳ': 14},
+    {'Mã dược': 'F', 'Tên thuốc': 'Mẫu F', 'ĐVT': 'viên', 'Số lượng tồn (viên)': 50}
+  ]);
+  assert.equal(rows[0].strength, '');
+  assert.deepEqual(Array.from(rows, row => row.stock), [null, null, 0, 12, 14, 50]);
 });

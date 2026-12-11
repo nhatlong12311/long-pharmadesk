@@ -113,3 +113,24 @@ test('workspace latest save uses the audit person when a team snapshot has the s
   assert.equal(context.$('workspaceSavedPerson').textContent, 'DS. An');
   assert.equal(context.$('workspaceSavedDrug').textContent, 'Shared drug');
 });
+
+test('identical lots show their shelf, and the done filter includes saved zero without stock', () => {
+  const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01'};
+  const second = {...first, id: 'b', shelf: 'A-02'};
+  const context = view([first, second], {b: {actual: 0}});
+  context.renderResults();
+  const text = context.$('results').innerHTML;
+  assert.match(text, /Mã 001/);
+  assert.match(text, /A-01/);
+  assert.match(text, /A-02/);
+  context.$('statusFilter').value = 'done';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
+  context.$('statusFilter').value = 'ok';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), []);
+  context.$('statusFilter').value = '';
+  context.$('quickSearch').value = '  A-02   Mẫu  ';
+  context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
+});

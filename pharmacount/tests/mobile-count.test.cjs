@@ -326,3 +326,66 @@ test('a rejected local commit keeps the typed numbers and recovery record withou
   assert.deepEqual(kept.values, ['2', '-3']);
   assert.equal(kept.note, '');
 });
+
+test('recovery detects a newer local count for the same item after another tab saved', async () => {
+  const first = harness();
+  first.input(1, 37);
+  const changed = run();
+  changed.counts.A = {values: [5, 2], actual: 52, checkedAt: '2026-12-10T03:00:00Z'};
+  const next = harness({state: changed, session: first.session});
+  next.$('restoreDraft').onclick();
+  assert.equal(next.$('actual').textContent, '37 Viên');
+  assert.equal(next.$('countConflict').hidden, false);
+  assert.match(next.$('countConflictText').textContent, /52 Viên/);
+  assert.equal(next.$('confirm').disabled, true);
+  await next.$('confirm').onclick();
+  assert.equal(next.commits.length, 0);
+  assert.equal(changed.counts.A.actual, 52);
+  await next.$('reloadCount').onclick();
+  assert.equal(next.$('actual').textContent, '52 Viên');
+  assert.equal(next.session.getItem(DRAFT_KEY), null);
+});
+
+test('local recovery compares the saved item revision, including zero, and allows an explicit replacement', async () => {
+  const first = harness();
+  first.input(1, 0);
+  await first.$('confirm').onclick();
+  first.input(1, 3);
+  const saved = copy(first.context.state);
+  saved.counts.B = {values: [0, 8], actual: 8};
+  const next = harness({state: saved, session: first.session});
+  next.$('restoreDraft').onclick();
+  assert.equal(next.$('countConflict').hidden, true);
+  assert.equal(next.$('confirm').disabled, false);
+  saved.counts.A = {values: [0, 4], actual: 4, checkedAt: '2026-12-11T08:00:00Z'};
+  const last = harness({state: saved, session: first.session});
+  last.$('restoreDraft').onclick();
+  assert.equal(last.$('confirm').disabled, true);
+  last.$('keepCountDraft').onclick();
+  assert.equal(saved.counts.A.actual, 4);
+  await last.$('confirm').onclick();
+  assert.equal(last.commits.length, 1);
+  assert.equal(saved.counts.A.actual, 3);
+  assert.deepEqual(Array.from(saved.counts.A.history, entry => entry.actual), [4, 3]);
+});
+
+test('the finder keeps filters for the current run and clears them when switching inventories', () => {
+  const view = harness();
+  view.$('statusFilter').value = 'pending';
+  view.$('shelfFilter').value = 'shelf:B';
+  view.$('quickSearch').value = 'thuoc b';
+  view.context.renderCount();
+  assert.equal(view.$('results').children.length, 1);
+  view.context.state = {...run(), localId: 'local-b'};
+  view.context.renderCount();
+  for (const key of ['quickSearch', 'shelfFilter', 'statusFilter']) assert.equal(view.$(key).value, '');
+  assert.equal(view.$('results').children.length, 2);
+});
+
+test('a finalized cloud run opens the quantity fields read-only', () => {
+  const view = harness({state: {...run('cloud'), closedAt: '2026-12-11T08:00:00Z'}});
+  view.context.selectItem(1);
+  assert.equal(view.$('qty-0').readOnly, true);
+  assert.equal(view.$('qty-1').readOnly, true);
+  assert.equal(view.$('confirm').disabled, true);
+});

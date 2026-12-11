@@ -146,8 +146,8 @@ main { min-width: 0; }
 .orbit-map[data-layout="grid"] .orbit-guide { display: none; }
 .orbit-map[data-layout="grid"] #shelfProgress { display: grid; width: 100%; grid-template-columns: repeat(auto-fit,minmax(var(--orb-size),1fr)); gap: 18px 12px; }
 .orbit-map[data-layout="grid"] .area-orb { grid-column: auto; grid-row: auto; }
-.orbit-footer { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: -7px; }
-.orbit-footer > button { min-width: 215px; min-height: 48px; border-radius: 999px; background: #26392c; padding: 12px 24px; box-shadow: 0 6px 18px #425a3520; }
+.orbit-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 16px 2px 10px; }
+.orbit-actions > button { min-width: 215px; min-height: 48px; border-radius: 999px; background: #26392c; padding: 12px 24px; box-shadow: 0 6px 18px #425a3520; }
 #openCount span { margin-left: 12px; font-size: 1.3rem; line-height: .7; }
 #areaHelp { font-size: .8rem; }
 .progress-definition { margin-top: 12px; color: #64735c; text-align: center; font-size: .7rem; line-height: 1.5; }
@@ -280,8 +280,20 @@ html:has(#editor[open]) { overflow: hidden; }
 #export.active { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 18px; align-items: start; }
 #review.active { display: grid; gap: 18px; }
 .count-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
-#results .item { position: relative; }
-#results .picker-state { position: absolute; inset-block-start: 10px; inset-inline-end: 8px; margin: 0; }
+#results .item {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 2px 8px;
+  align-items: start;
+  line-height: 1.4;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 68px;
+}
+#results .picker-state { margin: 0; }
+#results .picker-detail, #results .picker-location { grid-column: 1 / -1; }
+#results .picker-detail { font-size: .9rem; font-weight: 500; }
+#results .picker-location { font-size: .82rem; }
+#countFinder .row h2 { margin: 0; }
 #comparison:empty { display: none; }
 @media (max-width: 1320px) {
   body { padding: 15px; }
@@ -361,7 +373,9 @@ html:has(#editor[open]) { overflow: hidden; }
   .area-orb { grid-column: auto; grid-row: auto; width: min(100%,145px); }
   .area-orb strong { font-size: 2rem; }
   .area-count { font-size: .72rem; }
-  .orbit-footer { margin-top: 18px; }
+  .orbit-actions { margin: 12px 2px 6px; }
+  .orbit-actions button { width: 100%; }
+  .orbit-actions #areaHelp { display: none; }
   .activity-section { padding: 19px 14px; }
   .activity-toolbar { gap: 3px 10px; }
   .activity-toolbar select { max-width: 175px; }
@@ -478,6 +492,9 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
   #results .item { min-height: 56px; padding: 11px 9px; }
   #results .item[aria-current="true"] { box-shadow: inset 3px 0 #426b3c; }
   #countFinder :is(input,select) { min-height: 48px; font-size: 1rem; }
+  .count-filters select { padding-left: 9px; padding-right: 25px; background-position: right 8px center; }
+  #countFinder .row h2 { font-size: 1.1rem; }
+  #quickSearch::placeholder { font-size: .9rem; }
   #editor #drugTitle { margin-top: 2px; font-size: 1.2rem; line-height: 1.4; }
   #editor #drugMeta { font-size: .85rem; line-height: 1.55; }
   #editor #quantityInputs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; }
@@ -518,7 +535,7 @@ button.danger { background: #9d384c; color: white; }
 #countFinder #results.touch-scrolling { overscroll-behavior-y: contain; }
 #countFinder #results { margin-top: 10px; max-height: 510px; overflow: auto; }
 @media (max-width: 799px) {
-  #countFinder #results { max-height: 308px; }
+  #countFinder #results { max-height: clamp(260px,calc(100dvh - 465px),520px); }
 }
 
 .manufacturer, #drugManufacturer { margin: 3px 0 8px; color: var(--muted); font-size: .82rem; }
@@ -603,23 +620,47 @@ button.danger { background: #9d384c; color: white; }
 .nxt-rank-hint, .progress-definition { font-size: .75rem; }
 
 .input-total { display: none; }
-@media (max-width: 799px) {
-  .quantity-tile:focus-within .input-total {
+@media (max-width: 799px) and (max-height: 680px) {
+  #editor .input-total {
     display: block;
-    margin: 0 0 4px;
+    grid-column: 1 / -1;
     color: #145740;
-    font-size: .84rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
+  #editor .count-actions { padding-block: 6px; gap: 5px 8px; }
+  #editor #saveState { margin-top: 0; line-height: 1.35; }
+  #editor #drugTitle { padding: 6px 10px; font-size: 1rem; }
+  #editor #drugMeta { font-size: .8rem; line-height: 1.35; }
+  #editor .quantity-tile { padding: 6px; }
+  #editor .quantity-tile label { min-height: 24px; }
+  #editor .quantity-tile input { min-height: 46px; }
+}
+@media (max-width: 799px) and (min-height: 431px) and (max-height: 680px) {
+  /* Keep the total in the sticky actions without repeating it in the dialog. */
+  #editor .actual-card > :is(#actualLabel,#actual) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #editor .actual-card:has(#teamTotal[hidden]):has(#comparison:empty) {
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+}
+@media (max-width: 799px) and (max-height: 430px) {
+  #editor .count-actions { position: static; }
+  #editor .input-total { display: none; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   body, .app-frame { background: #f1f4f1; }
 }
 
-#countFinder #results .item { padding-inline-end: 6rem; }
-
+#editor #countConflict:not([hidden]) ~ .pack-actions button { display: none; }
 #editor .pack-actions { gap: 0 12px; align-items: baseline; color: var(--muted); }
 #editor .pack-actions button { font-size: .82rem; background: transparent; color: #275d44; text-decoration: underline; padding: 7px 2px; }
