@@ -75,12 +75,13 @@ function harness({connected = true} = {}) {
   const ctx = {
     state: localRun(), client: connected ? makeClient() : null, user: connected ? owner : null,
     lock: false, joiningCloud: false, countDraftEdited: false, draftConfirmed: false, recoveredDraft: null,
-    pendingCountOperation: null, selected: 0, validJoinFromUrl: null, CONFIG: 'config',
+    pendingCountOperation: null, selected: 0, validJoinFromUrl: null, cachedSessionId: null, CONFIG: 'config',
     $: id => {if (!elements.has(id)) elements.set(id, element()); return elements.get(id);},
     localStorage: {setItem() {}, removeItem() {}},
     cloudRequest: query => Promise.resolve(query), queueMicrotask,
     alert: message => h.alerts.push(message),
     confirm: message => {h.confirmations.push(message); return h.approveConfirm;},
+    startAccountSession() {h.calls.push({stage: 'account'});},
     renderGuestSharing() {}, renderCountConnection() {}, renderCount() {}, showFinalizeControls() {},
     stopCloudSync() {h.calls.push({stage: 'stopSync'});}, startCloudSync() {h.calls.push({stage: 'startSync'});},
     setCountConnection(phase, run) {assert.equal(run, ctx.state); h.calls.push({stage: 'connection', phase});},
@@ -341,4 +342,38 @@ test('automatic restoration does not hide saved local counts without a manual ch
   assert.equal(await h.ctx.joinCloudById(RUN_B, true), false);
   assert.equal(h.ctx.state, run); assert.equal(h.confirmations.length, 0);
   assert.match(h.ctx.$('cloudState').textContent, /kết quả cục bộ/);
+});
+
+test('repeated auth events preserve a single account picker until the identity changes', async () => {
+  const h = harness({connected:false});
+  await h.ctx.connect();
+  const user = h.ctx.user;
+  for (const event of ['INITIAL_SESSION','SIGNED_IN','TOKEN_REFRESHED','SIGNED_IN'])
+    h.emit(h.ctx.client, event, user);
+  await tick();
+  assert.equal(h.stages('account').length,1);
+  h.emit(h.ctx.client,'SIGNED_OUT',null);
+  assert.equal(h.ctx.$('runEmail').textContent,'');
+  assert.equal(h.ctx.$('accountLabel').textContent,'Đăng nhập');
+  h.emit(h.ctx.client,'SIGNED_IN',{id:'second',email:'second@example.test'});
+  await tick();
+  assert.equal(h.stages('account').length,2);
+  assert.equal(h.ctx.$('runEmail').textContent,'second@example.test');
+});
+
+test('closing the picker while a run loads keeps the original inventory and draft', async () => {
+  const h = harness(), previous=h.ctx.state, response=deferred();
+  h.ctx.countDraftEdited=true;
+  h.queue('items',response.promise);
+  let open=true;
+  const pending=h.ctx.joinCloudById(RUN_B,false,()=>open);
+  await tick();
+  assert.equal(h.stages('items').length,1);
+  open=false;
+  response.resolve([{drug:item()}]);
+  assert.equal(await pending,false);
+  assert.equal(h.ctx.state,previous);
+  assert.equal(h.ctx.countDraftEdited,true);
+  assert.equal(h.draftPrompts,0);
+  assert.equal(h.saves.length,0);
 });

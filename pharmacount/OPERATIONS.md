@@ -33,6 +33,9 @@ Với database mới, áp dụng các tệp sau theo thứ tự:
 15. `supabase-count-history.sql`
 16. `supabase-count-receipt.sql`
 17. `supabase-count-consistency.sql`
+18. `supabase-list-runs.sql`
+
+Hàm `pc_list_inventory_runs` trả số dòng đã kiểm và tổng số dòng cho từng đợt người đăng nhập được xem. Nếu máy chủ chưa có hàm, ứng dụng đọc tên và thời điểm tạo đợt từ `inventory_sessions` theo quyền truy cập hiện có. Khi đó danh sách vẫn mở được đợt và sẽ không hiện tiến độ.
 
 Với database đã có, đối chiếu các bản đã áp dụng và chỉ chạy phần còn thiếu. Giữ schema `pharmacount_private` ngoài danh sách Data API công bố. Không chạy lại toàn bộ migration như một thao tác reset database.
 
@@ -55,7 +58,7 @@ Trong dự án Supabase đang được cấu hình trên trang, kiểm tra:
 1. Nhập **Danh mục kiểm kê → Tệp danh mục**. Kiểm tra số dòng, thứ tự khu/sheet, mã, lô và hạn dùng trong phần xem trước.
 2. Nhập **Danh mục thuốc → Danh mục thuốc (.xlsx)** để ghép thông tin/quy cách. Rà soát các mã không khớp và hệ số có nhiều lựa chọn.
 3. Đặt tên đợt, ví dụ **Kiểm kê tháng 12/2026**. Sao lưu JSON nếu đang thay một đợt cục bộ cần giữ.
-4. Đăng nhập ở **Xuất / Đồng bộ**, tạo đợt trên đám mây từ danh mục hiện tại.
+4. Bấm **Đăng nhập** ở đầu trang, xác thực qua liên kết trong email. Để tạo đợt mới, đóng danh sách chọn đợt rồi vào **Xuất / Đồng bộ** và chọn **Tạo đợt trên đám mây từ danh mục hiện tại**.
 5. Mời email từng thành viên rồi sao chép link thành viên; hoặc tạo link khách trong mục **Tạo link kiểm kê**.
 6. Kiểm tra hai máy cùng hiển thị **Đám mây** và cùng mã đợt. Không nhập lại Excel độc lập trên từng máy để làm chung.
 7. Theo dõi tiến độ, rà soát NXT và các dòng cần kiểm lại.
@@ -65,7 +68,7 @@ Nút **Xem thành viên đã được mời** đọc quyền của đợt đang 
 
 ## Quy trình nhập trên điện thoại
 
-1. Mở link đúng đợt; đăng nhập email được mời hoặc nhập tên nếu dùng link khách.
+1. Đăng nhập bằng email được mời và chọn **Mở** bên cạnh tên đợt đang kiểm. Nếu dùng liên kết khách, nhập tên để vào đợt.
 2. Chọn khu/kệ hoặc tìm theo tên thuốc.
 3. Chọn đúng thuốc để mở bảng đếm. Kiểm tra lô, hạn dùng và quy cách trước khi đếm.
 4. Nhập số hộp, vỉ và đơn vị lẻ. Ô đếm để trống được tính là 0. Nếu dùng **Máy tính**, bấm **=** để tính tiếp từ kết quả hoặc **Nhập** để điền vào ô lẻ.

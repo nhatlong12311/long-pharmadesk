@@ -4,6 +4,15 @@
 
 Tài liệu hiện hành: [Vận hành và kết nối nhiều máy](OPERATIONS.md), [Kết quả rà soát ngày 05/12/2026](AUDIT.md), [Bàn giao kỹ thuật](CODEX_HANDOFF.md).
 
+## Đăng nhập và chọn đợt đang kiểm
+
+1. Bấm **Đăng nhập** ở đầu trang. Nhập email và bấm **Gửi liên kết đăng nhập**.
+2. Mở liên kết trong email. **Chọn đợt đang kiểm** liệt kê các đợt chung chưa chốt bạn đã tạo hoặc được mời. Bấm **Mở** cạnh tên đợt để vào danh sách thuốc. Nếu dùng liên kết mời riêng, ứng dụng ưu tiên đợt trong liên kết.
+3. Muốn đổi đợt, bấm **Chọn đợt**. Trên màn hình kiểm thuốc của điện thoại, nút này có biểu tượng người bên cạnh **Quản lý đợt**. Mở **Quản lý đợt** để xem cả các đợt đã chốt.
+4. Nếu dùng máy chung, bấm **Đăng xuất** cạnh địa chỉ email trước khi rời máy.
+
+Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng đợt để dễ chọn. Dữ liệu chỉ lưu cục bộ trên thiết bị sẽ không xuất hiện trong danh sách theo email.
+
 ## Dùng danh mục thuốc chung
 
 Mỗi đợt mới chỉ cần nhập **Tệp danh mục** kiểm kê. Mỗi sheet có thuốc là một khu. PharmaCount tự tra thông tin theo mã dược và đối chiếu đơn vị tính. Số lô, hạn dùng, vị trí và tồn kho vẫn lấy từ từng dòng kiểm kê.
@@ -59,7 +68,7 @@ Khi mất mạng, giữ tab đang nhập mở. Khi kết nối lại, ứng dụ
 Các máy phải mở **cùng một đợt đám mây**. Cùng nhập một file Excel ở chế độ Cục bộ trên hai máy tạo hai bộ dữ liệu độc lập.
 
 - Chủ đợt nhập danh mục → tạo đợt chung → cấp quyền email hoặc tạo link khách.
-- Thành viên đăng nhập đúng email được mời và mở cùng mã đợt/link. Link thành viên chứa mã đợt không tự cấp quyền.
+- Thành viên đăng nhập đúng email được mời và chọn đợt trong danh sách hoặc mở liên kết mời. Liên kết thành viên chứa mã đợt không tự cấp quyền.
 - Mỗi người có một phần số đếm. Ví dụ người A nhập 20, người B nhập 30 thì tổng là 50. A nhập lại 25 thì tổng thành 55; lượt 20 vẫn còn trong lịch sử.
 - Hai thiết bị cùng sửa phần số đếm của **cùng một người** phải kiểm phiên bản. Bản nhập dựa trên số cũ bị báo xung đột. Người kiểm chủ động nạp số mới hoặc xác nhận giữ phần đang nhập sau khi đã xem lại.
 - Với khách nhập tên, tên được chuẩn hóa trong cùng đợt. Hai người khác nhau cần dùng tên phân biệt; cùng tên được xem là cùng phần đóng góp.

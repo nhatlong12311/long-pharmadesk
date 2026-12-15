@@ -1,13 +1,19 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=47"></head><body>
+<link rel="stylesheet" href="theme.css?v=48"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
 <div class="workspace-summary">
 <header class="header-identity"><a class="brand" href="#" id="brandHome" aria-label="PharmaCount — Tổng quan"><span class="brand-mark" aria-hidden="true">+</span><span><strong>PharmaCount</strong></span></a>
     <div class="page-header" id="pageHeader"><div class="page-intro"><h1 id="pageTitle" tabindex="-1">Toàn cảnh kiểm kê</h1><p id="overviewName" class="muted"></p></div></div>
-    <button id="mobileManageRuns" class="secondary" type="button" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt</button>
+    <div class="account-actions">
+      <button id="accountButton" type="button" aria-haspopup="dialog" aria-controls="runManager" title="Đăng nhập bằng email">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
+        <span id="accountLabel">Đăng nhập</span>
+      </button>
+      <button id="mobileManageRuns" class="secondary" type="button" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt</button>
+    </div>
   </header>
 <aside class="sidebar" aria-labelledby="workspaceInfoTitle">
   <p class="nav-label" id="workspaceInfoTitle">KHÔNG GIAN LÀM VIỆC</p>
@@ -175,14 +181,7 @@
  <h2 id="guestShareTitle">Tạo link kiểm kê</h2>
  <p class="muted">Người nhận link chỉ cần nhập tên để vào kiểm kê.</p>
  <p id="guestLinkHint" class="muted">Đăng nhập email để quản lý link của đợt.</p>
- <form id="ownerLoginForm">
-  <label for="email">Email quản lý đợt</label>
-  <div class="owner-login-row">
-   <input id="email" type="email" name="email" autocomplete="email" placeholder="ten@benhvien.vn" required>
-   <button id="login" class="secondary" type="submit">Gửi liên kết đăng nhập</button>
-  </div>
-  <p id="ownerLoginFeedback" class="muted" role="status"></p>
- </form>
+ <button id="runLogin" type="button" class="secondary" aria-haspopup="dialog" aria-controls="runManager">Đăng nhập bằng email</button>
  <p id="authState" class="muted" role="status"></p>
  <div class="row actions">
   <button id="copyGuestLink">Tạo link kiểm kê</button>
@@ -201,13 +200,26 @@
     <h2 id="runHeading">Quản lý đợt kiểm kê</h2>
     <form method="dialog"><button class="secondary">Đóng</button></form>
   </div>
-  <div class="run-tools">
+  <div id="runIdentity" hidden>
+    <span id="runEmail"></span>
+    <button type="button" id="runSignOut" class="secondary">Đăng xuất</button>
+  </div>
+  <div class="run-tools" id="runTools">
     <button id="runCatalog" type="button" class="secondary">Nhập danh mục</button>
     <button id="runSettings" type="button" class="secondary">Thiết lập đợt</button>
   </div>
   <p id="runMessage" role="status"></p>
-  <button id="runLogin" type="button" hidden>Đăng nhập bằng email</button>
+  <form id="ownerLoginForm">
+   <label for="email">Địa chỉ email</label>
+   <div class="owner-login-row">
+    <input id="email" type="email" name="email" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="email" placeholder="ten@benhvien.vn" required>
+    <button id="login" type="submit">Gửi liên kết đăng nhập</button>
+   </div>
+   <p id="ownerLoginFeedback" class="muted" role="status"></p>
+  </form>
   <div id="runList"></div>
+  <button id="retryRuns" type="button" class="secondary" hidden>Thử lại</button>
+  <button id="allRuns" type="button" class="secondary" hidden>Quản lý đợt</button>
 </dialog>
 <dialog id="nxtPicker" class="card" aria-labelledby="nxtPickerTitle" aria-describedby="nxtPickerHint">
  <div class="row space"><h2 id="nxtPickerTitle">Chọn lô và kệ</h2><form method="dialog"><button class="secondary">Đóng</button></form></div>
@@ -238,8 +250,16 @@ const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const guestToken=new URLSearchParams(location.search).get('guest');
 let guestDisplayName='',guestLinkBusy=false;
 const newData=()=>({name:'Kiểm kê kho Dược',items:[],counts:{},sessionId:null,source:'local',localId:crypto.randomUUID(),ownerId:null,closedAt:null});
-let storedStateText=null;
-let state;try{storedStateText=guestToken!==null?null:localStorage.getItem(KEY);state=guestToken!==null?newData():JSON.parse(storedStateText)||newData();if(state.source==='cloud'){state.items=[];state.counts={}}}catch{state=newData()}
+let storedStateText=null,cachedSessionId=null,state;
+try{
+ if(guestToken===null)storedStateText=localStorage.getItem(KEY);
+ state=JSON.parse(storedStateText)||newData();
+ // Do not display another account's cloud metadata before verifying access.
+ if(state.source==='cloud'){
+  cachedSessionId=state.sessionId;
+  state=newData();
+ }
+}catch{state=newData()}
 const localPersistence=inventoryStorage.create({storage:localStorage,locks:navigator.locks,key:KEY,initialText:storedStateText});
 let cloudCountEpoch=0;
 let draftConfirmed=false;
@@ -2235,6 +2255,7 @@ async function restorePreviousLocalRun(){
 }
 if($('recoverLocal'))$('recoverLocal').onclick=restorePreviousLocalRun;
 let cloudConnectionPending=null,cloudAuthSubscription=null;
+let activeAccount=null;
 async function connect(){
  if(cloudConnectionPending?.connection===client)return cloudConnectionPending.promise;
  if(client)return;
@@ -2249,13 +2270,10 @@ async function connect(){
   if(client!==connection)return;
   authRevision++;
   const previousUser=user;
-  user=s?.user||null;authUi();
+  user=s?.user||null;
   if(state.source==='cloud'&&(event==='SIGNED_OUT'||(previousUser&&previousUser.id!==user?.id)))clearCloudRun();
   if(!user){stopCloudSync();pendingCountOperation=null}
-  else if(event==='SIGNED_IN'){
-   // Supabase auth callbacks must return before another auth-dependent request.
-   queueMicrotask(()=>{if(client===connection)maybeAutoJoinCloud()});
-  }
+  authUi();
  }).data?.subscription;
  cloudAuthSubscription={connection,subscription};
  const pending={connection,promise:null};
@@ -2278,7 +2296,26 @@ async function connect(){
  return pending.promise;
 }
 function authUi(){
- if($('runManager')?.open)$('runManager').close();
+ const account=user&&!user.is_anonymous?user.id:null;
+ if(!account)cachedSessionId=null;
+ $('accountLabel').textContent=account?'Chọn đợt':'Đăng nhập';
+ $('accountButton').title=account?'Chọn đợt đang kiểm':'Đăng nhập bằng email';
+ $('runEmail').textContent=account?(user.email||'Tài khoản đã xác thực'):'';
+ $('runIdentity').hidden=!account;
+ $('ownerLoginForm').hidden=!!account;
+ if(activeAccount!==account){
+  if(activeAccount&&$('runManager').open)$('runManager').close();
+  activeAccount=account;
+  $('email').value='';$('ownerLoginFeedback').textContent='';
+  if(account){
+   // INITIAL_SESSION, SIGNED_IN and getUser may all return the same account.
+   // Start one request after leaving the Supabase auth callback.
+   const connection=client;
+   queueMicrotask(()=>{
+    if(connection===client&&account===user?.id)startAccountSession();
+   });
+  }
+ }
  $('authState').textContent=user?'Đăng nhập: '+(user.email||'Tài khoản đã xác thực'):'Chưa đăng nhập';
  $('cloudActions').classList.toggle('hidden',!user);renderGuestSharing();renderCountConnection();
 }
@@ -2310,18 +2347,23 @@ $('disconnect').onclick=disconnect;
 $('ownerLoginForm').onsubmit=async event=>{
  event.preventDefault();
  const email=$('email').value.trim();
- if(!email)return;
+ if(!email||user||$('login').disabled)return;
  const button=$('login'),feedback=$('ownerLoginFeedback');
  button.disabled=true;feedback.textContent='Đang gửi liên kết đăng nhập…';
  try{
   await connect();
   if(!client)throw Error('Chưa kết nối được với Supabase.');
   const requestClient=client;
-  const {error}=await cloudRequest(requestClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split('#')[0]}}));
-  if(client!==requestClient)return;
+  if(user)return;
+  const redirect=new URL(location.pathname,location.origin);
+  if(validJoinFromUrl&&!maybeAutoJoinCloud.invitationConsumed)redirect.searchParams.set('join',validJoinFromUrl);
+  const {error}=await cloudRequest(requestClient.auth.signInWithOtp({email,options:{emailRedirectTo:redirect.href}}));
+  if(client!==requestClient||user)return;
   if(error)throw error;
-  feedback.textContent='Đã gửi liên kết đăng nhập. Mở thư để tiếp tục.';
- }catch(error){feedback.textContent=error.message}
+  feedback.textContent='Đã gửi liên kết đến '+email+'. Mở liên kết trong email để đăng nhập và chọn đợt.';
+ }catch(error){
+  feedback.textContent=error.status===429?'Bạn vừa yêu cầu gửi email. Vui lòng chờ một lát rồi thử lại.':'Chưa gửi được liên kết đăng nhập. '+error.message;
+ }
  finally{button.disabled=false}
 };
 async function createCloudRun(forGuestLink=false){
@@ -2401,7 +2443,7 @@ async function createCloudRun(forGuestLink=false){
  }finally{button.disabled=false;joiningCloud=false;renderCountConnection()}
 }
 $('createCloud').onclick=()=>createCloudRun();
-async function joinCloudById(id,automatic=false){
+async function joinCloudById(id,automatic=false,stillRequested=()=>true){
  if(!user||!client)return automatic?false:alert('Cần đăng nhập');
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
   return automatic?false:alert('Mã đợt kiểm không hợp lệ.');
@@ -2414,7 +2456,7 @@ async function joinCloudById(id,automatic=false){
  const source=previousRun.source,sessionId=previousRun.sessionId,localId=previousRun.localId;
  const itemsAtStart=previousRun.items,nameAtStart=previousRun.name;
  const countsAtStart=source==='local'?JSON.stringify(previousRun.counts):null;
- const sameContext=()=>state===previousRun&&client===requestClient&&user?.id===signedInUserId&&previousRun.source===source&&previousRun.sessionId===sessionId&&previousRun.localId===localId;
+ const sameContext=()=>stillRequested()&&state===previousRun&&client===requestClient&&user?.id===signedInUserId&&previousRun.source===source&&previousRun.sessionId===sessionId&&previousRun.localId===localId;
  const isCurrent=()=>sameContext()&&previousRun.items===itemsAtStart&&previousRun.name===nameAtStart&&(source!=='local'||JSON.stringify(previousRun.counts)===countsAtStart);
  const canContinue=()=>{
   if(isCurrent())return true;
@@ -2469,12 +2511,12 @@ async function joinCloudById(id,automatic=false){
   return false;
  }finally{joiningCloud=false;$('joinCloud').disabled=false;renderCountConnection()}
 }
-function maybeAutoJoinCloud(){
+function maybeAutoJoinCloud(rememberedId=null){
  if(!user||joiningCloud||lock||(countDraftEdited&&!draftConfirmed)||recoveredDraft)return;
  const invitation=!maybeAutoJoinCloud.invitationConsumed&&validJoinFromUrl;
- const target=invitation||(state.source==='cloud'?state.sessionId:null);
+ const target=invitation||rememberedId||(state.source==='cloud'?state.sessionId:null);
  if(invitation)maybeAutoJoinCloud.invitationConsumed=true;
- if(target)void joinCloudById(target,true);
+ if(target)return joinCloudById(target,true);
 }
 $('joinCloud').onclick=()=>joinCloudById($('cloudId').value.trim());
 $('copyJoinLink').onclick=async()=>{
@@ -2498,7 +2540,7 @@ function renderGuestSharing(){
   ?'Tạo một đợt chung từ danh mục hiện tại rồi bật link.'
   :'Nhập danh mục kiểm kê để tạo đợt và bật link.';
  $('guestLinkHint').textContent=hint;
- $('ownerLoginForm').classList.toggle('hidden',!!user);
+ $('runLogin').hidden=!!user;
  action.textContent=hasLink?'Sao chép link kiểm kê':'Tạo link kiểm kê';
  action.disabled=guestLinkBusy||(!!user&&cloud&&!owner)||(owner&&!!state.closedAt&&!hasLink);
  $('guestLinkDetails').classList.toggle('hidden',!hasLink);
@@ -2544,15 +2586,7 @@ async function manageGuestLink(enabled){
 }
 $('copyGuestLink').onclick=async()=>{
  if(guestLinkBusy)return;
- const status=$('guestLinkStatus');
- if(!user){
-  await connect();
-  if(!user){
-   status.textContent='Nhập email quản lý đợt rồi bấm Gửi liên kết đăng nhập.';
-   $('email').focus();
-   return;
-  }
- }
+ if(!user)return openRunManager(true);
  if(state.source!=='cloud'){
   if(!state.items.length){
    openDashboardSetup();
@@ -2736,20 +2770,12 @@ $('invite').onclick=async()=>{
  }finally{if(request===teamInviteRequest)button.disabled=false}
 };
 const joinFromUrl=new URLSearchParams(location.search).get('join')||'';
-const validJoinFromUrl=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(joinFromUrl)?joinFromUrl:null;
+const validJoinFromUrl=uuidPattern.test(joinFromUrl)?joinFromUrl:null;
 if(validJoinFromUrl)$('cloudId').value=validJoinFromUrl;
-if(guestToken!==null){
- document.body.classList.add('guest-mode');
- $('guestPanel').classList.remove('hidden');
- show('count');
-}else try{const config=JSON.parse(localStorage.getItem(CONFIG)||'null');if(config){$('sbUrl').value=config.url;$('sbKey').value=config.key}connect().then(()=>maybeAutoJoinCloud()).catch(e=>{$('authState').textContent='Không kết nối được: '+e.message})}catch{}
-upgradeLocalBlisters(state);
-if(state.source==='local'&&guestToken===null){
- try{inventoryStorage.rememberPacks(localStorage,state.items,true)}catch{}
-}
 const manager=$('runManager');
 let runRequest=0;
 manager.onclose=()=>{
+ if(manager.open)return;
  runRequest++;
  $('runList').replaceChildren();
 };
@@ -2761,62 +2787,144 @@ $('runSettings').onclick=()=>{
  manager.close();
  openDashboardSetup('sessionName');
 };
-$('runLogin').onclick=()=>{
- manager.close();
- if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
- show('export',true);
- $('email').focus();
+$('runSignOut').onclick=async()=>{
+ const button=$('runSignOut');
+ button.disabled=true;
+ try{await disconnect()}finally{button.disabled=false}
 };
-$('mobileManageRuns').onclick=$('manageRuns').onclick=async()=>{
+$('runLogin').onclick=$('accountButton').onclick=()=>openRunManager(true);
+$('mobileManageRuns').onclick=$('manageRuns').onclick=$('allRuns').onclick=()=>openRunManager(false);
+
+function clearInvitationUrl(){
+ const url=new URL(location.href);
+ if(!url.searchParams.has('join'))return;
+ url.searchParams.delete('join');
+ window.history.replaceState(window.history.state,'',url);
+}
+async function loadAccountRuns(connection,current,activeOnly){
+ let {data,error}=await cloudRequest(connection.rpc('pc_list_inventory_runs'));
+ // Older installations may not have the summary function. The same access
+ // policies apply to session metadata. Avoid loading individual count records.
+ if(current()&&['PGRST202','42883'].includes(error?.code)){
+  const query=connection.from('inventory_sessions').select('id,name,created_at,closed_at').order('created_at',{ascending:false});
+  ({data,error}=await cloudRequest(activeOnly?query.is('closed_at',null):query));
+ }
+ if(error)throw error;
+ return data;
+}
+function runEntry(run,current){
+ const row=document.createElement('div');
+ row.className='run-entry';
+ const title=document.createElement('strong');
+ title.textContent=run.name+(state.sessionId===run.id&&state.items.length?' · Đang xem':'');
+ const details=document.createElement('small');
+ details.textContent=new Date(run.created_at).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
+ if(run.counted!=null&&run.total!=null)details.textContent+=' · '+run.counted+'/'+run.total+' dòng đã kiểm';
+ const open=document.createElement('button');
+ open.type='button';
+ open.textContent=run.closed_at?'Xem':'Mở';
+ open.setAttribute('aria-label',open.textContent+' '+run.name);
+ open.onclick=async()=>{
+  if(!current()||joiningCloud||lock)return;
+  open.disabled=true;
+  open.textContent='Đang mở…';
+  try{
+   if(await joinCloudById(run.id,false,current)&&current()){
+    manager.close();
+    clearInvitationUrl();
+    show(state.closedAt?'dashboard':'count',true);
+   }
+  }finally{
+   open.disabled=false;
+   open.textContent=run.closed_at?'Xem':'Mở';
+  }
+ };
+ row.append(title,details,open);
+ return row;
+}
+async function openRunManager(activeOnly){
+ if(guestToken!==null||user?.is_anonymous)return;
  const connection=client,account=user?.id,request=++runRequest;
- const list=$('runList'),message=$('runMessage');
- const signedIn=connection&&account&&!user.is_anonymous;
+ const list=$('runList'),message=$('runMessage'),retry=$('retryRuns');
+ const signedIn=!!(connection&&account);
+ $('runHeading').textContent=activeOnly?(signedIn?'Chọn đợt đang kiểm':'Đăng nhập bằng email'):'Quản lý đợt kiểm kê';
+ $('runTools').hidden=activeOnly;
+ $('allRuns').hidden=!activeOnly||!signedIn;
+ $('ownerLoginForm').hidden=signedIn;
+ $('runIdentity').hidden=!signedIn;
+ retry.hidden=true;
  list.replaceChildren();
- $('runLogin').hidden=!!signedIn;
- message.textContent=signedIn?'Đang tải các đợt…':'Đăng nhập để xem các đợt chung bạn được phân quyền.';
- manager.showModal();
- if(!signedIn)return;
+ message.textContent=signedIn?'Đang tải danh sách…':'Mở liên kết gửi đến email để chọn đợt bạn đã tạo hoặc được mời.';
+ if(!manager.open)manager.showModal();
+ manager.scrollTop=0;
+ if(!signedIn){
+  if(activeOnly)$('email').focus();
+  return;
+ }
  const current=()=>manager.open&&request===runRequest&&connection===client&&account===user?.id;
  try{
-  const {data,error}=await cloudRequest(connection.rpc('pc_list_inventory_runs'));
+  const data=await loadAccountRuns(connection,current,activeOnly);
   if(!current())return;
-  if(error)throw error;
   message.textContent='';
-  for(const closed of [false,true]){
+  for(const closed of activeOnly?[false]:[false,true]){
    const runs=data.filter(run=>Boolean(run.closed_at)===closed);
-   const heading=document.createElement('h3');
-   heading.textContent=(closed?'Đã chốt':'Đang kiểm')+' ('+runs.length+')';
-   list.append(heading);
-   for(const run of runs){
-    const row=document.createElement('div');
-    row.className='run-entry';
-    const title=document.createElement('strong');
-    title.textContent=run.name+(state.sessionId===run.id?' · Đang xem':'');
-    const details=document.createElement('small');
-    details.textContent=new Date(run.created_at).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'})+' · '+run.counted+'/'+run.total+' dòng đã kiểm';
-    const open=document.createElement('button');
-    open.textContent=closed?'Xem':'Mở';
-    open.onclick=async()=>{
-     if(!current()||joiningCloud||lock)return;
-     open.disabled=true;
-     try{
-      if(await joinCloudById(run.id)&&current()){
-       manager.close();
-       const url=new URL(location.href);
-       url.searchParams.set('join',run.id);
-       window.history.replaceState(null,'',url);
-       show(closed?'dashboard':'count',true);
-      }
-     }finally{open.disabled=false}
-    };
-    row.append(title,details,open);
-    list.append(row);
+   if(!activeOnly){
+    const heading=document.createElement('h3');
+    heading.textContent=(closed?'Đã chốt':'Đang kiểm')+' ('+runs.length+')';
+    list.append(heading);
    }
+   for(const run of runs)list.append(runEntry(run,current));
   }
+  if(!list.childElementCount)message.textContent='Chưa có đợt nào đang kiểm cho email này. Vào Quản lý đợt để thiết lập đợt mới hoặc xem các đợt đã chốt.';
  }catch(error){
-  if(current())message.textContent='Không tải được danh sách. Hãy đóng và mở lại để thử lại.';
+  if(!current())return;
+  message.textContent='Không tải được danh sách đợt. Kiểm tra kết nối rồi thử lại.';
+  retry.hidden=false;
+  retry.onclick=()=>openRunManager(activeOnly);
  }
-};
+}
+
+// A new email login offers a choice. A reload of an existing session resumes
+// its run, and an explicit invitation always takes priority.
+const emailReturn=/(?:^#|&)access_token=/.test(location.hash);
+const failedLogin=/(?:^#|&)error(?:_code)?=/.test(location.hash);
+async function startAccountSession(){
+ const connection=client,account=user.id;
+ const invited=validJoinFromUrl&&!maybeAutoJoinCloud.invitationConsumed;
+ // Supabase can emit SIGNED_IN even when it only restores a persisted session.
+ const resume=!emailReturn&&!failedLogin&&!manager.open?cachedSessionId:null;
+ cachedSessionId=null;
+ if(invited||resume){
+  const joined=await maybeAutoJoinCloud(resume);
+  if(connection!==client||account!==user?.id)return;
+  if(joined){
+   if(manager.open)manager.close();
+   clearInvitationUrl();
+   return;
+  }
+ }
+ if(!lock&&!joiningCloud&&!$('editor').open&&!$('nxtPicker').open)void openRunManager(true);
+}
+if(guestToken!==null){
+ document.body.classList.add('guest-mode');
+ $('guestPanel').classList.remove('hidden');
+ show('count');
+}else{
+ try{
+  const config=JSON.parse(localStorage.getItem(CONFIG)||'null');
+  if(config){$('sbUrl').value=config.url;$('sbKey').value=config.key}
+ }catch{}
+ connect().then(()=>{
+  if(!user&&!manager.open&&(validJoinFromUrl||failedLogin)){
+   openRunManager(true);
+   if(failedLogin)$('ownerLoginFeedback').textContent='Liên kết đăng nhập đã hết hạn hoặc không hợp lệ. Hãy yêu cầu liên kết mới.';
+  }
+ }).catch(e=>{$('authState').textContent='Không kết nối được: '+e.message});
+}
+upgradeLocalBlisters(state);
+if(state.source==='local'&&guestToken===null){
+ try{inventoryStorage.rememberPacks(localStorage,state.items,true)}catch{}
+}
 renderStats();renderCount();
 })();
 </script></body></html>

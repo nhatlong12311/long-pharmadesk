@@ -13,6 +13,7 @@ const {testDatabase, queryAs} = require('./test-db.cjs');
 
 const base = path.join(__dirname, '..');
 const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: false};
+const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: false};
 const guests = [0, 1].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
@@ -36,21 +37,38 @@ async function handle(req,res) {
   }
   res.setHeader('Content-Type','application/json');
   const send = body => res.end(JSON.stringify(body,(_,v)=>typeof v==='bigint'?String(v):v));
+  if (route==='/auth/v1/otp') return send({});
   if (route==='/auth/v1/signup') {
     const guest = guests[guestIndex++];
     return send({access_token:guest.sub,token_type:'bearer',refresh_token:randomUUID(),
       expires_in:3600,user:{id:guest.sub,is_anonymous:true,role:'authenticated'}});
   }
-  const user = guests.find(g=>req.headers.authorization==='Bearer '+g.sub);
+  const user = [member,...guests].find(g=>req.headers.authorization==='Bearer '+g.sub);
   if (!user) { res.statusCode=401; return send({message:'Test identity required'}); }
   let body='';
   for await (const part of req) body+=part;
   const args = JSON.parse(body||'{}');
   const query = (sql,params) => as(user,sql,params);
   switch (route) {
+    case '/auth/v1/user':
+      return send({id:user.sub,email:user.email,is_anonymous:user.is_anonymous,role:'authenticated'});
+    case '/auth/v1/logout':
+      res.statusCode=204;
+      return res.end();
+    case '/rest/v1/rpc/pc_list_inventory_runs':
+      return send(await query('select * from pc_list_inventory_runs()'));
+    case '/rest/v1/rpc/pc_count_history':
+      return send(await query('select * from pc_count_history($1,$2::bigint)',[args.p_session,args.p_before]));
+    case '/rest/v1/rpc/pc_share_inventory':
+      return send((await query('select pc_share_inventory($1,$2) token',[args.p_session,args.p_enabled]))[0].token);
     case '/rest/v1/rpc/pc_join_inventory':
       return send((await query('select pc_join_inventory($1,$2) id',[args.p_token,args.p_name]))[0].id);
     case '/rest/v1/inventory_sessions': {
+      if(!url.searchParams.has('id')){
+        const active=url.searchParams.get('closed_at')==='is.null';
+        return send(await query('select id,name,created_at,closed_at from inventory_sessions '+
+          (active?'where closed_at is null ':'')+'order by created_at desc'));
+      }
       const rows = await query('select * from inventory_sessions where id=$1',[url.searchParams.get('id').slice(3)]);
       return send(req.headers.accept.includes('vnd.pgrst.object')?rows[0]:rows);
     }
@@ -72,7 +90,15 @@ async function handle(req,res) {
 }
 
 test.before(async()=>{
-  db=await testDatabase([owner,...guests]);
+  db=await testDatabase([owner,member,...guests]);
+  const create=async(user,name)=>(await as(user,'select pc_create_session($1,$2::jsonb) id',
+    [name,[{...item,name:'Thuốc '+name}]]))[0].id;
+  await create(member,'Kho A');
+  const shared=await create(owner,'Kho B');
+  await as(owner,'insert into inventory_members(session_id,email) values($1,$2)',[shared,member.email]);
+  const closed=await create(member,'Kho C');
+  await as(member,'select pc_finalize_session($1)',[closed]);
+  await create(owner,'Kho riêng');
   server=createServer((req,res)=>handle(req,res).catch(error=>{
     errors.push(error.message);res.statusCode=500;res.end(JSON.stringify({message:error.message}));
   }));
@@ -87,11 +113,14 @@ test.after(async()=>{
   assert.deepEqual(errors,[]);
 });
 
-async function phone(width,params='') {
-  const page=await browser.newPage({viewport:{width,height:800},hasTouch:true,isMobile:true,locale:'vi-VN'});
+async function phone(width,params='',mobile=true) {
+  const page=await browser.newPage({viewport:{width,height:800},hasTouch:mobile,isMobile:mobile,locale:'vi-VN'});
   page.setDefaultTimeout(10000);
   page.on('pageerror',e=>errors.push(e.message));
-  page.on('dialog',async d=>{if(d.type()==='alert'&&!d.message().includes('Chưa xác nhận')) errors.push(d.message());await d.accept();});
+  page.on('dialog',async d=>{
+    if(d.type()==='alert'&&!d.message().includes('Chưa xác nhận')&&d.message()!=='Đã về chế độ cục bộ.')errors.push(d.message());
+    await d.accept();
+  });
   await page.route('https://**/*',route=>{
     const url=route.request().url();
     if(url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js'))
@@ -138,11 +167,151 @@ async function waitTotal(p,amount){
   await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
 }
 
+async function emailLogin(p){
+  assert.match(await p.innerText('#accountButton'),/Đăng nhập/);
+  const box=await p.locator('#accountButton').boundingBox(), viewport=p.viewportSize();
+  assert.ok(box && box.x>=0 && box.x+box.width<=viewport.width && box.y>=0 && box.y+box.height<=viewport.height);
+  if(!new URL(p.url()).searchParams.has('join')){
+    assert.equal(await p.isVisible('#runManager'),false);
+    await p.click('#accountButton');
+  }
+  await p.locator('#runManager #ownerLoginForm').waitFor();
+  assert.equal(await p.locator('#runList .run-entry').count(),0);
+  await p.fill('#email',member.email);
+  const [request]=await Promise.all([p.waitForRequest(origin+'/auth/v1/otp*'),p.click('#login')]);
+  assert.equal(request.postDataJSON().email,member.email);
+  await p.locator('#ownerLoginFeedback').filter({hasText:'Đã gửi'}).waitFor();
+  // Simulate following the email link. The real SDK processes its fragment
+  // and persists this synthetic session. No email or external service is used.
+  const redirect=new URL(new URL(request.url()).searchParams.get('redirect_to'));
+  assert.equal(redirect.origin,origin);
+  redirect.hash=new URLSearchParams({access_token:member.sub,refresh_token:randomUUID(),
+    token_type:'bearer',expires_in:3600,type:'magiclink'}).toString();
+  await p.goto('about:blank');
+  await p.goto(redirect.href);
+}
+async function checkRuns(p,includeClosed=false){
+  const entries=p.locator('#runManager #runList .run-entry');
+  await entries.first().waitFor();
+  assert.equal(await p.innerText('#runEmail'),member.email);
+  assert.equal(await p.isVisible('#ownerLoginForm'),false);
+  assert.equal(await entries.count(),includeClosed?3:2);
+  for(const name of includeClosed?['Kho A','Kho B','Kho C']:['Kho A','Kho B']){
+    assert.equal(await entries.filter({hasText:name}).count(),1,name);
+  }
+  assert.ok(await p.locator('#runManager').evaluate(el=>el.scrollWidth<=el.clientWidth));
+}
+async function chooseRun(p,name){
+  await p.locator('#runList .run-entry').filter({hasText:name}).locator('button').click();
+  await p.locator('#runManager').waitFor({state:'hidden'});
+  await p.locator('#count.active #results .picker-title').filter({hasText:'Thuốc '+name}).waitFor();
+  assert.equal(new URL(p.url()).searchParams.has('join'),false);
+}
+
+test('email login and a cold signed-in start offer active owned and invited runs without a code',async()=>{
+  const p=await phone(320);
+  await emailLogin(p);
+  await checkRuns(p);
+  await p.reload();
+  await checkRuns(p);
+  await chooseRun(p,'Kho B');
+  assert.match(await p.innerText('#accountButton'),/Chọn đợt/);
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('pharmacount-v1'))?.source==='cloud');
+  await p.reload();
+  await p.locator('#count.active #results .picker-title, #runManager[open]').first().waitFor();
+  assert.equal(await p.isVisible('#runManager'),false,'Reload resumes the selected run');
+  assert.match(await p.innerText('#count.active #results'),/Thuốc Kho B/);
+  await p.tap('#mobileManageRuns');
+  await checkRuns(p,true);
+  await chooseRun(p,'Kho A');
+  await p.tap('#accountButton');
+  await checkRuns(p);
+  await p.tap('#runSignOut');
+  await p.locator('#runManager').waitFor({state:'hidden'});
+  assert.match(await p.innerText('#accountButton'),/Đăng nhập/);
+  await p.tap('#accountButton');
+  assert.ok(await p.isVisible('#ownerLoginForm'));
+  assert.equal(await p.locator('#runList .run-entry').count(),0);
+  assert.equal(await p.inputValue('#email'),'');
+  await p.close();
+});
+
+test('an explicit invitation takes priority over the picker on email return',async()=>{
+  const [{id}]=await as(member,"select id from inventory_sessions where name='Kho B'");
+  const p=await phone(390,'?join='+id);
+  await emailLogin(p);
+  await p.locator('#count.active #results .picker-title').filter({hasText:'Thuốc Kho B'}).waitFor();
+  assert.equal(await p.isVisible('#runManager'),false);
+  assert.equal(new URL(p.url()).searchParams.has('join'),false);
+  await p.close();
+});
+
+test('desktop login still lists permitted runs when the list RPC has not been installed',async()=>{
+  const p=await phone(1280,'',false);
+  await p.route(origin+'/rest/v1/rpc/pc_list_inventory_runs*',route=>route.fulfill({
+    status:404,json:{code:'PGRST202',message:'Could not find the function public.pc_list_inventory_runs'}
+  }));
+  const fallback=p.waitForRequest(req=>new URL(req.url()).pathname==='/rest/v1/inventory_sessions' &&
+    !new URL(req.url()).searchParams.has('id'));
+  await Promise.all([fallback,emailLogin(p)]);
+  await checkRuns(p);
+  await chooseRun(p,'Kho B');
+  await p.click('[data-tab=dashboard]');
+  await p.click('#manageRuns');
+  await checkRuns(p,true);
+  await p.close();
+});
+
+test('expired login links prompt for a new email instead of opening a run',async()=>{
+  const p=await phone(390,'#error=access_denied&error_code=otp_expired&error_description=Expired');
+  await p.locator('#ownerLoginForm').waitFor();
+  assert.match(await p.innerText('#ownerLoginFeedback'),/hết hạn/);
+  assert.equal(await p.locator('#runList .run-entry').count(),0);
+  assert.ok(await p.isEnabled('#login'));
+  await p.close();
+});
+
+test('an unavailable run list can be retried and is distinct from an empty account',async()=>{
+  const p=await phone(375);
+  let requests=0;
+  await p.route(origin+'/rest/v1/rpc/pc_list_inventory_runs*',route=>{
+    requests++;
+    if(requests===1)return route.fulfill({status:403,json:{code:'42501',message:'Denied'}});
+    return route.fulfill({json:[]});
+  });
+  await emailLogin(p);
+  await p.locator('#retryRuns').waitFor();
+  assert.match(await p.innerText('#runMessage'),/Không tải được/);
+  await p.tap('#retryRuns');
+  await p.locator('#runMessage').filter({hasText:'Chưa có đợt'}).waitFor();
+  assert.equal(requests,2);
+  assert.ok(await p.isHidden('#retryRuns'));
+  assert.equal(await p.locator('#runList .run-entry').count(),0);
+  assert.ok(await p.isVisible('#allRuns'));
+  await p.close();
+});
+
+test('new email authentication ignores a previously cached run and shows the picker', async()=>{
+  const p=await phone(375);
+  const [{id}]=await as(member,"select id from inventory_sessions where name='Kho A'");
+  await p.evaluate(id=>localStorage.setItem('pharmacount-v1',JSON.stringify({
+    name:'Đợt cũ',source:'cloud',sessionId:id,items:[],counts:{}
+  })),id);
+  await p.reload();
+  assert.doesNotMatch(await p.innerText('#overviewName'),/Đợt cũ/);
+  await emailLogin(p);
+  await checkRuns(p);
+  assert.doesNotMatch(await p.innerText('#runList'),/Đang xem/);
+  await chooseRun(p,'Kho B');
+  await p.close();
+});
+
 test('two guest phones poll, disconnect, reconnect and retry a lost receipt without double counting',async()=>{
   const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Đợt thử',[item]]);
   const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
   const history=()=>as(owner,'select * from pc_count_history($1,null)',[id]);
   const a=await join(360,token,'An'),b=await join(390,token,'Bình');
+  assert.equal(await a.isVisible('#accountButton'),false,'Guest access skips account login');
   const draft=()=>b.evaluate(()=>JSON.parse(sessionStorage.getItem('pharmacount-pending-draft-v1')));
   await save(a,20);
   assert.match(await a.textContent('#countSaved'),/20 viên trên máy chủ/);

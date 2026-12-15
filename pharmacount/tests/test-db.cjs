@@ -10,7 +10,7 @@ const migrations = ['supabase.sql', 'supabase-count-rpc.sql', 'supabase-latest-c
   'supabase-rpc-permissions.sql', 'supabase-guest-links.sql', 'supabase-per-person-counts.sql',
   'supabase-signed-counts.sql', 'supabase-live-pack.sql', 'supabase-blister.sql', 'supabase-infer-blisters.sql',
   'supabase-session-pack.sql', 'supabase-count-history.sql', 'supabase-count-receipt.sql',
-  'supabase-count-consistency.sql'];
+  'supabase-count-consistency.sql', 'supabase-list-runs.sql'];
 
 // Same migrations and simulated Auth claims for the SQL suite and mobile browsers.
 async function testDatabase(users) {

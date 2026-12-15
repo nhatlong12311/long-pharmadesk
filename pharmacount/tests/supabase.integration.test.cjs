@@ -220,3 +220,25 @@ test('numeric bounds reject overflowing combined totals and pack edits roll back
   assert.equal(audit.recorded_values, null);
   assert.equal(audit.recorded_actual, null);
 });
+
+test('the run picker lists multiple owned runs and only active permissions, excluding guest links', async () => {
+  const first = await create([item('A'),item('B')]), second = await create();
+  const runs = async user => (await as(user, 'select * from public.pc_list_inventory_runs()')).rows
+    .filter(row=>[first,second].includes(row.id));
+  await invite(first);
+  await joinGuest(first);
+  await submit(owner, first, [1, 0]);
+  await submit(member, first, [2, 0]);
+  await as(owner, 'select pc_finalize_session($1)', [second]);
+  const owned = await runs(owner);
+  assert.deepEqual(owned.map(row=>row.id),[first,second]);
+  assert.ok(owned[1].closed_at);
+  assert.equal(Number(owned[0].total),2);
+  assert.equal(Number(owned[0].counted),1);
+  assert.deepEqual((await runs(member)).map(row=>row.id),[first]);
+  assert.deepEqual(await runs(outsider),[]);
+  assert.deepEqual(await runs(guest),[]);
+  await assert.rejects(()=>runs(null),codeIs('42501'));
+  await as(owner, 'delete from inventory_members where session_id=$1 and email=$2', [first,member.email]);
+  assert.deepEqual(await runs(member),[]);
+});

@@ -364,7 +364,7 @@ test('cloud count cannot silently save locally after authentication expires',asy
 });
 
 test('shared invitation auto-opens only for signed-in invited-session user',()=>{
- const a=script.indexOf('function maybeAutoJoinCloud(){');
+ const a=script.indexOf('function maybeAutoJoinCloud(');
  const b=script.indexOf("$('joinCloud').onclick=",a);
  assert.ok(a>=0&&b>a,'auto-join helper missing');
  const called=[];
