@@ -110,6 +110,20 @@ async function join(width,token,name){
   await p.tap('#results [data-i="0"]');
   return p;
 }
+async function checkCalculatorPosition(p){
+  const card=p.locator('#editor .actual-card');
+  const box=await card.boundingBox();
+  const label=await card.locator('#actualLabel').boundingBox();
+  const amount=await card.locator('#actual').boundingBox();
+  const button=await card.locator('#openCalculator').boundingBox();
+  assert.ok(button.width>=44 && button.height>=44);
+  assert.ok(label.height>10 && amount.height>10);
+  assert.ok(button.x>Math.max(label.x+label.width,amount.x+amount.width));
+  assert.ok(button.x+button.width<=box.x+box.width && button.y>=box.y);
+  assert.ok(button.y+button.height<=box.y+box.height);
+  assert.ok(button.y<amount.y+amount.height && button.y+button.height>amount.y);
+  assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth));
+}
 async function confirmAndReturn(p,origin='count'){
   await p.tap('#confirm');
   await p.locator('#editor').waitFor({state:'hidden'});
@@ -136,6 +150,7 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   assert.equal(await b.inputValue('#qty-0'),'0');
   await b.context().setOffline(true);
   await b.locator('#countConnection[data-state=offline]').waitFor();
+  await checkCalculatorPosition(b);
   await b.tap('#openCalculator');
   await b.keyboard.type('7x4+2');
   await b.keyboard.press('Enter');
@@ -189,6 +204,7 @@ test('phone calculator replaces only loose units and leaves saving to the count 
   await p.fill('#qty-0','2');
   await p.fill('#qty-2','3');
   await p.fill('#qty-1','9');
+  await checkCalculatorPosition(p);
   await p.tap('#openCalculator');
   const fits=()=>p.locator('#countCalculator').evaluate(el=>
     el.open && el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight);
@@ -237,6 +253,9 @@ test('phone calculator replaces only loose units and leaves saving to the count 
   await p.tap('#applyCalculator');
   assert.equal(await p.inputValue('#qty-0'),'348');
   assert.equal(await p.textContent('#actual'),'348 lọ');
+  await p.setViewportSize({width:390,height:844});
+  await p.fill('#qty-0','1234567890');
+  await checkCalculatorPosition(p);
   assert.equal((await counts())['002'],undefined);
   await p.close();
 });

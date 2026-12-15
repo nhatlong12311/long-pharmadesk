@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=46"></head><body>
+<link rel="stylesheet" href="theme.css?v=47"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -89,17 +89,20 @@
 <section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
 <input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p>
-<div class="drug-tools">
- <p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p>
+<p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p>
+<div id="quantityInputs" class="grid"></div>
+<div id="countConflict" class="count-conflict" role="alert" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
+<div class="stat actual-card">
+ <span id="actualLabel">Tổng thực kiểm</span>
+ <div class="big" id="actual" aria-live="polite">0</div>
  <button id="openCalculator" class="secondary" type="button" aria-haspopup="dialog" aria-controls="countCalculator">
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>
   Máy tính
  </button>
+ <div id="teamTotal" hidden></div>
+ <div id="comparison" class="muted"></div>
 </div>
-<div id="quantityInputs" class="grid"></div>
-<div id="countConflict" class="count-conflict" role="alert" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
-<div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual" aria-live="polite">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted"></div></div>
-<div class="row count-actions"><span class="input-total" aria-hidden="true"></span><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="closeCount" type="button">Đóng</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
+<div class="row count-actions"><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="closeCount" type="button">Đóng</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
 <div class="row pack-actions"><small id="packSummary"></small><button id="setPackFactor" class="secondary" type="button">Đổi hộp</button><button id="setBlisterFactor" class="secondary" type="button">Đổi vỉ</button></div>
 </dialog>
 <dialog id="countCalculator" aria-labelledby="calcTitle" aria-describedby="calcDrug">
@@ -1642,9 +1645,6 @@ function renderCompare(){
  }
  const quantityText=valid?personal.toLocaleString('vi-VN')+' '+x.unit:'—';
  $('actual').textContent=quantityText;
- for(const summary of $('editor').querySelectorAll('.input-total')){
-  summary.textContent=(cloud?'Bạn đếm: ':'Tổng: ')+quantityText;
- }
  $('teamTotal').hidden=!cloud;
  $('teamTotal').textContent=cloud?'Tổng đã ghi của cả nhóm: '+(saved?Number(saved.actual).toLocaleString('vi-VN')+' '+x.unit:'Chưa có số đếm'):'';
  $('comparison').innerHTML=revealed&&actual!=null

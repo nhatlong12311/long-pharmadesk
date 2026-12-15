@@ -26,7 +26,7 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Sau khi lưu thành công, bảng tự đóng và danh sách giữ nguyên từ khóa, bộ lọc và vị trí cuộn. Nếu đang lọc **Chưa kiểm**, dòng vừa lưu sẽ biến mất khỏi danh sách.
 - Ô đếm để trống được tính là **0**. Chỉ khi bấm **Xác nhận đã đếm** thì dòng thuốc mới được ghi nhận là đã kiểm.
 - Nếu bàn phím điện thoại thiếu dấu trừ, dùng **Máy tính** để nhập số âm vào ô lẻ. Ví dụ, bấm **−** rồi **3** và **Nhập** để điền −3.
-- **Máy tính** hiện kết quả ngay khi nhập. Bấm **=** để tính tiếp từ toàn bộ kết quả. Ví dụ, `9 × 6 + 4 × 5 × 6` cho 174, bấm tiếp `= × 2` được 348.
+- Bấm **Máy tính** ở bên phải ô **Tổng thực kiểm** (hoặc **Số bạn đếm** khi kiểm chung). Kết quả hiện ngay khi nhập. Bấm **=** để tính tiếp từ toàn bộ kết quả. Ví dụ, `9 × 6 + 4 × 5 × 6` cho 174, bấm tiếp `= × 2` được 348.
 - Bấm **Nhập** để thay số trong ô **Đơn vị lẻ** và giữ nguyên số hộp, vỉ. Chỉ kết quả nguyên mới điền được. Đóng máy tính bằng dấu × nếu muốn giữ số cũ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
 - Thông báo trên danh sách cho biết số đã lưu **trên thiết bị** hoặc **trên máy chủ**. Nếu lưu thất bại, bảng vẫn mở và giữ nguyên số đang nhập. Ứng dụng sẽ hỏi trước khi bạn đổi thuốc hoặc chức năng khi còn bản nháp.

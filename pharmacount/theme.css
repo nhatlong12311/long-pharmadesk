@@ -555,8 +555,7 @@ html:has(#editor[open]) { overflow: hidden; }
   line-height: 1.35;
 }
 /* Manual calculator stays separate from the count until the user applies it. */
-.drug-tools { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
-.drug-tools #drugMeta { flex: 1; min-width: 0; }
+#drugMeta { margin-top: 6px; }
 #openCalculator, #closeCalculator, #calcKeys button {
   display: flex;
   align-items: center;
@@ -564,7 +563,10 @@ html:has(#editor[open]) { overflow: hidden; }
   touch-action: manipulation;
 }
 #openCalculator {
-  flex: none;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  white-space: nowrap;
   gap: 6px;
   padding: 8px 11px;
   border: 1px solid #b4d6c5;
@@ -697,6 +699,9 @@ html:has(#editor[open]) { overflow: hidden; }
 .picker-state[data-state="done"] { background: #e0edda; color: #315b35; }
 .picker-state[data-state="pending"] { background: #f7edd9; color: #75541e; }
 #editor .actual-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  column-gap: 12px;
   margin-top: 12px;
   background: linear-gradient(125deg,#0b654e,#0b483a);
   color: #fff;
@@ -704,6 +709,7 @@ html:has(#editor[open]) { overflow: hidden; }
   border-radius: 16px;
   box-shadow: 0 8px 20px -13px #0a4939;
 }
+.actual-card :is(#teamTotal,#comparison) { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .actual-card > span, .actual-card #comparison { color: #ddf0e7; }
 .actual-card .big { margin: 4px 0; overflow-wrap: anywhere; font-size: clamp(1.6rem,4vw,2.2rem); font-variant-numeric: tabular-nums; }
 .count-actions, .pack-actions { margin-top: 12px; }
@@ -876,16 +882,11 @@ button.danger { background: #9d384c; color: white; }
 .area-count, .activity-person, .activity-quantity small, .activity-time small, .activity-footnote, #dashboardNxtSource,
 .nxt-rank-hint, .progress-definition { font-size: .75rem; }
 
-.input-total { display: none; }
+@media (max-width: 350px), (max-width: 799px) and (max-height: 680px) {
+  #editor .actual-card { padding: 9px 10px; column-gap: 8px; }
+  .actual-card .big { margin: 0; font-size: 1.35rem; }
+}
 @media (max-width: 799px) and (max-height: 680px) {
-  #editor .input-total {
-    display: block;
-    grid-column: 1 / -1;
-    color: #145740;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
   #editor .count-actions { padding-block: 6px; gap: 5px 8px; }
   #editor #saveState { margin-top: 0; line-height: 1.35; }
   #editor #drugTitle { padding: 6px 10px; font-size: 1rem; }
@@ -893,24 +894,8 @@ button.danger { background: #9d384c; color: white; }
   #editor .quantity-tile { padding: 6px; }
   #editor .quantity-tile input { min-height: 46px; }
 }
-@media (max-width: 799px) and (min-height: 431px) and (max-height: 680px) {
-  /* Keep the total in the sticky actions without repeating it in the dialog. */
-  #editor .actual-card > :is(#actualLabel,#actual) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  #editor .actual-card:has(#teamTotal[hidden]):has(#comparison:empty) {
-    padding: 0;
-    margin: 0;
-    border: 0;
-  }
-}
 @media (max-width: 799px) and (max-height: 430px) {
   #editor .count-actions { position: static; }
-  #editor .input-total { display: none; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
