@@ -18,7 +18,7 @@ const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'0
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
-const files = new Set(['/catalog-data.js','/catalog.js','/dashboard.js','/storage.js','/nxt.js','/theme.css']);
+const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/dashboard.js','/storage.js','/nxt.js','/theme.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -130,7 +130,10 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   assert.equal(await b.inputValue('#qty-0'),'0');
   await b.context().setOffline(true);
   await b.locator('#countConnection[data-state=offline]').waitFor();
-  await b.fill('#qty-0','30');
+  await b.tap('#openCalculator');
+  await b.keyboard.type('7x4+2');
+  await b.keyboard.press('Enter');
+  assert.equal(await b.inputValue('#qty-0'),'30');
   await b.tap('#confirm');
   await b.locator('#saveState').filter({hasText:'Giữ tab mở'}).waitFor();
   const offlineDraft=await draft();
@@ -160,6 +163,70 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   assert.equal(await a.inputValue('#qty-0'),'25');
   assert.equal(await b.inputValue('#qty-0'),'30');
   await Promise.all([a.close(),b.close()]);
+});
+
+test('phone calculator replaces only loose units and leaves saving to the count confirmation',async()=>{
+  const p=await phone(320);
+  await p.setViewportSize({width:320,height:568});
+  // The loose field appears last onscreen, although it is stored before blisters.
+  const items=[{...item,pack:[{name:'Hộp',factor:100},...item.pack,{name:'Vỉ',factor:10}]},
+    {...item,id:'002',code:'002',name:'Thuốc khác',unit:'lọ'}];
+  const counts=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts);
+  const press=async keys=>{for(const key of keys)await p.tap('[data-calc="'+key+'"]');};
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'calculator.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#results [data-i="0"]');
+  await p.fill('#qty-0','2');
+  await p.fill('#qty-2','3');
+  await p.fill('#qty-1','9');
+  await p.tap('#openCalculator');
+  const fits=()=>p.locator('#countCalculator').evaluate(el=>
+    el.open && el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight);
+  assert.ok(await fits());
+  assert.equal(await p.locator('[data-calc="="]').count(),0);
+  assert.ok(await p.isDisabled('#applyCalculator'));
+  await press('7*4*5');
+  assert.equal(await p.textContent('#calcResult'),'140');
+  await press('+');
+  assert.ok(await p.isDisabled('#applyCalculator'));
+  await press('12');
+  assert.equal(await p.textContent('#calcExpression'),'7 × 4 × 5 + 12');
+  assert.equal(await p.textContent('#calcResult'),'152');
+  assert.equal(await p.inputValue('#qty-1'),'9');
+  await p.setViewportSize({width:568,height:320});
+  assert.ok(await fits(),'The live result and entry button must remain visible when rotated');
+  await p.tap('#applyCalculator');
+  await p.setViewportSize({width:320,height:568});
+  assert.equal(await p.isVisible('#countCalculator'),false);
+  assert.equal(await p.inputValue('#qty-1'),'152');
+  assert.equal(await p.inputValue('#qty-0'),'2');
+  assert.equal(await p.inputValue('#qty-2'),'3');
+  assert.equal(await p.textContent('#actual'),'382 viên');
+  assert.deepEqual(await counts(),{});
+  await p.tap('#confirm');
+  await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
+  assert.deepEqual((await counts())[item.id].values,[2,152,3]);
+  await p.tap('#closeCount');
+  await p.tap('#results [data-i="1"]');
+  await p.tap('#openCalculator');
+  assert.equal(await p.textContent('#calcResult'),'0');
+  for(const expression of ['7/2', '1/0']){
+    await press(expression);
+    assert.ok(await p.isDisabled('#applyCalculator'),expression);
+    await press(['AC']);
+  }
+  await press('8-3');
+  await p.tap('#closeCalculator');
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  await p.tap('#openCalculator');
+  await press('8/2');
+  await p.tap('#applyCalculator');
+  assert.equal(await p.inputValue('#qty-0'),'4');
+  assert.equal(await p.textContent('#actual'),'4 lọ');
+  assert.equal((await counts())['002'],undefined);
+  await p.close();
 });
 
 test('mobile drug rows fit two lines, recover legacy details and show full text in the editor',async()=>{

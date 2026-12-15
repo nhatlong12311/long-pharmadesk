@@ -399,5 +399,27 @@ test('a finalized cloud run opens the quantity fields read-only', () => {
   view.context.selectItem(1);
   assert.equal(view.$('qty-0').readOnly, true);
   assert.equal(view.$('qty-1').readOnly, true);
+  assert.equal(view.$('openCalculator').disabled, true);
   assert.equal(view.$('confirm').disabled, true);
+});
+
+test('a calculator cannot apply its result to a different draft or a newly closed run', () => {
+  const view = harness({source:'cloud'});
+  view.context.inventoryCalculator = require('../calculator.js');
+  view.$('results').children[0].onclick();
+  view.$('openCalculator').onclick();
+  view.context.pressCalculator('7');
+  assert.equal(view.$('countCalculator').open, true);
+  view.context.selectItem(1);
+  assert.equal(view.$('countCalculator').open, false);
+  view.$('applyCalculator').onclick();
+  assert.equal(view.$('qty-1').value, '0');
+  view.$('openCalculator').onclick();
+  view.context.pressCalculator('9');
+  assert.equal(view.$('countCalculator').open, true);
+  view.context.state.closedAt = '2026-12-15T10:00:00Z';
+  view.context.updateConfirmButton();
+  assert.equal(view.$('countCalculator').open, false);
+  assert.equal(view.$('openCalculator').disabled, true);
+  assert.equal(view.$('qty-1').value, '0');
 });

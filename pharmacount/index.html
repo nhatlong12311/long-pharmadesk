@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=43"></head><body>
+<link rel="stylesheet" href="theme.css?v=44"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -88,12 +88,58 @@
 </section>
 <section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
 <input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
-<dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p><p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p><div id="quantityInputs" class="grid"></div>
+<dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p>
+<div class="drug-tools">
+ <p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p>
+ <button id="openCalculator" class="secondary" type="button" aria-haspopup="dialog" aria-controls="countCalculator">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>
+  Máy tính
+ </button>
+</div>
+<div id="quantityInputs" class="grid"></div>
 <div id="countConflict" class="count-conflict" role="alert" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
 <div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual" aria-live="polite">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted"></div></div>
 <div class="row count-actions"><span class="input-total" aria-hidden="true"></span><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="closeCount" type="button">Đóng</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
 <div class="row pack-actions"><small id="packSummary"></small><button id="setPackFactor" class="secondary" type="button">Đổi hộp</button><button id="setBlisterFactor" class="secondary" type="button">Đổi vỉ</button></div>
-</dialog></section>
+</dialog>
+<dialog id="countCalculator" aria-labelledby="calcTitle" aria-describedby="calcDrug">
+ <div class="calc-header">
+  <div><h2 id="calcTitle" tabindex="-1" autofocus>Máy tính</h2><p id="calcDrug" class="muted"></p></div>
+  <button type="button" class="secondary" id="closeCalculator" aria-label="Đóng máy tính">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+ </div>
+ <div class="calc-screen">
+  <div id="calcExpression"></div>
+  <output id="calcResult" aria-label="Kết quả">0</output>
+ </div>
+ <div id="calcKeys">
+  <button type="button" data-calc="AC" aria-label="Xóa tất cả">AC</button>
+  <button type="button" data-calc="Backspace" aria-label="Xóa ký tự cuối">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7zM12 9l6 6m0-6-6 6"/></svg>
+  </button>
+  <button type="button" data-calc="/" class="calc-op" aria-label="Chia">÷</button>
+  <button type="button" data-calc="7">7</button>
+  <button type="button" data-calc="8">8</button>
+  <button type="button" data-calc="9">9</button>
+  <button type="button" data-calc="*" class="calc-op" aria-label="Nhân">×</button>
+  <button type="button" data-calc="4">4</button>
+  <button type="button" data-calc="5">5</button>
+  <button type="button" data-calc="6">6</button>
+  <button type="button" data-calc="-" class="calc-op" aria-label="Trừ">−</button>
+  <button type="button" data-calc="1">1</button>
+  <button type="button" data-calc="2">2</button>
+  <button type="button" data-calc="3">3</button>
+  <button type="button" data-calc="+" class="calc-op" aria-label="Cộng">+</button>
+  <button type="button" data-calc="0">0</button>
+  <button type="button" data-calc="." aria-label="Dấu phẩy">,</button>
+  <button id="applyCalculator" type="button" aria-describedby="calcHint" disabled>Nhập
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></svg>
+  </button>
+ </div>
+ <p id="calcHint" role="status"></p>
+</dialog>
+</section>
 <section id="history" class="tab"><div class="card">
 <div class="row history-actions"><button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button><button type="button" id="exportHistory">Xuất Excel lịch sử</button></div>
 <p id="historyExportScope" class="muted">Xuất đầy đủ các lượt đã lưu, kể cả nhập lại và điều chỉnh.</p>
@@ -178,6 +224,7 @@
 <script src="nxt.js?v=2"></script>
 <script src="dashboard.js?v=5"></script>
 <script src="storage.js?v=2"></script>
+<script src="calculator.js?v=1"></script>
 <script src="catalog.js?v=1"></script>
 <script src="catalog-data.js?v=1"></script>
 <script>
@@ -1448,10 +1495,21 @@ $('quickSearch').onkeydown=event=>{
 $('shelfFilter').onchange=applyFinderFilters;
 $('statusFilter').onchange=applyFinderFilters;
 let savingDraft=null;
+let calculation=null;
+function looseIndex(){
+ return draftPack.findIndex(pack=>pack.name==='Đơn vị lẻ'&&pack.factor===1);
+}
+function canCalculate(){
+ return !lock&&!state.closedAt&&!draftConflict&&!recoveredDraft&&looseIndex()>=0&&
+  draftItemId===state.items[selected]?.id&&draftScope===countRunScope();
+}
 function updateConfirmButton(){
  const button=$('confirm');
  const confirmed=state.items.length>0&&draftConfirmed;
  button.disabled=lock||!!(state.source==='cloud'&&state.closedAt)||!state.items.length||confirmed||!!draftConflict||!!recoveredDraft;
+ $('openCalculator').disabled=!canCalculate();
+ // A remote close, pack change or a new draft invalidates the calculator target.
+ if(calculation&&(calculation.edit!==draft||$('openCalculator').disabled))$('countCalculator').close();
  const saving=savingDraft!==null&&savingDraft===draft;
  button.setAttribute('aria-busy',String(saving));
  button.textContent=saving?'Đang lưu…':confirmed?'Đã lưu':'Xác nhận đã đếm';
@@ -1463,6 +1521,66 @@ function markCountEdited(){
  rememberCountDraft();
  updateConfirmButton();
 }
+function renderCalculation({expression,result,value,error}){
+ const line=$('calcExpression');
+ line.textContent=expression;
+ line.scrollLeft=line.scrollWidth;
+ $('calcResult').textContent=result;
+ $('calcResult').classList.toggle('long-number',result.length>11);
+ const fractional=value===null&&/\d$/.test(expression);
+ const message=error||(fractional?'Ô lẻ chỉ nhận số nguyên.':'');
+ $('calcHint').textContent=message||calculation.hint;
+ $('calcHint').classList.toggle('calc-warning',!!message);
+ $('applyCalculator').disabled=value===null;
+}
+$('openCalculator').onclick=()=>{
+ if(!canCalculate()||!$('editor').open)return;
+ const item=state.items[selected],current=draft[looseIndex()];
+ const hint=current&&current!=='0'?'Thay '+current+' '+String(item.unit||'đơn vị').toLowerCase()+' trong ô lẻ':'Nhập kết quả vào ô lẻ';
+ calculation={engine:inventoryCalculator.create(),edit:draft,hint};
+ $('calcDrug').textContent=drugTitle(item);
+ // Return focus to the button rather than reopening the phone keyboard.
+ $('openCalculator').focus({preventScroll:true});
+ $('countCalculator').showModal();
+ renderCalculation(calculation.engine.read());
+};
+function pressCalculator(key){
+ if(!calculation)return;
+ renderCalculation(calculation.engine.press(key));
+}
+$('calcKeys').onclick=event=>{
+ const key=event.target.closest('[data-calc]')?.dataset.calc;
+ if(key)pressCalculator(key);
+};
+$('countCalculator').onkeydown=event=>{
+ if(event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
+ const key=event.key;
+ if(key==='Enter'&&event.target.tagName!=='BUTTON'){
+  event.preventDefault();
+  $('applyCalculator').click();
+  return;
+ }
+ const action=({Delete:'AC',',':'.',x:'*',X:'*'})[key]||key;
+ if(!/^[0-9+*/.-]$/.test(action)&&action!=='Backspace'&&action!=='AC')return;
+ event.preventDefault();
+ $('calcTitle').focus({preventScroll:true});
+ pressCalculator(action);
+};
+$('closeCalculator').onclick=()=>$('countCalculator').close();
+$('countCalculator').onclose=()=>{
+ if(!$('countCalculator').open)calculation=null;
+};
+$('applyCalculator').onclick=()=>{
+ if(!calculation||calculation.edit!==draft||!canCalculate()||!$('editor').open||!$('countCalculator').open)return;
+ const {value}=calculation.engine.read();
+ const input=$('qty-'+looseIndex());
+ if(!Number.isSafeInteger(value)||!input||input.readOnly||input.disabled)return;
+ // Follow the same recovery, comparison and confirmation path as manual entry.
+ input.value=String(value);
+ input.dispatchEvent(new Event('input',{bubbles:true}));
+ $('countCalculator').close();
+ input.scrollIntoView({block:'nearest'});
+};
 function isTablet(item){
  return normalize(item?.unit).trim()==='vien';
 }
@@ -1757,6 +1875,7 @@ $('confirm').onclick=async()=>{
 };
 $('closeCount').onclick=()=>$('editor').close();
 $('editor').onclose=()=>{
+ if(!$('editor').open&&$('countCalculator').open)$('countCalculator').close();
  if($('editor').open||!$('count').classList.contains('active'))return;
  const item=$('results').querySelector('[data-i="'+selected+'"]');
  (item||$('quickSearch')).focus({preventScroll:true});

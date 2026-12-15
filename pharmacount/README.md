@@ -24,6 +24,7 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Tìm theo tên thuốc tại **Tổng quan**, **Kiểm tại kệ** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Bộ lọc kệ và trạng thái vẫn dùng riêng.
 - Dòng trên hiện tên thuốc và đơn vị tính. Dòng dưới hiện hàm lượng, hãng sản xuất, số lô và hạn dùng nếu có. Hàm lượng đã có trong tên được giữ nguyên và không lặp lại bên dưới.
 - Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Bấm **Đóng** để quay về đúng danh sách đang lọc.
+- Chọn **Máy tính** trong bảng đếm để cộng, trừ, nhân và chia. Kết quả hiện ngay dưới phép tính. Ví dụ, `7 × 4 × 5 + 12` cho 152. Bấm **Nhập** để thay số trong ô **Đơn vị lẻ** và giữ nguyên số hộp, vỉ. Chỉ kết quả nguyên mới điền được. Kiểm tra tổng và bấm **Xác nhận đã đếm** để lưu. Đóng máy tính bằng dấu × nếu muốn giữ số cũ.
 - Ô số dùng bàn phím số. Nhập số nguyên, kể cả 0 hoặc số âm. Nút xác nhận và đóng có vùng chạm lớn; thông tin thuốc, lô, hạn dùng và số cá nhân được giữ rõ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
 - Nếu đang có bản nhập chưa xác nhận, đổi thuốc/chức năng có kiểm tra bản nháp. Sau khi lưu phải thấy thông báo đích lưu là **trên thiết bị** hoặc **trên máy chủ**.
@@ -92,7 +93,7 @@ Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**
 
 Kiểm thử trình duyệt dùng Playwright và hai phiên Chromium độc lập để mô phỏng hai khách cùng đợt. Kịch bản kiểm tra cập nhật định kỳ, mất mạng, kết nối lại và gửi lại khi mất phản hồi. Một kịch bản riêng kiểm tra chọn lô/kệ và bộ lọc NXT. SDK Supabase gọi máy chủ cục bộ mô phỏng Auth và PostgREST. Các hàm SQL chạy trên PGlite. Phạm vi này chưa bao gồm điện thoại thật, Supabase trực tuyến hay kết nối Realtime.
 
-`web/build.py` chỉ phát hành tám tệp gồm `index.html`, `catalog.js`, `catalog-data.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
+`web/build.py` chỉ phát hành chín tệp gồm `index.html`, `calculator.js`, `catalog.js`, `catalog-data.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
 
 ## Điều kiện cập nhật bản cloud này
 
