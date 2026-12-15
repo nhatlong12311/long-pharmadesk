@@ -110,10 +110,15 @@ async function join(width,token,name){
   await p.tap('#results [data-i="0"]');
   return p;
 }
+async function confirmAndReturn(p,origin='count'){
+  await p.tap('#confirm');
+  await p.locator('#editor').waitFor({state:'hidden'});
+  await p.locator('#'+origin+'.active').waitFor();
+  await p.locator('#countSaved').filter({hasText:'Đã lưu'}).waitFor();
+}
 async function save(p,value){
   await p.fill('#qty-0',String(value));
-  await p.tap('#confirm');
-  await p.locator('#saveState').filter({hasText:'trên máy chủ'}).waitFor();
+  await confirmAndReturn(p);
 }
 async function waitTotal(p,amount){
   await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
@@ -126,6 +131,7 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   const a=await join(360,token,'An'),b=await join(390,token,'Bình');
   const draft=()=>b.evaluate(()=>JSON.parse(sessionStorage.getItem('pharmacount-pending-draft-v1')));
   await save(a,20);
+  assert.match(await a.textContent('#countSaved'),/20 viên trên máy chủ/);
   await waitTotal(b,20); // No manual refresh. Anonymous guest polling interval is 5s.
   assert.equal(await b.inputValue('#qty-0'),'0');
   await b.context().setOffline(true);
@@ -140,6 +146,7 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   assert.deepEqual(offlineDraft.values,['30']);
   assert.ok(offlineDraft.operation.id);
   assert.equal((await history()).length,1);
+  await a.tap('#results [data-i="0"]');
   await save(a,25);
   await b.context().setOffline(false);
   await waitTotal(b,25);
@@ -153,12 +160,13 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   const beforeRetry=operations.length;
   assert.ok(beforeRetry>beforeSubmit);
   assert.equal((await history()).length,3);
-  await b.tap('#confirm');
-  await b.locator('#saveState').filter({hasText:'trên máy chủ'}).waitFor();
+  assert.equal(await b.inputValue('#qty-0'),'30');
+  await confirmAndReturn(b);
   assert.ok(operations.length>beforeRetry);
   assert.deepEqual([...new Set(operations.slice(beforeSubmit))],[offlineDraft.operation.id]);
   assert.equal(await draft(),null);
   assert.equal((await history()).length,3);
+  await Promise.all([a,b].map(p=>p.tap('#results [data-i="0"]')));
   await Promise.all([waitTotal(a,55),waitTotal(b,55)]);
   assert.equal(await a.inputValue('#qty-0'),'25');
   assert.equal(await b.inputValue('#qty-0'),'30');
@@ -205,10 +213,8 @@ test('phone calculator replaces only loose units and leaves saving to the count 
   assert.equal(await p.inputValue('#qty-2'),'3');
   assert.equal(await p.textContent('#actual'),'382 viên');
   assert.deepEqual(await counts(),{});
-  await p.tap('#confirm');
-  await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
+  await confirmAndReturn(p);
   assert.deepEqual((await counts())[item.id].values,[2,152,3]);
-  await p.tap('#closeCount');
   await p.tap('#results [data-i="1"]');
   await p.tap('#openCalculator');
   assert.equal(await p.textContent('#calcResult'),'0');
@@ -235,53 +241,71 @@ test('phone calculator replaces only loose units and leaves saving to the count 
   await p.close();
 });
 
-test('phone sign controls follow pack indices and cleared quantities save as zero',async()=>{
+test('signed counts and cleared fields save without sign buttons',async()=>{
   const p=await phone(320);
   const items=[{...item,pack:[{name:'Hộp',factor:100},...item.pack,{name:'Vỉ',factor:10}]},
     {...item,id:'002',code:'002',name:'Thuốc khác'}];
-  const sign=index=>p.tap('button[data-sign="'+index+'"]');
-  async function confirmCount(id){
-    await p.tap('#confirm');
-    await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
-    return p.evaluate(id=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts[id],id);
-  }
+  const counts=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts);
   await p.tap('[data-tab=export]');
-  await p.setInputFiles('#restore',{name:'signs.json',mimeType:'application/json',
+  await p.setInputFiles('#restore',{name:'signed.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
   await p.tap('[data-tab=count]');
   await p.tap('#results [data-i="0"]');
+  assert.equal(await p.locator('[data-sign]').count(),0);
   await p.fill('#qty-0','2');
-  await sign(0);
-  assert.equal(await p.inputValue('#qty-0'),'-2');
-  await sign(0);
-  assert.equal(await p.inputValue('#qty-0'),'2');
   await p.fill('#qty-0','');
   assert.equal(await p.textContent('#actual'),'0 viên');
-  await p.fill('#qty-2','3');
+  await p.fill('#qty-2','-3');
   assert.equal(await p.inputValue('#qty-0'),'0');
-  await sign(2);
-  assert.equal(await p.inputValue('#qty-2'),'-3');
-  await sign(1);
-  assert.equal(await p.inputValue('#qty-1'),'-');
-  await p.keyboard.insertText('7');
+  await p.tap('#openCalculator');
+  await p.keyboard.type('2-9');
+  await p.tap('#applyCalculator');
   assert.equal(await p.inputValue('#qty-1'),'-7');
   assert.equal(await p.textContent('#actual'),'-37 viên');
-  const signed=await confirmCount(item.id);
+  await confirmAndReturn(p);
+  assert.match(await p.textContent('#countSaved'),/-37 viên trên thiết bị/);
+  const signed=(await counts())[item.id];
   assert.deepEqual(signed.values,[0,-7,-3]);
   assert.equal(signed.actual,-37);
 
-  await p.tap('#closeCount');
   await p.tap('#results [data-i="1"]');
-  assert.equal(await p.locator('#quantityInputs button[data-sign]:enabled').count(),1);
-  await p.fill('#qty-0','');
-  await sign(0);
-  assert.equal(await p.inputValue('#qty-0'),'-');
+  assert.equal(await p.locator('[data-sign]').count(),0);
   await p.fill('#qty-0','');
   assert.equal(await p.textContent('#actual'),'0 viên');
-  const zero=await confirmCount('002');
-  assert.equal(await p.inputValue('#qty-0'),'0');
+  await confirmAndReturn(p);
+  const zero=(await counts())['002'];
   assert.deepEqual(zero.values,[0]);
   assert.equal(zero.actual,0);
+  await p.close();
+});
+
+test('saving returns to the scrolled shelf even when the pending filter removes the row',async()=>{
+  const p=await phone(360);
+  const items=Array.from({length:60},(_,i)=>({...item,id:'row-'+i,code:'C'+i,name:'Thuốc mẫu '+i,
+    shelf:i%3?'A':'B'}));
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'shelf.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  await p.tap('[data-tab=count]');
+  await p.fill('#quickSearch','thuocmau');
+  await p.selectOption('#shelfFilter','shelf:A');
+  const position=()=>p.locator('#results').evaluate(list=>list.scrollTop);
+  for(const [filter,index] of [['',25],['pending',32]]){
+    await p.selectOption('#statusFilter',filter);
+    const row=p.locator('#results [data-i="'+index+'"]');
+    await row.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const top=await position();
+    assert.ok(top>0);
+    await row.tap();
+    await save(p,index);
+    assert.equal(await p.inputValue('#quickSearch'),'thuocmau');
+    assert.equal(await p.inputValue('#shelfFilter'),'shelf:A');
+    assert.equal(await p.inputValue('#statusFilter'),filter);
+    if(filter)assert.equal(await row.count(),0);
+    else assert.match(await row.innerText(),/Đã kiểm/);
+    assert.ok(Math.abs(await position()-top)<=1,'Keep the scrolled list in place');
+    assert.equal(await p.isVisible('#editor'),false,'Do not open the next drug');
+  }
   await p.close();
 });
 
@@ -355,10 +379,7 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   await result.locator('td').nth(3).tap();
   assert.match(await p.innerText('#drugMeta'),/Lô 02.*Khu C/);
   await p.fill('#qty-0','9');
-  await p.tap('#confirm');
-  await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
-  await p.tap('#closeCount');
-  await p.locator('#review.active').waitFor();
+  await confirmAndReturn(p,'review');
   assert.equal(await p.inputValue('#nxtSearch'),'thu ocma u');
   assert.equal(await p.inputValue('#nxtFilter'),'Thừa');
   assert.match(await p.innerText('#nxtResults'),/Không có dòng/);
@@ -368,10 +389,7 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   await choices.last().tap();
   assert.match(await p.innerText('#drugMeta'),/Lô 01.*Khu B/);
   await p.fill('#qty-0','12');
-  await p.tap('#confirm');
-  await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
-  await p.tap('#closeCount');
-  await p.locator('#review.active').waitFor();
+  await confirmAndReturn(p,'review');
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts);
   assert.deepEqual(items.map(x=>saved[x.id].actual),[10,12,9,10,10]);
   await p.tap('[data-tab=dashboard]');
@@ -385,6 +403,11 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   assert.equal(await choices.count(),2);
   await choices.last().tap();
   assert.match(await p.innerText('#drugMeta'),/Mã 002.*Lô 03/);
+  await p.fill('#qty-0','8');
+  await confirmAndReturn(p,'dashboard');
+  await p.locator('#dashboardNxtList button').filter({hasText:'002'}).tap();
+  await choices.last().tap();
+  assert.equal(await p.inputValue('#qty-0'),'8');
   await p.fill('#qty-0','7');
   await p.tap('#closeCount');
   await p.locator('#count.active').waitFor();

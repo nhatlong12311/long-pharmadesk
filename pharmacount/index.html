@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=45"></head><body>
+<link rel="stylesheet" href="theme.css?v=46"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -211,6 +211,7 @@
  <p class="muted" id="nxtPickerHint"></p>
  <div id="nxtChoices"></div>
 </dialog>
+<p id="countSaved" role="status" aria-live="polite" aria-atomic="true"></p>
 <nav id="workspaceDock" class="nav function-dock" aria-label="Chức năng kiểm kê">
   <button type="button" data-tab="dashboard" class="active" aria-current="page" aria-label="Tổng quan" title="Tổng quan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="nav-tooltip" aria-hidden="true">Tổng quan</span><span class="nav-label-mobile" aria-hidden="true">Tổng quan</span></button>
   <button type="button" data-tab="count" aria-label="Kiểm thuốc" title="Kiểm thuốc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M8 11l2 2 5-5M9 17h6"/></svg><span class="nav-tooltip" aria-hidden="true">Kiểm thuốc</span><span class="nav-label-mobile" aria-hidden="true">Kiểm</span></button>
@@ -1497,6 +1498,7 @@ $('quickSearch').onkeydown=event=>{
 $('shelfFilter').onchange=applyFinderFilters;
 $('statusFilter').onchange=applyFinderFilters;
 let savingDraft=null;
+let editorPosition=null, savedNoticeTimer;
 let calculation=null;
 function looseIndex(){
  return draftPack.findIndex(pack=>pack.name==='Đơn vị lẻ'&&pack.factor===1);
@@ -1599,9 +1601,7 @@ function renderQuantityInputs(item){
   const factor=packs[k].factor;
   return '<div class="quantity-tile"><label for="qty-'+k+'">'+label+
    (factor>1?' <small>×'+factor+'</small>':'')+'</label><input id="qty-'+k+
-   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" data-n="'+k+'" value="'+safe(draft[k])+'">'+
-   '<button id="sign-'+k+'" class="quantity-sign" type="button" data-sign="'+k+'" aria-controls="qty-'+k+
-   '" aria-label="Đổi dấu số '+safe(label)+'">−/+</button></div>';
+   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" data-n="'+k+'" value="'+safe(draft[k])+'"></div>';
  }).join('');
  $('setBlisterFactor').hidden=$('setPackFactor').hidden||!isTablet(item);
 }
@@ -1619,29 +1619,13 @@ function renderEditor(){
  inputs.forEach((el,index)=>{
   el.enterKeyHint=index<inputs.length-1?'next':'done';
   el.readOnly=!!recoveredDraft||!!state.closedAt;
-  const k=Number(el.dataset.n),sign=$('sign-'+k);
-  sign.disabled=el.readOnly;
-  sign.setAttribute('aria-pressed',String(el.value.startsWith('-')));
   el.oninput=()=>{
-   draft[k]=countText(el.value);
-   sign.setAttribute('aria-pressed',String(draft[k].startsWith('-')));
+   draft[Number(el.dataset.n)]=countText(el.value);
    revealed=false;markCountEdited();renderCompare();
   };
   // Leave the field empty while editing so a new digit replaces the placeholder.
   el.onblur=()=>{el.value=countText(el.value)};
   el.onclick=()=>{if(el.value==='0')el.select()};
-  // The iPhone numeric keyboard may not include a minus key. A sign can
-  // precede the first digit or toggle the sign of an existing count.
-  sign.onmousedown=event=>event.preventDefault();
-  sign.onclick=()=>{
-   if(el.readOnly||el.disabled||state.closedAt||recoveredDraft)return;
-   const text=countText(el.value);
-   el.focus();
-   if(!/^-?\d*$/.test(text)){el.select();return}
-   el.value=text.startsWith('-')?text.slice(1):/^0+$/.test(text)?'-':'-'+text;
-   el.setSelectionRange(el.value.length,el.value.length);
-   el.oninput();
-  };
   el.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();const next=inputs[index+1];if(next){next.focus();next.select()}else $('confirm').focus()}};
  });
  renderCountConflict();renderCompare();
@@ -1839,7 +1823,8 @@ $('confirm').onclick=async()=>{
  lock=true;cloudCountEpoch++;savingDraft=edit;
  if(run.source==='cloud')$('saveState').textContent='Đang lưu…';
  updateConfirmButton();
- let snapshotPending=false;
+ const opening=editorPosition;
+ let snapshotPending=false,savedNotice='';
  const record={values:input,actual,pack,note:draftNote,checkedAt:new Date().toISOString(),by:guestDisplayName||user?.email||'Người dùng cục bộ'};
  try{
   const receipt=await cloudWrite(x,record,draftVersion);
@@ -1879,6 +1864,7 @@ $('confirm').onclick=async()=>{
     countDraftEdited=false;clearRememberedDraft();
     const destination=run.source==='cloud'?'trên máy chủ':'trên thiết bị';
     $('saveState').textContent='Đã lưu số đếm của '+x.name+' '+destination+' lúc '+new Date().toLocaleTimeString('vi-VN')+'.';
+    savedNotice='Đã lưu '+actual.toLocaleString('vi-VN')+' '+x.unit+' '+destination;
    }
   }
  }catch(e){
@@ -1896,17 +1882,37 @@ $('confirm').onclick=async()=>{
   renderCountConnection();
   if(snapshotPending&&isCurrent())void refreshCloudCounts(true);
  }
+ // A delayed reply must not dismiss a newer editor, even for the same item.
+ if(savedNotice&&$('editor').open&&opening===editorPosition){
+  $('editor').close();
+  const notice=$('countSaved');
+  notice.textContent=savedNotice;
+  clearTimeout(savedNoticeTimer);
+  savedNoticeTimer=setTimeout(()=>{notice.textContent=''},2500);
+ }
 };
 $('closeCount').onclick=()=>$('editor').close();
 $('editor').onclose=()=>{
- if(!$('editor').open&&$('countCalculator').open)$('countCalculator').close();
- if($('editor').open||!$('count').classList.contains('active'))return;
- const item=$('results').querySelector('[data-i="'+selected+'"]');
- (item||$('quickSearch')).focus({preventScroll:true});
+ if($('editor').open)return;
+ if($('countCalculator').open)$('countCalculator').close();
+ const position=editorPosition;
+ editorPosition=null;
+ if(!$('count').classList.contains('active'))return;
+ const list=$('results'),item=list.querySelector('[data-i="'+selected+'"]');
+ // A completed item may have left the filtered list. Avoid reopening the keyboard.
+ (item||$('statusFilter')).focus({preventScroll:true});
+ if(position){
+  list.scrollTop=position.list;
+  if(window.scrollY!==position.page)window.scrollTo(0,position.page);
+ }
 };
 function focusCountQuantity(){
  const dialog=$('editor');
- if(!dialog.open)dialog.showModal();
+ if(!dialog.open){
+  $('countSaved').textContent='';
+  editorPosition={list:$('results').scrollTop,page:window.scrollY};
+  dialog.showModal();
+ }
  const first=$('quantityInputs').querySelector('input:not(:disabled)');
  if(first){first.focus({preventScroll:true});first.select()}
  else $('drugTitle').focus();
@@ -2608,7 +2614,6 @@ function showFinalizeControls(){
  updateConfirmButton();
  if(disabled){
   for(const input of $('quantityInputs').querySelectorAll('[data-n]'))input.readOnly=true;
-  for(const button of $('quantityInputs').querySelectorAll('[data-sign]'))button.disabled=true;
   $('saveState').textContent='Đợt kiểm kê đã chốt. Chỉ có thể xem và xuất kết quả.';
  }
 }

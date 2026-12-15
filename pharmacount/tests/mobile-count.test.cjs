@@ -39,7 +39,6 @@ function dom() {
       removeAttribute(name) {delete this.attributes[name];},
       open: false, showModal() {this.open = true;}, close() {this.open = false; this.onclose?.();},
       focus() {ui.focused = this.id;}, select() {this.selectedText = true;}, scrollIntoView() {},
-      setSelectionRange(start,end) {this.selectionStart=start; this.selectionEnd=end;},
       replaceChildren() {this.children = []; this._html = '';},
       querySelectorAll(selector) {
         const key = selector === '[data-n]' ? 'n' : selector === '[data-i]' ? 'i' : null;
@@ -56,7 +55,7 @@ function dom() {
       this.children = [];
       for (const [, tag, contents] of value.matchAll(/<(input|button)\b([^>]*)>/g)) {
         const attrs = Object.fromEntries([...contents.matchAll(/([\w-]+)="([^"]*)"/g)].map(match => [match[1], match[2]]));
-        if (!['data-n', 'data-i', 'data-sign'].some(name => Object.hasOwn(attrs, name))) continue;
+        if (!['data-n', 'data-i'].some(name => Object.hasOwn(attrs, name))) continue;
         const child = element(attrs.id || tag + '-' + this.children.length);
         child.attributes = attrs; child.value = attrs.value || '';
         for (const [name, value] of Object.entries(attrs)) if (name.startsWith('data-')) child.dataset[name.slice(5)] = value;
@@ -91,6 +90,7 @@ function harness(options = {}) {
     recoveredDraft: null, draftVersion: null, draftConfirmed: false, revealed: false, lock: false,
     joiningCloud: false, cloudCountEpoch: 0, pendingCountOperation: null, guestDisplayName: '',
     countConnection: {run: null, phase: 'idle', at: null}, inventoryDashboard: dashboard,
+    setTimeout() {}, clearTimeout() {},
     DRAFT_KEY, sessionStorage: session, navigator: {onLine: true}, ...surface,
     uuidPattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     crypto: {randomUUID: () => '11111111-1111-4111-8111-' + String(++uuid).padStart(12, '0')},
@@ -245,7 +245,9 @@ test('same-identity conflict keeps typed fields until the user explicitly choose
     : {data: {status: 'saved', version: '7', snapshot: {item_id: 'B', actual: 17, count_values: payload.p_values,
       own_values: payload.p_values, own_version: '7', own_note: payload.p_note}}}});
   enter(view);
+  view.$('results').children[1].onclick();
   await view.$('confirm').onclick();
+  assert.equal(view.$('editor').open, true);
   assert.equal(view.context.state.counts.B.actual, 34);
   assert.equal(view.$('actual').textContent, '17 Viên');
   assert.equal(view.context.draftNote, 'Ghi chú đã lưu');
@@ -256,6 +258,8 @@ test('same-identity conflict keeps typed fields until the user explicitly choose
   assert.equal(view.$('actual').textContent, '17 Viên');
   assert.equal(view.$('confirm').disabled, false);
   await view.$('confirm').onclick();
+  assert.equal(view.$('editor').open, false);
+  assert.match(view.$('countSaved').textContent, /17 Viên trên máy chủ/);
   assert.equal(view.requests[1].payload.p_expected, '6');
   assert.deepEqual(view.requests[1].payload.p_values, [2, -3]);
   assert.notEqual(view.requests[1].payload.p_operation, view.requests[0].payload.p_operation);
@@ -291,8 +295,7 @@ test('back to list and rendering preserve dirty input, while canceling another i
 
 test('numeric keyboard fields, direct signed entry and Enter navigation save an exact signed total and reject fractions', async () => {
   const view = harness();
-  assert.match(view.$('quantityInputs').innerHTML, /data-sign="0"/);
-  assert.match(view.$('quantityInputs').innerHTML, /data-sign="1"/);
+  assert.doesNotMatch(view.$('quantityInputs').innerHTML, /data-sign|quantity-sign/);
   assert.equal(view.$('qty-0').attributes.inputmode, 'numeric');
   view.input(0, 2); view.input(1, -3);
   assert.equal(view.$('actual').textContent, '17 Viên');
@@ -317,7 +320,10 @@ test('numeric keyboard fields, direct signed entry and Enter navigation save an 
 
 test('a rejected local commit keeps the typed numbers and recovery record without reporting a saved count', async () => {
   const view = harness({commitError: true}); enter(view, 0);
+  view.$('results').children[0].onclick();
   await view.$('confirm').onclick();
+  assert.equal(view.$('editor').open, true);
+  assert.equal(view.$('countSaved').textContent, '');
   assert.equal(view.commits.length, 0);
   assert.deepEqual(view.context.state.counts, {});
   assert.equal(view.$('actual').textContent, '17 Viên');
@@ -401,8 +407,6 @@ test('a finalized cloud run opens the quantity fields read-only', () => {
   view.context.selectItem(1);
   assert.equal(view.$('qty-0').readOnly, true);
   assert.equal(view.$('qty-1').readOnly, true);
-  assert.equal(view.$('sign-0').disabled, true);
-  assert.equal(view.$('sign-1').disabled, true);
   assert.equal(view.$('openCalculator').disabled, true);
   assert.equal(view.$('confirm').disabled, true);
 });
@@ -431,15 +435,14 @@ test('a calculator cannot apply its result to a different draft or a newly close
 test('cleared counts recover as zero and save consistently to a shared run', async () => {
   const view=harness({source:'cloud'});
   view.input(0,'  ');
-  view.input(1,'3');
-  view.$('sign-1').onclick();
+  view.input(1,'-3');
   assert.equal(view.$('actual').textContent,'-3 Viên');
   assert.equal(view.$('qty-0').attributes['aria-invalid'],'false');
   assert.deepEqual(JSON.parse(view.session.getItem(DRAFT_KEY)).values,['0','-3']);
   const next=harness({source:'cloud', session:view.session});
   next.$('restoreDraft').onclick();
   assert.equal(next.$('qty-0').value,'0');
-  assert.equal(next.$('sign-1').attributes['aria-pressed'],'true');
+  assert.equal(next.$('qty-1').value,'-3');
   next.input(0,'');
   await next.$('confirm').onclick();
   assert.deepEqual(next.requests[0].payload.p_values,[0,-3]);
@@ -448,15 +451,40 @@ test('cleared counts recover as zero and save consistently to a shared run', asy
 
 test('a sign before the first digit is editable but cannot be saved as a blank count', async () => {
   const view=harness();
-  view.$('sign-0').onclick();
-  assert.equal(view.$('qty-0').value,'-');
-  assert.equal(view.ui.focused,'qty-0');
-  assert.equal(view.$('qty-0').selectionStart,1);
+  view.$('results').children[0].onclick();
+  view.input(0,'-');
   await view.$('confirm').onclick();
   assert.equal(view.commits.length,0);
   assert.match(view.alerts[0],/số nguyên/);
-  view.$('sign-0').onclick();
+  assert.equal(view.$('editor').open,true);
+  view.input(0,'');
   view.$('qty-0').onblur();
   assert.equal(view.$('qty-0').value,'0');
   assert.equal(view.$('actual').textContent,'0 Viên');
+});
+
+test('a late save never closes a new draft or a reopened count dialog', async () => {
+  for (const action of ['edit', 'reopen']) {
+    let release;
+    const view = harness({source:'cloud',rpc:()=>new Promise(resolve=>{release=resolve;})});
+    view.$('results').children[0].onclick();
+    view.input(1, 7);
+    const pending = view.$('confirm').onclick();
+    assert.equal(view.$('editor').open, true);
+    if (action === 'edit') view.input(1, 12);
+    else {
+      view.$('closeCount').onclick();
+      view.$('results').children[0].onclick();
+    }
+    release({data:{status:'saved',version:'6',snapshot:{item_id:'A',actual:7,
+      count_values:[0,7],own_values:[0,7],own_version:'6'}}});
+    await pending;
+    assert.equal(view.context.state.counts.A.actual, 7);
+    assert.equal(view.$('editor').open, true);
+    assert.equal(view.$('countSaved').textContent, '');
+    if (action === 'edit') {
+      assert.equal(view.$('qty-1').value, '12');
+      assert.equal(view.dirty(), true);
+    }
+  }
 });

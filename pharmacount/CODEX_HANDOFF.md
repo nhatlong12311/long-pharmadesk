@@ -34,7 +34,7 @@ Build chỉ phát hành `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `p
 - Giữ từng dòng/lô nhập; group dùng `sourceSheet`, vị trí dùng `shelf`, thứ tự dùng `sourceSheetIndex`. Không lấy Chẵn/Lẻ làm tồn máy.
 - Tiến độ đếm theo dòng có kết quả; 0 là đã kiểm; tồn chưa biết là null. Không cộng đơn vị khác nhau thành tổng dashboard.
 - Timeline hiển thị lượt đã lưu, không phải người đang gõ; giới hạn hiển thị không được dùng làm giới hạn Excel lịch sử.
-- Danh sách thuốc mở bảng đếm bằng phương thức `showModal()` của `#editor`. Nút **Đóng** và phím Escape trả về danh sách.
+- Danh sách thuốc mở bảng đếm bằng phương thức `showModal()` của `#editor`. Lưu thành công, bấm **Đóng** hoặc nhấn Escape đều đưa người dùng về danh sách đang lọc và khôi phục vị trí cuộn. Khi lưu lỗi hoặc có thay đổi mới trong lúc chờ, bảng vẫn mở.
 - Số lượng có thể âm. Giữ text-backed numeric input; mọi lưu phải kiểm số nguyên an toàn.
 
 ### Lưu cục bộ và bản nháp

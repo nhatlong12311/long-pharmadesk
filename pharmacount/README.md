@@ -23,13 +23,13 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
 - Tìm theo tên thuốc tại **Tổng quan**, **Kiểm tại kệ** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Bộ lọc kệ và trạng thái vẫn dùng riêng.
 - Dòng trên hiện tên thuốc và đơn vị tính. Dòng dưới hiện hàm lượng, hãng sản xuất, số lô và hạn dùng nếu có. Hàm lượng đã có trong tên được giữ nguyên và không lặp lại bên dưới.
-- Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Bấm **Đóng** để quay về đúng danh sách đang lọc.
+- Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Sau khi lưu thành công, bảng tự đóng và danh sách giữ nguyên từ khóa, bộ lọc và vị trí cuộn. Nếu đang lọc **Chưa kiểm**, dòng vừa lưu sẽ biến mất khỏi danh sách.
 - Ô đếm để trống được tính là **0**. Chỉ khi bấm **Xác nhận đã đếm** thì dòng thuốc mới được ghi nhận là đã kiểm.
-- Trên điện thoại, bấm **−/+** dưới ô hộp, vỉ hoặc đơn vị lẻ để đổi dấu. Có thể bấm **−/+** khi ô đang là 0, rồi gõ 3 để nhập −3. Nếu chỉ có dấu trừ, hãy nhập thêm số hoặc xóa dấu.
+- Nếu bàn phím điện thoại thiếu dấu trừ, dùng **Máy tính** để nhập số âm vào ô lẻ. Ví dụ, bấm **−** rồi **3** và **Nhập** để điền −3.
 - **Máy tính** hiện kết quả ngay khi nhập. Bấm **=** để tính tiếp từ toàn bộ kết quả. Ví dụ, `9 × 6 + 4 × 5 × 6` cho 174, bấm tiếp `= × 2` được 348.
 - Bấm **Nhập** để thay số trong ô **Đơn vị lẻ** và giữ nguyên số hộp, vỉ. Chỉ kết quả nguyên mới điền được. Đóng máy tính bằng dấu × nếu muốn giữ số cũ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
-- Nếu đang có bản nhập chưa xác nhận, đổi thuốc/chức năng có kiểm tra bản nháp. Sau khi lưu phải thấy thông báo đích lưu là **trên thiết bị** hoặc **trên máy chủ**.
+- Thông báo trên danh sách cho biết số đã lưu **trên thiết bị** hoặc **trên máy chủ**. Nếu lưu thất bại, bảng vẫn mở và giữ nguyên số đang nhập. Ứng dụng sẽ hỏi trước khi bạn đổi thuốc hoặc chức năng khi còn bản nháp.
 
 ## Dữ liệu được lưu ở đâu?
 
@@ -80,7 +80,7 @@ Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách
 
 NXT so tồn cuối với tổng đã kiểm theo mã/lô và đơn vị. Nếu thiếu lượt kiểm hoặc đơn vị không phù hợp, hiển thị chưa đủ đối chiếu. File không có lô được so với tổng các lô cùng mã sau khi kiểm đủ; không suy diễn tồn thiếu thành 0. Xếp ưu tiên theo số lượng trong đơn vị của từng thuốc, không theo tiền.
 
-Từ **Tổng quan** hoặc **Đối chiếu NXT**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Sau khi lưu, bấm **Đóng** để trở về danh sách với từ khóa và bộ lọc cũ. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
+Từ **Tổng quan** hoặc **Đối chiếu NXT**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Lưu thành công sẽ tự đưa bạn về màn hình đã mở dòng đó, giữ nguyên từ khóa và bộ lọc. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
 
 ## Cài kiểm thử và xuất bản
 
