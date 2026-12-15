@@ -375,7 +375,7 @@ html:has(#editor[open]) { overflow: hidden; }
     font-size: .82rem;
   }
   .guest-mode:has(#guestForm:not(.hidden)) .header-identity { display: none; }
-  .workspace-layout:not(:has(#dashboard.active)) .sidebar { display: none; }
+  .workspace-layout:has(#dashboard:not(.active)) .sidebar { display: none; }
   main { width: 100%; }
   .sidebar { order: 2; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; gap: 14px; margin-top: 10px; }
   .sidebar > .nav-label, .workspace-overview { grid-column: 1/-1; }
