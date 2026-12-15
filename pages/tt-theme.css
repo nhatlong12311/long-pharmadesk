@@ -191,3 +191,160 @@
   .tt-stock.tt-printing .tt-actions :is(#import,#manage){display:none}
   .tt-stock.tt-printing .tt-actions :is(#printDay,#excelDay){width:100%}
 }
+
+/* Daily count sheet: keep the actions above the phone keyboard. */
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .tt-stock dialog:has(.count-prior){
+    position:fixed;
+    inset:auto 0 var(--count-bottom,0px);
+    width:min(100%,520px);
+    max-width:100%;
+    max-height:calc(var(--count-height,100dvh) - 8px);
+    margin:0 auto;
+    padding:12px 12px max(10px,env(safe-area-inset-bottom));
+    border-radius:18px 18px 0 0;
+    overscroll-behavior:contain;
+  }
+  .tt-stock dialog:has(.count-prior) form{
+    max-height:calc(var(--count-height,100dvh) - 22px - max(10px,env(safe-area-inset-bottom)));
+  }
+  .tt-stock dialog:has(.count-prior) #title{
+    margin:0 0 4px;
+    padding:8px 10px;
+    border-radius:10px;
+    border-inline-start:4px solid #39744e;
+    background:#e0efe1;
+    color:#173e2a;
+    font-size:1.0625rem;
+    line-height:1.32;
+    max-height:calc(var(--count-height,100dvh) * .26);
+    overflow:auto;
+  }
+  .tt-stock #fields:has(.count-prior){gap:10px}
+  .tt-stock .count-prior{margin:0;color:var(--muted);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
+  .tt-stock #fields .count-prior ~ .stock-field{
+    grid-template-columns:minmax(0,1fr) minmax(110px,42%);
+    align-items:center;
+    font-size:.875rem;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  .tt-stock #fields .count-prior ~ .stock-field input{
+    min-height:48px;
+    padding:6px 8px;
+    font-size:1.125rem;
+    font-variant-numeric:tabular-nums;
+    text-align:right;
+  }
+  .tt-stock dialog:has(.count-prior) .tt-footer{
+    display:grid;
+    grid-template-columns:1fr 2fr;
+    gap:8px;
+    padding-top:8px;
+    margin-top:4px;
+    border-top:1px solid var(--line);
+  }
+}
+
+@media screen and (max-width:799px) {
+  .tt-stock :is(#catalogForm,#removeForm) {
+    display:grid;
+    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+    gap:10px;
+    border-block:1px solid var(--line);
+    padding-block:12px;
+  }
+  .tt-stock :is(#catalogForm,#removeForm) label {
+    grid-column:1/-1;
+    min-width:0;
+    margin:0;
+  }
+  .tt-stock :is(#catalogForm,#removeForm) :is(input,select) {display:block;margin-top:5px}
+  .tt-stock #removeChoice {text-overflow:ellipsis}
+  .tt-stock #removeError,.tt-stock #catalogError {grid-column:1/-1;overflow-wrap:anywhere}
+  .tt-stock #fields fieldset label:has(input[type=checkbox]) {
+    display:flex;
+    align-items:center;
+    min-height:44px;
+    padding-block:6px;
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+  .tt-stock #fields input[type=checkbox] {flex:none;inline-size:20px;block-size:20px;accent-color:var(--primary);margin-block:0}
+  .tt-stock #fields :is(.stt-chips,.stt-results) button,
+  .tt-stock #fields button.stt-toggle {min-height:44px;max-width:100%}
+  .tt-stock #fields button.stt-toggle {color:var(--ink)}
+  .tt-stock #fields .stt-search button {font-size:.875rem}
+  .tt-stock #fields > small[role=status]:empty {display:none}
+  .tt-stock #fields > small[role=status] {line-height:1.45;color:var(--muted)}
+  .tt-stock #fields:not(:has(*)) {line-height:1.5}
+  .tt-stock #fields textarea {font-size:16px;line-height:1.45;min-height:clamp(72px,18dvh,140px)}
+  .tt-stock dialog:has(textarea) #title {font-size:1.0625rem;max-height:25dvh;overflow:auto}
+  .tt-stock dialog .tt-footer:has(.primary[hidden]) {grid-template-columns:1fr}
+}
+
+.tt-stock .stock-finder { display: grid; gap: 8px; min-width: 0; }
+.tt-stock #stockFilters { display: flex; gap: 6px; }
+.tt-stock #stockFilters button {
+  padding: 7px 14px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tt-stock #stockFilters button[aria-pressed=true] { background: var(--primary); color: white; }
+.tt-stock #stockFilters b { margin-inline-start: 3px; }
+.tt-stock #noMatches { padding-block: 18px; text-align: center; color: var(--muted); }
+.tt-stock #noMatches button { margin-top: 12px; }
+.tt-stock #items .stock-metrics > div { min-width: 0; overflow-wrap: anywhere; }
+
+@media screen and (max-width:799px) {
+  .tt-stock .workspace-layout {
+    padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  }
+  .tt-stock .workspace-layout .sidebar:has(#settings) {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr auto;
+    gap: 5px;
+    padding: 5px;
+    margin-bottom: 10px;
+  }
+  .tt-stock .sidebar .header-identity { display: none; }
+  .tt-stock .sidebar nav :is(#settings,#receive,#logout) {
+    grid-area: auto;
+    min-height: 44px;
+    padding: 6px;
+    font-size: .82rem;
+  }
+  .tt-stock .tt-heading h1 { text-wrap: balance; }
+  .tt-stock .tt-heading input { color: var(--ink); background-color: white; }
+  .tt-stock .tt-catalog { grid-template-columns: minmax(0,1fr); }
+  .tt-stock .tt-actions { grid-template-columns: 1.08fr 1fr .94fr; }
+  .tt-stock .tt-actions :is(#import,#manage,#closeDay) { width: 100%; min-width: 0; white-space: normal; padding-inline: 4px; }
+  .tt-stock .tt-actions #manage { padding-right: 18px; background-position: right 4px center; }
+  .tt-stock .stock-finder {
+    position: sticky;
+    top: env(safe-area-inset-top,0px);
+    z-index: 2;
+    padding-block: 6px;
+    background: white;
+  }
+  .tt-stock #stockFilters { display: grid; grid-template-columns: 1fr 1.35fr .9fr; gap: 5px; }
+  .tt-stock #stockFilters button { padding: 6px 2px; font-size: .82rem; line-height: 1.35; }
+  .tt-stock #items > div { scroll-margin-top: 120px; padding-block: 7px 10px; }
+  .tt-stock #items > div > button.note-button { min-height: 44px; padding-inline: 10px; font-size: .81rem; border-radius: 11px; }
+  .tt-stock #items .drug-name { color: #1c432f; line-height: 1.35; }
+  .tt-stock #items .stock-metrics small { font-size: .79rem; margin: 0 0 3px; }
+  .tt-stock .stock-metrics { grid-template-columns: 1fr 1fr 1.12fr; gap: 5px; }
+  .tt-stock #items .stock-metrics strong { font-size: .95rem; line-height: 1.4; }
+  .tt-stock #items .stock-metrics div:last-child strong { color: #115a42; }
+  .tt-stock #items > div[data-status="different"] { border-color: #e6c8a5; }
+  .tt-stock #items > div:has(.open-count:active) { background-color: #e8f3e6; }
+  .tt-stock #items .open-count { -webkit-tap-highlight-color: transparent; }
+  .tt-stock #msg { overflow-wrap: anywhere; }
+  .tt-gate main { padding: 22px; }
+  .tt-gate h1 { font-size: 1.55rem; margin-top: 20px; }
+}
+@media screen and (max-width:799px) and (max-height:440px) {
+  .tt-stock .stock-finder { position: static; }
+}

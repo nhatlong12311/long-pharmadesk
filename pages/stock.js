@@ -276,6 +276,7 @@ function renderCards(){
       text.append(preview);
     }
     line.dataset.search=key(r.name)+' '+key(r.code);
+    line.dataset.status=shelf==null?'pending':delta!=null && delta!==0?'different':'counted';
     line.append(text);
     if(!closedDay){
       const open=document.createElement('button');
@@ -289,6 +290,7 @@ function renderCards(){
     list.append(line);
   }
   el('items').replaceChildren(list);
+  el('stockFilters').hidden=!catalog.length;
   filterRows();
 }
 let firstLoadRetry;
@@ -303,6 +305,8 @@ async function load(retryInitial=true){
     controls(false,false);
     renderPrintReport();
     el('items').replaceChildren();
+    el('stockFilters').hidden=true;
+    activeFilter='all';
     el('noMatches').hidden=true;
     el('retry').hidden=true;
     el('msg').textContent='Đang tải số tồn…';
@@ -423,7 +427,9 @@ function readAdjustment(input){
 }
 function edit(r){
   begin(r.name+' · '+r.unit);
-  const prior=document.createElement('p');el('fields').append(prior);
+  const prior=document.createElement('p');
+  prior.className='count-prior';
+  el('fields').append(prior);
   showPrevious(r,day.value,prior);
   const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===day.value?r.shelf??'':'');
   const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước khi nhận từ kho chính','number'):null;
@@ -433,7 +439,38 @@ function edit(r){
   const placeAfterMinus=()=>{if(adjustment.value==='-')adjustment.setSelectionRange(1,1);};
   adjustment.onfocus=()=>{if(adjustment.selectionStart===adjustment.selectionEnd)placeAfterMinus();};
   adjustment.onclick=placeAfterMinus;
+  const inputs=[shelf,initial,adjustment].filter(Boolean);
+  inputs.forEach((input,index)=>{
+    const next=inputs[index+1];
+    input.autocomplete='off';
+    input.enterKeyHint=next?'next':'done';
+    if(next)input.onkeydown=event=>{
+      if(event.key!=='Enter' || event.isComposing)return;
+      event.preventDefault();
+      if(input.reportValidity())next.focus();
+    };
+  });
+
+  // Some mobile keyboards cover the layout viewport instead of resizing it.
+  const viewport=window.visualViewport;
+  if(viewport){
+    const fit=()=>{
+      const covered=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
+      modal.style.setProperty('--count-height',viewport.height+'px');
+      modal.style.setProperty('--count-bottom',covered+'px');
+    };
+    fit();
+    viewport.addEventListener('resize',fit);
+    viewport.addEventListener('scroll',fit);
+    modal.addEventListener('close',()=>{
+      viewport.removeEventListener('resize',fit);
+      viewport.removeEventListener('scroll',fit);
+      modal.style.removeProperty('--count-height');
+      modal.style.removeProperty('--count-bottom');
+    },{once:true});
+  }
   shelf.focus();
+  shelf.select();
   const request_id=crypto.randomUUID(),date=day.value;
   save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,adjustment:readAdjustment(adjustment),numbers:{
     warehouse:initial?.valueAsNumber??null,shelf:shelf.valueAsNumber}});
@@ -852,13 +889,53 @@ function menuButton(title,action){
   button.type='button';button.className='secondary';button.textContent=title;button.onclick=action;
   el('fields').append(button);
 }
+let activeFilter='all';
+const filterButtons=el('stockFilters').querySelectorAll('button');
 function filterRows(){
   const query=key(el('search').value);
-  const lines=Array.from(el('items').children);
-  for(const line of lines)line.hidden=!line.dataset.search.includes(query);
-  el('noMatches').hidden=!lines.length||lines.some(line=>!line.hidden);
+  const totals={all:0,pending:0,different:0};
+  for(const line of el('items').children){
+    const matches=line.dataset.search.includes(query);
+    const status=line.dataset.status;
+    if(matches){
+      totals.all++;
+      if(status!=='counted')totals[status]++;
+    }
+    line.hidden=!matches || (activeFilter!=='all' && activeFilter!==status);
+  }
+  for(const button of filterButtons){
+    const filter=button.dataset.filter;
+    button.setAttribute('aria-pressed',String(activeFilter===filter));
+    button.querySelector('b').textContent=totals[filter];
+  }
+  el('noMatches').hidden=!catalog.length || totals[activeFilter]>0;
+  if(!el('noMatches').hidden){
+    el('noResultsText').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
+      activeFilter==='pending'?'Đã đếm hết thuốc trong ngày.':'Chưa có dòng chênh lệch để hiển thị.';
+  }
 }
-el('search').oninput=filterRows;
+function updateFinder(){
+  filterRows();
+  const finder=el('search').closest('.stock-finder');
+  if(el('items').getBoundingClientRect().top<finder.getBoundingClientRect().bottom){
+    finder.parentElement.scrollIntoView({block:'start'});
+  }
+}
+for(const button of filterButtons){
+  button.onclick=()=>{
+    activeFilter=button.dataset.filter;
+    updateFinder();
+  };
+}
+el('clearFilters').onclick=()=>{
+  activeFilter='all';
+  el('search').value='';
+  updateFinder();
+};
+el('search').oninput=updateFinder;
+el('search').onkeydown=event=>{
+  if(event.key==='Enter' && !event.isComposing)event.currentTarget.blur();
+};
 function fillRemoveChoices(){
   const select=el('removeChoice'), previous=select.value;
   select.replaceChildren(new Option('Chọn thuốc…',''));

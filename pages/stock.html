@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <link rel="preconnect" href="https://vclaewofygbnpzmgbznm.supabase.co" crossorigin>
   <title>Kiểm kê hằng ngày</title>
   <link rel="stylesheet" href="../pharmacount/theme.css"><link rel="stylesheet" href="./tt-theme.css">
@@ -21,7 +21,15 @@
       <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>
       <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
         <p id="catalogError" role="alert"></p>
-      <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc"><p id="noMatches" hidden>Không tìm thấy thuốc.</p><p id="msg" role="status"></p><button id="retry" class="secondary" hidden>Thử kết nối lại</button><div id="items"></div>
+      <div class="stock-finder">
+        <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false">
+        <div id="stockFilters" role="group" aria-label="Lọc thuốc trong ngày" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">Tất cả <b>0</b></button>
+          <button type="button" data-filter="pending" aria-pressed="false">Chưa đếm <b>0</b></button>
+          <button type="button" data-filter="different" aria-pressed="false">Lệch <b>0</b></button>
+        </div>
+      </div>
+      <div id="noMatches" hidden><p role="status" id="noResultsText"></p><button id="clearFilters" class="secondary" type="button">Xem tất cả thuốc</button></div><p id="msg" role="status"></p><button id="retry" class="secondary" hidden>Thử kết nối lại</button><div id="items"></div>
     </section>
   </main>
 </div>
