@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=42"></head><body>
+<html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
+<link rel="stylesheet" href="theme.css?v=43"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
 <div class="workspace-summary">
 <header class="header-identity"><a class="brand" href="#" id="brandHome" aria-label="PharmaCount — Tổng quan"><span class="brand-mark" aria-hidden="true">+</span><span><strong>PharmaCount</strong></span></a>
     <div class="page-header" id="pageHeader"><div class="page-intro"><h1 id="pageTitle" tabindex="-1">Toàn cảnh kiểm kê</h1><p id="overviewName" class="muted"></p></div></div>
+    <button id="mobileManageRuns" class="secondary" type="button" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt</button>
   </header>
 <aside class="sidebar" aria-labelledby="workspaceInfoTitle">
   <p class="nav-label" id="workspaceInfoTitle">KHÔNG GIAN LÀM VIỆC</p>
@@ -33,13 +34,7 @@
 <section id="dashboard" class="tab active">
   <div class="dashboard-grid">
     <div class="dashboard-center">
-      <button type="button" class="secondary" id="manageRuns">Quản lý đợt kiểm kê</button>
-      <dialog id="runManager" aria-labelledby="runHeading">
-        <div class="row"><h2 id="runHeading">Quản lý đợt kiểm kê</h2><form method="dialog"><button class="secondary">Đóng</button></form></div>
-        <p id="runMessage" role="status"></p>
-        <button id="runLogin" hidden>Đăng nhập bằng email</button>
-        <div id="runList"></div>
-      </dialog>
+      <button type="button" class="secondary" id="manageRuns" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt kiểm kê</button>
       <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
     <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 khu</small><div id="metricAll" hidden></div></div>
     <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
@@ -91,7 +86,8 @@
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
   </div></details>
 </section>
-<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2>Kiểm tại kệ</h2><span id="position" class="pill"></span></div><label for="quickSearch">Tìm thuốc</label><input type="search" id="quickSearch" placeholder="Nhập tên thuốc, có thể viết liền…" enterkeyhint="search"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
+<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
+<input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p><p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p><div id="quantityInputs" class="grid"></div>
 <div id="countConflict" class="count-conflict" role="alert" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
 <div class="stat actual-card"><span id="actualLabel">Tổng thực kiểm</span><div class="big" id="actual" aria-live="polite">0</div><div id="teamTotal" hidden></div><div id="comparison" class="muted"></div></div>
@@ -151,17 +147,30 @@
 </main>
 </div>
 </div>
+<dialog id="runManager" aria-labelledby="runHeading">
+  <div class="run-heading">
+    <h2 id="runHeading">Quản lý đợt kiểm kê</h2>
+    <form method="dialog"><button class="secondary">Đóng</button></form>
+  </div>
+  <div class="run-tools">
+    <button id="runCatalog" type="button" class="secondary">Nhập danh mục</button>
+    <button id="runSettings" type="button" class="secondary">Thiết lập đợt</button>
+  </div>
+  <p id="runMessage" role="status"></p>
+  <button id="runLogin" type="button" hidden>Đăng nhập bằng email</button>
+  <div id="runList"></div>
+</dialog>
 <dialog id="nxtPicker" class="card" aria-labelledby="nxtPickerTitle" aria-describedby="nxtPickerHint">
  <div class="row space"><h2 id="nxtPickerTitle">Chọn lô và kệ</h2><form method="dialog"><button class="secondary">Đóng</button></form></div>
  <p class="muted" id="nxtPickerHint"></p>
  <div id="nxtChoices"></div>
 </dialog>
 <nav id="workspaceDock" class="nav function-dock" aria-label="Chức năng kiểm kê">
-  <button type="button" data-tab="dashboard" class="active" aria-current="page" aria-label="Tổng quan" title="Tổng quan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="nav-tooltip" aria-hidden="true">Tổng quan</span></button>
-  <button type="button" data-tab="count" aria-label="Kiểm thuốc" title="Kiểm thuốc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M8 11l2 2 5-5M9 17h6"/></svg><span class="nav-tooltip" aria-hidden="true">Kiểm thuốc</span></button>
-  <button type="button" data-tab="review" aria-label="Đối chiếu NXT" title="Đối chiếu NXT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 3v8M16 13v8"/></svg><span class="nav-tooltip" aria-hidden="true">Đối chiếu NXT</span></button>
-  <button type="button" data-tab="history" aria-label="Lịch sử nhập" title="Lịch sử nhập"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="nav-tooltip" aria-hidden="true">Lịch sử nhập</span></button>
-  <button type="button" data-tab="export" aria-label="Xuất / Đồng bộ" title="Xuất / Đồng bộ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg><span class="nav-tooltip" aria-hidden="true">Xuất / Đồng bộ</span></button>
+  <button type="button" data-tab="dashboard" class="active" aria-current="page" aria-label="Tổng quan" title="Tổng quan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="nav-tooltip" aria-hidden="true">Tổng quan</span><span class="nav-label-mobile" aria-hidden="true">Tổng quan</span></button>
+  <button type="button" data-tab="count" aria-label="Kiểm thuốc" title="Kiểm thuốc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M8 11l2 2 5-5M9 17h6"/></svg><span class="nav-tooltip" aria-hidden="true">Kiểm thuốc</span><span class="nav-label-mobile" aria-hidden="true">Kiểm</span></button>
+  <button type="button" data-tab="review" aria-label="Đối chiếu NXT" title="Đối chiếu NXT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 3v8M16 13v8"/></svg><span class="nav-tooltip" aria-hidden="true">Đối chiếu NXT</span><span class="nav-label-mobile" aria-hidden="true">Đối chiếu</span></button>
+  <button type="button" data-tab="history" aria-label="Lịch sử nhập" title="Lịch sử nhập"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="nav-tooltip" aria-hidden="true">Lịch sử nhập</span><span class="nav-label-mobile" aria-hidden="true">Lịch sử</span></button>
+  <button type="button" data-tab="export" aria-label="Xuất / Đồng bộ" title="Xuất / Đồng bộ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg><span class="nav-tooltip" aria-hidden="true">Xuất / Đồng bộ</span><span class="nav-label-mobile" aria-hidden="true">Xuất</span></button>
   <button id="openCatalog" type="button" aria-label="Nhập danh mục Excel" title="Nhập danh mục Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 14h8M12 10v8"/></svg><span class="nav-tooltip" aria-hidden="true">Nhập danh mục</span></button>
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
@@ -1428,7 +1437,16 @@ $('resetFinder').onclick=()=>{
  renderResults();
  $('quickSearch').focus();
 };
-$('quickSearch').oninput=renderResults;$('shelfFilter').onchange=renderResults;$('statusFilter').onchange=renderResults;
+function applyFinderFilters(){
+ $('results').scrollTop=0;
+ renderResults();
+}
+$('quickSearch').oninput=applyFinderFilters;
+$('quickSearch').onkeydown=event=>{
+ if(event.key==='Enter'&&!event.isComposing)event.currentTarget.blur();
+};
+$('shelfFilter').onchange=applyFinderFilters;
+$('statusFilter').onchange=applyFinderFilters;
 let savingDraft=null;
 function updateConfirmButton(){
  const button=$('confirm');
@@ -2586,12 +2604,21 @@ manager.onclose=()=>{
  runRequest++;
  $('runList').replaceChildren();
 };
+$('runCatalog').onclick=()=>{
+ manager.close();
+ openDashboardSetup();
+};
+$('runSettings').onclick=()=>{
+ manager.close();
+ openDashboardSetup('sessionName');
+};
 $('runLogin').onclick=()=>{
  manager.close();
+ if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
  show('export',true);
  $('email').focus();
 };
-$('manageRuns').onclick=async()=>{
+$('mobileManageRuns').onclick=$('manageRuns').onclick=async()=>{
  const connection=client,account=user?.id,request=++runRequest;
  const list=$('runList'),message=$('runMessage');
  const signedIn=connection&&account&&!user.is_anonymous;
@@ -2617,7 +2644,7 @@ $('manageRuns').onclick=async()=>{
     const title=document.createElement('strong');
     title.textContent=run.name+(state.sessionId===run.id?' · Đang xem':'');
     const details=document.createElement('small');
-    details.textContent=new Date(run.created_at).toLocaleString('vi-VN')+' · '+run.counted+'/'+run.total+' dòng đã kiểm';
+    details.textContent=new Date(run.created_at).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'})+' · '+run.counted+'/'+run.total+' dòng đã kiểm';
     const open=document.createElement('button');
     open.textContent=closed?'Xem':'Mở';
     open.onclick=async()=>{
