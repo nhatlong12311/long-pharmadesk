@@ -705,3 +705,12 @@ html:has(#nxtPicker[open]) { overflow: hidden; }
   .nxt-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); margin-bottom: 3px; }
   .nxt-table td:last-child:not(:first-child) { font-weight: 650; border-top: 1px solid var(--line); padding-top: 6px; }
 }
+
+#manageRuns { margin-bottom: 12px; }
+#runManager { width: min(540px,94vw); max-height: 82dvh; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: white; color: var(--ink); }
+#runManager::backdrop { background: #14251e66; }
+#runManager .row { justify-content: space-between; }
+#runManager h3, #runLogin { margin-top: 18px; }
+.run-entry { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.run-entry small { color: var(--muted); }
+.run-entry button { grid-column: 2; grid-row: 1 / 3; }

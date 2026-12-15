@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=41"></head><body>
+<link rel="stylesheet" href="theme.css?v=42"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -33,6 +33,13 @@
 <section id="dashboard" class="tab active">
   <div class="dashboard-grid">
     <div class="dashboard-center">
+      <button type="button" class="secondary" id="manageRuns">Quản lý đợt kiểm kê</button>
+      <dialog id="runManager" aria-labelledby="runHeading">
+        <div class="row"><h2 id="runHeading">Quản lý đợt kiểm kê</h2><form method="dialog"><button class="secondary">Đóng</button></form></div>
+        <p id="runMessage" role="status"></p>
+        <button id="runLogin" hidden>Đăng nhập bằng email</button>
+        <div id="runList"></div>
+      </dialog>
       <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
     <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 khu</small><div id="metricAll" hidden></div></div>
     <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
@@ -2104,6 +2111,7 @@ async function connect(){
  return pending.promise;
 }
 function authUi(){
+ if($('runManager')?.open)$('runManager').close();
  $('authState').textContent=user?'Đăng nhập: '+(user.email||'Tài khoản đã xác thực'):'Chưa đăng nhập';
  $('cloudActions').classList.toggle('hidden',!user);renderGuestSharing();renderCountConnection();
 }
@@ -2572,6 +2580,67 @@ upgradeLocalBlisters(state);
 if(state.source==='local'&&guestToken===null){
  try{inventoryStorage.rememberPacks(localStorage,state.items,true)}catch{}
 }
+const manager=$('runManager');
+let runRequest=0;
+manager.onclose=()=>{
+ runRequest++;
+ $('runList').replaceChildren();
+};
+$('runLogin').onclick=()=>{
+ manager.close();
+ show('export',true);
+ $('email').focus();
+};
+$('manageRuns').onclick=async()=>{
+ const connection=client,account=user?.id,request=++runRequest;
+ const list=$('runList'),message=$('runMessage');
+ const signedIn=connection&&account&&!user.is_anonymous;
+ list.replaceChildren();
+ $('runLogin').hidden=!!signedIn;
+ message.textContent=signedIn?'Đang tải các đợt…':'Đăng nhập để xem các đợt chung bạn được phân quyền.';
+ manager.showModal();
+ if(!signedIn)return;
+ const current=()=>manager.open&&request===runRequest&&connection===client&&account===user?.id;
+ try{
+  const {data,error}=await cloudRequest(connection.rpc('pc_list_inventory_runs'));
+  if(!current())return;
+  if(error)throw error;
+  message.textContent='';
+  for(const closed of [false,true]){
+   const runs=data.filter(run=>Boolean(run.closed_at)===closed);
+   const heading=document.createElement('h3');
+   heading.textContent=(closed?'Đã chốt':'Đang kiểm')+' ('+runs.length+')';
+   list.append(heading);
+   for(const run of runs){
+    const row=document.createElement('div');
+    row.className='run-entry';
+    const title=document.createElement('strong');
+    title.textContent=run.name+(state.sessionId===run.id?' · Đang xem':'');
+    const details=document.createElement('small');
+    details.textContent=new Date(run.created_at).toLocaleString('vi-VN')+' · '+run.counted+'/'+run.total+' dòng đã kiểm';
+    const open=document.createElement('button');
+    open.textContent=closed?'Xem':'Mở';
+    open.onclick=async()=>{
+     if(!current()||joiningCloud||lock)return;
+     open.disabled=true;
+     try{
+      if(await joinCloudById(run.id)&&current()){
+       manager.close();
+       const url=new URL(location.href);
+       url.searchParams.set('join',run.id);
+       window.history.replaceState(null,'',url);
+       show(closed?'dashboard':'count',true);
+      }
+     }finally{open.disabled=false}
+    };
+    row.append(title,details,open);
+    list.append(row);
+   }
+  }
+ }catch(error){
+  if(current())message.textContent='Không tải được danh sách. Hãy đóng và mở lại để thử lại.';
+ }
+};
 renderStats();renderCount();
 })();
 </script></body></html>
