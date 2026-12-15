@@ -18,7 +18,10 @@ test('signed counts subtract loose units and reject fractional input',()=>{
  assert.equal(sum(item,[-1,3]),-7);
  assert.equal(countQuantity('-3'),-3);
  assert.ok(Number.isNaN(countQuantity('-1.5')));
- assert.ok(Number.isNaN(countQuantity('')));
+ assert.equal(countQuantity(''),0);
+ assert.equal(countQuantity('  '),0);
+ assert.equal(countQuantity('−3'),-3);
+ for(const bad of ['-', '−', '2x', '--3',undefined,null])assert.ok(Number.isNaN(countQuantity(bad)));
  assert.equal(integer(-3),0);
 });
 test('catalog worker detects ambiguous multiple pack sizes',()=>{const rows=[['STT','MÃ','TÊN DƯỢC, VTYT, HC','','','','','','ĐVT','','QUY CÁCH ĐÓNG GÓI'],[1,'A','Drug A','','','','','','Viên','','Hộp 10 vỉ x 10 viên'],[2,'B','Drug B','','','','','','Viên','','Hộp 3 vỉ x 10 viên, hộp 10 vỉ x 10 viên'],[3,'C','Drug C','','','','','','Lọ','','Hộp 1 lọ'],[4,'X','Other','','','','','','Viên','','Hộp 100 viên']];const messages=[];const ctx={self:{postMessage:m=>messages.push(m)},inventoryCatalog:require("../catalog.js"),importScripts:()=>{},XLSX:{read:()=>({SheetNames:['Sheet2'],Sheets:{Sheet2:{'!ref':'A1:K5'}}}),utils:{decode_range:()=>({e:{r:4,c:10}}),sheet_to_json:()=>rows}}};vm.createContext(ctx);vm.runInContext(worker,ctx);ctx.self.onmessage({data:{buffer:new ArrayBuffer(1),codes:['A','B','C']}});const result=messages.find(m=>m.type==='done');assert.ok(result,JSON.stringify(messages));assert.deepEqual(Array.from(result.entries,e=>e.factor),[100,0,1])});

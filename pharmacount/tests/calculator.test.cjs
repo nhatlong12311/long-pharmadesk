@@ -30,6 +30,43 @@ test('operators respect precedence, left associativity, signed quantities and ze
   ]) assert.equal(enter(keys).value, expected, keys);
 });
 
+test('optional equals turns the current live total into the next operand', () => {
+  const calc = create();
+  assert.equal(enter('9*6+4*5*6', calc).value, 174);
+  assert.deepEqual(calc.press('='), {expression:'174', result:'174', value:174, error:''});
+  assert.deepEqual(enter('*2', calc), {expression:'174 × 2', result:'348', value:348, error:''});
+  assert.equal(enter('9*6+4*5*6*2').value, 294);
+  assert.equal(enter('3-7=*2').value, -8);
+  assert.equal(enter('3-3=+5').value, 5);
+  assert.equal(enter('1/3=*3').value, 1);
+  assert.equal(enter('1/3==*3=+1').value, 2);
+});
+
+test('editing or clearing a folded result never reuses a hidden operand', () => {
+  const calc = create();
+  assert.equal(enter('4*5=8', calc).value, 8);
+  assert.equal(enter('=.5*2', calc).value, 1);
+  enter('/3=*', calc);
+  assert.equal(calc.press('Backspace').result, '0,333333333333…');
+  assert.deepEqual(calc.press('Backspace'), create().read());
+  enter('7/2=', calc);
+  assert.deepEqual(calc.press('AC'), create().read());
+  assert.equal(enter('4*5', calc).value, 20);
+});
+
+test('equals cannot fold pending or invalid calculations and bounds fraction growth', () => {
+  for (const keys of ['', '-', '2+', '3.', '5/0', '9007199254740991+1']) {
+    const calc = create();
+    const before = enter(keys, calc);
+    assert.equal(before.value, null);
+    assert.deepEqual(calc.press('='), before);
+  }
+  assert.equal(enter('1/3=' + '*3=/3='.repeat(300) + '*3').value, 1);
+  const huge = enter('1' + '/10000000000='.repeat(40));
+  assert.match(huge.error, /quá dài/);
+  assert.equal(huge.value, null);
+});
+
 test('decimal and repeating fractions remain exact and never round into a count', () => {
   assert.deepEqual(enter('7/2'), {expression:'7 ÷ 2', result:'3,5', value:null, error:''});
   assert.equal(enter('1/3*3').value, 1);

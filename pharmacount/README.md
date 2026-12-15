@@ -24,8 +24,10 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Tìm theo tên thuốc tại **Tổng quan**, **Kiểm tại kệ** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Bộ lọc kệ và trạng thái vẫn dùng riêng.
 - Dòng trên hiện tên thuốc và đơn vị tính. Dòng dưới hiện hàm lượng, hãng sản xuất, số lô và hạn dùng nếu có. Hàm lượng đã có trong tên được giữ nguyên và không lặp lại bên dưới.
 - Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Bấm **Đóng** để quay về đúng danh sách đang lọc.
-- Chọn **Máy tính** trong bảng đếm để cộng, trừ, nhân và chia. Kết quả hiện ngay dưới phép tính. Ví dụ, `7 × 4 × 5 + 12` cho 152. Bấm **Nhập** để thay số trong ô **Đơn vị lẻ** và giữ nguyên số hộp, vỉ. Chỉ kết quả nguyên mới điền được. Kiểm tra tổng và bấm **Xác nhận đã đếm** để lưu. Đóng máy tính bằng dấu × nếu muốn giữ số cũ.
-- Ô số dùng bàn phím số. Nhập số nguyên, kể cả 0 hoặc số âm. Nút xác nhận và đóng có vùng chạm lớn; thông tin thuốc, lô, hạn dùng và số cá nhân được giữ rõ.
+- Ô đếm để trống được tính là **0**. Chỉ khi bấm **Xác nhận đã đếm** thì dòng thuốc mới được ghi nhận là đã kiểm.
+- Trên điện thoại, bấm **−/+** dưới ô hộp, vỉ hoặc đơn vị lẻ để đổi dấu. Có thể bấm **−/+** khi ô đang là 0, rồi gõ 3 để nhập −3. Nếu chỉ có dấu trừ, hãy nhập thêm số hoặc xóa dấu.
+- **Máy tính** hiện kết quả ngay khi nhập. Bấm **=** để tính tiếp từ toàn bộ kết quả. Ví dụ, `9 × 6 + 4 × 5 × 6` cho 174, bấm tiếp `= × 2` được 348.
+- Bấm **Nhập** để thay số trong ô **Đơn vị lẻ** và giữ nguyên số hộp, vỉ. Chỉ kết quả nguyên mới điền được. Đóng máy tính bằng dấu × nếu muốn giữ số cũ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
 - Nếu đang có bản nhập chưa xác nhận, đổi thuốc/chức năng có kiểm tra bản nháp. Sau khi lưu phải thấy thông báo đích lưu là **trên thiết bị** hoặc **trên máy chủ**.
 

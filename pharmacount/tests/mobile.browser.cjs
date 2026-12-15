@@ -185,7 +185,7 @@ test('phone calculator replaces only loose units and leaves saving to the count 
   const fits=()=>p.locator('#countCalculator').evaluate(el=>
     el.open && el.scrollWidth<=el.clientWidth && el.scrollHeight<=el.clientHeight);
   assert.ok(await fits());
-  assert.equal(await p.locator('[data-calc="="]').count(),0);
+  assert.equal(await p.locator('[data-calc="."]').count(),0);
   assert.ok(await p.isDisabled('#applyCalculator'));
   await press('7*4*5');
   assert.equal(await p.textContent('#calcResult'),'140');
@@ -212,20 +212,76 @@ test('phone calculator replaces only loose units and leaves saving to the count 
   await p.tap('#results [data-i="1"]');
   await p.tap('#openCalculator');
   assert.equal(await p.textContent('#calcResult'),'0');
-  for(const expression of ['7/2', '1/0']){
+  for(const expression of ['7/2', '1/3=', '1/0']){
     await press(expression);
     assert.ok(await p.isDisabled('#applyCalculator'),expression);
+    assert.match(await p.textContent('#calcHint'),expression==='1/0'?/chia cho 0/:/số nguyên/);
     await press(['AC']);
   }
   await press('8-3');
   await p.tap('#closeCalculator');
   assert.equal(await p.inputValue('#qty-0'),'0');
   await p.tap('#openCalculator');
-  await press('8/2');
+  await press('9*6+4*5*6');
+  assert.equal(await p.textContent('#calcResult'),'174');
+  await press('=');
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  await press('*2');
+  assert.equal(await p.textContent('#calcResult'),'348');
   await p.tap('#applyCalculator');
-  assert.equal(await p.inputValue('#qty-0'),'4');
-  assert.equal(await p.textContent('#actual'),'4 lọ');
+  assert.equal(await p.inputValue('#qty-0'),'348');
+  assert.equal(await p.textContent('#actual'),'348 lọ');
   assert.equal((await counts())['002'],undefined);
+  await p.close();
+});
+
+test('phone sign controls follow pack indices and cleared quantities save as zero',async()=>{
+  const p=await phone(320);
+  const items=[{...item,pack:[{name:'Hộp',factor:100},...item.pack,{name:'Vỉ',factor:10}]},
+    {...item,id:'002',code:'002',name:'Thuốc khác'}];
+  const sign=index=>p.tap('button[data-sign="'+index+'"]');
+  async function confirmCount(id){
+    await p.tap('#confirm');
+    await p.locator('#saveState').filter({hasText:'trên thiết bị'}).waitFor();
+    return p.evaluate(id=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts[id],id);
+  }
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'signs.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#results [data-i="0"]');
+  await p.fill('#qty-0','2');
+  await sign(0);
+  assert.equal(await p.inputValue('#qty-0'),'-2');
+  await sign(0);
+  assert.equal(await p.inputValue('#qty-0'),'2');
+  await p.fill('#qty-0','');
+  assert.equal(await p.textContent('#actual'),'0 viên');
+  await p.fill('#qty-2','3');
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  await sign(2);
+  assert.equal(await p.inputValue('#qty-2'),'-3');
+  await sign(1);
+  assert.equal(await p.inputValue('#qty-1'),'-');
+  await p.keyboard.insertText('7');
+  assert.equal(await p.inputValue('#qty-1'),'-7');
+  assert.equal(await p.textContent('#actual'),'-37 viên');
+  const signed=await confirmCount(item.id);
+  assert.deepEqual(signed.values,[0,-7,-3]);
+  assert.equal(signed.actual,-37);
+
+  await p.tap('#closeCount');
+  await p.tap('#results [data-i="1"]');
+  assert.equal(await p.locator('#quantityInputs button[data-sign]:enabled').count(),1);
+  await p.fill('#qty-0','');
+  await sign(0);
+  assert.equal(await p.inputValue('#qty-0'),'-');
+  await p.fill('#qty-0','');
+  assert.equal(await p.textContent('#actual'),'0 viên');
+  const zero=await confirmCount('002');
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  assert.deepEqual(zero.values,[0]);
+  assert.equal(zero.actual,0);
   await p.close();
 });
 

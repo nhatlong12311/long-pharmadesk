@@ -39,6 +39,7 @@ function dom() {
       removeAttribute(name) {delete this.attributes[name];},
       open: false, showModal() {this.open = true;}, close() {this.open = false; this.onclose?.();},
       focus() {ui.focused = this.id;}, select() {this.selectedText = true;}, scrollIntoView() {},
+      setSelectionRange(start,end) {this.selectionStart=start; this.selectionEnd=end;},
       replaceChildren() {this.children = []; this._html = '';},
       querySelectorAll(selector) {
         const key = selector === '[data-n]' ? 'n' : selector === '[data-i]' ? 'i' : null;
@@ -55,7 +56,7 @@ function dom() {
       this.children = [];
       for (const [, tag, contents] of value.matchAll(/<(input|button)\b([^>]*)>/g)) {
         const attrs = Object.fromEntries([...contents.matchAll(/([\w-]+)="([^"]*)"/g)].map(match => [match[1], match[2]]));
-        if (!['data-n', 'data-i'].some(name => Object.hasOwn(attrs, name))) continue;
+        if (!['data-n', 'data-i', 'data-sign'].some(name => Object.hasOwn(attrs, name))) continue;
         const child = element(attrs.id || tag + '-' + this.children.length);
         child.attributes = attrs; child.value = attrs.value || '';
         for (const [name, value] of Object.entries(attrs)) if (name.startsWith('data-')) child.dataset[name.slice(5)] = value;
@@ -290,7 +291,8 @@ test('back to list and rendering preserve dirty input, while canceling another i
 
 test('numeric keyboard fields, direct signed entry and Enter navigation save an exact signed total and reject fractions', async () => {
   const view = harness();
-  assert.doesNotMatch(view.$('quantityInputs').innerHTML, /data-sign/);
+  assert.match(view.$('quantityInputs').innerHTML, /data-sign="0"/);
+  assert.match(view.$('quantityInputs').innerHTML, /data-sign="1"/);
   assert.equal(view.$('qty-0').attributes.inputmode, 'numeric');
   view.input(0, 2); view.input(1, -3);
   assert.equal(view.$('actual').textContent, '17 Viên');
@@ -399,6 +401,8 @@ test('a finalized cloud run opens the quantity fields read-only', () => {
   view.context.selectItem(1);
   assert.equal(view.$('qty-0').readOnly, true);
   assert.equal(view.$('qty-1').readOnly, true);
+  assert.equal(view.$('sign-0').disabled, true);
+  assert.equal(view.$('sign-1').disabled, true);
   assert.equal(view.$('openCalculator').disabled, true);
   assert.equal(view.$('confirm').disabled, true);
 });
@@ -422,4 +426,37 @@ test('a calculator cannot apply its result to a different draft or a newly close
   assert.equal(view.$('countCalculator').open, false);
   assert.equal(view.$('openCalculator').disabled, true);
   assert.equal(view.$('qty-1').value, '0');
+});
+
+test('cleared counts recover as zero and save consistently to a shared run', async () => {
+  const view=harness({source:'cloud'});
+  view.input(0,'  ');
+  view.input(1,'3');
+  view.$('sign-1').onclick();
+  assert.equal(view.$('actual').textContent,'-3 Viên');
+  assert.equal(view.$('qty-0').attributes['aria-invalid'],'false');
+  assert.deepEqual(JSON.parse(view.session.getItem(DRAFT_KEY)).values,['0','-3']);
+  const next=harness({source:'cloud', session:view.session});
+  next.$('restoreDraft').onclick();
+  assert.equal(next.$('qty-0').value,'0');
+  assert.equal(next.$('sign-1').attributes['aria-pressed'],'true');
+  next.input(0,'');
+  await next.$('confirm').onclick();
+  assert.deepEqual(next.requests[0].payload.p_values,[0,-3]);
+  assert.equal(next.context.state.counts.A.actual,-3);
+});
+
+test('a sign before the first digit is editable but cannot be saved as a blank count', async () => {
+  const view=harness();
+  view.$('sign-0').onclick();
+  assert.equal(view.$('qty-0').value,'-');
+  assert.equal(view.ui.focused,'qty-0');
+  assert.equal(view.$('qty-0').selectionStart,1);
+  await view.$('confirm').onclick();
+  assert.equal(view.commits.length,0);
+  assert.match(view.alerts[0],/số nguyên/);
+  view.$('sign-0').onclick();
+  view.$('qty-0').onblur();
+  assert.equal(view.$('qty-0').value,'0');
+  assert.equal(view.$('actual').textContent,'0 Viên');
 });

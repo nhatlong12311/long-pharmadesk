@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=44"></head><body>
+<link rel="stylesheet" href="theme.css?v=45"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -132,7 +132,7 @@
   <button type="button" data-calc="3">3</button>
   <button type="button" data-calc="+" class="calc-op" aria-label="Cộng">+</button>
   <button type="button" data-calc="0">0</button>
-  <button type="button" data-calc="." aria-label="Dấu phẩy">,</button>
+  <button type="button" data-calc="=" class="calc-op" aria-label="Bằng">=</button>
   <button id="applyCalculator" type="button" aria-describedby="calcHint" disabled>Nhập
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></svg>
   </button>
@@ -224,7 +224,7 @@
 <script src="nxt.js?v=2"></script>
 <script src="dashboard.js?v=5"></script>
 <script src="storage.js?v=2"></script>
-<script src="calculator.js?v=1"></script>
+<script src="calculator.js?v=2"></script>
 <script src="catalog.js?v=1"></script>
 <script src="catalog-data.js?v=1"></script>
 <script>
@@ -279,8 +279,10 @@ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const num=v=>{if(typeof v==='number')return Number.isFinite(v)?v:NaN;const raw=String(v??'').trim().replace(/\s/g,'');if(!raw)return NaN;let t=raw;if(/^\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,'');else if(t.includes(',')&&t.includes('.')){const lastComma=t.lastIndexOf(',')>t.lastIndexOf('.');t=lastComma?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'')}else t=t.replace(',','.');const x=Number(t);return Number.isFinite(x)?x:NaN};
 const integer=v=>{const n=num(v);return Number.isSafeInteger(n)&&n>=0?n:0};
 const displayDate=value=>{if(value instanceof Date)return Number.isNaN(value.getTime())?'':value.toLocaleDateString('vi-VN');const n=Number(value);if(Number.isInteger(n)&&n>20000&&n<90000){const p=XLSX.SSF.parse_date_code(n);if(p)return String(p.d).padStart(2,'0')+'/'+String(p.m).padStart(2,'0')+'/'+p.y}return String(value??'')};
+// A cleared count is zero. Keep malformed values and a standalone sign invalid.
+const countText=value=>String(value).trim().replace(/^−/,'-')||'0';
 const countQuantity=value=>{
- const text=String(value??'').trim();
+ const text=countText(value);
  const amount=/^-?\d+$/.test(text)?Number(text):NaN;
  return Number.isSafeInteger(amount)?amount:NaN;
 };
@@ -1295,7 +1297,7 @@ $('restoreDraft').onclick=()=>{
  const entry=recoveredDraft;if(!entry||entry.scope!==countRunScope())return;
  const index=state.items.findIndex(item=>item.id===entry.itemId);if(index<0)return;
  recoveredDraft=null;$('draftRecovery').hidden=true;selectItem(index);
- draftPack=entry.pack.map(unit=>({...unit}));draft=Object.fromEntries(entry.values.map((value,k)=>[k,value]));
+ draftPack=entry.pack.map(unit=>({...unit}));draft=Object.fromEntries(entry.values.map((value,k)=>[k,countText(value)]));
  draftNote=entry.note;draftVersion=entry.expectedVersion??null;countDraftEdited=true;draftConfirmed=false;revealed=false;
  pendingCountOperation=entry.operation&&uuidPattern.test(entry.operation.id)&&typeof entry.operation.signature==='string'?{...entry.operation}:null;
  if(JSON.stringify(draftPack)!==JSON.stringify(state.items[index].pack))draftConflict='pack';
@@ -1527,7 +1529,7 @@ function renderCalculation({expression,result,value,error}){
  line.scrollLeft=line.scrollWidth;
  $('calcResult').textContent=result;
  $('calcResult').classList.toggle('long-number',result.length>11);
- const fractional=value===null&&/\d$/.test(expression);
+ const fractional=value===null&&/[\d…]$/.test(expression);
  const message=error||(fractional?'Ô lẻ chỉ nhận số nguyên.':'');
  $('calcHint').textContent=message||calculation.hint;
  $('calcHint').classList.toggle('calc-warning',!!message);
@@ -1561,7 +1563,7 @@ $('countCalculator').onkeydown=event=>{
   return;
  }
  const action=({Delete:'AC',',':'.',x:'*',X:'*'})[key]||key;
- if(!/^[0-9+*/.-]$/.test(action)&&action!=='Backspace'&&action!=='AC')return;
+ if(!/^[0-9+*/.=-]$/.test(action)&&action!=='Backspace'&&action!=='AC')return;
  event.preventDefault();
  $('calcTitle').focus({preventScroll:true});
  pressCalculator(action);
@@ -1597,7 +1599,9 @@ function renderQuantityInputs(item){
   const factor=packs[k].factor;
   return '<div class="quantity-tile"><label for="qty-'+k+'">'+label+
    (factor>1?' <small>×'+factor+'</small>':'')+'</label><input id="qty-'+k+
-   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" data-n="'+k+'" value="'+safe(draft[k])+'"></div>';
+   '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="0" data-n="'+k+'" value="'+safe(draft[k])+'">'+
+   '<button id="sign-'+k+'" class="quantity-sign" type="button" data-sign="'+k+'" aria-controls="qty-'+k+
+   '" aria-label="Đổi dấu số '+safe(label)+'">−/+</button></div>';
  }).join('');
  $('setBlisterFactor').hidden=$('setPackFactor').hidden||!isTablet(item);
 }
@@ -1615,8 +1619,28 @@ function renderEditor(){
  inputs.forEach((el,index)=>{
   el.enterKeyHint=index<inputs.length-1?'next':'done';
   el.readOnly=!!recoveredDraft||!!state.closedAt;
+  const k=Number(el.dataset.n),sign=$('sign-'+k);
+  sign.disabled=el.readOnly;
+  sign.setAttribute('aria-pressed',String(el.value.startsWith('-')));
   el.oninput=()=>{
-   draft[Number(el.dataset.n)]=el.value;revealed=false;markCountEdited();renderCompare();
+   draft[k]=countText(el.value);
+   sign.setAttribute('aria-pressed',String(draft[k].startsWith('-')));
+   revealed=false;markCountEdited();renderCompare();
+  };
+  // Leave the field empty while editing so a new digit replaces the placeholder.
+  el.onblur=()=>{el.value=countText(el.value)};
+  el.onclick=()=>{if(el.value==='0')el.select()};
+  // The iPhone numeric keyboard may not include a minus key. A sign can
+  // precede the first digit or toggle the sign of an existing count.
+  sign.onmousedown=event=>event.preventDefault();
+  sign.onclick=()=>{
+   if(el.readOnly||el.disabled||state.closedAt||recoveredDraft)return;
+   const text=countText(el.value);
+   el.focus();
+   if(!/^-?\d*$/.test(text)){el.select();return}
+   el.value=text.startsWith('-')?text.slice(1):/^0+$/.test(text)?'-':'-'+text;
+   el.setSelectionRange(el.value.length,el.value.length);
+   el.oninput();
   };
   el.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();const next=inputs[index+1];if(next){next.focus();next.select()}else $('confirm').focus()}};
  });
@@ -1808,7 +1832,7 @@ $('confirm').onclick=async()=>{
  if(draftScope!==countRunScope()||draftItemId!==x.id)return;
  const pack=draftPack.map(unit=>({...unit}));
  const input=pack.map((_,k)=>countQuantity(edit[k]));
- if(input.some(value=>!Number.isSafeInteger(value)))return alert('Nhập số nguyên ở mỗi ô, ví dụ 12, 0 hoặc -3.');
+ if(input.some(value=>!Number.isSafeInteger(value)))return alert('Nhập số nguyên như 12 hoặc -3. Ô trống được tính là 0.');
  const actual=sum({...x,pack},input);
  if(!Number.isSafeInteger(actual))return alert('Tổng thực kiểm quá lớn hoặc không hợp lệ. Vui lòng kiểm tra hệ số và số nhập.');
  countDraftEdited=true;rememberCountDraft(true);
@@ -2584,6 +2608,7 @@ function showFinalizeControls(){
  updateConfirmButton();
  if(disabled){
   for(const input of $('quantityInputs').querySelectorAll('[data-n]'))input.readOnly=true;
+  for(const button of $('quantityInputs').querySelectorAll('[data-sign]'))button.disabled=true;
   $('saveState').textContent='Đợt kiểm kê đã chốt. Chỉ có thể xem và xuất kết quả.';
  }
 }
