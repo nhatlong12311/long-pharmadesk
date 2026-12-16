@@ -58,6 +58,7 @@ function controls(enabled, hasRows){
   if(el('settings'))el('settings').disabled=!enabled||!hasRows;
   for(const id of ['receive','closeDay','import','catalogManager'])el(id).disabled=!enabled || !hasRows;
   el('closeDay').hidden=closedDay;
+  syncTestPrint(enabled && hasRows);
   el('printDay').hidden=!closedDay || !hasRows;
   el('excelDay').hidden=!closedDay || !hasRows;
   el('manage').disabled=!enabled;
@@ -241,6 +242,111 @@ el('excelDay')?.addEventListener('click',async()=>{
   }catch(error){el('msg').textContent='Chưa xuất được Excel. '+error.message;}
   finally{button.disabled=false;}
 });
+
+// Keep only the pending test ID, so a reload or a lost reply never sends a new copy.
+const testButton=el('printTest'),testProgress=el('testProgress'),cancelTest=el('cancelTest');
+const testKey=date=>'kiem-ke-tt.pending-test.'+date;
+let testJob,testTimer;
+function testMessage(message,warning=false){
+  testProgress.hidden=false;
+  testProgress.toggleAttribute('data-alert',warning);
+  el('testStatus').textContent=message;
+}
+function syncTestPrint(available){
+  testButton.hidden=!available;
+  if(!available){
+    clearTimeout(testTimer);
+    if(closedDay)sessionStorage.removeItem(testKey(displayedDay));
+    testJob=null;
+    testProgress.hidden=cancelTest.hidden=true;
+    return;
+  }
+  if(testJob)return;
+  const requestId=sessionStorage.getItem(testKey(displayedDay));
+  testButton.disabled=!!requestId;
+  if(requestId){
+    testJob={day:displayedDay,requestId};
+    testMessage('Đang kiểm tra lệnh in thử…');
+    checkTestPrint();
+  }
+}
+function finishTestPrint(){
+  sessionStorage.removeItem(testKey(testJob.day));
+  testJob=null;
+  testButton.disabled=false;
+  cancelTest.hidden=true;
+}
+function checkTestPrint(){
+  if(!document.hidden && testJob && !testJob.retry)requestTestPrint('printTestStatus');
+}
+async function requestTestPrint(action){
+  const job=testJob;
+  if(!job || job.busy || closedDay || displayedDay!==job.day || day.value!==job.day)return;
+  clearTimeout(testTimer);
+  job.busy=true;
+  job.retry=false;
+  testButton.disabled=cancelTest.disabled=true;
+  const payload={day:job.day,requestId:job.requestId};
+  if(action==='printTest'){
+    payload.version=revision;
+    payload.printOrder=reportRows().map(row=>row.id);
+    testMessage('Đang gửi phiếu in thử đến kho…');
+  }
+  try{
+    const result=await api('/api/'+action,payload);
+    if(testJob!==job)return;
+    const {state,requestId,online}=result;
+    if(!requestId || ![null,'queued','printing','sent','attention','cancelled','expired'].includes(state))throw Error();
+    // Concurrent tests can share one canonical job returned by the server.
+    job.requestId=requestId;
+    sessionStorage.setItem(testKey(job.day),requestId);
+    const messages={
+      queued:(online?'Đang chờ trạm kho nhận phiếu thử.':'Trạm kho đang ngoại tuyến.')+' Lệnh in thử hết hạn sau 2 phút nếu trạm chưa nhận.',
+      printing:'Trạm kho đang xử lý phiếu in thử.',
+      sent:'Đã gửi phiếu in thử đến máy in kho. Kiểm tra bản giấy tại kho.',
+      attention:'Chưa xác nhận được kết quả in thử. Kiểm tra máy in kho trước khi thử lại.',
+      cancelled:'Đã hủy lệnh in thử.',
+      expired:'Lệnh in thử đã hết hạn. Kiểm tra trạm kho rồi chọn “In thử” để gửi lại.',
+      null:'Chưa tìm thấy lệnh in thử. Chọn “In thử” để gửi lại cùng lệnh.'
+    };
+    testMessage(messages[state],state===null || state==='attention' || state==='expired'||(state==='queued'&&!online));
+    cancelTest.hidden=state!=='queued';
+    if(state===null){
+      job.retry=true;
+      testButton.disabled=false;
+    }else if(state!=='queued' && state!=='printing')finishTestPrint();
+  }catch(error){
+    if(testJob!==job)return;
+    cancelTest.hidden=true;
+    if(action==='printTest' && error.uncertain===false){
+      testMessage(error.message,true);
+      finishTestPrint();
+      return;
+    }
+    testMessage('Chưa xác nhận được lệnh in thử. Sổ sẽ tự kiểm tra lại.',true);
+  }finally{
+    if(testJob===job){
+      job.busy=cancelTest.disabled=false;
+      if(!job.retry && !document.hidden)testTimer=setTimeout(checkTestPrint,4000);
+    }
+  }
+}
+testButton.onclick=()=>{
+  if(writing || closedDay || !catalog.length || day.value!==displayedDay || (testJob&&!testJob.retry))return;
+  const date=displayedDay.split('-').reverse().join('/');
+  if(!confirm('In 1 phiếu có chữ “IN THỬ” tại kho với số liệu đã lưu ngày '+date+'? Ô chưa kiểm sẽ hiện “—”. Ngày kiểm kê vẫn mở.'))return;
+  testJob??={day:displayedDay,requestId:crypto.randomUUID()};
+  sessionStorage.setItem(testKey(displayedDay),testJob.requestId);
+  requestTestPrint('printTest');
+};
+cancelTest.onclick=()=>{
+  if(confirm('Hủy lệnh in thử đang chờ ở kho?'))requestTestPrint('printTestCancel');
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)clearTimeout(testTimer);
+  else checkTestPrint();
+});
+window.addEventListener('online',checkTestPrint);
 
 // The close transaction creates the job. Tabs only read its status.
 const printProgress=el('printProgress'),printButton=el('printDay');

@@ -23,8 +23,15 @@
         <option value="sample">Thêm từ mẫu KK</option>
         <option value="catalog" id="catalogManager" disabled>Quản lý danh mục</option>
       </select>
-      <button id="closeDay" disabled>Chốt ngày</button><button id="printDay" hidden>In phiếu</button><button id="excelDay" hidden>Tải Excel</button></div>
-      <div id="printProgress" hidden><span role="status" id="printStatus"></span>
+      <span class="tt-day-actions">
+        <button id="printTest" class="secondary" title="In thử qua trạm kho" hidden>In thử</button>
+        <button id="closeDay" disabled>Chốt ngày</button>
+      </span>
+      <button id="printDay" hidden>In phiếu</button><button id="excelDay" hidden>Tải Excel</button></div>
+      <div id="testProgress" class="tt-print-progress" hidden><span role="status" id="testStatus"></span>
+        <button class="secondary" id="cancelTest" hidden>Hủy in thử</button>
+      </div>
+      <div id="printProgress" class="tt-print-progress" hidden><span role="status" id="printStatus"></span>
         <button class="secondary" id="printCheck" hidden>Kiểm tra lại</button>
       </div>
       <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>

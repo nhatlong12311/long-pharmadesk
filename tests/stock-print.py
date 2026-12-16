@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import UUID, uuid4
 from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
@@ -18,6 +19,9 @@ def check(browser, base):
     paired, state, closed = False, None, False
     race, offline, hold = False, False, False
     calls, delayed, errors = [], [], []
+    trials, held_trials = [], []
+    trial_state, trial_id = None, None
+    lose_trial, hold_trial = False, False
 
     def serve(route):
         nonlocal closed, paired, state
@@ -32,6 +36,24 @@ def check(browser, base):
         day = payload.get("day")
         if action.startswith("print"):
             assert path.path.endswith("/rpc/tt_warehouse_print")
+            if action.startswith("printTest"):
+                rid = payload["requestId"]
+                assert UUID(rid).version == 4 and day == date
+                trials.append((action, payload))
+                if action == "printTest":
+                    assert payload == dict(day=date, version="v1", printOrder=["z", "a"], requestId=rid)
+                    if not paired:
+                        return route.fulfill(json=dict(error="Hãy kết nối trạm ở Máy in kho."))
+                    if lose_trial:
+                        return route.abort()
+                else:
+                    assert action in ("printTestCancel", "printTestStatus")
+                    assert payload == dict(day=date, requestId=rid)
+                reply = dict(state=trial_state, requestId=trial_id or rid, paired=paired, online=False)
+                if hold_trial:
+                    held_trials.append((route, reply))
+                    return
+                return route.fulfill(json=reply)
             if action == "printStatus":
                 assert payload == {"day": day}
                 if offline:
@@ -116,6 +138,14 @@ def check(browser, base):
     manual = page.locator("#printDay")
     expect(page.locator("#closeDay")).to_be_enabled()
     assert calls == ["stockDay"]
+    test_button, test_status = page.locator("#printTest"), page.locator("#testStatus")
+    expect(test_button).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    click_confirm(page, "#printTest", False)
+    assert trials == []
+    click_confirm(page, "#printTest", True)
+    expect(test_status).to_contain_text("Máy in kho")
+    expect(test_button).to_be_enabled()
     page.click("#printerSettings")
     expect(page.locator("#printerState")).to_contain_text("Chưa kết nối")
     download_station(page)
@@ -140,9 +170,76 @@ def check(browser, base):
     assert calls.count("printPair") == 1 and "printUnpair" not in calls
     page.click("#closePrinter")
 
+    # Lost reply and double click. Poll without sending another copy. If absent,
+    # the operator can explicitly retry the original ID and accept a shared job.
+    lose_trial = True
+    page.once("dialog", lambda dialog: dialog.accept())
+    test_button.evaluate("b => {b.click(); b.click();}")
+    expect(test_status).to_contain_text("Chưa xác nhận")
+    expect(test_button).to_be_disabled()
+    expect(test_status).to_contain_text("Chưa tìm thấy", timeout=7000)
+    assert len(trials) == 3 and trials[-1][0] == "printTestStatus"
+    assert trials[-1][1]["requestId"] == trials[-2][1]["requestId"]
+    lose_trial, trial_id, trial_state = False, str(uuid4()), "queued"
+    click_confirm(page, "#printTest", True)
+    expect(test_status).to_contain_text("2 phút")
+    assert trials[-1] == trials[-3]
+    expect(test_button).to_be_disabled()
+    expect(page.locator("#closeDay")).to_be_enabled()
+    page.locator(".open-count").first.click()
+    expect(page.locator("#fields input").first).to_be_editable()
+    page.click("#cancel")
+    click_confirm(page, "#cancelTest", False)
+    assert "printTestCancel" not in calls
+    trial_state = "cancelled"
+    click_confirm(page, "#cancelTest", True)
+    expect(test_status).to_contain_text("Đã hủy")
+    assert trials[-1] == ("printTestCancel", dict(day=date, requestId=trial_id))
+
+    # A fresh test can already be in the spooler when a lost reply is recovered.
+    trial_id, trial_state, lose_trial = None, "printing", True
+    click_confirm(page, "#printTest", True)
+    expect(test_status).to_contain_text("Chưa xác nhận")
+    fresh_id = trials[-1][1]["requestId"]
+    assert fresh_id != trials[1][1]["requestId"]
+    page.reload()
+    expect(test_status).to_contain_text("đang xử lý")
+    expect(page.locator("#cancelTest")).to_be_hidden()
+    assert trials[-1] == ("printTestStatus", dict(day=date, requestId=fresh_id))
+    trial_state, lose_trial = "sent", False
+    page.evaluate("dispatchEvent(new Event('online'))")
+    expect(test_status).to_contain_text("Đã gửi")
+    expect(test_button).to_be_enabled()
+    trial_state = "queued"
+    click_confirm(page, "#printTest", True)
+    expect(test_status).to_contain_text("2 phút")
+    trial_state = "expired"
+    page.evaluate("dispatchEvent(new Event('online'))")
+    expect(test_status).to_contain_text("đã hết hạn")
+
+    # A late test reply cannot overwrite the closed-day panel for another date.
+    trial_state, hold_trial = "queued", True
+    with page.expect_request("**/rpc/tt_warehouse_print"):
+        click_confirm(page, "#printTest", True)
+    page.fill("#day", previous)
+    expect(status).to_contain_text("không có lệnh")
+    assert len(held_trials) == 1
+    route, reply = held_trials.pop()
+    route.fulfill(json=reply)
+    expect(test_button).to_be_hidden()
+    expect(test_status).to_be_hidden()
+    hold_trial = False
+    page.fill("#day", date)
+    expect(test_status).to_contain_text("2 phút")
+    assert "stockClose" not in calls and "printCancel" not in calls
+    assert page.evaluate("window.prints") == 0
+
+    # Real closure still works with a queued trial. Its job is independent.
     page.click("#closeDay")
     page.click("#stockEditor .primary")
     expect(status).to_contain_text("ngoại tuyến")
+    expect(test_button).to_be_hidden()
+    expect(test_status).to_be_hidden()
     assert page.evaluate("window.prints") == 0
     expect(page.locator("#reportRows tr").first.locator("td")).to_have_text(["Z", "3", "5", "Ghi chú thử"])
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")

@@ -37,6 +37,13 @@
 - Với các thuốc khác, **Tồn TT** bằng tồn trong nhà cộng số đếm ngoài kệ. Khi chốt ngày, phiếu in và Excel lấy tên thuốc, Tồn TT, Tồn máy và ghi chú.
 - Khi sửa điều chỉnh trong nhà, số mới thay cho điều chỉnh trước đó của cùng ngày. Ví dụ tồn gốc 500, nhập −50 được 450, sửa thành −65 được 435.
 
+## In thử trước khi chốt ngày
+
+- Sau khi ghép trạm, chọn ngày cần xem và bấm **In thử** cạnh **Chốt ngày**. Xác nhận gửi một bản A4 đến máy in kho. Bạn vẫn có thể nhập và sửa số kiểm kê.
+- Phiếu mang dòng **IN THỬ — CHƯA CHỐT NGÀY**, lấy số liệu đã lưu tại thời điểm gửi. Ô chưa có số hiện **—**. Số đếm của hôm trước không được dùng thay số hôm nay.
+- Khi trạm chưa nhận lệnh, có thể chọn **Hủy in thử**. Lệnh đang chờ tự hết hạn sau 2 phút và bị hủy nếu chốt ngày, đổi trạm hoặc ngắt kết nối. Lệnh đã nhận có thể vẫn ra giấy.
+- Kiểm tra bản giấy ở kho trước khi thử thêm. Khi chốt ngày, sổ vẫn tạo phiếu chính thức riêng với số liệu tại thời điểm chốt.
+
 ## Tự in khi chốt ngày
 
 1. Trên máy kho, chọn **Tải trạm in Windows V1.6** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát V1.5. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.
