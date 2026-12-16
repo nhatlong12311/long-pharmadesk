@@ -366,3 +366,23 @@
 }
 .tt-stock #items .stock-metrics.total-only small { margin:0; }
 .tt-stock #items .stock-metrics.total-only strong { color:#115a42; font-size:1.05rem; }
+.tt-stock .count-comparison {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:10px;
+  background:var(--tint);
+  border-radius:10px;
+  font-size:.9rem;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.tt-stock #catalogManager{justify-self:start;min-height:44px}
+.tt-stock dialog:has(.catalog-editor){width:min(900px,100%)}
+.tt-stock .catalog-editor{display:grid;gap:12px;min-width:0}
+.tt-stock .catalog-editor fieldset{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tt-stock .catalog-editor label{font-size:.875rem;min-width:0}
+.tt-stock .catalog-editor input{font-size:16px;width:100%}
+@media(max-width:680px){.tt-stock .catalog-editor fieldset{grid-template-columns:minmax(0,1fr)}}

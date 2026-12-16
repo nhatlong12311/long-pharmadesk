@@ -17,6 +17,7 @@
       <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>
       <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
         <p id="catalogError" role="alert"></p>
+      <button id="catalogManager" type="button" class="secondary" disabled>Quản lý danh mục</button>
       <div class="stock-finder">
         <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false">
         <div id="stockFilters" role="group" aria-label="Lọc thuốc trong ngày" hidden>

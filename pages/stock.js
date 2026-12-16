@@ -55,7 +55,7 @@ const sampleDrugs=[
 ];
 function controls(enabled, hasRows){
   if(el('settings'))el('settings').disabled=!enabled||!hasRows;
-  for(const id of ['receive','closeDay','import'])el(id).disabled=!enabled || !hasRows;
+  for(const id of ['receive','closeDay','import','catalogManager'])el(id).disabled=!enabled || !hasRows;
   el('closeDay').hidden=closedDay;
   el('printDay').hidden=!closedDay || !hasRows;
   el('excelDay').hidden=!closedDay || !hasRows;
@@ -110,7 +110,8 @@ function renderDay(date,data){
 }
 function countedStock(row,date){
   const shelf=row.day===date ? row.shelf : null;
-  const total=shelf!=null && row.warehouse!=null ? Math.round((row.warehouse+shelf)*1000)/1000 : null;
+  const warehouse=row.total_only ? row.warehouse??0 : row.warehouse;
+  const total=shelf!=null && warehouse!=null ? Math.round((warehouse+shelf)*1000)/1000 : null;
   const delta=total!=null && row.ending!=null ? Math.round((total-row.ending)*1000)/1000 : null;
   return {shelf,total,delta};
 }
@@ -300,7 +301,7 @@ function renderCards(){
       preview.textContent='Ghi chú · '+cardNotes[r.id];
       text.append(preview);
     }
-    line.dataset.search=key(r.name)+' '+key(r.code);
+    line.dataset.search=key([r.name,r.code,r.drug_name].join(' '));
     line.dataset.status=shelf==null?'pending':delta!=null && delta!==0?'different':'counted';
     line.append(text);
     const actions=document.createElement('div');actions.className='drug-actions';
@@ -452,6 +453,24 @@ function readAdjustment(input){
 function countFields(r,date){
   if(r.total_only){
     const total=field('Tồn thực tế','number',countedStock(r,date).total??'');
+    const comparison=document.createElement('div');
+    comparison.className='count-comparison';
+    comparison.setAttribute('role','status');
+    el('fields').append(comparison);
+    function compare(){
+      if(r.ending==null){
+        comparison.textContent='Chưa có tồn máy cho ngày này. Kiểm tra mã STT và nhập file kho của ngày đang xem.';
+        return;
+      }
+      const qty=n=>n.toLocaleString('vi-VN')+' '+r.unit;
+      const delta=total.validity.valid?Math.round((total.valueAsNumber-r.ending)*1000)/1000:null;
+      const badge=document.createElement('b');
+      badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':delta>0?'different':'shortage');
+      badge.textContent=delta==null?'Chờ kiểm đếm':delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+qty(Math.abs(delta));
+      comparison.replaceChildren('Tồn máy · '+qty(r.ending),badge);
+    }
+    total.addEventListener('input',compare);
+    compare();
     return {inputs:[total],values:()=>({numbers:{total:total.valueAsNumber}})};
   }
   const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===date?r.shelf??'':'');
@@ -675,6 +694,54 @@ function codeSearch(container,choose,manual=false){
     options=items;selected=codes;target=compact(name);input.value=query;draw();
   }};
 }
+
+el('catalogManager').onclick=()=>{
+  if(closedDay||writing||!catalog.length)return;
+  const snapshot=catalogVersion,date=day.value;
+  begin('Quản lý danh mục');
+  const search=field('Tìm mã STT, tên thuốc hoặc tên hiển thị','search');
+  search.required=false;
+  const hint=document.createElement('small');
+  hint.textContent='Ngăn cách nhiều mã bằng dấu |. Bấm Ghi để cập nhật sổ chung.';
+  const list=document.createElement('div');
+  list.className='catalog-editor';
+  el('fields').append(hint,list);
+  const drafts=catalog.map(row=>{
+    const box=document.createElement('fieldset');
+    const legend=document.createElement('legend');
+    legend.textContent=row.name+' · '+row.unit;
+    box.append(legend);
+    list.append(box);
+    const original={code:row.code||'',drug_name:row.drug_name??row.name,name:row.name};
+    const values={...original};
+    for(const [k,title] of [['code','Mã STT'],['drug_name','Tên thuốc'],['name','Tên hiển thị']]){
+      const label=document.createElement('label'),input=document.createElement('input');
+      label.textContent=title;
+      input.value=original[k];input.maxLength=k==='code'?4096:150;
+      input.oninput=()=>{values[k]=input.value.trim();update();};
+      label.append(input);box.append(label);
+    }
+    return {box,row,values,changed:()=>Object.keys(values).some(k=>values[k]!==original[k])};
+  });
+  function update(){
+    const count=drafts.filter(d=>d.changed()).length;
+    form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
+  }
+  search.oninput=()=>{
+    for(const d of drafts)d.box.hidden=!key(Object.values(d.values).join(' ')).includes(key(search.value));
+  };
+  search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur();}};
+  save=async()=>{
+    const labels=[];
+    for(const d of drafts){
+      if(!d.changed())continue;
+      const {name,drug_name,code}=d.values;
+      if(!name||!drug_name)throw Error('Cần đủ hai tên cho '+d.row.name+'.');
+      labels.push({id:d.row.id,name,drug_name,code:stockCodes(code).join(' | ')});
+    }
+    if(labels.length)await write('/api/stockSettings',{day:date,catalogVersion:snapshot,labels,includeNotes:true});
+  };
+};
 
 el('settings').onclick=()=>openStockSettings();
 function openStockSettings(drugId){
