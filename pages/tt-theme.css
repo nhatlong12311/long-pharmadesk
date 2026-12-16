@@ -27,6 +27,15 @@
 .tt-stock #printerCode{display:block;overflow-wrap:anywhere;user-select:all;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
 .tt-stock #printerCodePanel small{display:block;margin-bottom:12px}
 .tt-stock #warehousePrinter .tt-footer{gap:8px}
+.tt-station-download{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 12px;border:1px solid #c6d8c7;border-radius:12px;color:#234c35;background:#eff6ef;text-decoration:none;text-align:center;font-size:.95rem;font-weight:650;line-height:1.35}
+.tt-station-download svg{flex:none}
+.tt-station-download:hover{background:#dfeddf;border-color:#8fb397}
+.tt-station-download:focus-visible{outline:3px solid #39725a;outline-offset:2px}
+.tt-gate .tt-station-download{margin-top:14px}
+.tt-install{margin:10px 0;font-size:.9rem;line-height:1.45}
+.tt-install summary{cursor:pointer;color:var(--primary);font-weight:600;padding:6px 0}
+.tt-install ol{margin:4px 0 12px;padding-left:20px;overflow-wrap:anywhere}
+.tt-install li+li{margin-top:6px}
 .tt-stock.tt-printing :is(#settings,#receive,#import,#manage){display:none}
 .tt-stock #openCalculator{grid-area:auto}
 .tt-stock #countCalculator{inset:0}

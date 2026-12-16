@@ -39,7 +39,7 @@
 
 ## Tự in khi chốt ngày
 
-1. Trên máy kho, mở Trạm in ngầm Windows V1.6 bằng tài khoản đang dùng để in phiếu mượn. Kiểm tra máy in giấy đã chọn.
+1. Trên máy kho, chọn **Tải trạm in Windows V1.6** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát V1.5. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.
 2. Trong Sổ TT, chọn **Máy in kho → Tạo mã kết nối**. Trên máy kho, nhấp chuột phải vào biểu tượng trạm cạnh đồng hồ, chọn **Kết nối kiểm kê TT** rồi dán mã. Mã dùng một lần trong 10 phút. Người có phiên đăng nhập Sổ TT có thể đổi hoặc ngắt trạm dùng chung, nên chỉ giao mã cho người phụ trách máy kho.
 3. Sau khi ghép, **Chốt ngày → Chốt và in** khóa số liệu và xếp một phiếu A4 dọc vào hàng đợi. Chốt lại cùng ngày, tải lại trang hay mở sổ ở máy khác không tạo thêm lệnh. Ngày đã chốt trước khi ghép vẫn in tay được.
 4. Khi trạm tắt hoặc mất mạng, lệnh sẽ chờ. Nếu cần in ngay trên máy mình, chọn **In tại đây** và xác nhận hủy lệnh chờ ở kho. Nếu trạm đã nhận lệnh, đợi báo kết quả. Khi trạm báo đã gửi, hãy kiểm tra giấy và hàng đợi Windows trước khi chọn **In lại**.
