@@ -3,19 +3,35 @@ importScripts('../xlsx.full.min.js');
 
 const key=value=>String(value??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').replace(/\s+/g,' ');
 const sttKey=value=>String(value??'').trim().toUpperCase();
+const maxQuantity=999999999;
 
 function quantity(value,line){
   const raw=String(value??'').trim();
   const n=typeof value==='number'?value:/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,3})?$/.test(raw)
     ?Number(raw.replaceAll('.','').replace(',','.')):NaN;
-  if(!Number.isFinite(n)||n<0)throw Error('Số lượng không hợp lệ tại dòng '+line+'.');
-  return n;
+  if(!Number.isFinite(n)||n<0||n>maxQuantity)throw Error('Số lượng không hợp lệ tại dòng '+line+'.');
+  // Excel numeric cells can include floating-point noise. Reject extra digits
+  // before summing lots so an invalid amount never silently becomes zero.
+  const rounded=Math.round(n*1000)/1000;
+  if(Math.abs(n-rounded)>4*Number.EPSILON*Math.max(1,n)){
+    throw Error('Số lượng tại dòng '+line+' chỉ được có tối đa 3 chữ số thập phân.');
+  }
+  return rounded;
 }
 
 function addQuantities(group,row,columns,line,receiptsOnly){
   for(const field of receiptsOnly?['incoming']:['incoming','ending']){
     group[field]=Math.round((group[field]+quantity(row[columns[field]],line))*1000)/1000;
+    if(group[field]>maxQuantity)throw Error('Tổng số lượng vượt quá 999.999.999 tại dòng '+line+'.');
   }
+}
+
+function checkUnit(expected,value,line){
+  const unit=String(value??'').trim();
+  if(unit && expected && key(unit)!==key(expected)){
+    throw Error('Sai đơn vị tính tại dòng '+line+'. Cần '+expected+', trong file là '+unit+'.');
+  }
+  return expected||unit;
 }
 
 function addStockName(names,code,value){
@@ -33,9 +49,8 @@ function pivotStt(lines,header,columns,receiptsOnly){
     if(!String(row[columns.incoming]??'').trim() && (receiptsOnly||!String(row[columns.ending]??'').trim()))continue;
     const code=sttKey(row[columns.stt]);
     if(!code){missing++;continue;}
-    const unit=String(row[columns.unit]??'').trim();
-    const group=groups.get(code)??{code,incoming:0,ending:0,unit};
-    if(key(group.unit)!==key(unit))throw Error('STT '+code+' có nhiều đơn vị tính.');
+    const group=groups.get(code)??{code,incoming:0,ending:0};
+    group.unit=checkUnit(group.unit,row[columns.unit],i+1);
     addStockName(stockNames,code,row[columns.name]);
     addQuantities(group,row,columns,i+1,receiptsOnly);
     groups.set(code,group);
@@ -80,6 +95,7 @@ function headings(row){
 // Older exports use a drug code or name and sometimes a separate row counter.
 function legacyRows(sheet,lines,header,c,inventory,receiptsOnly){
   const byCode=new Map(),byName=new Map(),totals=new Map(),stockNames=new Map();
+  const units=new Map();
   const index=(map,value,row)=>map.set(value,map.has(value)?null:row);
   for(const row of inventory){
     for(const code of row.codes)index(byCode,code,row);
@@ -93,6 +109,7 @@ function legacyRows(sheet,lines,header,c,inventory,receiptsOnly){
     const drug=code?byCode.get(code):byName.get(name);
     if(drug===undefined){skipped++;continue;}
     if(drug===null)throw Error('Dòng '+(i+1)+' trùng tên hoặc mã. Kiểm tra lại danh mục.');
+    units.set(drug.id,checkUnit(units.get(drug.id) || drug.unit,row[c.unit],i+1));
     addStockName(stockNames,code,row[c.name]);
     const item=totals.get(drug.id)??{id:drug.id,incoming:0,...(receiptsOnly?{}:{ending:0})};
     addQuantities(item,row,c,i+1,receiptsOnly);

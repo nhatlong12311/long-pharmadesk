@@ -11,11 +11,13 @@
 
 - Chạm vào thẻ thuốc để nhập số. Nút **⋯** mở các mục **Nhập kho**, **Ghi chú** và **Sửa tên và mã STT**. Sau khi chốt ngày, nút này chỉ mở ghi chú để xem.
 - Bấm **Máy tính** để cộng, trừ, nhân hoặc chia. Bấm **Lưu** để thay số ở ô **Ngoài kệ** hoặc **Tồn thực tế** với thuốc chỉ kiểm tổng. Các ô trong nhà được giữ nguyên. Bấm **Ghi** để lưu lượt kiểm vào sổ.
+- Khi sổ xác nhận số vừa ghi, phiếu tự đóng và thông báo hiện trong 2,5 giây. Nếu chưa nhận được phản hồi, giữ nguyên số và bấm **Ghi** lại khi có mạng. Muốn đổi số, đóng phiếu rồi kiểm tra số đã lưu trước khi nhập lại, nhất là khi nhận hàng từ kho chính.
 - Máy tính nhận kết quả từ 0 đến 999.999.999, tối đa 3 chữ số thập phân. Có thể bấm **=** để tính tiếp từ kết quả. Đóng máy tính bằng **×** để giữ số cũ.
 - Khi đã có cả tồn máy và số kiểm, thẻ hiện số lượng khớp hoặc số thừa, thiếu. **Kho chính** chỉ hiện khi đã nhận số lượng lớn hơn 0 trong ngày.
 
 ## Chỉnh tên và ghép mã
 
+- Vào **Thêm/Xóa → Quản lý danh mục** để tìm và sửa nhiều thuốc cùng lúc.
 - Bấm **Sửa** cạnh mã STT trên thẻ thuốc hoặc vào **Tên và mã STT** rồi chọn thuốc. Sửa tên và tìm theo mã hoặc tên dược. Có thể nạp file danh mục để tìm trong cột C và F theo mã cột P. Bấm vào kết quả để thêm mã, hoặc gõ mã mới rồi chọn **Thêm mã**. Dấu × chỉ gỡ mã khỏi thuốc đang sửa.
 - Có thể chuyển qua nhiều thuốc trước khi bấm **Ghi**. Số trên nút Ghi là số thuốc đã sửa. Muốn chuyển một mã sang thuốc khác, gỡ mã bên thuốc cũ và thêm vào thuốc mới trong cùng lượt. Đóng mà chưa ghi sẽ bỏ các sửa đổi.
 - Bấm **Ghi** để lưu tên và mã dùng chung cho tất cả người đã vào sổ. Mã mới áp dụng cho các lần ghép file tiếp theo. Thay đổi tên và mã không sửa số đã ghi, chế độ kiểm hoặc phiếu đã chốt. Nếu cần cập nhật tồn máy theo mã mới, nhập lại file tồn của ngày đang mở.

@@ -20,6 +20,8 @@ def check(browser, root, width, height):
              warehouse=None, shelf=3, ending=5, incoming=2, total_only=True),
     ]
     saved = []
+    previous_reads = []
+    receipts = []
 
     def serve(route):
         request = route.request
@@ -27,11 +29,24 @@ def check(browser, root, width, height):
         if url.hostname == "test.invalid":
             return route.fulfill(path=root / url.path.lstrip("/"))
         data = request.post_data_json
+        payload = data["payload"]
         if data["action"] == "stockDay":
-            return route.fulfill(json=dict(rows=rows, version=date, closed=False))
-        assert data["action"] == "stockSave"
-        saved.append(data["payload"])
-        route.fulfill(json={})
+            if payload["day"] != date:
+                previous_reads.append(payload["day"])
+        elif data["action"] == "stockManual":
+            receipts.append(payload)
+            if len(receipts) == 1:
+                rows[0]["incoming"] = payload["numbers"]["amount"]
+                return route.abort()  # saved, but the client lost the response
+        else:
+            assert data["action"] == "stockSave"
+            saved.append(payload)
+            row = next(r for r in rows if r["id"] == payload["drug"])
+            numbers = payload["numbers"]
+            row.update(shelf=numbers.get("total", numbers.get("shelf")),
+                       seq=row["seq"] + 1, adjustment=payload.get("adjustment", 0))
+        route.fulfill(json=dict(rows=rows, version=f"{date}-{len(saved)}-{len(receipts)}",
+                                catalogVersion="catalog", closed=False))
 
     page = browser.new_page(viewport=dict(width=width, height=height),
                             is_mobile=True, has_touch=True, service_workers="block")
@@ -49,6 +64,11 @@ def check(browser, root, width, height):
     page.tap("#cancel")
 
     first.locator(".open-count").tap()
+    close = page.locator("#cancel").bounding_box()
+    save = page.locator("#stockEditor .primary").bounding_box()
+    assert save["width"] > 1.5 * close["width"] and save["height"] >= close["height"] >= 44
+    unchanged = second.element_handle()
+    notice = page.locator("#countSaved")
     count = page.locator("#fields input").first
     adjustment = page.locator("#fields input").last
     adjustment.tap()
@@ -69,10 +89,14 @@ def check(browser, root, width, height):
     assert not saved
     page.tap("#stockEditor .primary")
     expect(page.locator("#stockEditor")).to_be_hidden()
+    expect(notice).to_contain_text("Đã lưu 49 Lọ ngoài kệ")
+    assert unchanged.evaluate("el => el.isConnected")
     assert len(saved) == 1 and saved[0]["drug"] == "a" and saved[0]["adjustment"] == -8
     assert saved[0]["numbers"] == dict(shelf=49, warehouse=None)
+    assert saved[0]["catalogVersion"] == "catalog" and saved[0]["includeNotes"]
 
     second.locator(".open-count").tap()
+    expect(notice).to_be_empty()
     page.tap("#openCalculator")
     page.keyboard.type("3x2-1/2")
     apply.tap()
@@ -86,7 +110,28 @@ def check(browser, root, width, height):
     assert len(saved) == 1
     page.tap("#stockEditor .primary")
     expect(page.locator("#stockEditor")).to_be_hidden()
+    expect(notice).to_contain_text("Đã lưu 5,5 Ống tồn thực tế")
     assert len(saved) == 2 and saved[1]["drug"] == "b" and saved[1]["numbers"] == dict(total=5.5)
+    assert previous_reads == ["2026-12-09"]
+
+    page.tap("#receive")
+    amount = page.locator("#fields input")
+    amount.fill("6")
+    page.tap("#stockEditor .primary")
+    expect(page.locator("#err")).to_contain_text("Chưa xác nhận")
+    expect(amount).to_have_value("6")
+    expect(notice).to_be_empty()
+    amount.fill("8")
+    page.tap("#stockEditor .primary")
+    expect(page.locator("#err")).to_contain_text("Lần ghi trước")
+    assert len(receipts) == 1
+    amount.fill("6")
+    page.tap("#stockEditor .primary")
+    expect(page.locator("#stockEditor")).to_be_hidden()
+    expect(notice).to_contain_text("6 Lọ")
+    assert len(receipts) == 2 and receipts[0] == receipts[1]
+    if width == 390:
+        expect(notice).to_be_empty(timeout=4000)
     page.close()
 
 

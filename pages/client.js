@@ -25,15 +25,22 @@
       });
       data = await response.json();
     } catch {
-      throw Error('Chưa nhận được phản hồi từ sổ khoa. Kiểm tra kết nối mạng.');
+      const error=Error('Chưa nhận được phản hồi từ sổ khoa. Kiểm tra kết nối mạng.');
+      error.uncertain=true;
+      throw error;
     } finally {
       clearTimeout(timeout);
     }
     if (data.unauthorized) {
       sessionStorage.removeItem(sessionKey);
       location.replace(gate);
+      throw Error(data.error || 'Vui lòng nhập lại mã khoa.');
     }
-    if (!response.ok || data.error) throw Error(data.error || data.message || 'Chưa kết nối được sổ khoa.');
+    if (!response.ok || data.error) {
+      const error=Error(data.error || data.message || 'Chưa kết nối được sổ khoa.');
+      error.uncertain=response.status>=500 || response.status===408;
+      throw error;
+    }
     return data;
   }
   async function request(path, payload = {}) {

@@ -55,6 +55,39 @@ test('legacy files match individual codes and combine them under one drug',async
   assert.deepEqual(data.items,[{id:'a',incoming:8}]);
 });
 
+test('legacy matches check both the catalog unit and the units of other lots',async()=>{
+  const drug={id:'a',name:'A',codes:['Q1','Q2']};
+  const options={receiptsOnly:true,inventory:[{...drug,unit:'Lọ'}]};
+  const header=['Mã thuốc','ĐVT','Nhập'];
+  const mismatch=await readSheet([header,['Q1','Hộp',4],['Q2','Lọ',1]],options);
+  assert.match(mismatch.error,/đơn vị tính tại dòng 2/);
+  assert.equal(mismatch.items,undefined);
+  const mixed=await readSheet([header,['Q1','Hộp',4],['Q2','Lọ',1]],{...options,inventory:[drug]});
+  assert.match(mixed.error,/đơn vị tính tại dòng 3/);
+  const byName=await readSheet([['Tên thuốc','Đơn vị tính','Nhập','Tồn cuối'],['A','Hộp',0,5]],{inventory:options.inventory});
+  assert.match(byName.error,/đơn vị tính tại dòng 2/);
+  const valid=await readSheet([header,['Q1','',0],['Q1',' LỌ ',4],['Q2','lo','1,5']],options);
+  assert.deepEqual(valid.items,[{id:'a',incoming:5.5}]);
+});
+
+test('blank unit cells preserve the first known STT unit across lots',async()=>{
+  const rows=[['STT','ĐVT','Nhập'],['Q1','',1],['Q1','Viên',2],['Q1','',3]];
+  const options={receiptsOnly:true};
+  const valid=await readSheet(rows,options);
+  assert.deepEqual(valid.groups.get('Q1'),{code:'Q1',unit:'Viên',incoming:6,ending:0});
+  assert.match((await readSheet([...rows,['Q1','Hộp',4]],options)).error,/đơn vị tính tại dòng 5/);
+});
+
+test('quantities allow Excel noise but never round extra decimal digits or exceed the daily limit',async()=>{
+  const header=['STT','Nhập','Tồn cuối'];
+  const valid=await readSheet([header,['Q1',0.1+0.2,'999.999.998,999'],['Q1','1,005',0.001]]);
+  assert.deepEqual(valid.groups.get('Q1'),{code:'Q1',unit:'',incoming:1.305,ending:999999999});
+  for(const values of [[0.0004,0],[0,1.0004],['0,0004',0],[0,1000000000]]){
+    assert.match((await readSheet([header,['Q1',...values]])).error,/dòng 2/);
+  }
+  assert.match((await readSheet([header,['Q1',999999999,0],['Q1',0.001,0]])).error,/dòng 3/);
+});
+
 test('invalid cells and mixed units cannot become partial totals',async()=>{
   const header=['STT','ĐVT','Nhập','Tồn cuối'];
   const row=['Q1','Ống',2,5];
