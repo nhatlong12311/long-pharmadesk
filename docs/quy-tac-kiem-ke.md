@@ -7,6 +7,13 @@
 3. Trong **Thêm/Xóa → Thêm từ mẫu KK**, chọn thuốc và các STT đã xác nhận. Với thuốc mới ngoài mẫu, chọn **Thêm** để tạo thuốc rồi vào **Tên và mã STT** để ghép mã. Tên hiển thị có thể sửa độc lập với STT.
 4. Khi thay mẫu cho các lần sau, cập nhật mảng `sampleDrugs` trong `pages/stock.js` theo thứ tự của sheet mới. Mỗi dòng gồm `name`, `unit`, danh sách mã ứng viên `codes` và nhãn `labels` theo cùng thứ tự. Mã chưa thấy trong file tồn có thể ghi rõ trong nhãn. Chỉ ghép các mã người dùng xác nhận. Việc thêm mẫu không tự tạo thuốc trong sổ.
 
+## Kiểm trên điện thoại
+
+- Chạm vào thẻ thuốc để nhập số. Nút **⋯** mở các mục **Nhập kho**, **Ghi chú** và **Sửa tên và mã STT**. Sau khi chốt ngày, nút này chỉ mở ghi chú để xem.
+- Bấm **Máy tính** để cộng, trừ, nhân hoặc chia. Bấm **Lưu** để thay số ở ô **Ngoài kệ** hoặc **Tồn thực tế** với thuốc chỉ kiểm tổng. Các ô trong nhà được giữ nguyên. Bấm **Ghi** để lưu lượt kiểm vào sổ.
+- Máy tính nhận kết quả từ 0 đến 999.999.999, tối đa 3 chữ số thập phân. Có thể bấm **=** để tính tiếp từ kết quả. Đóng máy tính bằng **×** để giữ số cũ.
+- Khi đã có cả tồn máy và số kiểm, thẻ hiện số lượng khớp hoặc số thừa, thiếu. **Kho chính** chỉ hiện khi đã nhận số lượng lớn hơn 0 trong ngày.
+
 ## Chỉnh tên và ghép mã
 
 - Bấm **Sửa** cạnh mã STT trên thẻ thuốc hoặc vào **Tên và mã STT** rồi chọn thuốc. Sửa tên và tìm theo mã hoặc tên dược. Có thể nạp file danh mục để tìm trong cột C và F theo mã cột P. Bấm vào kết quả để thêm mã, hoặc gõ mã mới rồi chọn **Thêm mã**. Dấu × chỉ gỡ mã khỏi thuốc đang sửa.

@@ -1,5 +1,6 @@
 const el=id=>document.getElementById(id);
-const modal=document.querySelector('dialog'), form=modal.querySelector('form');
+const modal=el('stockEditor'), form=modal.querySelector('form');
+const calculator=el('countCalculator'), calculatorButton=el('openCalculator');
 const day=el('day'), api=globalThis.ttDaily.request;
 day.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
 const selectedDay=new URLSearchParams(location.search).get('day');
@@ -275,19 +276,22 @@ function renderCards(){
     const badge=document.createElement('b');
     badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':'different');
     badge.textContent=r.ending==null?'Chờ nhập tồn máy':total==null?'Chờ kiểm đếm':delta===0?'Khớp':delta>0?'Thừa':'Thiếu';
-    if(delta!=null && delta!==0){
+    if(delta===0){
+      const matched=document.createElement('span');
+      matched.className='matched-quantity';
+      matched.textContent=' '+quantity(total);
+      badge.append(matched);
+    }else if(delta!=null){
       badge.classList.add(delta>0?'surplus':'shortage');
       badge.append(' '+quantity(Math.abs(delta)));
     }
-    const sources=[];
-    if(r.main_known===false){
-      sources.push('Số nhập cũ '+quantity(r.incoming)+' chưa tách nguồn');
-    }else if(r.incoming!=null){
-      sources.push('Kho chính '+quantity(r.incoming));
-    }
     detail.append(machine,badge);
-    if(sources.length){
-      receipts.textContent=sources.join(' · ');
+    if(r.main_known===false){
+      receipts.classList.add('legacy-receipts');
+      receipts.textContent='Số nhập cũ '+quantity(r.incoming)+' chưa tách nguồn';
+      detail.append(receipts);
+    }else if(r.incoming>0){
+      receipts.textContent='Kho chính '+quantity(r.incoming);
       detail.append(receipts);
     }
     text.append(detail);
@@ -312,7 +316,13 @@ function renderCards(){
     const button=document.createElement('button');button.type='button';
     button.textContent='Ghi chú';button.className='secondary note-button';
     button.setAttribute('aria-label','Ghi chú cho '+r.name);
-    button.onclick=()=>openNote(r);actions.append(button);line.append(actions);
+    button.onclick=()=>openNote(r);
+    const more=document.createElement('button');
+    more.type='button';more.className='secondary drug-more';
+    more.setAttribute('aria-label',(closedDay?'Xem ghi chú cho ':'Thao tác cho ')+r.name);
+    more.setAttribute('aria-haspopup','dialog');
+    more.onclick=()=>closedDay?openNote(r):openDrugActions(r);
+    actions.append(button,more);line.append(actions);
     list.append(line);
   }
   el('items').replaceChildren(list);
@@ -384,6 +394,8 @@ window.addEventListener('online',refreshWhenIdle);
 document.addEventListener('visibilitychange',refreshWhenIdle);
 window.setInterval(refreshWhenIdle,15000);
 function begin(title){
+  calculatorButton.hidden=true;
+  calculatorButton.onclick=null;
   form.querySelector('.primary').disabled=false;
   form.querySelector('.tt-form-body').scrollTop=0;
   form.querySelector('.primary').textContent='Ghi';
@@ -491,6 +503,10 @@ function edit(r){
   const date=day.value,request_id=crypto.randomUUID();
   showPrevious(r,date,prior);
   const {inputs,values}=countFields(r,date);
+  if(typeof inventoryCalculator!=='undefined'){
+    calculatorButton.hidden=false;
+    calculatorButton.onclick=()=>openCalculator(r,inputs[0]);
+  }
   inputs.forEach((input,index)=>{
     const next=inputs[index+1];
     input.autocomplete='off';
@@ -524,6 +540,66 @@ function edit(r){
   inputs[0].select();
   save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,...values()});
 }
+
+// PharmaCount exposes an integer value and shows exact decimals with a comma.
+// TT accepts up to three decimal places. Never round a longer or repeating result.
+function calculatorCount({expression,result,value,error}){
+  if(error)return {error};
+  if(!/[\d…]$/.test(expression))return {};
+  if(result.startsWith('−'))return {error:'Số kiểm không được âm.'};
+  if(value===null){
+    if(!/^\d+,\d{1,3}$/.test(result))return {error:'Số kiểm chỉ nhận tối đa 3 chữ số thập phân.'};
+    value=Number(result.replace(',','.'));
+  }
+  if(value>999999999)return {error:'Số kiểm vượt quá 999.999.999.'};
+  return {value};
+}
+function openCalculator(r,input){
+  if(!modal.open || closedDay || writing || !form.contains(input))return;
+  const engine=inventoryCalculator.create();
+  const hint='Lưu vào ô '+(r.total_only?'Tồn thực tế':'Ngoài kệ')+' ('+r.unit+')';
+  const apply=el('applyCalculator');
+  el('calcDrug').textContent=r.name;
+  function render(state){
+    const {value,error}=calculatorCount(state);
+    const line=el('calcExpression');
+    line.textContent=state.expression;line.scrollLeft=line.scrollWidth;
+    el('calcResult').textContent=state.result;
+    el('calcResult').classList.toggle('long-number',state.result.length>11);
+    el('calcHint').textContent=error||hint;
+    el('calcHint').classList.toggle('calc-warning',!!error);
+    apply.disabled=value==null;
+  }
+  el('calcKeys').onclick=event=>{
+    const key=event.target.closest('[data-calc]')?.dataset.calc;
+    if(key)render(engine.press(key));
+  };
+  calculator.onkeydown=event=>{
+    if(event.ctrlKey || event.metaKey || event.altKey || event.isComposing)return;
+    if(event.key==='Enter' && event.target.tagName!=='BUTTON'){
+      event.preventDefault();apply.click();return;
+    }
+    const key=({Delete:'AC',',':'.',x:'*',X:'*','×':'*','÷':'/','−':'-'})[event.key]||event.key;
+    if(!/^[0-9+*/.=-]$/.test(key) && key!=='Backspace' && key!=='AC')return;
+    event.preventDefault();
+    el('calcTitle').focus({preventScroll:true});
+    render(engine.press(key));
+  };
+  apply.onclick=()=>{
+    if(!calculator.open || !modal.open || closedDay || writing || !form.contains(input))return;
+    const {value}=calculatorCount(engine.read());
+    if(value==null)return;
+    input.value=String(value);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    calculator.close();
+    input.scrollIntoView({block:'nearest'});
+  };
+  calculatorButton.focus({preventScroll:true});
+  calculator.showModal();
+  render(engine.read());
+}
+el('closeCalculator').onclick=()=>calculator.close();
+modal.addEventListener('close',()=>calculator.close());
 form.onsubmit=async e=>{
   e.preventDefault();const button=form.querySelector('.primary');if(button.disabled)return;
   const label=button.textContent;
@@ -1049,6 +1125,15 @@ function menuButton(title,action){
   const button=document.createElement('button');
   button.type='button';button.className='secondary';button.textContent=title;button.onclick=action;
   el('fields').append(button);
+}
+function openDrugActions(r){
+  begin(r.name);
+  const submit=form.querySelector('.primary');
+  submit.hidden=true;submit.disabled=true;
+  menuButton('Nhập kho',()=>openReceipt(r.id));
+  menuButton('Ghi chú',()=>openNote(r));
+  menuButton('Sửa tên và mã STT',()=>openStockSettings(r.id));
+  el('fields').firstElementChild.focus();
 }
 let activeFilter='all';
 const filterButtons=el('stockFilters').querySelectorAll('button');

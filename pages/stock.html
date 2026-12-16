@@ -30,7 +30,50 @@
     </section>
   </main>
 </div>
-<dialog aria-labelledby="title"><form><h2 id="title"></h2><div class="tt-form-body"><div id="fields"></div><p id="err" role="alert"></p></div><div class="tt-footer"><button type="button" class="secondary" id="cancel">Đóng</button><button class="primary">Ghi</button></div></form></dialog>
+<dialog id="stockEditor" aria-labelledby="title"><form><h2 id="title"></h2><div class="tt-form-body"><div id="fields"></div><p id="err" role="alert"></p></div><div class="tt-footer"><button type="button" class="secondary" id="cancel">Đóng</button>
+ <button id="openCalculator" hidden class="secondary" type="button" aria-haspopup="dialog" aria-controls="countCalculator">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>
+  Máy tính
+ </button>
+ <button class="primary">Ghi</button></div></form></dialog>
+<dialog id="countCalculator" aria-labelledby="calcTitle" aria-describedby="calcDrug">
+ <div class="calc-header">
+  <div><h2 id="calcTitle" tabindex="-1" autofocus>Máy tính</h2><p id="calcDrug" class="muted"></p></div>
+  <button type="button" class="secondary" id="closeCalculator" aria-label="Đóng máy tính">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+ </div>
+ <div class="calc-screen">
+  <div id="calcExpression"></div>
+  <output id="calcResult" aria-label="Kết quả">0</output>
+ </div>
+ <div id="calcKeys">
+  <button type="button" data-calc="AC" aria-label="Xóa tất cả">AC</button>
+  <button type="button" data-calc="Backspace" aria-label="Xóa ký tự cuối">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7zM12 9l6 6m0-6-6 6"/></svg>
+  </button>
+  <button type="button" data-calc="=" class="calc-op" aria-label="Bằng">=</button>
+  <button type="button" data-calc="/" class="calc-op" aria-label="Chia">÷</button>
+  <button type="button" data-calc="7">7</button>
+  <button type="button" data-calc="8">8</button>
+  <button type="button" data-calc="9">9</button>
+  <button type="button" data-calc="*" class="calc-op" aria-label="Nhân">×</button>
+  <button type="button" data-calc="4">4</button>
+  <button type="button" data-calc="5">5</button>
+  <button type="button" data-calc="6">6</button>
+  <button type="button" data-calc="-" class="calc-op" aria-label="Trừ">−</button>
+  <button type="button" data-calc="1">1</button>
+  <button type="button" data-calc="2">2</button>
+  <button type="button" data-calc="3">3</button>
+  <button type="button" data-calc="+" class="calc-op" aria-label="Cộng">+</button>
+  <button type="button" data-calc="0">0</button>
+  <button type="button" data-calc="." aria-label="Dấu phẩy">,</button>
+  <button id="applyCalculator" type="button" aria-describedby="calcHint" disabled>Lưu
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></svg>
+  </button>
+ </div>
+ <p id="calcHint" role="status"></p>
+</dialog>
 <article id="printReport" aria-label="Phiếu kiểm kê hằng ngày">
   <h1>KIỂM KÊ HÀNG NGÀY</h1>
   <p id="reportDate"></p>
@@ -40,5 +83,6 @@
     <tbody id="reportRows"></tbody>
   </table>
 </article>
+<script src="../pharmacount/calculator.js?v=2"></script>
 <script src="client.js"></script><script src="stock.js" data-reader="stock-files.js" type="module"></script>
 </body></html>
