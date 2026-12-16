@@ -9,9 +9,11 @@
 
 ## Chỉnh tên và ghép mã
 
-- Vào **Tên và mã STT**, chọn thuốc, sửa tên và tìm theo mã hoặc tên dược. Có thể nạp file danh mục để tìm trong cột C và F theo mã cột P. Bấm vào kết quả để thêm mã, hoặc gõ mã mới rồi chọn **Thêm mã**. Dấu × chỉ gỡ mã khỏi thuốc đang sửa.
+- Bấm **Sửa** cạnh mã STT trên thẻ thuốc hoặc vào **Tên và mã STT** rồi chọn thuốc. Sửa tên và tìm theo mã hoặc tên dược. Có thể nạp file danh mục để tìm trong cột C và F theo mã cột P. Bấm vào kết quả để thêm mã, hoặc gõ mã mới rồi chọn **Thêm mã**. Dấu × chỉ gỡ mã khỏi thuốc đang sửa.
 - Có thể chuyển qua nhiều thuốc trước khi bấm **Ghi**. Số trên nút Ghi là số thuốc đã sửa. Muốn chuyển một mã sang thuốc khác, gỡ mã bên thuốc cũ và thêm vào thuốc mới trong cùng lượt. Đóng mà chưa ghi sẽ bỏ các sửa đổi.
-- Tên và mã được lưu theo ID thuốc trong trình duyệt. Lần nhập sau trên cùng trình duyệt tự nạp các mã đã ghép. Máy khác hoặc trình duyệt đã xóa dữ liệu trang web có thể dùng cấu hình khác. GitHub lưu quy tắc và mẫu gợi ý.
+- Bấm **Ghi** để lưu tên và mã dùng chung cho tất cả người đã vào sổ. Mã mới áp dụng cho các lần ghép file tiếp theo. Thay đổi tên và mã không sửa số đã ghi, chế độ kiểm hoặc phiếu đã chốt. Nếu cần cập nhật tồn máy theo mã mới, nhập lại file tồn của ngày đang mở.
+- Nếu máy đang lưu tên và mã cũ, chọn **Xem lại tên và mã cũ trên máy** để đưa vào bản nháp. Soát các thuốc có dấu • rồi bấm **Ghi** nếu cần dùng chung.
+- Mọi người đã vào sổ có thể chọn **Nhập kho** trên thẻ thuốc để ghi số vừa nhận hoặc dùng **Nhập từ kho chính** để nhập từ file cho ngày đang mở. Trên điện thoại và máy tính đều có thể xem Tồn máy và số thừa hoặc thiếu theo đơn vị của thuốc. Chỉ tính lệch khi đã có cả số thực đếm và tồn máy.
 
 ## Áp dụng khi nhập file tồn hằng ngày
 

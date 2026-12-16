@@ -7,7 +7,7 @@
 .tt-actions h2{margin:0 auto 0 0}
 .tt-catalog{padding:clamp(15px,2.5vw,32px)}
 .tt-stock #items{display:grid;gap:10px}
-.tt-stock #items>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#fcfdf9}
+.tt-stock #items>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#fcfdf9}
 .tt-stock #items span{min-width:0;font-weight:650;overflow-wrap:anywhere}
 .tt-stock #items small{display:block;color:var(--muted);font-weight:500;font-size:.875rem;margin-top:3px;font-variant-numeric:tabular-nums}
 .tt-stock #items small:last-child{color:var(--ink);font-weight:650}
@@ -47,9 +47,19 @@
 .reconciliation.matched{color:#17553b;background:#e1f1e4}
 .reconciliation.different{color:#894309;background:#ffedda}
 .reconciliation.pending{color:#44505d;background:#edf0f2}
-@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
-  .open-reconciliation .reference-detail{display:none}
-}
+.reconciliation.shortage{color:#963426;background:#ffe6df}
+.tt-stock #items .stock-detail{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--ink)}
+.tt-stock #items .stock-receipts{font-size:.81rem;color:var(--muted);font-weight:500}
+.tt-stock #items .drug-heading{min-width:0;overflow-wrap:anywhere}
+.tt-stock #items .open-count{display:block;min-height:0;max-width:100%;padding:0;text-align:left;color:var(--ink);font-weight:700;overflow-wrap:anywhere;background:transparent;filter:none}
+/* Expand the name's tap area to the card, underneath the STT and action buttons. */
+.tt-stock #items .open-count::after{content:"";position:absolute;inset:0;border-radius:16px}
+.tt-stock #items .drug-stt{display:block;max-width:100%;font-size:.82rem;line-height:1.45;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.tt-stock #items button.drug-stt{background:transparent;text-align:left;min-height:36px;padding:4px 0;position:relative;z-index:1}
+.tt-stock #items .drug-stt span{color:#165b42;text-decoration:underline;text-underline-offset:3px}
+.tt-stock #items .drug-actions{display:grid;gap:4px;position:relative}
+.tt-stock #items .drug-actions button{padding:6px 10px;min-height:40px;font-size:.81rem;line-height:1.3;border-radius:10px;white-space:nowrap}
+.tt-stock #items .receive-button{background:#e0eee5;color:#165339}
 
 #catalogError{color:#973925}
 
@@ -92,8 +102,10 @@
   .tt-stock #items{gap:8px}
   .tt-stock #items>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:9px 10px;border-radius:13px}
   .stock-summary{display:contents}
-  .drug-name{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere}
-  .tt-stock #items>div>button{grid-column:2;grid-row:1;min-height:44px;padding:7px 12px;white-space:nowrap}
+  .drug-heading{grid-column:1;grid-row:1}
+  .drug-actions{grid-column:2;grid-row:1}
+  .tt-stock #items .stock-detail{font-size:.82rem}
+  .tt-stock #items .stock-receipts{flex-basis:100%;font-size:.78rem}
   .stock-metrics{grid-column:1/-1;grid-row:2;margin:0}
   .stock-metrics>div+div{border-left:1px solid var(--line);padding-left:8px}
   .stock-summary>small{grid-column:1/-1;grid-row:3}
@@ -127,11 +139,6 @@
 .tt-stock #items .stock-summary{min-width:0}
 .tt-stock #items .card-note{grid-column:1/-1;grid-row:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:.8125rem;font-weight:500}
 .tt-stock #fields textarea{min-height:0}
-
-.tt-stock #items>div>button.note-button{
-  width:auto;min-width:0;height:auto;min-height:28px;padding:3px 8px;
-  font-size:.75rem;line-height:1.3;border-radius:7px;justify-self:end;
-}
 
 .tt-stock #printReport{display:none}
 .tt-stock #printDay{justify-self:end}
@@ -332,7 +339,7 @@
   .tt-stock #stockFilters { display: grid; grid-template-columns: 1fr 1.35fr .9fr; gap: 5px; }
   .tt-stock #stockFilters button { padding: 6px 2px; font-size: .82rem; line-height: 1.35; }
   .tt-stock #items > div { scroll-margin-top: 120px; padding-block: 7px 10px; }
-  .tt-stock #items > div > button.note-button { min-height: 44px; padding-inline: 10px; font-size: .81rem; border-radius: 11px; }
+  .tt-stock #items .drug-actions button, .tt-stock #items button.drug-stt { min-height: 44px; }
   .tt-stock #items .drug-name { color: #1c432f; line-height: 1.35; }
   .tt-stock #items .stock-metrics small { font-size: .79rem; margin: 0 0 3px; }
   .tt-stock .stock-metrics { grid-template-columns: 1fr 1fr 1.12fr; gap: 5px; }
