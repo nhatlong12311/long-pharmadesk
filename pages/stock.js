@@ -285,10 +285,6 @@ function renderCards(){
     }else if(r.incoming!=null){
       sources.push('Kho chính '+quantity(r.incoming));
     }
-    if(r.file_incoming!=null){
-      sources.push('Nhập theo file '+quantity(r.file_incoming));
-      if(r.returned!=null)sources.push('Nhập trả '+quantity(r.returned)+(r.returned<0?' (kiểm tra số nhập)':''));
-    }
     detail.append(machine,badge);
     if(sources.length){
       receipts.textContent=sources.join(' · ');
@@ -903,10 +899,7 @@ function reviewStt(container,groups,inventory,receiptsOnly){
       alias.hidden=receiptsOnly||!rows.length;
       qty.textContent=pick.wrongUnit?'Kiểm tra đơn vị của mã '+pick.wrongUnit.code+'.':rows.length?'':'Chưa có mã khớp trong file.';
       if(rows.length && !pick.wrongUnit){
-        const incoming=total(rows,'incoming');
-        const returned=!receiptsOnly && drug.main_known!==false?' · Nhập trả: '+Math.round((incoming-(drug.incoming??0))*1000)/1000:'';
-        qty.textContent=(receiptsOnly?'Kho chính: ':'Nhập theo file: ')+incoming+returned+(receiptsOnly?'':' · Tồn cuối: '+total(rows,'ending'));
-        if(!receiptsOnly && drug.main_known!==false && incoming<(drug.incoming??0))qty.textContent+=' · Kiểm tra số nhập';
+        qty.textContent=receiptsOnly?'Kho chính: '+total(rows,'incoming'):'Tồn cuối: '+total(rows,'ending');
       }
       fieldset.classList.toggle('stt-warning',!!pick.wrongUnit);
       if(fieldset.isConnected)summarize();
