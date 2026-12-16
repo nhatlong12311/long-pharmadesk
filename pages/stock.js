@@ -582,6 +582,47 @@ function stockCodes(value){
   return [...new Set(String(value??'').split('|').map(sttKey).filter(Boolean))];
 }
 
+// A display name may cover several STTs. Resolve each STT independently.
+function stockDirectory(inventory,stockNames,masterNames){
+  const directory=new Map();
+  for(const drug of sampleDrugs){
+    drug.codes.forEach((code,index)=>{
+      const name=drug.labels[index].replace(' (ngoài file tồn mẫu)','');
+      directory.set(code,{name,source:'sample'});
+    });
+  }
+  for(const row of inventory){
+    for(const code of stockCodes(row.code)){
+      const saved=row.stt_names?.[code];
+      if(saved?.name)directory.set(code,saved);
+      else if(!directory.has(code))directory.set(code,{name:''});
+    }
+  }
+  masterNames?.forEach((names,code)=>{
+    if(directory.get(code)?.source!=='stock'){
+      directory.set(code,{name:[...names].join(' / '),source:'catalog'});
+    }
+  });
+  stockNames?.forEach((names,code)=>{
+    directory.set(code,{name:[...names].join(' / '),source:'stock'});
+  });
+  return directory;
+}
+
+function changedCodeNames(row,codes,directory){
+  const updates=[];
+  for(const code of codes){
+    const label=directory.get(code),previous=row.stt_names?.[code];
+    if(!label?.name || label.source==='sample')continue;
+    if(label.name!==previous?.name || label.source!==previous?.source)updates.push([code,label]);
+  }
+  return updates.length?Object.fromEntries(updates):undefined;
+}
+
+function codeLabel(code,name){
+  return name?code+' | '+name:code;
+}
+
 function readFile(input,options,onChange){
   let worker;
   function stop(){
@@ -621,14 +662,16 @@ function validateStockCodes(rows){
   }
 }
 
-function codeChips(box,selected,describe,update){
+function codeChips(box,selected,directory,update,describe=()=>''){
   box.className='stt-chips';
   box.replaceChildren();
   for(const code of selected){
     const button=document.createElement('button');
     button.type='button';button.className='secondary';
-    button.textContent=code+describe(code)+' ×';
-    button.setAttribute('aria-label','Bỏ mã '+code);
+    const name=directory.get(code)?.name;
+    const label=codeLabel(code,name||'Chưa có tên kho')+describe(code);
+    button.textContent=label;
+    button.setAttribute('aria-label','Bỏ mã '+label);
     button.onclick=()=>{selected.delete(code);update();};
     box.append(button);
   }
@@ -667,7 +710,7 @@ function codeSearch(container,choose,manual=false){
     for(const {code,label} of matches.slice(0,12)){
       const button=document.createElement('button');
       button.type='button';button.className='secondary';
-      button.textContent=code+(label?' · '+label:'');
+      button.textContent=codeLabel(code,label);
       button.onclick=()=>choose(code);
       results.append(button);
     }
@@ -751,22 +794,19 @@ function openStockSettings(drugId){
   if(drugId!=null)picker.value=drugId;
   const alias=field('Tên hiển thị','text');alias.maxLength=150;
   const chipLabel=document.createElement('small');
-  chipLabel.textContent='Mã STT · Bấm × để gỡ mã cũ, sau đó thêm mã mới.';
+  chipLabel.textContent='Mã STT | Tên gốc trong kho · Bấm × để gỡ mã.';
   const chips=document.createElement('div');area.append(chipLabel,chips);
   const search=codeSearch(area,addCode,true);
   const file=field('Lấy thêm mã từ file danh mục','file');file.required=false;file.accept='.xlsx,.xls';
   const hint=document.createElement('small');hint.setAttribute('role','status');area.append(hint);
-  const defaults=new Map();
-  for(const entry of sampleDrugs)entry.codes.forEach((code,i)=>defaults.set(code,entry.labels[i]));
-  for(const {row,codes} of drafts)for(const code of codes)if(!defaults.has(code))defaults.set(code,row.name);
-  let active,choices,loading=false;
+  let active,choices,directory,loading=false;
   function rebuild(names){
-    const all=new Map(defaults);
-    names?.forEach((labels,code)=>all.set(code,[...labels].join(' / ')));
-    choices=Array.from(all,([code,label])=>codeChoice(code,label));
+    directory=stockDirectory(catalog,null,names);
+    choices=Array.from(directory,([code,label])=>codeChoice(code,label.name));
   }
   function changed(d){
-    return d.name.trim()!==d.row.name||[...d.codes].join('|')!==stockCodes(d.row.code).join('|');
+    return d.name.trim()!==d.row.name || [...d.codes].join('|')!==stockCodes(d.row.code).join('|') ||
+      !!changedCodeNames(d.row,d.codes,directory);
   }
   function describe(d,i){
     picker.options[i].textContent=(changed(d)?'• ':'')+(d.name.trim()||d.row.name)+' · '+d.row.unit+' · '+([...d.codes].join(', ')||'chưa ghép mã');
@@ -775,7 +815,7 @@ function openStockSettings(drugId){
     describe(active,picker.selectedIndex);
     const count=drafts.filter(changed).length;
     form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
-    codeChips(chips,active.codes,()=>'',update);
+    codeChips(chips,active.codes,directory,update);
     search.show(choices,active.codes,active.name,active.query);
   }
   function selectDrug(){
@@ -821,7 +861,7 @@ function openStockSettings(drugId){
     loading=!!busy;
     hint.textContent=loading?'Đang đọc danh mục…':(names?names.size+' mã trong danh mục. ':'')+help;
     el('err').textContent=error||'';
-    rebuild(names);update();
+    rebuild(names);drafts.forEach(describe);update();
   });
   save=async()=>{
     if(loading)throw Error('Đang đọc danh mục.');
@@ -834,18 +874,22 @@ function openStockSettings(drugId){
       }
     }
     update();
-    const rows=drafts.map(d=>({id:d.row.id,name:d.name.trim(),code:[...d.codes].join(' | ')}));
+    const rows=drafts.map(d=>({
+      id:d.row.id,name:d.name.trim(),code:[...d.codes].join(' | '),
+      stt_names:changedCodeNames(d.row,d.codes,directory)
+    }));
     validateStockCodes(rows);
     const labels=rows.filter((_,i)=>changed(drafts[i]));
     if(labels.length)await write('/api/stockSettings',{day:date,catalogVersion:snapshot,labels,includeNotes:true});
   };
 }
 
-function reviewStt(container,groups,inventory,receiptsOnly){
+function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterNames){
   const summary=document.createElement('p'),fields=document.createElement('div');
   summary.className='stt-summary';fields.className='stt-review';
   container.append(summary,fields);
-  let names,options,active;
+  let names,options,active,directory;
+  const picks=[];
   const chooser=document.createElement('div');
   const search=codeSearch(chooser,code=>{
     const {selected,alias,drug}=active;
@@ -865,12 +909,13 @@ function reviewStt(container,groups,inventory,receiptsOnly){
   }
   function setNames(lookup){
     names=lookup;
-    options=Array.from(groups.values(),g=>codeChoice(g.code,[...(names.get(g.code)??[])].join(' / '),g.unit));
+    directory=stockDirectory(inventory,stockNames,names);
+    options=Array.from(groups.values(),g=>codeChoice(g.code,directory.get(g.code)?.name??'',g.unit));
+    for(const pick of picks)pick.drawChips();
     if(active)openChoices(active);
   }
-  setNames(new Map());
+  setNames(masterNames??new Map());
   const total=(rows,field)=>Math.round(rows.reduce((n,g)=>n+g[field],0)*1000)/1000;
-  const picks=[];
   function summarize(){
     const matched=picks.filter(p=>p.rows.length&&!p.wrongUnit).length;
     const wrong=picks.filter(p=>p.wrongUnit).length;
@@ -885,16 +930,22 @@ function reviewStt(container,groups,inventory,receiptsOnly){
     button.type='button';button.className='secondary stt-toggle';button.textContent='Thêm mã';
     button.setAttribute('aria-label','STT cho '+drug.name);
     alias.maxLength=150;alias.setAttribute('aria-label','Tên hiển thị');alias.value=drug.name;
-    const pick={drug,unit,selected,original,alias,button,update};
+    const pick={drug,unit,selected,original,alias,button,update,drawChips};
     const conflicts=g=>g?.unit && key(g.unit)!==unit;
+    function drawChips(){
+      codeChips(chips,selected,directory,()=>{
+        update();
+        if(active===pick)openChoices(pick);
+      },code=>{
+        const g=groups.get(code);
+        return !g?' (ngoài file)':conflicts(g)?' (khác ĐVT · '+g.unit+')':'';
+      });
+    }
     function update(){
       const entries=Array.from(selected,code=>groups.get(code)).filter(Boolean);
       pick.rows=entries.filter(g=>!conflicts(g));
       pick.wrongUnit=entries.find(conflicts);
-      codeChips(chips,selected,code=>{
-        const g=groups.get(code);
-        return !g?' (ngoài file)':conflicts(g)?' (khác ĐVT · '+g.unit+')':'';
-      },()=>{update();if(active===pick)openChoices(pick);});
+      drawChips();
       const rows=pick.rows;
       alias.hidden=receiptsOnly||!rows.length;
       qty.textContent=pick.wrongUnit?'Kiểm tra đơn vị của mã '+pick.wrongUnit.code+'.':rows.length?'':'Chưa có mã khớp trong file.';
@@ -966,8 +1017,7 @@ function openImport(receiptsOnly){
       const {groups,missing}=data;
       preview.textContent=groups.size+' STT sau khi gộp · '+missing+' dòng thiếu STT được bỏ qua. '+
         (receiptsOnly?'Ghi tổng nhận từ kho chính trong ngày.':'Tên và mã STT đã ghép sẽ được lưu chung cho cả khoa.');
-      mapping=reviewStt(review,groups,inventory,receiptsOnly);
-      if(master.names)mapping.setNames(master.names);
+      mapping=reviewStt(review,groups,inventory,receiptsOnly,data.stockNames,master.names);
     }else if(data.items){
       preview.textContent='Trang '+data.name+' · '+data.items.length+' thuốc · bỏ qua '+data.skipped+' dòng ngoài danh mục. Các dòng cùng thuốc được cộng theo lô. '+(receiptsOnly?'Ghi tổng nhập trong ngày của các thuốc đã ghép.':'Bấm Ghi để thay toàn bộ số liệu file của ngày này.');
     }
@@ -978,11 +1028,17 @@ function openImport(receiptsOnly){
     const items=selected.map(({id,incoming,ending})=>({id,incoming,...(receiptsOnly?{}:{ending})}));
     const action=receiptsOnly||mapping?'/api/stockReceipt':'/api/stockImport';
     const payload={day:date,items,source:receiptsOnly?'main':'report',catalogVersion:snapshot,includeNotes:true};
-    if(mapping && !receiptsOnly){
-      const labels=selected.filter(item=>{
+    if(!receiptsOnly){
+      const directory=stockDirectory(inventory,rows.stockNames,master.names);
+      const labels=[];
+      for(const item of selected){
         const row=current.get(item.id);
-        return row.name!==item.name || stockCodes(row.code).join(' | ')!==item.code;
-      }).map(({id,name,code})=>({id,name,code}));
+        const name=item.name??row.name,code=item.code??row.code;
+        const stt_names=changedCodeNames(row,stockCodes(code),directory);
+        if(stt_names || row.name!==name || stockCodes(row.code).join(' | ')!==stockCodes(code).join(' | ')){
+          labels.push({id:item.id,name,code,stt_names});
+        }
+      }
       if(labels.length)payload.labels=labels;
     }
     await write(action,payload);

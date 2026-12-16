@@ -175,6 +175,8 @@
 .tt-stock #fields .stt-chips{display:flex;flex-wrap:wrap;gap:5px}
 .tt-stock #fields :is(.stt-chips,.stt-results):empty{display:none}
 .tt-stock #fields .stt-chips button,.tt-stock #fields button.stt-toggle{font-size:.84rem;min-height:34px;padding:5px 9px;border-radius:8px}
+.tt-stock #fields .stt-chips button{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;text-align:left;white-space:normal;line-height:1.4}
+.tt-stock #fields .stt-chips button::after{content:"×";margin-left:auto;font-size:1.1rem}
 .tt-stock #fields button.stt-toggle{margin:6px 0;color:var(--teal);background:transparent;border:1px solid var(--line)}
 .tt-stock #fields .stt-search{display:flex;gap:6px;align-items:center}
 .tt-stock #fields .stt-search input{margin:0;flex:1;padding-inline:9px}

@@ -64,7 +64,8 @@ begin
 
   -- A failed import must roll back its pending edits too.
   report := report||jsonb_build_object('catalogVersion',data->'catalogVersion','labels',jsonb_build_array(
-    jsonb_build_object('id',direct,'name','Shared B','code','TEST.4')));
+    jsonb_build_object('id',direct,'name','Shared B','code','TEST.4',
+      'stt_names',jsonb_build_object('TEST.4',jsonb_build_object('name','Warehouse B','source','stock')))));
   begin
     result := public.tt_stock_sync('stockReceipt',a,jsonb_set(report,'{items,0,ending}','-1'));
     assert result ? 'error', 'Negative ending accepted';
@@ -72,8 +73,11 @@ begin
   end;
   result := public.tt_stock_sync('stockDay',b,base);
   assert result->'rows'=data->'rows' and result->'catalogVersion'=data->'catalogVersion';
+  assert not exists(select from tt_inventory.stock_stt_names where code='TEST.4');
   data := public.tt_stock_sync('stockReceipt',a,report);
   assert data->'rows' @> '[{"name":"Shared B","code":"TEST.4","ending":12,"total_only":true}]';
+  result := public.tt_stock_sync('stockDay',b,base);
+  assert result->'rows' @> '[{"name":"Shared B","stt_names":{"TEST.4":{"name":"Warehouse B","source":"stock"}}}]';
   assert data->'catalogVersion'<>report->'catalogVersion';
 
   -- Both operators may record distinct deliveries without a catalog version.
@@ -95,6 +99,7 @@ begin
   assert data->'rows' @> '[{"name":"Shared B","code":"TEST.4","total_only":true},{"name":"Test split","total_only":false}]';
   data := public.tt_stock_sync('stockSettings',a,edit||jsonb_build_object('day',dt+1,'catalogVersion',data->'catalogVersion'));
   assert data->'rows' @> '[{"name":"Shared A","code":"TEST.3","total_only":true}]';
+  assert not (data->'rows' @> '[{"name":"Shared A","stt_names":{"TEST.4":{}}}]');
   assert public.tt_stock_sync('stockDay',b,base)->'rows'=frozen->'rows';
 end $test$;
 rollback;

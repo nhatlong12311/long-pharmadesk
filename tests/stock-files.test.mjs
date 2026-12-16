@@ -34,6 +34,21 @@ test('a receipt only needs STT and Nhập and ignores Tồn cuối',async()=>{
   }
 });
 
+test('warehouse names stay attached to their STT across lots and shared display names',async()=>{
+  const {stockNames,groups}=await readSheet([
+    ['STT','Tên thuốc','Nhập','Tồn cuối'],
+    [' q139.2222 ','A.T Granisetron 1 ml',0,2],
+    ['Q139.2223','A.T Granisetron 3 ml',0,4],
+    ['Q139.2222','A.T Granisetron 1 ml',2,1],
+    ['Q139.2222','Tên khác cùng mã',1,1],
+    ['Q4','',0,0]
+  ]);
+  assert.deepEqual([...stockNames.get('Q139.2222')],['A.T Granisetron 1 ml','Tên khác cùng mã']);
+  assert.deepEqual([...stockNames.get('Q139.2223')],['A.T Granisetron 3 ml']);
+  assert.equal(stockNames.has('Q4'),false);
+  assert.equal(groups.get('Q139.2222').ending,4);
+});
+
 test('legacy files match individual codes and combine them under one drug',async()=>{
   const options={receiptsOnly:true,inventory:[{id:'a',name:'A',codes:['Q1','Q2']}]};
   const data=await readSheet([['STT','Mã thuốc','Nhập'],[1,'Q1',3],[2,'Q2',5]],options);

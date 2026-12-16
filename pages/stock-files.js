@@ -18,8 +18,15 @@ function addQuantities(group,row,columns,line,receiptsOnly){
   }
 }
 
+function addStockName(names,code,value){
+  const name=String(value??'').trim().replace(/\s+/g,' ');
+  if(!code || !name)return;
+  if(!names.has(code))names.set(code,new Set());
+  names.get(code).add(name);
+}
+
 function pivotStt(lines,header,columns,receiptsOnly){
-  const groups=new Map();
+  const groups=new Map(),stockNames=new Map();
   let missing=0;
   for(let i=header+1;i<lines.length;i++){
     const row=lines[i];
@@ -29,11 +36,12 @@ function pivotStt(lines,header,columns,receiptsOnly){
     const unit=String(row[columns.unit]??'').trim();
     const group=groups.get(code)??{code,incoming:0,ending:0,unit};
     if(key(group.unit)!==key(unit))throw Error('STT '+code+' có nhiều đơn vị tính.');
+    addStockName(stockNames,code,row[columns.name]);
     addQuantities(group,row,columns,i+1,receiptsOnly);
     groups.set(code,group);
   }
   if(!groups.size)throw Error('Không có dòng STT và số lượng hợp lệ.');
-  return {groups,missing};
+  return {groups,missing,stockNames};
 }
 
 function catalogNames(book){
@@ -63,7 +71,7 @@ function headings(row){
   return {
     stt:index('stt'),unit:index('dvt','don vi tinh','don vi'),
     code:index('ma','ma thuoc','ma duoc','ma hang','ma vat tu','ma hang hoa'),
-    name:index('ten thuoc','ten hang','ten hang hoa','ten duoc','ten vat tu'),
+    name:index('ten thuoc','ten hang','ten hang hoa','ten duoc','ten vat tu','ten duoc pham','ten thuoc, ham luong','ten thuoc - ham luong'),
     incoming:index('nhap','sl nhap','so luong nhap','nhap trong ky','tong nhap'),
     ending:index('ton cuoi','ton cuoi ky','ton cuoi ngay','sl ton cuoi','so luong ton cuoi')
   };
@@ -71,7 +79,7 @@ function headings(row){
 
 // Older exports use a drug code or name and sometimes a separate row counter.
 function legacyRows(sheet,lines,header,c,inventory,receiptsOnly){
-  const byCode=new Map(),byName=new Map(),totals=new Map();
+  const byCode=new Map(),byName=new Map(),totals=new Map(),stockNames=new Map();
   const index=(map,value,row)=>map.set(value,map.has(value)?null:row);
   for(const row of inventory){
     for(const code of row.codes)index(byCode,code,row);
@@ -85,12 +93,13 @@ function legacyRows(sheet,lines,header,c,inventory,receiptsOnly){
     const drug=code?byCode.get(code):byName.get(name);
     if(drug===undefined){skipped++;continue;}
     if(drug===null)throw Error('Dòng '+(i+1)+' trùng tên hoặc mã. Kiểm tra lại danh mục.');
+    addStockName(stockNames,code,row[c.name]);
     const item=totals.get(drug.id)??{id:drug.id,incoming:0,...(receiptsOnly?{}:{ending:0})};
     addQuantities(item,row,c,i+1,receiptsOnly);
     totals.set(drug.id,item);
   }
   if(!totals.size)throw Error('Chưa ghép được thuốc nào với danh mục.');
-  return {items:[...totals.values()],skipped};
+  return {items:[...totals.values()],skipped,stockNames};
 }
 
 function stockFile(book,inventory=[],receiptsOnly=false){
