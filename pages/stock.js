@@ -26,20 +26,20 @@ const sampleDrugs=[
   {"name": "Keyuni 150mg", "unit": "Túi", "codes": ["Q139.2564"], "labels": ["Keyuni 150 3mg/ml; 50ml"]},
   {"name": "Meronem 1g", "unit": "Lọ", "codes": ["Q140.108"], "labels": ["Meronem 1000mg"]},
   {"name": "Tenafathin 2g", "unit": "Lọ", "codes": ["Q2907.152"], "labels": ["Tenafathin 2000 2g"]},
-  {"name": "Fentanyl Kalceks 0.1mg/ 2ml", "unit": "Ống", "codes": ["Q994.5"], "labels": ["Fentanyl Kalceks 0,05mg/ml 0.1mg/ 2ml; 2ml"]},
-  {"name": "Fentanyl 2ml Braun", "unit": "Ống", "codes": ["Q139.278"], "labels": ["Fentanyl B.Braun 0.1mg/2ml 0,05mg/ml; 2ml"]},
-  {"name": "Morphin 10mg/ml A", "unit": "Ống", "codes": ["Q139.2485", "Q1572.1879"], "labels": ["MORPHIN 10mg/ml; 1ml / Morphin (Morphin hydroclorid 10mg/ml) 10mg/ml; 1ml", "Morphin (Morphin hydroclorid 10mg/ml) 10mg/1ml"]},
-  {"name": "Morphin 30mg VIÊN", "unit": "Viên", "codes": ["Q139.2486"], "labels": ["Morphin 30mg 30mg"]},
-  {"name": "Opiphine 10mg/ml", "unit": "Ống", "codes": ["Q994.1"], "labels": ["Opiphine 10mg/ml"]},
-  {"name": "Pethidine 100mg/ 2ml", "unit": "Ống", "codes": ["Q994.2", "Q1572.444"], "labels": ["Pethidine-hameln 50mg/ml 100mg/2ml", "Pethidine-hameln 50mg/ml 100mg/2ml; 2ml"]},
-  {"name": "Diazepam 10mg/2ml VN", "unit": "Ống", "codes": ["Q139.2010", "Q139.3086"], "labels": ["Diazepam 10mg/2ml 5mg/ml; 2ml", "Diazepam 10mg/2ml 5mg/ml; 2ml"]},
-  {"name": "Diazepam 5mg", "unit": "Viên", "codes": ["Q139.2009", "Q1572.1538", "Q1572.2350"], "labels": ["Diazepam 5mg 5mg (ngoài file tồn mẫu)", "Diazepam 5mg 5mg (ngoài file tồn mẫu)", "Diazepam 5mg 5mg (ngoài file tồn mẫu)"]},
-  {"name": "Ephedrine 30mg/ml", "unit": "Ống", "codes": ["Q139.247"], "labels": ["Ephedrine Aguettant 30mg/ml 30mg/ml; 1ml"]},
-  {"name": "Ephedrine 3mg/ml 10ml", "unit": "Bơm tiêm", "codes": ["Q139.248"], "labels": ["Ephedrine Aguettant 3mg/ml 3mg/ml; 10ml (ngoài file tồn mẫu)"]},
-  {"name": "Etomidate-Lipuro 2mg/ml", "unit": "Ống", "codes": ["Q139.261"], "labels": ["Etomidate-Lipuro 2mg/ml; 10ml"]},
-  {"name": "Seduxen 5mg", "unit": "Viên", "codes": ["Q139.212"], "labels": ["Seduxen 5 mg 5mg"]},
-  {"name": "Zodalan 5mg/1ml", "unit": "Ống", "codes": ["Q139.2468"], "labels": ["Zodalan 5mg/1ml"]},
-  {"name": "FLEXBUMIN", "unit": "Túi", "codes": ["Q139.34"], "labels": ["Flexbumin 20% 10g/50ml"]},
+  {"name": "Fentanyl Kalceks 0.1mg/ 2ml", "unit": "Ống", "totalOnly": true, "codes": ["Q994.5"], "labels": ["Fentanyl Kalceks 0,05mg/ml 0.1mg/ 2ml; 2ml"]},
+  {"name": "Fentanyl 2ml Braun", "unit": "Ống", "totalOnly": true, "codes": ["Q139.278"], "labels": ["Fentanyl B.Braun 0.1mg/2ml 0,05mg/ml; 2ml"]},
+  {"name": "Morphin 10mg/ml A", "unit": "Ống", "totalOnly": true, "codes": ["Q139.2485", "Q1572.1879"], "labels": ["MORPHIN 10mg/ml; 1ml / Morphin (Morphin hydroclorid 10mg/ml) 10mg/ml; 1ml", "Morphin (Morphin hydroclorid 10mg/ml) 10mg/1ml"]},
+  {"name": "Morphin 30mg VIÊN", "unit": "Viên", "totalOnly": true, "codes": ["Q139.2486"], "labels": ["Morphin 30mg 30mg"]},
+  {"name": "Opiphine 10mg/ml", "unit": "Ống", "totalOnly": true, "codes": ["Q994.1"], "labels": ["Opiphine 10mg/ml"]},
+  {"name": "Pethidine 100mg/ 2ml", "unit": "Ống", "totalOnly": true, "codes": ["Q994.2", "Q1572.444"], "labels": ["Pethidine-hameln 50mg/ml 100mg/2ml", "Pethidine-hameln 50mg/ml 100mg/2ml; 2ml"]},
+  {"name": "Diazepam 10mg/2ml VN", "unit": "Ống", "totalOnly": true, "codes": ["Q139.2010", "Q139.3086"], "labels": ["Diazepam 10mg/2ml 5mg/ml; 2ml", "Diazepam 10mg/2ml 5mg/ml; 2ml"]},
+  {"name": "Diazepam 5mg", "unit": "Viên", "totalOnly": true, "codes": ["Q139.2009", "Q1572.1538", "Q1572.2350"], "labels": ["Diazepam 5mg 5mg (ngoài file tồn mẫu)", "Diazepam 5mg 5mg (ngoài file tồn mẫu)", "Diazepam 5mg 5mg (ngoài file tồn mẫu)"]},
+  {"name": "Ephedrine 30mg/ml", "unit": "Ống", "totalOnly": true, "codes": ["Q139.247"], "labels": ["Ephedrine Aguettant 30mg/ml 30mg/ml; 1ml"]},
+  {"name": "Ephedrine 3mg/ml 10ml", "unit": "Bơm tiêm", "totalOnly": true, "codes": ["Q139.248"], "labels": ["Ephedrine Aguettant 3mg/ml 3mg/ml; 10ml (ngoài file tồn mẫu)"]},
+  {"name": "Etomidate-Lipuro 2mg/ml", "unit": "Ống", "totalOnly": true, "codes": ["Q139.261"], "labels": ["Etomidate-Lipuro 2mg/ml; 10ml"]},
+  {"name": "Seduxen 5mg", "unit": "Viên", "totalOnly": true, "codes": ["Q139.212"], "labels": ["Seduxen 5 mg 5mg"]},
+  {"name": "Zodalan 5mg/1ml", "unit": "Ống", "totalOnly": true, "codes": ["Q139.2468"], "labels": ["Zodalan 5mg/1ml"]},
+  {"name": "FLEXBUMIN", "unit": "Túi", "totalOnly": true, "codes": ["Q139.34"], "labels": ["Flexbumin 20% 10g/50ml"]},
   {"name": "Lovenox 0,4", "unit": "Bơm tiêm", "codes": ["Q2908.44"], "labels": ["Lovenox 4000 anti-Xa IU/0,4ml tương đương 40mg/0,4ml"]},
   {"name": "Lovenox 0,6", "unit": "Bơm tiêm", "codes": ["Q140.104"], "labels": ["Lovenox 6000 anti-Xa IU/0,6ml tương đương 60mg/0,6ml"]},
   {"name": "Noradrenalin ( Pháp)", "unit": "Ống", "codes": ["Q139.500"], "labels": ["Noradrenaline Base Aguettant 1mg/ml 4mg/4ml"]},
@@ -77,9 +77,19 @@ function settingsSnapshot(){
 function savedStockNames(){
   try{return JSON.parse(settingsSnapshot()||'{}')??{};}catch{return {};}
 }
+// Older closed snapshots predate total_only. Resolve them before applying local aliases.
+const directSamples=sampleDrugs.filter(entry=>entry.totalOnly);
+function usesTotalOnly(row){
+  if(row.total_only!=null)return row.total_only;
+  const name=key(row.name).replaceAll(' ','');
+  const codes=stockCodes(row.code);
+  return directSamples.some(entry=>key(entry.name).replaceAll(' ','')===name ||
+    entry.codes.some(code=>codes.includes(code)));
+}
 function applyStockNames(rows){
   const names=savedStockNames();
   return rows.map(row=>{
+    if(row.total_only==null)row={...row,total_only:usesTotalOnly(row)};
     const custom=names[row.id];
     if(typeof custom?.name!=='string'||typeof custom.code!=='string')return row;
     return {...row,name:custom.name,code:custom.code};
@@ -239,7 +249,10 @@ function renderCards(){
     const {shelf,total,delta}=countedStock(r,day.value);
     const quantity=value=>value==null?'—':value.toLocaleString('vi-VN')+' '+r.unit;
     const metrics=document.createElement('div');metrics.className='stock-metrics';
-    for(const [label,value] of [['Ngoài kệ',shelf],['Trong nhà',r.warehouse],['Tồn thực tế',total]]){
+    const quantities=[['Tồn thực tế',total]];
+    if(r.total_only)metrics.classList.add('total-only');
+    else quantities.unshift(['Ngoài kệ',shelf],['Trong nhà',r.warehouse]);
+    for(const [label,value] of quantities){
       const cell=document.createElement('div'),caption=document.createElement('small'),number=document.createElement('strong');
       caption.textContent=label;number.textContent=quantity(value);cell.append(caption,number);metrics.append(cell);
     }
@@ -387,8 +400,8 @@ async function showPrevious(drug,date,line){
     if(data.closed)previousClosed={day,data};
     const r=data.rows.find(row=>row.id===drug.id);
     let result='Chưa đủ số liệu';
-    if(r?.day===day && [r.warehouse,r.shelf,r.ending].every(v=>v!=null)){
-      const delta=Math.round((r.warehouse+r.shelf-r.ending)*1000)/1000;
+    const delta=r && countedStock(r,day).delta;
+    if(delta!=null){
       result=delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+Math.abs(delta).toLocaleString('vi-VN')+' '+r.unit;
     }
     line.textContent=label+result;
@@ -425,13 +438,12 @@ function readAdjustment(input){
   }
   return Number(text);
 }
-function edit(r){
-  begin(r.name+' · '+r.unit);
-  const prior=document.createElement('p');
-  prior.className='count-prior';
-  el('fields').append(prior);
-  showPrevious(r,day.value,prior);
-  const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===day.value?r.shelf??'':'');
+function countFields(r,date){
+  if(r.total_only){
+    const total=field('Tồn thực tế','number',countedStock(r,date).total??'');
+    return {inputs:[total],values:()=>({numbers:{total:total.valueAsNumber}})};
+  }
+  const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===date?r.shelf??'':'');
   const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước khi nhận từ kho chính','number'):null;
   const adjustment=field('Trong nhà · điều chỉnh cả ngày (+/−)','text',r.adjustment || '-');
   adjustment.required=false;
@@ -439,7 +451,20 @@ function edit(r){
   const placeAfterMinus=()=>{if(adjustment.value==='-')adjustment.setSelectionRange(1,1);};
   adjustment.onfocus=()=>{if(adjustment.selectionStart===adjustment.selectionEnd)placeAfterMinus();};
   adjustment.onclick=placeAfterMinus;
-  const inputs=[shelf,initial,adjustment].filter(Boolean);
+  return {
+    inputs:[shelf,initial,adjustment].filter(Boolean),
+    values:()=>({adjustment:readAdjustment(adjustment),numbers:{
+      warehouse:initial?.valueAsNumber??null,shelf:shelf.valueAsNumber}})
+  };
+}
+function edit(r){
+  begin(r.name+' · '+r.unit);
+  const prior=document.createElement('p');
+  prior.className='count-prior';
+  el('fields').append(prior);
+  const date=day.value,request_id=crypto.randomUUID();
+  showPrevious(r,date,prior);
+  const {inputs,values}=countFields(r,date);
   inputs.forEach((input,index)=>{
     const next=inputs[index+1];
     input.autocomplete='off';
@@ -469,11 +494,9 @@ function edit(r){
       modal.style.removeProperty('--count-bottom');
     },{once:true});
   }
-  shelf.focus();
-  shelf.select();
-  const request_id=crypto.randomUUID(),date=day.value;
-  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,adjustment:readAdjustment(adjustment),numbers:{
-    warehouse:initial?.valueAsNumber??null,shelf:shelf.valueAsNumber}});
+  inputs[0].focus();
+  inputs[0].select();
+  save=()=>write('/api/stockSave',{day:date,drug:r.id,seq:r.seq,request_id,...values()});
 }
 form.onsubmit=async e=>{
   e.preventDefault();const button=form.querySelector('.primary');if(button.disabled)return;
@@ -502,7 +525,14 @@ el('closeDay').onclick=()=>{
   el('fields').textContent='Sau khi chốt, số kiểm kê của ngày này sẽ được khóa và phiếu in sẽ mở.';
   form.querySelector('.primary').textContent='Chốt và in';
   save=async()=>{
-    await write('/api/stockClose',{day:date,version,includeNotes:true});
+    try{
+      await write('/api/stockClose',{day:date,version,includeNotes:true});
+    }catch(error){
+      if(error.message.includes('Cần đủ số đếm ngoài kệ')){
+        throw Error('Cần đủ Tồn thực tế và Tồn cuối trong file cho từng thuốc đã ghi hoặc nhập file.');
+      }
+      throw error;
+    }
     if(closedDay)el('printReport').scrollIntoView({block:'start'});
     return {closed:closedDay};
   };

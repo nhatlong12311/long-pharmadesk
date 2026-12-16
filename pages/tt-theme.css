@@ -348,3 +348,14 @@
 @media screen and (max-width:799px) and (max-height:440px) {
   .tt-stock .stock-finder { position: static; }
 }
+
+/* One physical count occupies the full metrics row on all screen sizes. */
+.tt-stock #items .stock-metrics.total-only { grid-template-columns:minmax(0,1fr); }
+.tt-stock #items .stock-metrics.total-only > div {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 10px;
+}
+.tt-stock #items .stock-metrics.total-only small { margin:0; }
+.tt-stock #items .stock-metrics.total-only strong { color:#115a42; font-size:1.05rem; }
