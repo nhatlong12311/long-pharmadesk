@@ -37,6 +37,14 @@
 - Với các thuốc khác, **Tồn TT** bằng tồn trong nhà cộng số đếm ngoài kệ. Khi chốt ngày, phiếu in và Excel lấy tên thuốc, Tồn TT, Tồn máy và ghi chú.
 - Khi sửa điều chỉnh trong nhà, số mới thay cho điều chỉnh trước đó của cùng ngày. Ví dụ tồn gốc 500, nhập −50 được 450, sửa thành −65 được 435.
 
+## Tự in khi chốt ngày
+
+1. Trên máy kho, mở Trạm in ngầm Windows V1.6 bằng tài khoản đang dùng để in phiếu mượn. Kiểm tra máy in giấy đã chọn.
+2. Trong Sổ TT, chọn **Máy in kho → Tạo mã kết nối**. Trên máy kho, nhấp chuột phải vào biểu tượng trạm cạnh đồng hồ, chọn **Kết nối kiểm kê TT** rồi dán mã. Mã dùng một lần trong 10 phút. Người có phiên đăng nhập Sổ TT có thể đổi hoặc ngắt trạm dùng chung, nên chỉ giao mã cho người phụ trách máy kho.
+3. Sau khi ghép, **Chốt ngày → Chốt và in** khóa số liệu và xếp một phiếu A4 dọc vào hàng đợi. Chốt lại cùng ngày, tải lại trang hay mở sổ ở máy khác không tạo thêm lệnh. Ngày đã chốt trước khi ghép vẫn in tay được.
+4. Khi trạm tắt hoặc mất mạng, lệnh sẽ chờ. Nếu cần in ngay trên máy mình, chọn **In tại đây** và xác nhận hủy lệnh chờ ở kho. Nếu trạm đã nhận lệnh, đợi báo kết quả. Khi trạm báo đã gửi, hãy kiểm tra giấy và hàng đợi Windows trước khi chọn **In lại**.
+5. **Ngắt kết nối** sẽ hủy các lệnh chưa nhận. Phiếu đang xử lý có thể vẫn ra giấy. Khi đổi trạm, các lệnh đang chờ sẽ chuyển sang trạm mới sau khi nhập mã thành công. Phiếu đã được trạm cũ nhận cần đối chiếu trước khi in lại.
+
 ## Tạo lại bảng gợi ý từ ba file Excel
 
 Chạy lệnh dưới đây với Python có thư viện `openpyxl`. Bảng CSV giữ thứ tự mẫu, ưu tiên các ứng viên có nhiều từ trùng trong tên dược và đánh dấu mã có trong file tồn. Bỏ qua các từ chỉ hàm lượng hoặc dạng dùng khi tìm theo tên. Một số tên dài có thêm một hoặc hai chữ cái ở cuối cũng được đưa vào để kiểm tra thủ công. Dùng hàm lượng, đơn vị và quy cách để duyệt các ứng viên trước khi đưa vào sổ. Với tên viết tắt hoặc sai chính tả, tra thêm trong danh mục.

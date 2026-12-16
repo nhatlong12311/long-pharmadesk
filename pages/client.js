@@ -12,9 +12,11 @@
   }
   if (location.hash === '#doi-chieu') { home.hash = gate.hash = location.hash; }
   async function rpc(action, payload) {
-    const url = action.startsWith('note') ? endpoint.replace('tt_daily_ledger', 'tt_stock_note') : action.startsWith('stock') ? endpoint.replace('tt_daily_ledger', 'tt_stock_sync') : endpoint;
+    const target = action.startsWith('print') ? 'tt_warehouse_print' : action.startsWith('note') ? 'tt_stock_note' :
+      action.startsWith('stock') ? 'tt_stock_sync' : 'tt_daily_ledger';
+    const url = endpoint.replace('tt_daily_ledger', target);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), action === 'stockDay' ? 15000 : 45000);
+    const timeout = setTimeout(() => controller.abort(), action === 'stockDay' || action === 'printStatus' ? 15000 : 45000);
     let response, data;
     try {
       response = await fetch(url, {

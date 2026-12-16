@@ -113,7 +113,11 @@ function renderDay(date,data){
   if(closed)resetEditor();
   showStatus();
   renderCards();
-  if(closedDay)renderPrintReport();
+  if(closedDay){
+    renderPrintReport();
+    resetPrintStatus();
+    checkPrintStatus();
+  }
 }
 function countedStock(row,date){
   const shelf=row.day===date ? row.shelf : null;
@@ -169,13 +173,16 @@ function openSampleDrugs(){
     return {notice:'Đã thêm '+items.length+' thuốc'};
   };
 }
-function reportValues(){
+function reportRows(){
   const ranks=new Map(catalog.map(row=>{
     const codes=stockCodes(row.code),name=key(row.name);
     const i=sampleDrugs.findIndex(entry=>codes.some(code=>entry.codes.includes(code))||key(entry.name)===name);
     return [row.id,i<0?sampleDrugs.length:i];
   }));
-  return [...catalog].sort((a,b)=>ranks.get(a.id)-ranks.get(b.id)).map(row=>[
+  return [...catalog].sort((a,b)=>ranks.get(a.id)-ranks.get(b.id));
+}
+function reportValues(){
+  return reportRows().map(row=>[
     row.name,countedStock(row,displayedDay).total,row.ending??null,cardNotes[row.id]??''
   ]);
 }
@@ -235,10 +242,159 @@ el('excelDay')?.addEventListener('click',async()=>{
   finally{button.disabled=false;}
 });
 
-function printClosedDay(){
-  if(closedDay && displayedDay===day.value && catalog.length)window.print();
+// The close transaction creates the job. Tabs only read its status.
+const printProgress=el('printProgress'),printButton=el('printDay');
+let printState,printTimer,printCheckId=0,cancellingPrint=false;
+const isClosed=date=>closedDay && displayedDay===date && day.value===date && catalog.length>0;
+function resetPrintStatus(){
+  ++printCheckId;
+  clearTimeout(printTimer);
+  printState=undefined;
+  cancellingPrint=false;
+  printProgress.hidden=!closedDay;
+  printProgress.removeAttribute('data-alert');
+  el('printStatus').textContent='Đang kiểm tra lệnh in ở kho…';
+  el('printCheck').hidden=true;
+  printButton.textContent='In phiếu';
+  printButton.disabled=true;
 }
-el('printDay')?.addEventListener('click',printClosedDay);
+async function warehouseStatus(date){
+  const data=await api('/api/printStatus',{day:date});
+  if(typeof data.paired!=='boolean' || typeof data.online!=='boolean' ||
+    ![null,'queued','printing','sent','attention','cancelled'].includes(data.state))throw Error();
+  return data;
+}
+function showPrintStatus({state,paired,online}){
+  const messages={
+    queued:online?'Phiếu đang chờ trạm in kho nhận.':'Trạm in kho đang ngoại tuyến. Phiếu sẽ tự in khi trạm kết nối lại.',
+    printing:'Trạm kho đang xử lý phiếu. Vui lòng chờ xác nhận.',
+    sent:'Trạm kho đã gửi phiếu đến máy in. Kiểm tra bản giấy tại kho.',
+    attention:'Chưa xác nhận được kết quả in. Kiểm tra máy in kho trước khi in lại.',
+    cancelled:'Đã hủy lệnh in ở kho. Có thể in phiếu tại đây.',
+    null:(paired?'Ngày này không có lệnh in ở kho.':'Chưa kết nối máy in kho.')+' Chọn “In phiếu” để in tại đây.'
+  };
+  printState=state;
+  printProgress.toggleAttribute('data-alert',state==='attention'||(state==='queued'&&!online));
+  el('printStatus').textContent=messages[state];
+  el('printCheck').hidden=true;
+  printButton.disabled=state==='printing';
+  printButton.textContent=state==='queued'?'In tại đây':state==='sent'||state==='attention'?'In lại':'In phiếu';
+}
+async function checkPrintStatus(){
+  const date=displayedDay;
+  if(!isClosed(date) || document.hidden || cancellingPrint)return;
+  clearTimeout(printTimer);
+  const id=++printCheckId;
+  try{
+    const data=await warehouseStatus(date);
+    if(id!==printCheckId || !isClosed(date))return;
+    showPrintStatus(data);
+    if(data.state==='queued'||data.state==='printing')printTimer=setTimeout(checkPrintStatus,5000);
+  }catch{
+    if(id!==printCheckId || !isClosed(date))return;
+    printState=undefined;
+    printButton.disabled=true;
+    printProgress.setAttribute('data-alert','');
+    el('printStatus').textContent='Đã chốt ngày. Chưa kiểm tra được lệnh in ở kho.';
+    el('printCheck').hidden=false;
+    printTimer=setTimeout(checkPrintStatus,15000);
+  }
+}
+el('printCheck').onclick=checkPrintStatus;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)clearTimeout(printTimer);
+  else checkPrintStatus();
+});
+window.addEventListener('online',checkPrintStatus);
+printButton.onclick=async()=>{
+  const date=displayedDay;
+  if(!isClosed(date)||printState===undefined||printState==='printing'||cancellingPrint)return;
+  if(printState==='queued'){
+    if(!confirm('Hủy lệnh đang chờ ở kho để in phiếu trên thiết bị này?'))return;
+    const id=++printCheckId;
+    clearTimeout(printTimer);
+    cancellingPrint=printButton.disabled=true;
+    try{
+      const result=await api('/api/printCancel',{day:date});
+      if(id!==printCheckId || !isClosed(date))return;
+      if(result.state!=='cancelled')throw Error();
+      showPrintStatus(result);
+    }catch{
+      if(id!==printCheckId || !isClosed(date))return;
+      cancellingPrint=false;
+      savedNotice('Chưa xác nhận hủy lệnh. Hãy kiểm tra lại máy in kho.');
+      checkPrintStatus();
+      return;
+    }finally{
+      if(id===printCheckId)cancellingPrint=false;
+    }
+  }else if(printState==='sent'||printState==='attention'){
+    if(!confirm('Phiếu có thể đã in ở kho. Bạn đã kiểm tra và muốn in thêm một bản tại đây?'))return;
+  }
+  if(isClosed(date))window.print();
+};
+
+const printer=el('warehousePrinter'),printerState=el('printerState');
+const pairPrinter=el('pairPrinter'),unpairPrinter=el('unpairPrinter'),printerCode=el('printerCode');
+let printerRequest=0,codeExpiry;
+function clearPrinterCode(){
+  clearTimeout(codeExpiry);
+  printerCode.textContent='';
+  el('printerCodePanel').hidden=true;
+  el('copyPrinterCode').textContent='Sao chép mã';
+}
+async function printerSettings(action){
+  const id=++printerRequest;
+  clearPrinterCode();
+  pairPrinter.hidden=unpairPrinter.hidden=true;
+  printerState.textContent='Đang kiểm tra kết nối…';
+  try{
+    const result=action==='printStatus'?await warehouseStatus(day.value):await api('/api/'+action,{});
+    if(!printer.open||id!==printerRequest)return;
+    if(action==='printPair'){
+      if(!/^[a-f0-9]{32}$/i.test(result.code))throw Error();
+      printerState.textContent='Đã tạo mã kết nối.';
+      printerCode.textContent=result.code;
+      el('printerCodePanel').hidden=false;
+      codeExpiry=setTimeout(()=>printerSettings('printStatus'),600000);
+      return;
+    }
+    if(action==='printUnpair' && result.paired!==false)throw Error();
+    printerState.textContent=result.paired?(result.online?'Đã kết nối · Trạm đang trực tuyến':'Đã kết nối · Trạm đang ngoại tuyến'):'Chưa kết nối trạm in.';
+    pairPrinter.hidden=false;
+    pairPrinter.textContent=result.paired?'Đổi trạm in':'Tạo mã kết nối';
+    unpairPrinter.hidden=!result.paired;
+  }catch{
+    if(printer.open && id===printerRequest)printerState.textContent='Chưa xác nhận được kết nối. Đóng và mở lại để kiểm tra.';
+  }
+}
+el('printerSettings').onclick=()=>{
+  printer.showModal();
+  printerSettings('printStatus');
+};
+pairPrinter.onclick=()=>{
+  if(!unpairPrinter.hidden && !confirm('Khi nhập mã ở trạm mới, trạm cũ sẽ ngừng nhận phiếu kiểm kê. Bạn muốn đổi trạm?'))return;
+  printerSettings('printPair');
+};
+unpairPrinter.onclick=()=>{
+  if(confirm('Ngắt kết nối sẽ hủy các phiếu đang chờ ở kho. Phiếu đã được trạm nhận có thể vẫn in. Bạn muốn ngắt kết nối?'))printerSettings('printUnpair');
+};
+el('copyPrinterCode').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(printerCode.textContent);
+    el('copyPrinterCode').textContent='Đã sao chép';
+  }catch{
+    getSelection().selectAllChildren(printerCode);
+    printerState.textContent='Hãy sao chép mã đang chọn.';
+  }
+};
+el('closePrinter').onclick=()=>printer.close();
+printer.onclose=()=>{
+  ++printerRequest;
+  clearPrinterCode();
+  checkPrintStatus();
+};
+window.addEventListener('pagehide',()=>printer.close());
 // A sync returns the whole day. Leave unchanged cards and their focus in place.
 const cardStates=new WeakMap();
 function renderCards(){
@@ -355,6 +511,7 @@ async function load(retryInitial=true){
   if(displayedDay!==date){
     savedNotice();
     displayedDay='';catalog=[];cardNotes={};revision=undefined;catalogVersion=undefined;closedDay=false;
+    resetPrintStatus();
     controls(false,false);
     renderPrintReport();
     el('items').replaceChildren();
@@ -683,7 +840,7 @@ form.onsubmit=async e=>{
       const target=card && !card.hidden?card.querySelector('.open-count'):el('stockFilters').querySelector('[aria-pressed=true]');
       target?.focus({preventScroll:true});
     }
-    if(result?.closed)printClosedDay();
+    if(result?.closed)printProgress.scrollIntoView({block:'center'});
   }catch(err){
     el('err').textContent=err.message;el('err').scrollIntoView({block:'nearest'});
     lastSync=0;
@@ -701,11 +858,11 @@ day.onchange=()=>{if(!day.value){day.value=displayedDay || new Intl.DateTimeForm
 el('closeDay').onclick=()=>{
   const date=day.value,version=revision;
   begin('Chốt ngày '+date);
-  el('fields').textContent='Sau khi chốt, số kiểm kê của ngày này sẽ được khóa và phiếu in sẽ mở.';
+  el('fields').textContent='Chốt ngày sẽ khóa số kiểm kê. Nếu đã kết nối trạm in, phiếu sẽ tự in tại kho. Bạn có thể theo dõi lệnh in trong sổ.';
   form.querySelector('.primary').textContent='Chốt và in';
   save=async()=>{
-    await write('/api/stockClose',{day:date,version,includeNotes:true});
-    if(closedDay)el('printReport').scrollIntoView({block:'start'});
+    const printOrder=reportRows().map(row=>row.id);
+    await write('/api/stockClose',{day:date,version,includeNotes:true,printOrder});
     return {closed:closedDay};
   };
 };
