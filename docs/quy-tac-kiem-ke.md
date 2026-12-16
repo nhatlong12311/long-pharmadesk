@@ -20,7 +20,9 @@
 - Vào **Thêm/Xóa → Quản lý danh mục** để tìm và sửa nhiều thuốc cùng lúc.
 - Bấm **Sửa** cạnh mã STT trên thẻ thuốc hoặc vào **Tên và mã STT** rồi chọn thuốc. Sửa tên và tìm theo mã hoặc tên dược. Có thể nạp file danh mục để tìm trong cột C và F theo mã cột P. Bấm vào kết quả để thêm mã, hoặc gõ mã mới rồi chọn **Thêm mã**. Dấu × chỉ gỡ mã khỏi thuốc đang sửa.
 - Có thể chuyển qua nhiều thuốc trước khi bấm **Ghi**. Số trên nút Ghi là số thuốc đã sửa. Muốn chuyển một mã sang thuốc khác, gỡ mã bên thuốc cũ và thêm vào thuốc mới trong cùng lượt. Đóng mà chưa ghi sẽ bỏ các sửa đổi.
-- Bấm **Ghi** để lưu tên và mã dùng chung cho tất cả người đã vào sổ. Mã mới áp dụng cho các lần ghép file tiếp theo. Thay đổi tên và mã không sửa số đã ghi, chế độ kiểm hoặc phiếu đã chốt. Nếu cần cập nhật tồn máy theo mã mới, nhập lại file tồn của ngày đang mở.
+- Bấm **Ghi** để lưu tên và mã dùng chung cho cả khoa. Khi thay đổi nhóm mã STT, sổ ngừng đối chiếu tồn máy cũ của thuốc ở các ngày còn được sửa. Số đếm, nhập kho chính và phiếu đã chốt vẫn giữ nguyên. Đổi tên hoặc sắp xếp lại cùng các mã không làm mất kết quả.
+- Nếu thấy **Chờ ghép mã STT**, kiểm tra tên thuốc trong file kho rồi ghép đúng mã. Khi thấy **Cần nhập lại file tồn**, nhập file của ngày đang xem để đối chiếu và chốt. Tồn máy chưa rõ được hiển thị bằng dấu **—**.
+- **Cefopefast 2g** và **Cefoperazone 2000** là hai mặt hàng riêng. Mẫu không gán sẵn mã cho Cefopefast. Nếu file dùng chung một mã cho cả hai tên, cần kiểm tra lại trước khi ghi.
 - Nếu máy đang lưu tên và mã cũ, chọn **Xem lại tên và mã cũ trên máy** để đưa vào bản nháp. Soát các thuốc có dấu • rồi bấm **Ghi** nếu cần dùng chung.
 - Mọi người đã vào sổ có thể chọn **Nhập kho** trên thẻ thuốc để ghi số vừa nhận hoặc dùng **Nhập từ kho chính** để nhập từ file cho ngày đang mở. Trên điện thoại và máy tính đều có thể xem Tồn máy và số thừa hoặc thiếu theo đơn vị của thuốc. Chỉ tính lệch khi đã có cả số thực đếm và tồn máy.
 
@@ -28,7 +30,7 @@
 
 - Gộp các dòng theo STT. Cộng riêng **Nhập** và **Tồn cuối** cho mỗi mã. Dòng thiếu STT được đếm và bỏ qua.
 - Với mỗi thuốc, lấy các STT đã lưu có mặt trong file và cùng đơn vị tính. Cộng mỗi STT một lần. Một mã không được dùng cho hai thuốc. Mã ngoài file vẫn được giữ cho lần sau. Nếu mã trong file khác đơn vị tính, kiểm tra lại trước khi ghi.
-- Trong phần xem trước, chọn **Thêm mã** để tìm mã cùng đơn vị. Ghép lần đầu tại đây cần file danh mục có mã tương ứng. Có thể nạp danh mục sau file tồn mà vẫn giữ các lựa chọn. Với file có STT, chỉ thuốc khớp được ghi. Thuốc không có mã khớp giữ nguyên số đã lưu.
+- Trong phần xem trước, chọn **Thêm mã** để tìm mã cùng đơn vị. Ghép lần đầu tại đây cần file danh mục có mã tương ứng. Có thể nạp danh mục sau file tồn mà vẫn giữ các lựa chọn. Thuốc vắng trong file STT giữ nguyên số đã lưu. Nếu chủ động gỡ mã cuối cùng khi xem trước file tồn rồi bấm **Ghi**, sổ vẫn lưu thao tác gỡ mã.
 - **Nhập từ kho chính → Nhập từ file** dùng STT và Nhập, không cần Tồn cuối. Nhập lại file kho chính sẽ thay tổng nhận trong ngày của từng thuốc khớp. Nếu nhập tay, chỉ ghi số vừa nhận thêm.
 - **Tồn máy** bằng tổng **Tồn cuối** của các STT đã chọn. Chỉ số nhận qua **Nhập từ kho chính** được tính vào kho. Số nhập trả không tham gia phép tính. Với thuốc kiểm riêng ngoài kệ và trong nhà, số nhận kho chính cộng vào tồn trong nhà một lần.
 - **Tồn thực tế** chỉ nhập một số cho Fentanyl Kalceks 0.1mg/2ml, Fentanyl 2ml Braun, Morphin 10mg/ml A, Morphin 30mg viên, Opiphine 10mg/ml, Pethidine 100mg/2ml, Diazepam 10mg/2ml VN, Diazepam 5mg, Ephedrine 30mg/ml, Ephedrine 3mg/ml 10ml, Etomidate-Lipuro 2mg/ml, Seduxen 5mg, Zodalan 5mg/1ml và FLEXBUMIN. Ghi lại sẽ thay số đã kiểm trong ngày. Nhận kho và sửa file nhập không làm thay đổi số thực đếm. Dữ liệu đã ghi theo hai vị trí trước đây vẫn hiển thị tổng cũ.

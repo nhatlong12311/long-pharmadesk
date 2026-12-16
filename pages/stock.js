@@ -16,7 +16,7 @@ const sampleDrugs=[
   {"name": "Cefamandol 0,5g", "unit": "Lọ", "codes": ["Q139.893"], "labels": ["Cefamandol 0,5g 0,5g"]},
   {"name": "Cefamandol 2g", "unit": "Lọ", "codes": ["Q139.1866", "Q1572.1421"], "labels": ["Cefamandol 2g 2g (ngoài file tồn mẫu)", "Cefamandol 2G 2000mg (ngoài file tồn mẫu)"]},
   {"name": "Cefoxitin 2000 Tenamyd", "unit": "Lọ", "codes": ["Q139.151"], "labels": ["Cefoxitin 2000 2g"]},
-  {"name": "Cefopefast 2g", "unit": "Lọ", "codes": ["Q139.907"], "labels": ["CEFOPERAZONE 2000 2g / Cefopefast 2000 2g"]},
+  {"name": "Cefopefast 2g", "unit": "Lọ", "codes": [], "labels": []},
   {"name": "Ceftibiotic 2g", "unit": "Lọ", "codes": ["Q139.924"], "labels": ["Ceftibiotic 2000 2g"]},
   {"name": "Ceftibiotic 1g", "unit": "Lọ", "codes": ["Q139.923"], "labels": ["Ceftibiotic 1000 1g"]},
   {"name": "Ciproven 10mg/ml 20ml", "unit": "Lọ", "codes": ["Q139.1925"], "labels": ["Ciproven 10 mg/ml 10mg/ml; 20ml"]},
@@ -150,10 +150,10 @@ function openSampleDrugs(){
     legend.textContent=entry.name;box.append(legend);el('fields').append(box);
     const exists=catalog.some(row=>stockCodes(row.code).some(code=>entry.codes.includes(code)) || key(row.name)===key(entry.name));
     if(exists){legend.append(' · Đã có trong sổ');continue;}
-    const inputs=entry.codes.map((code,i)=>{
+    const inputs=(entry.codes.length?entry.codes:['']).map((code,i)=>{
       const label=document.createElement('label'),input=document.createElement('input');
       input.type='checkbox';input.value=code;input.style.cssText='display:inline-block;width:auto;min-height:0;margin-right:6px';
-      label.append(input,code+' · '+entry.labels[i]);box.append(label);return input;
+      label.append(input,code?code+' · '+entry.labels[i]:'Thêm thuốc chưa ghép mã STT');box.append(label);return input;
     });
     choices.push({entry,inputs});
   }
@@ -163,7 +163,7 @@ function openSampleDrugs(){
       const codes=inputs.filter(input=>input.checked).map(input=>input.value);
       if(codes.length)items.push({name:entry.name,unit:entry.unit,code:codes.join(' | '),scope:'shelf'});
     }
-    if(!items.length)throw Error('Chọn STT cho thuốc cần thêm.');
+    if(!items.length)throw Error('Chọn thuốc cần thêm.');
     validateStockCodes([...catalog,...items]);
     await write('/api/drugs',{day:date,items});await load();
     return {notice:'Đã thêm '+items.length+' thuốc'};
@@ -287,7 +287,8 @@ function renderCards(){
     machine.textContent='Tồn máy · '+quantity(r.ending);
     const badge=document.createElement('b');
     badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':'different');
-    badge.textContent=r.ending==null?'Chờ nhập tồn máy':total==null?'Chờ kiểm đếm':delta===0?'Khớp':delta>0?'Thừa':'Thiếu';
+    const pending=r.report_stale?(codes.length?'Cần nhập lại file tồn':'Chờ ghép mã STT'):'Chờ nhập tồn máy';
+    badge.textContent=r.ending==null?pending:total==null?'Chờ kiểm đếm':delta===0?'Khớp':delta>0?'Thừa':'Thiếu';
     if(delta===0){
       const matched=document.createElement('span');
       matched.className='matched-quantity';
@@ -824,7 +825,7 @@ function codeChips(box,selected,directory,update,describe=()=>''){
     const label=codeLabel(code,name||'Chưa có tên kho')+describe(code);
     button.textContent=label;
     button.setAttribute('aria-label','Bỏ mã '+label);
-    button.onclick=()=>{selected.delete(code);update();};
+    button.onclick=()=>{selected.delete(code);update(code);};
     box.append(button);
   }
 }
@@ -965,7 +966,8 @@ function openStockSettings(drugId){
   function describe(d,i){
     picker.options[i].textContent=(changed(d)?'• ':'')+(d.name.trim()||d.row.name)+' · '+d.row.unit+' · '+([...d.codes].join(', ')||'chưa ghép mã');
   }
-  function update(){
+  function update(removed){
+    if(removed && sttKey(active.query)===removed)active.query='';
     describe(active,picker.selectedIndex);
     const count=drafts.filter(changed).length;
     form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
@@ -988,7 +990,7 @@ function openStockSettings(drugId){
   search.input.addEventListener('input',()=>{active.query=search.input.value;});
   picker.onchange=selectDrug;
   rebuild();drafts.forEach(describe);selectDrug();
-  const help='Bấm Ghi để cập nhật tên và mã STT cho mọi người trong sổ.';
+  const help='Đổi hoặc gỡ mã sẽ ngừng đối chiếu tồn máy cũ ở các ngày chưa chốt. Nhập lại file tồn sau khi ghép đúng mã.';
   const local=localStockLabels();
   const legacy=drafts.filter(({row})=>{
     const old=local[row.id];
@@ -1040,6 +1042,18 @@ function openStockSettings(drugId){
   };
 }
 
+// The old sample listed these two products under a single STT. A shared
+// strength or an ambiguous code must not merge their warehouse balances.
+function mixedProducts(drug,codes,stockNames){
+  const names=[];
+  for(const code of codes)names.push(...(stockNames?.get(code)??[]));
+  if(!names.length)return false;
+  const labels=[drug.name,drug.drug_name,...names].map(key);
+  return labels.some(s=>/^cefopefast(?:\s|$)/.test(s)) &&
+    labels.some(s=>/^cefoperazone\s*2000(?:\D|$)/.test(s));
+}
+const mixedProductError='Cefopefast 2g và Cefoperazone 2000 là hai thuốc riêng. Kiểm tra lại mã STT trước khi ghi.';
+
 function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterNames){
   const summary=document.createElement('p'),fields=document.createElement('div');
   summary.className='stt-summary';fields.className='stt-review';
@@ -1073,9 +1087,10 @@ function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterName
   setNames(masterNames??new Map());
   const total=(rows,field)=>Math.round(rows.reduce((n,g)=>n+g[field],0)*1000)/1000;
   function summarize(){
-    const matched=picks.filter(p=>p.rows.length&&!p.wrongUnit).length;
+    const matched=picks.filter(p=>p.rows.length&&!p.wrongUnit&&!p.mixed).length;
     const wrong=picks.filter(p=>p.wrongUnit).length;
     summary.textContent='Khớp '+matched+'/'+picks.length+' thuốc'+(wrong?' · '+wrong+' thuốc khác đơn vị':'')+'. Chỉ ghi các thuốc khớp mã.';
+    if(picks.some(p=>p.mixed))summary.textContent+=' '+mixedProductError;
   }
   for(const drug of inventory){
     const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');
@@ -1101,14 +1116,19 @@ function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterName
       const entries=Array.from(selected,code=>groups.get(code)).filter(Boolean);
       pick.rows=entries.filter(g=>!conflicts(g));
       pick.wrongUnit=entries.find(conflicts);
+      pick.mixed=mixedProducts(drug,selected,stockNames);
       drawChips();
       const rows=pick.rows;
       alias.hidden=receiptsOnly||!rows.length;
       qty.textContent=pick.wrongUnit?'Kiểm tra đơn vị của mã '+pick.wrongUnit.code+'.':rows.length?'':'Chưa có mã khớp trong file.';
-      if(rows.length && !pick.wrongUnit){
+      if(!receiptsOnly && !rows.length && original.some(code=>!selected.has(code))){
+        qty.textContent='Bấm Ghi để gỡ mã đã bỏ chọn và ngừng đối chiếu tồn máy cũ.';
+      }
+      if(pick.mixed)qty.textContent=mixedProductError;
+      else if(rows.length && !pick.wrongUnit){
         qty.textContent=receiptsOnly?'Kho chính: '+total(rows,'incoming'):'Tồn cuối: '+total(rows,'ending');
       }
-      fieldset.classList.toggle('stt-warning',!!pick.wrongUnit);
+      fieldset.classList.toggle('stt-warning',!!pick.wrongUnit || pick.mixed);
       if(fieldset.isConnected)summarize();
     }
     button.onclick=()=>{
@@ -1121,9 +1141,17 @@ function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterName
   function collect(){
     const items=[];
     if(receiptsOnly)validateStockCodes(picks.map(p=>({name:p.drug.name,code:[...p.selected].join('|')})));
-    for(const {drug,selected,original,alias,rows,wrongUnit} of picks){
+    for(const {drug,selected,original,alias,rows,wrongUnit,mixed} of picks){
+      if(mixed)throw Error(mixedProductError);
       if(wrongUnit)throw Error('STT '+wrongUnit.code+' khác đơn vị của '+drug.name+'. Kiểm tra lại mã và đơn vị trước khi ghi.');
-      if(!rows.length)continue;
+      if(!rows.length){
+        // Only an explicit removal changes an unmatched drug. Missing file
+        // rows alone must never clear a mapping or overwrite stock with zero.
+        if(!receiptsOnly && original.some(code=>!selected.has(code))){
+          items.push({id:drug.id,code:[...selected].join(' | '),name:drug.name});
+        }
+        continue;
+      }
       for(const code of selected){
         if(!receiptsOnly && !original.includes(code) && !names.has(code))throw Error('Cần file danh mục có mã '+code+' để ghép lần đầu.');
       }
@@ -1134,7 +1162,6 @@ function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterName
     }
     if(!items.length)throw Error('Chọn STT cho ít nhất một thuốc cần kiểm.');
     if(!receiptsOnly){
-      // A skipped drug retains its saved codes, even if its chips were removed here.
       const changes=new Map(items.map(item=>[item.id,item]));
       validateStockCodes(inventory.map(row=>changes.get(row.id)??row));
     }
@@ -1181,7 +1208,12 @@ function openImport(receiptsOnly){
   save=async()=>{
     const selected=mapping?mapping.collect():rows.items;
     if(!selected?.length)throw Error('Hãy chọn file hợp lệ.');
-    const items=selected.map(({id,incoming,ending})=>({id,incoming,...(receiptsOnly?{}:{ending})}));
+    if(!mapping && selected.some(item=>{
+      const drug=current.get(item.id);
+      return mixedProducts(drug,stockCodes(drug.code),rows.stockNames);
+    }))throw Error(mixedProductError);
+    const items=selected.filter(item=>item.incoming!=null)
+      .map(({id,incoming,ending})=>({id,incoming,...(receiptsOnly?{}:{ending})}));
     const action=receiptsOnly||mapping?'/api/stockReceipt':'/api/stockImport';
     const payload={day:date,items,source:receiptsOnly?'main':'report',catalogVersion:snapshot,includeNotes:true};
     if(!receiptsOnly){
@@ -1194,6 +1226,10 @@ function openImport(receiptsOnly){
         if(stt_names || row.name!==name || stockCodes(row.code).join(' | ')!==stockCodes(code).join(' | ')){
           labels.push({id:item.id,name,code,stt_names});
         }
+      }
+      if(!items.length && labels.length){
+        await write('/api/stockSettings',{day:date,catalogVersion:snapshot,labels,includeNotes:true});
+        return {notice:'Đã gỡ mã STT · '+labels.length+' thuốc'};
       }
       if(labels.length)payload.labels=labels;
     }
