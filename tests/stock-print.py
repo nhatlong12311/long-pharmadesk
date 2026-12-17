@@ -55,13 +55,19 @@ def check(browser, base):
                     return
                 return route.fulfill(json=reply)
             if action == "printStatus":
-                assert payload == {"day": day}
+                assert payload == {"day": day, "includeVersion": True}
                 if offline:
                     return route.abort()
                 if hold and day == date:
                     delayed.append(route)
                     return
-                return route.fulfill(json=dict(paired=paired, online=False, state=state if day == date else None))
+                return route.fulfill(json=dict(paired=paired, online=False, version="job-" + str(state),
+                                               state=state if day == date else None))
+            if action == "printReprint":
+                assert state == "sent" and paired
+                assert payload == dict(day=date, version="job-sent", printOrder=["z", "a"])
+                state = "queued"
+                return route.fulfill(json={"state": state})
             if action == "printCancel":
                 assert day == date
                 if race:
@@ -114,8 +120,8 @@ def check(browser, base):
         p.click(selector)
 
     def download_station(p):
-        name = "Tram_in_ngam_Windows_V1_6.zip"
-        link = p.get_by_role("link", name="Tải trạm in Windows V1.6")
+        name = "Tram_in_ngam_Windows_V1_7.zip"
+        link = p.get_by_role("link", name="Tải trạm in Windows V1.7")
         expect(link).to_be_visible()
         with p.expect_download() as event:
             link.click()
@@ -125,7 +131,7 @@ def check(browser, base):
         with ZipFile(downloaded.path()) as archive:
             assert archive.testzip() is None
             assert set(archive.namelist()) == {"TramInNgam.cs", "HUONG_DAN.txt", "Mo_tram_in_ngam.cmd"}
-            assert b"TramInNgam_V1_6.exe" in archive.read("Mo_tram_in_ngam.cmd")
+            assert b"TramInNgam_V1_7.exe" in archive.read("Mo_tram_in_ngam.cmd")
 
     gate = context.new_page()
     gate.goto(base + "enter.html")
@@ -256,6 +262,15 @@ def check(browser, base):
     assert page.evaluate("window.prints") == 0
     click_confirm(page, "#printDay", True)
     assert page.evaluate("window.prints") == 1
+
+    resend = page.locator("#reprint")
+    expect(resend).to_be_visible()
+    click_confirm(page, "#reprint", False)
+    assert "printReprint" not in calls
+    click_confirm(page, "#reprint", True)
+    expect(status).to_contain_text("ngoại tuyến")
+    expect(resend).to_be_hidden()
+    assert calls.count("printReprint") == 1 and page.evaluate("window.prints") == 1
 
     # Two tabs see the same queued job. The first successful cancel wins.
     state, race = "queued", False

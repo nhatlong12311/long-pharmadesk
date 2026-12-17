@@ -1,0 +1,197 @@
+--- a/TramInNgam.cs
++++ b/TramInNgam.cs
+@@ -32,6 +32,6 @@
+                 return Supervise(executable, interactive);
+             } catch (Exception e) {
+-                LaunchLog("V1.6: " + e.GetType().Name + ": " + e.Message);
+-                if (interactive || !worker) MessageBox.Show("Không mở được trạm in. Xem station-launch.log trong %LOCALAPPDATA%\\SoMuonThuoc-NativePrint.\n" + e.GetType().Name + ": " + e.Message, "Trạm in V1.6", MessageBoxButtons.OK, MessageBoxIcon.Error);
++                LaunchLog("V1.7: " + e.GetType().Name + ": " + e.Message);
++                if (interactive || !worker) MessageBox.Show("Không mở được trạm in. Xem station-launch.log trong %LOCALAPPDATA%\\SoMuonThuoc-NativePrint.\n" + e.GetType().Name + ": " + e.Message, "Trạm in V1.7", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                 return 1;
+             }
+@@ -68,5 +68,5 @@
+                         if (failures < 5) Thread.Sleep(15000);
+                     }
+-                    MessageBox.Show("Trạm in lỗi nhiều lần và đã dừng. Xem station-launch.log; liên hệ CNTT nếu Windows chặn ứng dụng.", "Trạm in V1.6", MessageBoxButtons.OK, MessageBoxIcon.Warning);
++                    MessageBox.Show("Trạm in lỗi nhiều lần và đã dừng. Xem station-launch.log; liên hệ CNTT nếu Windows chặn ứng dụng.", "Trạm in V1.7", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                     return 1;
+                 } finally { mutex.ReleaseMutex(); }
+@@ -141,8 +141,8 @@
+             profile.Validate();
+             const string guide =
+-                "TRẠM IN NGẦM V1.6 - BỘ CÀI RIÊNG, KHÔNG CHIA SẺ\r\n" +
++                "TRẠM IN NGẦM V1.7 - BỘ CÀI RIÊNG, KHÔNG CHIA SẺ\r\n" +
+                 "Gói chứa khóa kết nối trạm. Chỉ dùng trên máy kho được phép.\r\n" +
+                 "1. Kiểm tra các phiếu đang chờ và thoát trạm cũ.\r\n" +
+-                "2. Giải nén toàn bộ vào thư mục riêng. Mở TramInNgam_V1_6.exe.\r\n" +
++                "2. Giải nén toàn bộ vào thư mục riêng. Mở TramInNgam_V1_7.exe.\r\n" +
+                 "3. Chọn máy in, in thử A4 ngang, kiểm tra hai liên rồi tích xác nhận.\r\n" +
+                 "4. Bấm Kiểm tra kết nối và lưu. Bật khởi động cùng Windows nếu cần.\r\n" +
+@@ -156,5 +156,5 @@
+                     using (var zip = new ZipArchive(output, ZipArchiveMode.Create)) {
+                         using (var binary = File.OpenRead(executable))
+-                        using (var target = zip.CreateEntry("TramInNgam_V1_6.exe").Open()) binary.CopyTo(target);
++                        using (var target = zip.CreateEntry("TramInNgam_V1_7.exe").Open()) binary.CopyTo(target);
+                         using (var writer = new StreamWriter(zip.CreateEntry("HUONG_DAN.txt").Open(), Encoding.UTF8))
+                             writer.Write(guide);
+@@ -384,5 +384,5 @@
+         // GraphicsUnit.Display on a printer is 1/100 inch. Use the same units
+         // for paper, margins, typography and the 100 dpi test bitmap.
+-        const float Pad = 4f;
++        const float Pad = 2.5f;
+         const int MaxPages = 200;
+
+@@ -442,4 +442,5 @@
+         sealed class Band {
+             internal string[][] Cells;
++            internal bool[] Compact;
+             internal int Start, Count;
+         }
+@@ -481,5 +482,5 @@
+             // Lay out the entire job before marking any pages. Normal rows
+             // stay intact. Only rows taller than a whole page are split.
+-            void Layout(Graphics g, Font[] fonts, StringFormat format, float space, float line) {
++            void Layout(Graphics g, Font body, Font compact, StringFormat format, float space, float line) {
+                 int full = (int)Math.Floor((space-2*Pad)/line);
+                 if (full < 1) throw new InvalidOperationException("Vùng in quá nhỏ.");
+@@ -488,7 +489,11 @@
+                 foreach (string[] row in rows) {
+                     var cells = new string[4][];
++                    var narrow = new bool[4];
+                     int count = 1;
+                     for (int i = 0; i < 4; i++) {
+-                        cells[i] = Wrap(g,row[i],fonts[i],paperWidth*Fractions[i]-2*Pad,format);
++                        // Keep quantities on one line even with narrow printable margins.
++                        float available = paperWidth*Fractions[i]-2*Pad;
++                        narrow[i] = (i == 1 || i == 2) && g.MeasureString(row[i],body,100000,format).Width > available;
++                        cells[i] = Wrap(g,row[i],narrow[i] ? compact : body,available,format);
+                         if ((i == 1 || i == 2) && cells[i].Length != 1)
+                             throw new InvalidDataException("Số lượng vượt khổ in.");
+@@ -501,5 +506,5 @@
+                     for (int start = 0; start < count;) {
+                         int n = Math.Min(full,count-start);
+-                        bands.Add(new Band { Cells = cells, Start = start, Count = n });
++                        bands.Add(new Band { Cells = cells, Compact = narrow, Start = start, Count = n });
+                         left -= n*line+2*Pad;
+                         start += n;
+@@ -519,21 +524,20 @@
+                 g.PageUnit = GraphicsUnit.Display;
+                 using (var title = new Font("Times New Roman",14,FontStyle.Bold))
+-                using (var subtitle = new Font("Times New Roman",12))
+-                using (var header = new Font("Times New Roman",10,FontStyle.Bold))
+-                using (var bold = new Font("Times New Roman",11,FontStyle.Bold))
+-                using (var body = new Font("Times New Roman",11))
+-                using (var pen = new Pen(Color.Black,.83f))
++                using (var subtitle = new Font("Times New Roman",12,FontStyle.Bold))
++                using (var header = new Font("Times New Roman",11,FontStyle.Bold))
++                using (var body = new Font("Times New Roman",11,FontStyle.Bold))
++                using (var compact = new Font("Times New Roman",9,FontStyle.Bold))
++                using (var pen = new Pen(Color.Black,1.25f))
+                 using (var format = StringFormat.GenericTypographic) {
+                     format.FormatFlags |= StringFormatFlags.NoWrap | StringFormatFlags.MeasureTrailingSpaces;
+                     format.Trimming = StringTrimming.None;
+-                    var fonts = new[] { bold,body,body,body };
+                     float h1 = title.GetHeight(100f)+1, h2 = subtitle.GetHeight(100f)+1;
+                     float head = header.GetHeight(100f)+2*Pad+1;
+-                    float line = Math.Max(bold.GetHeight(100f),body.GetHeight(100f))+1;
++                    float line = body.GetHeight(100f)+1;
+                     float y = h1+Pad+h2+2*Pad;
+                     if (page == 0) {
+                         paperWidth = width;
+                         paperHeight = height;
+-                        Layout(g,fonts,format,height-y-head-1,line);
++                        Layout(g,body,compact,format,height-y-head-1,line);
+                     }
+                     if (width != paperWidth || height != paperHeight || page >= pages.Count)
+@@ -558,5 +562,6 @@
+                             float top = y+Pad+(band.Count-n)*line/2;
+                             for (int j = 0; j < n; j++)
+-                                Text(g,band.Cells[i][band.Start+j],fonts[i],format,x+Pad,top+j*line,w-2*Pad,line,i==1 || i==2);
++                                Text(g,band.Cells[i][band.Start+j],band.Compact[i] ? compact : body,format,
++                                    x+Pad,top+j*line,w-2*Pad,line,i==1 || i==2);
+                             x += w;
+                         }
+@@ -743,5 +748,5 @@
+             if(!locked && (settings==null || !settings.Tested))OpenSetup();else if(!locked)SetStatus(settings.Enabled?"Đang kết nối":"Đã tạm dừng",false);
+             if(locked && interactive)MessageBox.Show("Có lỗi đọc dữ liệu trạm. Xem nhật ký; không xóa pending.json nếu chưa kiểm tra lệnh in.", "Sổ mượn thuốc", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+-            Log("Đã mở trạm in V1.6.");
++            Log("Đã mở trạm in V1.7.");
+         }
+         void Log(string msg){try{if(File.Exists(logFile)&&new FileInfo(logFile).Length>500000){File.Delete(logFile+".old");File.Move(logFile,logFile+".old");}File.AppendAllText(logFile,DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"  "+msg+Environment.NewLine,Encoding.UTF8);}catch{}}
+@@ -842,5 +847,5 @@
+             if (!File.Exists(path)) return;
+             if (settings != null || pending != null || File.Exists(configFile) || File.Exists(pendingFile)) {
+-                MessageBox.Show("Máy này đã có cấu hình hoặc lệnh đang chờ. Không nhập gói chuyển máy. Hãy bảo quản hoặc xóa tệp Ket_noi_rieng.json.", "Trạm in V1.6");
++                MessageBox.Show("Máy này đã có cấu hình hoặc lệnh đang chờ. Không nhập gói chuyển máy. Hãy bảo quản hoặc xóa tệp Ket_noi_rieng.json.", "Trạm in V1.7");
+                 return;
+             }
+@@ -849,5 +854,5 @@
+                 transferFile = path;
+             } catch {
+-                MessageBox.Show("Không đọc được cấu hình chuyển máy. Hãy kiểm tra bộ cài riêng. Chưa nhận phiếu.", "Trạm in V1.6");
++                MessageBox.Show("Không đọc được cấu hình chuyển máy. Hãy kiểm tra bộ cài riêng. Chưa nhận phiếu.", "Trạm in V1.7");
+             }
+         }
+@@ -877,5 +882,5 @@
+                 }
+                 Log("Đã tạo bộ cài chuyển máy theo yêu cầu.");
+-                MessageBox.Show("Đã tạo bộ cài riêng. Tắt khởi động cùng Windows và thoát trạm cũ. Giải nén trên máy mới, mở TramInNgam_V1_6.exe rồi chọn máy in và in thử. Xóa các bản ZIP sau khi chuyển xong.");
++                MessageBox.Show("Đã tạo bộ cài riêng. Tắt khởi động cùng Windows và thoát trạm cũ. Giải nén trên máy mới, mở TramInNgam_V1_7.exe rồi chọn máy in và in thử. Xóa các bản ZIP sau khi chuyển xong.");
+             } catch {
+                 MessageBox.Show("Không tạo được bộ cài. Dùng tài khoản Windows cũ trên máy đã ghép, kiểm tra địa chỉ HTTPS và chọn thư mục có quyền ghi.");
+@@ -958,5 +963,5 @@
+             // Viewing the settings must never overwrite the user's saved choice.
+             SetStatus("Đang cấu hình - tạm ngưng nhận phiếu", false);
+-            var f=new Form{Text="Cấu hình trạm in ngầm V1.6",Width=650,Height=455,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};setup=f;
++            var f=new Form{Text="Cấu hình trạm in ngầm V1.7",Width=650,Height=455,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};setup=f;
+             var panel=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(15),ColumnCount=2,RowCount=8,AutoScroll=true};panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,140));panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));f.Controls.Add(panel);
+             var origin=new TextBox{Dock=DockStyle.Fill,Text=settings==null?"":settings.Origin};var id=new TextBox{Dock=DockStyle.Fill,Text=settings==null?Guid.NewGuid().ToString():settings.StationId};var token=new TextBox{Dock=DockStyle.Fill,UseSystemPasswordChar=true};if(settings!=null)try{token.Text=Util.Unprotect(settings.ProtectedToken);}catch{}
+--- a/Mo_tram_in_ngam.cmd
++++ b/Mo_tram_in_ngam.cmd
+@@ -2,6 +2,6 @@
+ setlocal DisableDelayedExpansion
+ cd /d "%~dp0"
+-title So muon thuoc - Tram in ngam V1.6
+-set "APP=%~dp0TramInNgam_V1_6.exe"
++title So muon thuoc - Tram in ngam V1.7
++set "APP=%~dp0TramInNgam_V1_7.exe"
+ if exist "%APP%" goto open
+ if not exist "%~dp0TramInNgam.cs" goto missing
+@@ -20,5 +20,5 @@
+ if not exist "%APP%" goto build_error
+ :open
+-echo Starting TramInNgam_V1_6.exe. Look for its setup window or the icon near the clock.
++echo Starting TramInNgam_V1_7.exe. Look for its setup window or the icon near the clock.
+ start "" "%APP%"
+ if errorlevel 1 goto launch_error
+--- a/HUONG_DAN.txt
++++ b/HUONG_DAN.txt
+@@ -1,5 +1,6 @@
+-﻿SỔ MƯỢN THUỐC – TRẠM IN NGẦM WINDOWS V1.6
++﻿SỔ MƯỢN THUỐC – TRẠM IN NGẦM WINDOWS V1.7
+
+-V1.6 nhận cả phiếu mượn có QR và phiếu Kiểm kê TT qua cùng máy in kho đã chọn. Nếu chưa ghép Sổ TT, trạm vẫn nhận phiếu mượn như V1.5.
++V1.7 in đậm tên thuốc, số tồn, ghi chú và đường kẻ trên phiếu Kiểm kê TT khổ A4 dọc. Phiếu mượn có QR vẫn in như bản cũ.
++Nếu đã ghép Sổ TT ở V1.6, hãy dùng cùng máy và tài khoản Windows để giữ kết nối. Không cần tạo mã ghép mới.
+
+ Nâng cấp trên máy kho đang dùng
+@@ -10,15 +11,15 @@
+ 5. Nếu đổi máy in, mở “Cấu hình / In thử”, chọn máy in giấy, in thử A4 ngang và đối chiếu hai liên A5. QR trên bản thử chỉ chứa dòng “IN THU QR - KHONG PHAI PHIEU MUON”.
+
+-Ghép Sổ TT một lần trên máy kho
++Ghép Sổ TT trên máy kho nếu chưa kết nối
+ 1. Trong Sổ TT → Máy in kho, tạo mã ghép. Không chia sẻ mã hay ảnh màn hình. Mã chỉ có hiệu lực trong 10 phút và dùng một lần.
+ 2. Nhấp chuột phải biểu tượng trạm cạnh đồng hồ → Kết nối kiểm kê TT. Kiểm tra tên máy in kho, dán mã và bấm Kết nối. Trạm dùng khóa riêng được Windows bảo vệ. Chọn Tiếp tục nhận phiếu nếu trạm đang tạm dừng.
+ 3. Chốt ngày trong Sổ TT sẽ tự gửi một bản A4 dọc đến trạm. Không cần mở trình duyệt ở kho. Phiếu chốt trước khi ghép không tự in lại. Trạm mất mạng sẽ nhận lệnh khi có mạng và trạm đang chạy.
+-4. “Đã gửi” chỉ xác nhận Windows đã nhận lệnh. Nếu báo cần kiểm tra, hãy xem giấy và hàng đợi Windows trước khi in tay. Không xóa inventory.json. Nếu phải in tay khi lệnh còn chờ, hủy lệnh chờ trong Sổ TT trước.
++4. “Đã gửi” chỉ xác nhận Windows đã nhận lệnh. Kiểm tra giấy và hàng đợi Windows trước khi in thêm. Để in thêm một bản tại kho, mở ngày đã chốt trong Sổ TT rồi chọn gửi in lại cho trạm. Nếu lệnh vẫn đang chờ hoặc đang in, hãy chờ trạm xử lý xong. Không xóa inventory.json.
+ 5. Để ngừng nhận kiểm kê, ngắt kết nối trong Sổ TT. Khi đổi máy, kiểm tra xong các phiếu rồi ghép lại tại máy mới. Khóa kiểm kê không đi kèm bộ cài chuyển máy.
+
+ Chuyển sang máy tính mới
+-1. Cập nhật trạm cũ lên V1.6 trước. Đối chiếu hết phiếu đang chờ, đóng cấu hình rồi chọn “Tạm dừng” và “Tạo bộ cài chuyển máy...” ở biểu tượng trạm.
++1. Cập nhật trạm cũ lên V1.7 trước. Đối chiếu hết phiếu đang chờ, đóng cấu hình rồi chọn “Tạm dừng” và “Tạo bộ cài chuyển máy...” ở biểu tượng trạm.
+ 2. Gói ZIP riêng chứa địa chỉ, mã trạm và khóa gốc. Ai giữ gói cũng có thể nhận lệnh in. Chỉ lưu tại nơi riêng và chuyển thẳng sang máy được phép. Không tải gói riêng lên GitHub, web hoặc gửi qua chat.
+-3. Tắt tự khởi động và thoát trạm cũ. Cài máy in trên máy mới. Giải nén gói riêng vào thư mục riêng của người dùng rồi mở TramInNgam_V1_6.exe. Nếu máy mới đã có cấu hình hoặc phiếu chờ, trạm sẽ giữ nguyên dữ liệu hiện có.
++3. Tắt tự khởi động và thoát trạm cũ. Cài máy in trên máy mới. Giải nén gói riêng vào thư mục riêng của người dùng rồi mở TramInNgam_V1_7.exe. Nếu máy mới đã có cấu hình hoặc phiếu chờ, trạm sẽ giữ nguyên dữ liệu hiện có.
+ 4. Trên máy chưa cấu hình, địa chỉ, mã trạm và khóa được điền tự động. Chọn máy in, in thử A4 ngang và kiểm tra hai liên. Tích xác nhận, chọn tự nhận phiếu rồi bấm “Kiểm tra kết nối và lưu”.
+ 5. Khi lưu thành công, trạm mã hóa khóa bằng tài khoản Windows mới và xóa Ket_noi_rieng.json nếu có thể. Xóa tất cả bản ZIP riêng và tệp kết nối còn sót trên cả hai máy, kể cả trên USB. Nếu lộ gói, đổi khóa ở trạm và cập nhật cấu hình máy chủ.

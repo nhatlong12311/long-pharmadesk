@@ -1,0 +1,160 @@
+/* Keep the stock form's keyboard-aware sizing and PharmaCount's keypad grid. */
+.tt-stock:has(dialog[open]) { overflow: hidden; }
+.tt-stock dialog {
+  --ink: #101f1c;
+  --muted: #53645d;
+  --primary: var(--ink);
+  --tint: #f2f5f3;
+  --line: #e0e7e3;
+  color: var(--ink);
+  border-color: transparent;
+  border-radius: 25px;
+  box-shadow: 0 24px 95px #10282026;
+  overscroll-behavior: contain;
+}
+.tt-stock dialog::backdrop {
+  background: rgb(14 31 26 / 32%);
+  backdrop-filter: blur(3px);
+}
+.tt-stock dialog h2 { font-size: 1.35rem; font-weight: 705; letter-spacing: -.042em; text-wrap: balance; }
+.tt-stock dialog button { letter-spacing: -.02em; touch-action: manipulation; }
+.tt-stock dialog button.secondary { color: var(--ink); background: var(--tint); }
+.tt-stock #stockEditor .editor-heading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+}
+.tt-stock #stockEditor #title { margin: 0; max-height: 24dvh; overflow: auto; }
+.tt-stock #stockEditor #cancel {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  padding: 0;
+}
+.tt-stock dialog .tt-footer {
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 12px;
+}
+.tt-stock dialog .tt-footer button { border-radius: 40px; }
+.tt-stock #stockEditor .tt-footer {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+}
+.tt-stock #stockEditor .tt-footer:has(#openCalculator:not([hidden])) {
+  grid-template-columns: minmax(max-content,2fr) minmax(0,3fr);
+}
+.tt-stock #stockEditor .tt-footer:not(:has(button:not([hidden]))) { display: none; }
+.tt-stock #stockEditor .tt-footer button { min-height: 46px; }
+.tt-stock dialog .tt-footer .primary { color: white; background: var(--ink); }
+.tt-stock #fields :where(input:not([type=file],[type=checkbox]), select, textarea) {
+  border-color: #ccd8d2;
+  border-radius: 13px;
+  background-color: #fbfcfb;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.tt-stock #fields :is(input,select,textarea):focus {
+  border-color: #236750;
+  outline: 3px solid #d4efde;
+  outline-offset: 0;
+}
+.tt-stock #fields .stock-field { gap: 7px; }
+.tt-stock #fields .count-prior ~ .stock-field input {
+  min-height: 48px;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 620;
+}
+.count-identity {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--mint);
+  overflow-wrap: anywhere;
+}
+.count-identity strong { display: block; font-size: 1.125rem; font-weight: 670; line-height: 1.32; }
+.count-identity small,.count-helper { display: block; color: var(--muted); line-height: 1.45; font-size: .875rem; }
+.count-identity small { margin-top: 3px; }
+.tt-stock .count-prior {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  font-size: .92rem;
+  overflow-wrap: anywhere;
+}
+.count-prior .reconciliation {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-weight: 640;
+  border-radius: 30px;
+  padding: 5px 8px;
+}
+.count-prior .ico { width: 16px; height: 16px; }
+.count-prior .matched { background: var(--mint); }
+.count-prior .surplus { background: #ebe5ff; color: #57409a; }
+.count-helper { margin-top: -6px; }
+.count-preview {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #e3f1ff;
+  font-size: .915rem;
+  overflow-wrap: anywhere;
+}
+.count-preview div+div { border-left: 1px solid #c1d9ec; padding-left: 16px; }
+.count-preview strong { display: block; font-size: 1.25rem; font-weight: 710; font-variant-numeric: tabular-nums; }
+.count-preview .negative { color: #963426; }
+.count-note { color: #285744; font-size: .91rem; overflow-wrap: anywhere; white-space: pre-line; }
+.tt-stock #stockEditor:has(.count-prior) .tt-form-body { padding-block: 12px 5px; }
+.tt-stock #fields .count-prior ~ .stock-field { font-size: .95rem; font-weight: 620; }
+.tt-stock #fields .count-prior ~ .stock-field input { min-height: 53px; padding: 9px 13px; }
+.tt-stock #fields .count-prior ~ .stock-field input::placeholder { font-size: 1rem; font-weight: 450; }
+.tt-stock .count-comparison { background: #e3f1ff; border-radius: 13px; }
+.tt-stock #openCalculator {
+  gap: 5px;
+  background: #dceeff;
+  color: #124a7c;
+  border-color: #badbfa;
+  font-weight: 650;
+}
+.tt-stock #countCalculator::backdrop { background: rgb(12 32 25 / 44%); }
+.tt-stock #countCalculator .calc-screen { background: #103f33; border-radius: 18px; }
+.tt-stock #calcKeys button { border-radius: 15px; font-weight: 620; }
+.tt-stock #calcKeys .calc-op { background: #e0f2d7; color: #103f33; }
+.tt-stock #calcKeys [data-calc="="] { background: #dceeff; color: #124a7c; }
+.tt-stock #calcKeys #applyCalculator { background: var(--ink); }
+.tt-stock #calcHint { line-height: 1.35; font-weight: 540; }
+
+@media screen and (max-width:799px), screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px) {
+  .tt-stock dialog:not(#countCalculator) { border-radius: 24px 24px 0 0; }
+  .tt-stock #stockEditor:has(.count-prior) #title {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-size: 1.18rem;
+    padding: 3px 6px;
+    margin-bottom: 0;
+  }
+  .tt-stock .count-prior { font-size: .88rem; }
+  .tt-stock #stockEditor #openCalculator { padding-inline: 9px; }
+  .tt-stock #warehousePrinter .tt-footer { display: flex; }
+}
+@media screen and (max-width:350px) {
+  .tt-stock #stockEditor #openCalculator { padding-inline: 7px; gap: 3px; }
+}
+
+/* Keep the confirmation buttons visible even with a long list of pending drugs. */
+#fields .close-warning{padding:12px 14px;background:#fff2e5;color:#77330c;border-radius:14px;font-size:.925rem}
+.close-warning ul{list-style:none;padding:0;margin:8px 0 0}
+.close-warning li{display:flex;justify-content:space-between;gap:12px;padding-block:6px;border-top:1px solid #efdbc5;overflow-wrap:anywhere}
+.close-warning li b{flex:none;max-width:44%;text-align:right;font-variant-numeric:tabular-nums}

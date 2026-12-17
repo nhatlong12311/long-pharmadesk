@@ -3,52 +3,109 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <link rel="preconnect" href="https://vclaewofygbnpzmgbznm.supabase.co" crossorigin>
-  <title>Kiểm kê hằng ngày</title>
-  <link rel="stylesheet" href="../pharmacount/theme.css"><link rel="stylesheet" href="./tt-theme.css">
+  <title>Sổ TT · Kiểm kê hằng ngày</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="./art/mark.svg">
+  <link rel="preload" href="./type/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./type/vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../pharmacount/theme.css">
+  <link rel="stylesheet" href="./tt-theme.css">
+  <link rel="stylesheet" href="./tt-mint.css">
+  <link rel="stylesheet" href="./tt-dialog.css">
 </head>
-<body class="tt-stock"><div class="app-frame workspace-layout">
-  <aside class="sidebar">
-    <header class="header-identity"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">+</span><strong>Sổ TT</strong></a></header>
-    <nav class="workspace-card" aria-label="Điều hướng"><a aria-current="page" id="countLink" href="#kiem-ke">Kiểm kê hằng ngày</a><button class="secondary" id="settings" type="button" disabled>Tên và mã STT</button><button class="secondary" id="receive" disabled>Nhập từ kho chính</button>
-      <button class="secondary" id="printerSettings" aria-haspopup="dialog" aria-controls="warehousePrinter">Máy in kho</button>
-      <button class="secondary" id="logout">Thoát sổ</button></nav>
-  </aside>
-  <main>
-    <header class="tt-heading"><h1>Kiểm kê hằng ngày</h1><label>Ngày xem<input id="day" type="date"></label></header>
-    <section class="workspace-card tt-catalog"><div class="tt-actions"><h2>Thuốc kiểm kê</h2><button class="secondary" id="import" disabled>Nhập file kho</button>
-      <select id="manage" aria-label="Thêm/Xóa thuốc" disabled>
+<body class="tt-stock">
+<div class="mint-frame" id="kiem-ke">
+  <header class="masthead">
+    <a class="wordmark" href="#kiem-ke"><img src="./art/mark.svg" alt="">Sổ TT</a>
+    <nav aria-label="Điều hướng">
+      <button id="countLink" aria-current="page"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg> Kiểm kê</button>
+      <button id="receive" title="Nhập từ kho chính" disabled><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg> Nhập kho</button>
+      <label class="manage" title="Thêm, xóa và quản lý thuốc"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+        <select id="manage" aria-label="Thêm/Xóa thuốc" disabled>
         <option value="">Thêm/Xóa</option>
         <option value="add">Thêm</option>
         <option value="remove" disabled>Xóa</option>
         <option value="sample">Thêm từ mẫu KK</option>
         <option value="catalog" id="catalogManager" disabled>Quản lý danh mục</option>
       </select>
-      <span class="tt-day-actions">
-        <button id="printTest" class="secondary" title="In thử qua trạm kho" hidden>In thử</button>
-        <button id="closeDay" disabled>Chốt ngày</button>
-      </span>
-      <button id="printDay" hidden>In phiếu</button><button id="excelDay" hidden>Tải Excel</button></div>
+      </label>
+      <button id="settings" title="Tên hiển thị và mã STT" disabled><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 13 13 4a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7Zm5-5 7 7"/></svg> Danh mục</button>
+      <button id="historyLink"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2"/></svg> Lịch sử</button>
+    </nav>
+    <div class="utilities">
+      <button id="printerSettings" aria-haspopup="dialog" aria-controls="warehousePrinter" title="Máy in kho" aria-label="Máy in kho"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/></svg></button>
+      <button id="logout" title="Thoát sổ" aria-label="Thoát sổ"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="summary" aria-label="Tổng quan ngày kiểm">
+      <div class="hero">
+        <h1>Kiểm kê hằng ngày</h1>
+        <div class="numbers"><strong id="count">—</strong><span id="of"></span><span>đã kiểm</span></div>
+        <label class="date"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg><span id="dateText"></span><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><input id="day" type="date" aria-label="Ngày xem"></label>
+        <img src="./art/kit.svg" class="illustr" alt="">
+        <div class="progress"><div class="track"><div id="bar"></div></div><b id="percent">—</b></div>
+      </div>
+      <button class="summaryCard todo" data-show="pending" disabled>
+        <span class="title">Chưa kiểm</span>
+        <span class="total"><b id="todo">—</b> thuốc</span>
+        <img src="./art/clip.svg" class="illustr" alt="">
+        <span class="cardLink" id="continue">Kiểm tiếp</span>
+      </button>
+      <button class="summaryCard diff" data-show="different" disabled>
+        <span class="title">Chênh lệch</span>
+        <span class="total"><b id="diff">—</b> thuốc</span>
+        <span class="detail"><span id="less"></span><span id="more"></span></span>
+        <img src="./art/scale.svg" class="illustr" alt="">
+      </button>
+    </section>
+    <section class="tt-catalog" aria-labelledby="listTitle">
+      <div class="list-actions">
+        <h2 id="listTitle">Danh sách thuốc</h2>
+        <button id="import" title="Nhập file kho" aria-label="Nhập file kho" disabled><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg><span>Nhập file kho</span></button>
+        <button id="printTest" title="In thử qua trạm kho" aria-label="In thử" hidden><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/></svg><span>In thử</span></button>
+        <button id="closeDay" class="dark" disabled><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Chốt ngày</button>
+        <button id="printDay" hidden><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/></svg> In phiếu</button>
+        <button id="excelDay" class="dark" hidden><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16q0 2 2 2h12q2 0 2-2V8zm0 0v6h6M8 13h8m-8 4h5"/></svg> Tải Excel</button>
+      </div>
       <div id="testProgress" class="tt-print-progress" hidden><span role="status" id="testStatus"></span>
         <button class="secondary" id="cancelTest" hidden>Hủy in thử</button>
       </div>
       <div id="printProgress" class="tt-print-progress" hidden><span role="status" id="printStatus"></span>
+        <button type="button" id="reprint" hidden>Gửi in lại cho trạm</button>
         <button class="secondary" id="printCheck" hidden>Kiểm tra lại</button>
       </div>
       <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>
       <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
         <p id="catalogError" role="alert"></p>
       <div class="stock-finder">
-        <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false">
+        <label class="search"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="search" placeholder="Tìm theo tên hoặc mã thuốc" aria-label="Tìm theo tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>
         <div id="stockFilters" role="group" aria-label="Lọc thuốc trong ngày" hidden>
-          <button type="button" data-filter="all" aria-pressed="true">Tất cả <b>0</b></button>
-          <button type="button" data-filter="pending" aria-pressed="false">Chưa đếm <b>0</b></button>
-          <button type="button" data-filter="different" aria-pressed="false">Lệch <b>0</b></button>
+          <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+          <button type="button" data-filter="pending" aria-pressed="false">Chưa kiểm</button>
+          <button type="button" data-filter="different" aria-pressed="false">Chênh lệch</button>
+          <button type="button" data-filter="matched" aria-pressed="false">Khớp</button>
+          <button type="button" data-filter="waiting" aria-pressed="false" hidden>Chờ file</button>
         </div>
       </div>
-      <div id="noMatches" hidden><p role="status" id="noResultsText"></p><button id="clearFilters" class="secondary" type="button">Xem tất cả thuốc</button></div><p id="msg" role="status"></p><button id="retry" class="secondary" hidden>Thử kết nối lại</button><div id="items"></div>
+      <p id="msg" role="status"></p>
+      <button id="retry" class="secondary" hidden>Thử kết nối lại</button>
+      <div id="noMatches" hidden><p role="status" id="noResultsText"></p><button id="clearFilters" class="secondary" type="button">Xem tất cả thuốc</button></div>
+      <div class="med gridhead" id="columns" hidden>
+        <button id="sortName" title="Đổi thứ tự tên thuốc">Tên thuốc <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button>
+        <span>Ngoài kệ</span><span>Trong nhà</span><span class="real">Tồn thực tế</span>
+        <span>Tồn máy</span><span>Đối chiếu</span><span>Ghi chú</span>
+      </div>
+      <div id="items"></div>
+      <p id="tail"></p>
     </section>
   </main>
 </div>
+<template id="rowIcons">
+  <span data-icon="note"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14q2 0 2 2v10l-6 6H5q-2 0-2-2V5q0-2 2-2ZM8 9h8m-8 4h4m3 8v-5a1 1 0 0 1 1-1h5"/></svg></span><span data-icon="dots"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></span>
+  <span data-icon="matched"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span><span data-icon="pending"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+  <span data-icon="surplus"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/></svg></span><span data-icon="shortage"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span>
+</template>
 <p id="countSaved" role="status" aria-live="polite" aria-atomic="true"></p>
 <dialog id="warehousePrinter" aria-labelledby="printerTitle">
   <h2 id="printerTitle">Máy in kho</h2>
@@ -56,16 +113,15 @@
   <p>Khi chốt ngày, Sổ TT sẽ tự gửi phiếu đến máy in đang chọn trên trạm in ngầm ở kho.</p>
   <!--station-download-->
   <details class="tt-install">
-    <summary>Cách nâng cấp từ V1.5</summary>
+    <summary>Cách nâng cấp trạm in</summary>
     <ol>
-      <li>Chờ in xong rồi thoát trạm cũ ở khay hệ thống.</li>
-      <li>Giải nén vào thư mục mới. Dùng tài khoản Windows cũ để mở <strong>Mo_tram_in_ngam.cmd</strong>. Trạm sẽ giữ kết nối phiếu mượn và máy in đã chọn.</li>
-      <li>Nhấp chuột phải vào biểu tượng trạm, chọn lại <strong>Bật khởi động cùng Windows</strong>.</li>
-      <li>Tạo mã kết nối ở đây rồi dán vào <strong>Kết nối kiểm kê TT</strong> trên trạm.</li>
+      <li>Chờ in xong, rồi thoát trạm cũ ở khay hệ thống.</li>
+      <li>Trên cùng máy và tài khoản Windows, giải nén vào thư mục mới và mở <strong>Mo_tram_in_ngam.cmd</strong>. Trạm giữ kết nối và máy in đã chọn.</li>
+      <li>Nếu dùng tính năng khởi động cùng Windows, bật lại ở biểu tượng trạm mới. Chỉ tạo mã ghép khi trạm chưa kết nối.</li>
     </ol>
   </details>
   <div id="printerCodePanel" hidden>
-    <p>Trên máy kho, mở <strong>Trạm in ngầm V1.6 → Kết nối kiểm kê TT</strong> và dán mã này.</p>
+    <p>Trên máy kho, mở <strong>Trạm in ngầm V1.7 → Kết nối kiểm kê TT</strong> và dán mã này.</p>
     <code id="printerCode"></code>
     <small>Mã dùng một lần trong 10 phút. Chỉ giao mã cho người phụ trách máy kho.</small>
     <button class="secondary" id="copyPrinterCode">Sao chép mã</button>
@@ -76,7 +132,11 @@
     <button id="pairPrinter" hidden>Tạo mã kết nối</button>
   </div>
 </dialog>
-<dialog id="stockEditor" aria-labelledby="title"><form><h2 id="title"></h2><div class="tt-form-body"><div id="fields"></div><p id="err" role="alert"></p></div><div class="tt-footer"><button type="button" class="secondary" id="cancel">Đóng</button>
+<dialog id="stockEditor" aria-labelledby="title"><form>
+ <div class="editor-heading"><h2 id="title"></h2>
+   <button type="button" class="secondary" id="cancel" aria-label="Đóng" title="Đóng"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ </div>
+ <div class="tt-form-body"><div id="fields"></div><p id="err" role="alert"></p></div><div class="tt-footer">
  <button id="openCalculator" hidden class="secondary" type="button" aria-haspopup="dialog" aria-controls="countCalculator">
   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>
   Máy tính
@@ -114,7 +174,7 @@
   <button type="button" data-calc="+" class="calc-op" aria-label="Cộng">+</button>
   <button type="button" data-calc="0">0</button>
   <button type="button" data-calc="." aria-label="Dấu phẩy">,</button>
-  <button id="applyCalculator" type="button" aria-describedby="calcHint" disabled>Lưu
+  <button id="applyCalculator" type="button" aria-describedby="calcHint" disabled>Dùng số
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></svg>
   </button>
  </div>

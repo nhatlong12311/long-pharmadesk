@@ -1,26 +1,9 @@
-.tt-stock .app-frame{max-width:1400px}
-.tt-stock nav a{color:var(--ink);border-radius:12px;padding:10px 12px;text-decoration:none;font-weight:600}
-.tt-stock nav a[aria-current],.tt-stock nav a:hover{background:var(--tint)}
-.tt-heading,.tt-actions,.tt-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.tt-heading{justify-content:space-between;margin:0 0 22px}
-.tt-heading label{margin:0}.tt-heading input{margin-top:4px}
-.tt-actions h2{margin:0 auto 0 0}
-.tt-day-actions{display:flex;gap:inherit;margin-left:auto}
-.tt-printing .tt-day-actions{display:none}
-.tt-catalog{padding:clamp(15px,2.5vw,32px)}
-.tt-stock #items{display:grid;gap:10px}
-.tt-stock #items>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#fcfdf9}
-.tt-stock #items span{min-width:0;font-weight:650;overflow-wrap:anywhere}
-.tt-stock #items small{display:block;color:var(--muted);font-weight:500;font-size:.875rem;margin-top:3px;font-variant-numeric:tabular-nums}
-.tt-stock #items small:last-child{color:var(--ink);font-weight:650}
-.tt-stock #items button{flex:none}
+.tt-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .tt-stock dialog{width:min(460px,calc(100% - 24px));max-height:90dvh;border:1px solid var(--line);border-radius:22px;padding:24px;color:var(--ink);box-shadow:0 20px 65px #263c2e30}
 .tt-stock dialog::backdrop{background:#273a3055}
 .tt-footer{justify-content:flex-end;margin-top:20px}
-.tt-stock .tt-footer #cancel{font-size:.875rem;padding:8px 12px;min-height:44px}
 .tt-stock .tt-footer .primary{min-height:48px;font-size:1.0625rem;font-weight:700;line-height:1.25}
 .tt-stock .tt-footer:has(.primary:not([hidden])) .primary{flex:1 1 auto}
-.tt-stock .tt-footer:has(.primary[hidden]) #cancel{width:100%}
 .tt-stock #countSaved{margin:0}
 .tt-stock .tt-print-progress,.tt-stock #printerState{background:var(--tint);border-radius:12px;padding:12px 14px;font-size:.9rem;line-height:1.45}
 .tt-stock .tt-print-progress:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -40,7 +23,7 @@
 .tt-install summary{cursor:pointer;color:var(--primary);font-weight:600;padding:6px 0}
 .tt-install ol{margin:4px 0 12px;padding-left:20px;overflow-wrap:anywhere}
 .tt-install li+li{margin-top:6px}
-.tt-stock.tt-printing :is(#settings,#receive,#import,#manage){display:none}
+.tt-stock.tt-printing :is(#settings,#receive,#import,.manage){display:none}
 .tt-stock #openCalculator{grid-area:auto}
 .tt-stock #countCalculator{inset:0}
 .tt-stock #calcKeys [data-calc="AC"]{grid-column:auto}
@@ -70,34 +53,17 @@
   .tt-ledger .mast a,.tt-ledger .mast nav button,.tt-ledger #logout{font-size:.85rem;padding:7px}
   .tt-ledger #datebox{flex-wrap:wrap}
 }
-.stock-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,28px);margin:6px 0}
-.stock-metrics strong{display:block;font-variant-numeric:tabular-nums}
 .reconciliation{display:inline-block;border-radius:8px;padding:3px 8px;font-size:.82rem}
 .reconciliation.matched{color:#17553b;background:#e1f1e4}
 .reconciliation.different{color:#894309;background:#ffedda}
 .reconciliation.pending{color:#44505d;background:#edf0f2}
 .reconciliation.shortage{color:#963426;background:#ffe6df}
-.tt-stock #items .stock-detail{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--ink)}
-.tt-stock #items .stock-receipts{font-size:.81rem;color:var(--muted);font-weight:500}
-.tt-stock #items .drug-heading{min-width:0;overflow-wrap:anywhere}
-.tt-stock #items .open-count{display:block;min-height:0;max-width:100%;padding:0;text-align:left;color:var(--ink);font-weight:700;overflow-wrap:anywhere;background:transparent;filter:none}
-/* Expand the name's tap area to the card, underneath the STT and action buttons. */
-.tt-stock #items .open-count::after{content:"";position:absolute;inset:0;border-radius:16px}
-.tt-stock #items .drug-stt{display:block;max-width:100%;font-size:.82rem;line-height:1.45;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
-.tt-stock #items button.drug-stt{background:transparent;text-align:left;min-height:36px;padding:4px 0;position:relative;z-index:1}
-.tt-stock #items .drug-stt span{color:#165b42;text-decoration:underline;text-underline-offset:3px}
-.tt-stock #items .drug-actions{display:grid;gap:4px;position:relative}
-.tt-stock #items .drug-actions button{padding:6px 10px;min-height:40px;font-size:.81rem;line-height:1.3;border-radius:10px;white-space:nowrap}
-.tt-stock #items .receive-button{background:#e0eee5;color:#165339}
-.tt-stock #items .drug-more,.tt-stock #items .matched-quantity{display:none}
 
 #catalogError{color:#973925}
 
-.stock-summary{flex:1}
 .tt-stock #catalogError:empty,.tt-stock #removeError:empty{display:none}
 .tt-stock #msg{font-size:.875rem;color:var(--muted)}
 .tt-stock #retry{justify-self:start}
-.tt-actions #manage{width:auto;min-height:44px;padding:6px 28px 6px 9px;font-size:.875rem}
 .tt-stock .tt-form-body{min-height:0;overflow:auto}
 .tt-stock #fields label{margin:0}
 .tt-stock #fields{display:grid;gap:12px}
@@ -107,69 +73,19 @@
 .tt-stock dialog .tt-footer{flex:none}
 .tt-stock #err:not(:empty){margin-top:10px;overflow-wrap:anywhere}
 @media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
-  .tt-stock{padding:0;background-attachment:scroll}
-  .tt-stock .workspace-layout{display:block;min-height:100dvh;padding:8px 10px max(16px,env(safe-area-inset-bottom));border:0;border-radius:0}
-  .tt-stock .sidebar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px;padding:3px 6px;border:1px solid var(--line);border-radius:14px;background:#fff}
-  .tt-stock .header-identity,.tt-stock nav.workspace-card{padding:0;border:0;box-shadow:none}
-  .tt-stock .header-identity{width:auto}
-  .tt-stock .brand{min-height:44px;padding-inline:4px;gap:6px}
-  .tt-stock .brand-mark{flex-basis:26px;height:26px;border-radius:8px}
-  .tt-stock nav.workspace-card{display:flex;align-items:center;gap:3px}
-  .tt-stock nav a[aria-current]{display:none}
-  .tt-stock nav button{font-size:.8rem;padding:6px 8px;white-space:nowrap}
-  .tt-stock nav #logout{background:transparent}
-  .tt-stock .tt-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 2px 10px}
-  .tt-stock h1{font-size:clamp(1.25rem,5.1vw,1.75rem);letter-spacing:-.04em;line-height:1.15}
-  .tt-stock .tt-heading label{font-size:.75rem;color:var(--muted)}
-  .tt-stock .tt-heading input{display:block;width:9.15em;margin-top:2px;padding:7px 6px;font-size:16px}
-  .tt-stock .tt-catalog{padding:10px;gap:8px;border-radius:16px}
-  .tt-stock .tt-actions{display:grid;grid-template-columns:auto auto 1fr;gap:5px}
-  .tt-stock .tt-day-actions{display:contents}
-  .tt-stock .tt-actions h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .tt-stock .tt-actions button,.tt-stock .tt-actions select{font-size:.8125rem;white-space:nowrap}
-  .tt-stock .tt-actions button{padding:7px 10px}
-  .tt-stock .tt-actions #closeDay{justify-self:end}
-  .tt-stock #search,.tt-stock form input,.tt-stock form select{font-size:16px}
-  .tt-stock #items{gap:8px}
-  .tt-stock #items>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:9px 10px;border-radius:13px}
-  .stock-summary{display:contents}
-  .drug-heading{grid-column:1;grid-row:1}
-  .drug-actions{grid-column:2;grid-row:1}
-  .tt-stock #items .stock-detail{font-size:.82rem}
-  .tt-stock #items .stock-receipts{flex-basis:100%;font-size:.78rem}
-  .stock-metrics{grid-column:1/-1;grid-row:2;margin:0}
-  .stock-metrics>div+div{border-left:1px solid var(--line);padding-left:8px}
-  .stock-summary>small{grid-column:1/-1;grid-row:3}
   .tt-stock dialog{position:fixed;inset:auto 0 0;width:min(100%,520px);max-width:100%;max-height:96dvh;margin:0 auto;padding:16px 16px max(12px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
   .tt-stock dialog form{max-height:calc(96dvh - 30px - env(safe-area-inset-bottom))}
   .tt-stock dialog .tt-form-body{overscroll-behavior:contain;padding-inline:3px}
   .tt-stock #stockEditor #title{max-height:24dvh;overflow:auto;line-height:1.3}
   .tt-stock dialog .tt-footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 }
-@media(max-width:359px){
-  .tt-stock .tt-actions{gap:3px}
-  .tt-stock .tt-actions button{padding-inline:7px}
-  .tt-stock .tt-actions #manage{padding-left:6px;padding-right:21px;background-position:right 6px center}
-}
 
 .tt-stock [hidden]{display:none!important}
-.tt-stock nav.workspace-card{flex-wrap:wrap}
-.tt-stock nav a[aria-current]{display:block}
-.tt-stock #items [role=button]{cursor:pointer}
-.tt-stock #items [role=button]:focus-visible{outline:3px solid #487557}
 .tt-stock #fields .stock-field{display:grid;gap:9px;line-height:1.45;height:auto;min-width:0}
 .tt-stock #fields .stock-field input,.tt-stock #fields textarea{box-sizing:border-box;width:100%;margin:0}
 .tt-stock #fields textarea{font:inherit;padding:10px;resize:vertical}
 .tt-stock dialog .tt-form-body{padding:6px;scroll-padding:6px}
 .tt-stock dialog :focus-visible{outline-offset:1px}
-@media(max-width:799px){
- .tt-stock .sidebar{flex-wrap:wrap}
- .tt-stock nav.workspace-card{flex:1 1 100%}
- .tt-stock nav a{font-size:.875rem}
-}
-
-.tt-stock #items .stock-summary{min-width:0}
-.tt-stock #items .card-note{grid-column:1/-1;grid-row:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:.8125rem;font-weight:500}
 .tt-stock #fields textarea{min-height:0}
 
 .tt-stock #printReport{display:none}
@@ -177,16 +93,16 @@
 @page{size:A4 portrait;margin:9mm 8mm 9mm 12.7mm}
 @media print{
   html:has(.tt-printing),body.tt-printing{background:white;color:black;margin:0;padding:0;min-height:0}
-  .tt-printing>.app-frame,.tt-printing>dialog,.tt-stock #countSaved{display:none!important}
-  .tt-printing #printReport{display:block;font:11pt/1.12 "Times New Roman","Liberation Serif",serif}
+  .tt-printing>.mint-frame,.tt-printing>dialog,.tt-stock #countSaved{display:none!important}
+  .tt-printing #printReport{display:block;font:700 11pt/1.12 "Times New Roman","Liberation Serif",serif}
   #printReport h1{margin:0;text-align:center;font:700 14pt/1.2 "Times New Roman","Liberation Serif",serif;letter-spacing:normal}
-  #reportDate{text-align:center;margin:1mm 0 2mm;font-size:12pt}
+  #reportDate{text-align:center;margin:1mm 0 2mm;font-size:12pt;font-weight:700}
   #printReport table{width:100%;table-layout:fixed;border-collapse:collapse}
   #printReport thead{display:table-header-group}
   #printReport tr{break-inside:avoid}
-  #printReport th,#printReport td{border:.6pt solid black;padding:1mm;text-align:center;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-line}
+  #printReport th,#printReport td{border:.9pt solid black;padding:.55mm 1mm;text-align:center;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-line}
   #printReport th{font-size:10pt}
-  #printReport td{height:6mm}
+  #printReport td{height:5.8mm}
   #printReport td:first-child,#printReport td:last-child{text-align:left}
   #printReport td:first-child{font-weight:bold}
 }
@@ -194,7 +110,7 @@
   .tt-stock.tt-printing #printReport{display:block;max-width:950px;margin:1rem auto;background:white;border-radius:14px;padding:1rem}
   #printReport h1,#reportDate{text-align:center}
   #printReport table{width:100%;border-collapse:collapse;table-layout:fixed}
-  #printReport th,#printReport td{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
+  #printReport th,#printReport td{border:1px solid #c1cbc6;padding:6px;overflow-wrap:anywhere;font-weight:650}
 }
 
 /* Allow long drug labels and STT groups to wrap within a narrow dialog. */
@@ -220,33 +136,6 @@
 .tt-stock #fields .stt-review small{display:block;margin-top:6px;font-variant-numeric:tabular-nums}
 .tt-stock #fields .stt-warning{border-color:#be6a36;color:#90390c}
 @media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
-  .tt-stock .sidebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px}
-  .tt-stock .sidebar nav.workspace-card{display:contents}
-  .tt-stock .sidebar nav a[aria-current]{display:none}
-  .tt-stock .sidebar nav #logout{grid-column:2;grid-row:1}
-  .tt-stock .sidebar nav #settings{grid-column:1;grid-row:2}
-  .tt-stock .sidebar nav #receive{grid-column:2;grid-row:2}
-  .tt-stock .sidebar nav button{min-height:40px;white-space:normal}
-  .tt-stock .sidebar{padding:0 6px 6px}
-  .tt-stock.tt-printing .tt-actions{grid-template-columns:1fr 1fr}
-  .tt-stock.tt-printing .tt-actions :is(#printDay,#excelDay){width:100%}
-}
-
-/* Keep secondary actions off the phone card, but accessible from its menu. */
-@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
-  .tt-stock #items .drug-stt,
-  .tt-stock #items .card-note,
-  .tt-stock #items .legacy-receipts,
-  .tt-stock #items .receive-button,
-  .tt-stock #items .note-button{display:none}
-  .tt-stock #items .matched-quantity{display:inline;font-weight:inherit}
-  .tt-stock #items .drug-actions{align-self:start;margin-block:-5px}
-  .tt-stock #items .drug-actions .drug-more{
-    display:grid;place-items:center;width:44px;min-height:44px;padding:0;
-    background:transparent;color:#24553e;font-size:1.375rem;line-height:1;
-  }
-  .tt-stock #items .drug-more::before{content:"⋯"}
-  .tt-stock #items .drug-more:active{background:#e0eee5}
   /* Keep the count actions above the phone keyboard. */
   .tt-stock dialog:has(.count-prior){
     position:fixed;
@@ -262,37 +151,9 @@
   .tt-stock dialog:has(.count-prior) form{
     max-height:calc(var(--count-height,100dvh) - 22px - max(10px,env(safe-area-inset-bottom)));
   }
-  .tt-stock dialog:has(.count-prior) #title{
-    margin:0 0 4px;
-    padding:8px 10px;
-    border-radius:10px;
-    border-inline-start:4px solid #39744e;
-    background:#e0efe1;
-    color:#173e2a;
-    font-size:1.0625rem;
-    line-height:1.32;
-    max-height:calc(var(--count-height,100dvh) * .26);
-    overflow:auto;
-  }
-  .tt-stock #fields:has(.count-prior){gap:10px}
-  .tt-stock .count-prior{margin:0;color:var(--muted);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
-  .tt-stock #fields .count-prior ~ .stock-field{
-    grid-template-columns:minmax(0,1fr) minmax(110px,42%);
-    align-items:center;
-    font-size:.875rem;
-    line-height:1.35;
-    overflow-wrap:anywhere;
-  }
-  .tt-stock #fields .count-prior ~ .stock-field input{
-    min-height:48px;
-    padding:6px 8px;
-    font-size:1.125rem;
-    font-variant-numeric:tabular-nums;
-    text-align:right;
-  }
   .tt-stock dialog:has(.count-prior) .tt-footer{
     display:grid;
-    grid-template-columns:auto auto minmax(0,1fr);
+    grid-template-columns:auto minmax(0,1fr);
     gap:8px;
     padding-top:8px;
     margin-top:4px;
@@ -339,102 +200,23 @@
   .tt-stock dialog:has(textarea) #title {font-size:1.0625rem;max-height:25dvh;overflow:auto}
   .tt-stock dialog .tt-footer:has(.primary[hidden]) {grid-template-columns:1fr}
 }
-
-.tt-stock .stock-finder { display: grid; gap: 8px; min-width: 0; }
-.tt-stock #stockFilters { display: flex; gap: 6px; }
-.tt-stock #stockFilters button {
-  padding: 7px 14px;
-  background: var(--tint);
-  color: var(--ink);
-  font-size: .875rem;
-  font-variant-numeric: tabular-nums;
-}
-.tt-stock #stockFilters button[aria-pressed=true] { background: var(--primary); color: white; }
-.tt-stock #stockFilters b { margin-inline-start: 3px; }
 .tt-stock #noMatches { padding-block: 18px; text-align: center; color: var(--muted); }
 .tt-stock #noMatches button { margin-top: 12px; }
-.tt-stock #items .stock-metrics > div { min-width: 0; overflow-wrap: anywhere; }
-
 @media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
-  .tt-stock .workspace-layout {
-    padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-  }
-  .tt-stock .workspace-layout .sidebar:has(#settings) {
-    display: grid;
-    grid-template-columns: 1fr 1.35fr 1fr auto;
-    gap: 5px;
-    padding: 5px;
-    margin-bottom: 10px;
-  }
-  .tt-stock .sidebar .header-identity { display: none; }
-  .tt-stock.tt-printing .workspace-layout .sidebar:has(#settings) { grid-template-columns:1fr auto auto; }
-  .tt-stock.tt-printing .sidebar .header-identity { display:block;justify-self:start; }
   .tt-stock.tt-printing #printReport { padding:10px;overflow-x:auto;font-size:.875rem; }
   #printReport table { table-layout:auto; }
   #printReport td:is(:nth-child(2),:nth-child(3)) { white-space:nowrap; }
-  .tt-stock .sidebar nav :is(#settings,#receive,#printerSettings,#logout) {
-    grid-area: auto;
-    min-height: 44px;
-    padding: 6px;
-    font-size: .82rem;
-  }
-  .tt-stock .tt-heading h1 { text-wrap: balance; }
-  .tt-stock .tt-heading input { color: var(--ink); background-color: white; }
-  .tt-stock .tt-catalog { grid-template-columns: minmax(0,1fr); }
-  .tt-stock .tt-actions { grid-template-columns: 1.08fr 1fr .94fr; }
-  .tt-stock .tt-actions:has(#printTest:not([hidden])) { grid-template-columns:1.08fr 1fr .78fr .94fr; }
-  .tt-stock .tt-actions :is(#import,#manage,#printTest,#closeDay) { width: 100%; min-width: 0; white-space: normal; padding-inline: 4px; }
-  .tt-stock .tt-actions #manage { padding-right: 18px; background-position: right 4px center; }
-  .tt-stock .stock-finder {
-    position: sticky;
-    top: env(safe-area-inset-top,0px);
-    z-index: 2;
-    padding-block: 6px;
-    background: white;
-  }
-  .tt-stock #stockFilters { display: grid; grid-template-columns: 1fr 1.35fr .9fr; gap: 5px; }
-  .tt-stock #stockFilters button { padding: 6px 2px; font-size: .82rem; line-height: 1.35; }
-  .tt-stock #items > div { scroll-margin-top: 120px; padding-block: 7px 10px; }
-  .tt-stock #items .drug-name { color: #1c432f; line-height: 1.35; }
-  .tt-stock #items .stock-metrics small { font-size: .79rem; margin: 0 0 3px; }
-  .tt-stock .stock-metrics { grid-template-columns: 1fr 1fr 1.12fr; gap: 5px; }
-  .tt-stock #items .stock-metrics strong { font-size: .95rem; line-height: 1.4; }
-  .tt-stock #items .stock-metrics div:last-child strong { color: #115a42; }
-  .tt-stock #items > div[data-status="different"] { border-color: #e6c8a5; }
-  .tt-stock #items > div:has(.open-count:active) { background-color: #e8f3e6; }
-  .tt-stock #items .open-count { -webkit-tap-highlight-color: transparent; }
   .tt-stock #msg { overflow-wrap: anywhere; }
   .tt-gate main { padding: 22px; }
   .tt-gate h1 { font-size: 1.55rem; margin-top: 20px; }
 }
-@media screen and (max-width:479px) {
-  .tt-stock .workspace-layout .sidebar:has(#settings) { grid-template-columns:1fr 1fr; }
-  .tt-stock .tt-actions:has(#printTest:not([hidden])) { grid-template-columns:1fr 1fr; }
-}
 @media screen and (max-width:799px) and (max-height:440px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px) {
-  .tt-stock .stock-finder { position: static; }
   .tt-stock #stockEditor { padding-block:8px max(8px,env(safe-area-inset-bottom)); }
   .tt-stock #stockEditor #title { font-size:1.0625rem;max-height:20dvh; }
   .tt-stock #stockEditor #fields { gap:6px; }
   .tt-stock #stockEditor .tt-form-body { padding-block:2px; }
   .tt-stock #stockEditor .tt-footer { margin-top:4px;padding-top:4px; }
 }
-@media screen and (min-width:550px) and (max-height:480px) and (pointer:coarse) {
-  .tt-stock .stock-finder { grid-template-columns:1fr 1.5fr;align-items:center; }
-  .tt-stock .tt-heading input { display:inline-block;margin:0 0 0 7px; }
-  .tt-stock h1 { font-size:1.25rem; }
-}
-
-/* One physical count occupies the full metrics row on all screen sizes. */
-.tt-stock #items .stock-metrics.total-only { grid-template-columns:minmax(0,1fr); }
-.tt-stock #items .stock-metrics.total-only > div {
-  display:flex;
-  align-items:baseline;
-  flex-wrap:wrap;
-  gap:2px 10px;
-}
-.tt-stock #items .stock-metrics.total-only small { margin:0; }
-.tt-stock #items .stock-metrics.total-only strong { color:#115a42; font-size:1.05rem; }
 .tt-stock .count-comparison {
   display:flex;
   flex-wrap:wrap;
