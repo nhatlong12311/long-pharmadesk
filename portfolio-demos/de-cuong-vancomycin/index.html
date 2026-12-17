@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5faf9">
+<title>Đề cương ngừng sớm vancomycin tại ICU · Nguyễn Đăng Nhật Long</title>
+<meta name="description" content="Toàn văn đề cương nghiên cứu đoàn hệ tiến cứu về ngừng sớm vancomycin theo kinh nghiệm tại ICU. Bản dự thảo ngày 28/11/2026.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23006f65'/%3E%3Cpath stroke='white' stroke-width='5' d='M16 6v20M6 16h20'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#122f46;--teal:#006b60;--text:#263f53;--rule:#d5e5e1;--pale:#e7f5f1;--bar:66px;font-family:system-ui,sans-serif;color:var(--text);scroll-padding-top:calc(var(--bar) + 20px)}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f2f9f7 0,white 620px) no-repeat;color:var(--text)}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:.22em}
+:focus-visible{outline:3px solid #117a6d;outline-offset:3px}
+.wrap{width:min(1140px,91%);margin:auto}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--rule);z-index:2}
+header .wrap,.tools,.action,.return,.quick{display:flex;align-items:center;gap:12px}
+header .wrap{height:var(--bar);justify-content:space-between;font-size:14px;font-weight:600}
+.return{color:var(--ink);gap:9px}
+.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.action{gap:8px;padding:11px 18px;background:var(--teal);color:white;border-radius:9px}
+.action:hover{background:#09564f;text-decoration:none}
+#progress{position:absolute;bottom:-1px;left:0;width:100%;height:3px;background:var(--teal);transform:scaleX(0);transform-origin:left}
+main{display:grid;grid-template-columns:248px minmax(0,770px);gap:clamp(32px,6vw,86px);justify-content:center;padding:48px 0 90px}
+nav{position:sticky;top:calc(var(--bar) + 28px);align-self:start;max-height:calc(100vh - var(--bar) - 50px);overflow:auto;scrollbar-width:thin}
+nav h2,.eyebrow{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:var(--teal);margin:5px 0 17px}
+nav a{display:flex;align-items:baseline;gap:8px;margin:2px 0;border-radius:7px;padding:8px 12px;font-size:14px;line-height:1.4;color:#41586b}
+nav a:hover{background:#f2f7f6;text-decoration:none}
+nav a[aria-current]{background:#dff2ed;color:var(--teal);font-weight:650}
+nav a span{font-size:12px;font-variant-numeric:tabular-nums;color:#557571;min-width:19px}
+aside{display:none}
+article{min-width:0;font:18px/1.74 Georgia,"Times New Roman",serif;overflow-wrap:break-word}
+.eyebrow,.meta,.quick,.scroll,footer{font-family:system-ui,sans-serif}
+.eyebrow{display:flex;align-items:center;gap:12px;margin:1px 0 18px}
+.eyebrow::before{content:"";height:2px;width:31px;background:var(--teal)}
+h1,article h2,article h3{color:var(--ink);font-weight:500;line-height:1.2;text-wrap:pretty}
+h1{margin:0 0 22px;font-size:clamp(34px,3.35vw,49px);letter-spacing:-.028em}
+article h2{font-size:clamp(29px,2.6vw,36px);margin:0 0 20px;letter-spacing:-.02em}
+article h3{font-family:system-ui,sans-serif;font-size:20px;line-height:1.45;font-weight:650;margin:32px 0 14px}
+section{border-top:1px solid var(--rule);margin-top:36px;padding-top:30px}
+article p{margin:0 0 14px}
+strong{color:var(--ink)}
+.meta{font-size:15px;line-height:1.6;color:#485f70}
+.meta p{margin:6px 0}
+.meta p:last-child{font-weight:650;color:var(--teal)}
+.quick{font-size:14px;font-weight:650;gap:12px 26px;flex-wrap:wrap;margin:25px 0 0}
+.quick a{display:inline-flex;align-items:center;gap:7px}
+.quick a:first-child{border-bottom:1px solid #87bab0}
+article ul,article ol{padding-left:1.3em;margin:0 0 18px}
+li+li{margin-top:7px}
+li::marker{color:var(--teal)}
+#tieu-chi .criterion{margin:22px 0 12px;padding:10px 16px;border-left:3px solid var(--teal);background:#eff8f5;border-radius:0 7px 7px 0}
+#tieu-chi .criterion strong{color:var(--teal)}
+.scroll{max-width:100%;overflow:auto;font-size:14px;line-height:1.55;margin:14px 0 26px;border:1px solid var(--rule);border-radius:10px;scrollbar-width:thin}
+table{width:100%;border-collapse:collapse;min-width:540px}
+#outcomes table{min-width:720px}
+#appendix table{min-width:0}
+th,td{text-align:left;vertical-align:top;padding:11px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+th{color:#164a46;background:#e0f1ec;font-weight:650}
+tbody tr:nth-child(even){background:#f6faf9}
+tbody tr:last-child td{border-bottom:0}
+#references{font-size:16px}
+footer{border-top:1px solid var(--rule);margin-top:34px;padding-top:25px;display:flex;justify-content:space-between;font-weight:600;font-size:15px;gap:15px;flex-wrap:wrap}
+@media(max-width:910px){
+  :root{--bar:59px;scroll-padding-top:125px}
+  main{display:block;max-width:760px;padding:28px 0 48px}
+  nav{display:none}
+  aside{display:block;position:sticky;top:var(--bar);background:white;padding:7px 4.5%;border-bottom:1px solid var(--rule);z-index:1}
+  select{width:100%;display:block;border:0;background:#edf7f4;color:#005e56;border-radius:7px;font:600 14px/1.35 system-ui,sans-serif;padding:9px}
+  article{font-size:18px;line-height:1.67}
+  .quick{margin-top:20px}
+  .eyebrow{font-size:11px;margin-bottom:14px}
+  .wrap{width:90%}
+  .meta{font-size:14px}
+}
+@media(max-width:520px){
+  .action{padding:10px 12px}
+  header .wrap{font-size:13px}
+  .return,.action{gap:6px}
+  .icon{width:17px;height:17px}
+  h1{font-size:31px}
+  .scroll{font-size:13px}
+  th,td{padding:8px}
+  .quick{gap:13px 20px}
+  section{padding-top:24px;margin-top:27px}
+  .author{display:none}
+}
+@page{size:A4;margin:18mm}
+@media print{
+  header,nav,aside,footer,.quick,.eyebrow{display:none}
+  body{background:white}
+  main{display:block;padding:0}
+  .wrap{width:100%}
+  article,#references,.meta{font-size:11pt;line-height:1.45}
+  h1{font-size:20pt}
+  article h2{font-size:16pt}
+  article h3{font-size:13pt}
+  h1,h2,h3,p:has(>strong:only-child){break-after:avoid}
+  tr{break-inside:avoid}
+  .scroll{overflow:visible;font-size:9pt}
+  table,#outcomes table{min-width:0}
+  th,td{padding:5pt}
+}
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="wrap">
+    <a class="return" href="/portfolio#vanco"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Portfolio<span class="author"> · Nguyễn Đăng Nhật Long</span></span></a>
+    <a class="action" href="de-cuong-vancomycin-icu.pdf" download><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-en="Download PDF">Tải PDF</span></a>
+  </div>
+  <div id="progress"></div>
+</header>
+<aside><select id="jump" aria-label="Chuyển đến mục"><option value="top">Mục lục đề cương</option>
+  <option value="context">01 · Đặt vấn đề</option>
+  <option value="objectives">02 · Giả thuyết và mục tiêu</option>
+  <option value="design">03 · Thiết kế nghiên cứu</option>
+  <option value="sampling">04 · Thời gian và chọn mẫu</option>
+  <option value="eligibility">05 · Đối tượng nghiên cứu</option>
+  <option value="tieu-chi">06 · Tiêu chí ngừng thuốc</option>
+  <option value="review">07 · Quy trình rà soát</option>
+  <option value="groups">08 · Phân nhóm và theo dõi</option>
+  <option value="outcomes">09 · Đo lường kết cục</option>
+  <option value="size">10 · Cỡ mẫu và tính khả thi</option>
+  <option value="analysis">11 · Thu thập và phân tích</option>
+  <option value="ethics">12 · Dữ liệu và đạo đức</option>
+  <option value="appendix">PL · Phụ lục</option>
+  <option value="references">TL · Tài liệu tham khảo</option>
+</select></aside>
+<main class="wrap">
+<nav aria-label="Mục lục">
+  <h2>Mục lục đề cương</h2>
+  <a href="#context"><span>01</span>Đặt vấn đề</a>
+  <a href="#objectives"><span>02</span>Giả thuyết và mục tiêu</a>
+  <a href="#design"><span>03</span>Thiết kế nghiên cứu</a>
+  <a href="#sampling"><span>04</span>Thời gian và chọn mẫu</a>
+  <a href="#eligibility"><span>05</span>Đối tượng nghiên cứu</a>
+  <a href="#tieu-chi"><span>06</span>Tiêu chí ngừng thuốc</a>
+  <a href="#review"><span>07</span>Quy trình rà soát</a>
+  <a href="#groups"><span>08</span>Phân nhóm và theo dõi</a>
+  <a href="#outcomes"><span>09</span>Đo lường kết cục</a>
+  <a href="#size"><span>10</span>Cỡ mẫu và tính khả thi</a>
+  <a href="#analysis"><span>11</span>Thu thập và phân tích</a>
+  <a href="#ethics"><span>12</span>Dữ liệu và đạo đức</a>
+  <a href="#appendix"><span>PL</span>Phụ lục</a>
+  <a href="#references"><span>TL</span>Tài liệu tham khảo</a>
+</nav>
+<article>
+<div class="eyebrow">Nghiên cứu lâm sàng · ICU</div>
+<h1>Đề cương: Ngừng sớm so với tiếp tục vancomycin theo kinh nghiệm tại ICU (không kém hơn về tử vong, biến chứng; so sánh AKI)</h1>
+<p><strong>Ngừng sớm so với tiếp tục vancomycin theo kinh nghiệm ở người bệnh hồi sức tích cực đủ tiêu chí ngừng thuốc sau đánh giá vi sinh: so sánh thời gian dùng thuốc, tính không kém hơn về tử vong và biến chứng nhiễm khuẩn, và tổn thương thận cấp</strong></p>
+<div class="meta">
+<p><em>Đề cương nghiên cứu đoàn hệ tiến cứu, đơn trung tâm, có nhóm so sánh đồng thời (phân tích theo mốc)</em></p>
+<p>Khoa Hồi sức tích cực và Khoa Dược • Bệnh viện [tên đơn vị]</p>
+<p>Bản dự thảo ngày 28/11/2026</p>
+</div>
+<div class="quick"><a href="#tieu-chi" data-en="Go to the four criteria">Xem 4 tiêu chí ngừng thuốc ↓</a><a href="de-cuong-vancomycin-icu.pdf"><span data-en="Open Vietnamese PDF">Mở bản PDF</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+<section id="context">
+<h2>1. Đặt vấn đề</h2>
+<p>Vancomycin tĩnh mạch thường được khởi trị theo kinh nghiệm khi nghi ngờ nhiễm khuẩn do tụ cầu vàng kháng methicillin (MRSA). Khi có kết quả vi sinh, bác sĩ phải cân nhắc giữa nguy cơ bỏ sót nhiễm khuẩn còn cần điều trị và nguy cơ của việc kéo dài phơi nhiễm thuốc. Tại ICU, sốc, thuốc độc thận dùng kèm và diễn biến chức năng thận đều có thể ảnh hưởng đến quyết định này.</p>
+<p>Trong đoàn hệ hồi cứu của Cowley và cộng sự (2019) trên 279 người bệnh viêm phổi bệnh viện có cấy hô hấp âm tính, 92 người ngừng điều trị kháng MRSA trong bốn ngày đầu. Nhóm tiếp tục dùng thuốc kháng MRSA dài hơn 5 ngày so với nhóm ngừng. Tỷ lệ tổn thương thận cấp (AKI) ở nhóm ngừng và nhóm tiếp tục lần lượt là 36% và 50%, thời gian nằm viện sau ngày mốc là 15 so với 20 ngày, và tử vong 28 ngày là 23% so với 28% (chênh lệch −5,5 điểm phần trăm; khoảng tin cậy 95% từ −16,1 đến 6,5). Trong nghiên cứu mô phỏng thử nghiệm đích của Gupta và cộng sự (2026) ở người bệnh nhiễm khuẩn huyết khởi phát tại cộng đồng, xuống thang phổ kháng MRSA đi kèm tử vong tương đương, ít ngày dùng kháng sinh hơn và thời gian nằm viện ngắn hơn.</p>
+<p>Thử nghiệm STOP-Vanc (Freiberg và cộng sự, 2026) trên 277 người bệnh ICU nghi viêm phổi cộng đồng cho thấy bổ sung PCR MRSA mũi vào chăm sóc thường quy chưa làm thay đổi rõ số giờ sống không dùng vancomycin trong bảy ngày. Ở thử nghiệm này, nhóm chứng chỉ dùng vancomycin trung bình 40,4 giờ tại một ICU đã có dược sĩ hỗ trợ xuống thang hằng ngày, nên thời gian dùng thuốc nền của từng đơn vị quyết định dư địa cải thiện.</p>
+<p>Các nghiên cứu quan sát về xuống thang kháng sinh dễ lệch về phía có lợi vì bác sĩ thường ngừng thuốc ở người bệnh đang cải thiện (Van Heijl và cộng sự, 2020). Ngoài ra, phần lớn các nghiên cứu này kết luận &quot;không khác biệt&quot; dựa trên kiểm định không có ý nghĩa thống kê. Một kết quả không có ý nghĩa thống kê không chứng minh được hai nhóm tương đương (Perneger và Gayet-Ageron, 2023); muốn kết luận ngừng sớm an toàn, cần định trước một biên không kém hơn và đối chiếu khoảng tin cậy với biên đó (Piaggio và cộng sự, 2012).</p>
+<p>Câu hỏi nghiên cứu: ở người bệnh ICU đã đủ tiêu chí ngừng vancomycin, nhóm được ngừng sớm so với nhóm tiếp tục có (a) thời gian phơi nhiễm vancomycin ngắn hơn bao nhiêu, (b) tử vong và biến chứng nhiễm khuẩn không kém hơn hay không, và (c) ít AKI hơn hay không.</p>
+</section>
+<section id="objectives">
+<h2>2. Giả thuyết và mục tiêu</h2>
+<p><strong>Giả thuyết.</strong> Ở người bệnh đủ tiêu chí ngừng, ngừng vancomycin sớm làm giảm thời gian phơi nhiễm thuốc, không kém hơn tiếp tục thuốc về tử vong và biến chứng nhiễm khuẩn, và đi kèm ít AKI hơn.</p>
+<p><strong>Mục tiêu chính (hai đồng kết cục chính).</strong></p>
+<ol>
+  <li><em>Sử dụng thuốc (so sánh vượt trội):</em> so sánh thời gian điều trị vancomycin tĩnh mạch theo kinh nghiệm của đợt đầu giữa nhóm ngừng sớm và nhóm tiếp tục.</li>
+  <li><em>An toàn (so sánh không kém hơn):</em> đánh giá nhóm ngừng sớm có không kém hơn nhóm tiếp tục về tử vong trong 28 ngày sau mốc phân nhóm, với biên không kém hơn 10 điểm phần trăm tuyệt đối.</li>
+</ol>
+<p><strong>Mục tiêu phụ then chốt (kiểm định theo thứ tự định trước).</strong></p>
+<ol>
+  <li><em>Biến chứng nhiễm khuẩn (không kém hơn):</em> nhiễm trùng ban đầu diễn tiến nặng trong 7 ngày hoặc nhiễm MRSA mới được xác nhận đến ngày 30; biên không kém hơn 10 điểm phần trăm.</li>
+  <li><em>AKI (vượt trội):</em> AKI mới trong 14 ngày sau mốc phân nhóm.</li>
+</ol>
+<p><strong>Mục tiêu phụ khác (so sánh mọi tiêu chí còn lại bằng ước lượng và khoảng tin cậy 95%, không kiểm định giả thuyết).</strong></p>
+<ul>
+  <li>thời gian còn nằm ICU và xác suất ra ICU còn sống đến ngày 7 và ngày 14;</li>
+  <li>thời gian còn nằm viện và xác suất ra viện còn sống đến ngày 28;</li>
+  <li>tử vong nội viện toàn đợt; AKI giai đoạn 2 trở lên hoặc phải điều trị thay thế thận;</li>
+  <li>đợt nhiễm khuẩn mới trong viện đến ngày 30; tái nhập ICU;</li>
+  <li>tổng số ngày có dùng vancomycin trong 14 ngày từ liều đầu, số ngày dùng thuốc kháng MRSA trong 7 ngày sau mốc và tỷ lệ dùng lại thuốc;</li>
+  <li>nhiễm <em>C. difficile</em> và lần đầu phân lập vi khuẩn kháng thuốc sau mốc phân nhóm;</li>
+  <li>xếp hạng kết cục tổng hợp lợi ích – nguy cơ (mục 9.11);</li>
+  <li>hoạt động tư vấn dược lâm sàng và lý do duy trì điều trị (mô tả).</li>
+</ul>
+</section>
+<section id="design">
+<h2>3. Thiết kế nghiên cứu</h2>
+<p>Nghiên cứu đoàn hệ tiến cứu, quan sát, đơn trung tâm tại khoa Hồi sức tích cực, Bệnh viện [tên đơn vị].</p>
+<ul>
+  <li><strong>Quần thể:</strong> người bệnh ICU còn dùng vancomycin theo kinh nghiệm tại giờ 48–72 và <em>đã đủ tiêu chí ngừng</em> (mục 6). Cả hai nhóm đều đủ tiêu chí; khác biệt duy nhất về phơi nhiễm là quyết định ngừng hay tiếp tục.</li>
+  <li><strong>Phơi nhiễm:</strong> tình trạng điều trị vancomycin (ngừng sớm hay tiếp tục) tại mốc phân nhóm, là thời điểm kết thúc cửa sổ quyết định 24 giờ sau khi người bệnh lần đầu đủ tiêu chí (mục 8).</li>
+  <li><strong>Khung suy luận:</strong> vượt trội cho thời gian dùng vancomycin và AKI; không kém hơn với biên định trước cho tử vong và biến chứng nhiễm khuẩn. Cách phối hợp một kết cục lợi ích về sử dụng kháng sinh với một kết cục an toàn không kém hơn về tử vong đã được dùng trong các thử nghiệm PRORATA (Bouadma và cộng sự, 2010) và ADAPT-Sepsis (Dark và cộng sự, 2025).</li>
+  <li><strong>Phân tích theo mốc:</strong> mọi so sánh kết cục lâm sàng bắt đầu từ mốc phân nhóm để tránh sai lệch thời gian bất tử (Hazard và cộng sự, 2025).</li>
+  <li><strong>Vai trò của nghiên cứu:</strong> nghiên cứu không phân bổ điều trị. Bác sĩ điều trị quyết định ngừng hay tiếp tục thuốc. Rà soát của dược sĩ lâm sàng là [hoạt động thường quy của khoa / hoạt động mới triển khai cùng nghiên cứu — cần chốt, vì ảnh hưởng đến cách trình hội đồng đạo đức].</li>
+</ul>
+<p>Báo cáo kết quả theo hướng dẫn STROBE cho nghiên cứu đoàn hệ; phần không kém hơn trình bày theo nguyên tắc của CONSORT mở rộng cho thử nghiệm không kém hơn (Piaggio và cộng sự, 2012).</p>
+</section>
+<section id="sampling">
+<h2>4. Thời gian và phương pháp chọn mẫu</h2>
+<p>Tuyển liên tiếp mọi đợt điều trị đủ điều kiện, bắt đầu sau khi có phê duyệt và hoàn tất giai đoạn chuẩn bị (dự kiến từ 01/12/2026), kết thúc tuyển ngày 30/09/2027.</p>
+<p>Mỗi ca được theo dõi đến hết cửa sổ dài nhất của các kết cục (30 ngày sau mốc phân nhóm, trong thời gian còn nằm viện) và cập nhật tình trạng sống đến khi kết thúc đợt nằm viện. Với ca tuyển cuối cùng ngày 30/09/2027, cửa sổ 30 ngày kết thúc khoảng 30/10/2027.</p>
+<p>Nếu hạn nộp báo cáo là tháng 9/2027, ngày ngừng tuyển phải sớm hơn 31/08/2027 để còn thời gian theo dõi 30 ngày, thẩm định biến cố và khóa dữ liệu. Phương án này cần được chốt trước khi bắt đầu. Thời gian tuyển có thể phải kéo dài theo kết quả tính cỡ mẫu ở mục 10.</p>
+</section>
+<section id="eligibility">
+<h2>5. Đối tượng nghiên cứu</h2>
+<p><strong>Tiêu chuẩn chọn.</strong> Đủ tất cả các điều kiện sau:</p>
+<ul>
+  <li>từ 18 tuổi, đang điều trị tại ICU;</li>
+  <li>dùng vancomycin tĩnh mạch theo kinh nghiệm và còn y lệnh hiệu lực khi đánh giá ở giờ 48–72 tính từ liều đầu;</li>
+  <li>đủ tiêu chí vi sinh và lâm sàng để ngừng theo mục 6.</li>
+</ul>
+<p>Lấy đợt đầu tiên đủ điều kiện của mỗi người bệnh. Tuyển cả ca ngoài giờ làm việc của dược sĩ và ca thuộc ê-kíp khác.</p>
+<p><strong>Tiêu chuẩn loại.</strong></p>
+<ul>
+  <li>vancomycin dùng dự phòng hoặc dùng đường uống;</li>
+  <li>đã xác định tác nhân cần vancomycin;</li>
+  <li>còn chỉ định độc lập phải duy trì thuốc, ví dụ nghi viêm nội tâm mạc, nhiễm khuẩn liên quan vật liệu nhân tạo hoặc nhiễm khuẩn huyết chưa được đánh giá đầy đủ.</li>
+</ul>
+<p>Ghi riêng số ca và lý do đối với: bị loại, thiếu dữ liệu, ngừng vancomycin trước giờ 48, tử vong hoặc chuyển viện trước mốc phân nhóm. Người đang lọc máu chu kỳ vẫn được tuyển và tham gia các kết cục ngoài thận.</p>
+</section>
+<section id="tieu-chi">
+<h2>6. Tiêu chí ngừng vancomycin tại giờ 48–72</h2>
+<p>Đánh giá ở giờ 48–72 tính từ liều đầu. Ghi riêng giờ lấy mẫu, giờ labo trả kết quả sơ bộ hoặc cuối cùng và thời gian mẫu thực sự được nuôi cấy. Với mỗi tiêu chí, ghi &quot;đạt&quot;, &quot;chưa đạt&quot; hoặc &quot;thiếu thông tin&quot;.</p>
+<p class="criterion"><strong>Tiêu chí 1 – Bệnh phẩm phù hợp và kết quả vi sinh cho phép ngừng.</strong></p>
+<ul>
+  <li>Có bệnh phẩm phù hợp và đạt chất lượng theo ổ nghi nhiễm. Đối chiếu cấy máu khi có chỉ định cùng kết quả tại ổ nhiễm.</li>
+  <li>Labo xác nhận thời gian nuôi cấy đủ để diễn giải kết quả tại mốc rà soát. Ghi kháng sinh đã dùng trước khi lấy mẫu.</li>
+  <li>Kết quả chưa ghi nhận MRSA hoặc tác nhân Gram dương khác cần vancomycin, hoặc đã xác định tác nhân có thể chuyển sang điều trị đích phù hợp.</li>
+  <li>Với <em>Enterococcus</em> kháng ampicillin hoặc tụ cầu coagulase âm kháng methicillin, bác sĩ đánh giá vai trò gây bệnh, kháng sinh đồ và chỉ định điều trị cụ thể.</li>
+</ul>
+<p class="criterion"><strong>Tiêu chí 2 – Điều kiện bổ sung theo ổ nhiễm.</strong></p>
+<ul>
+  <li>Viêm phổi: ghi loại bệnh phẩm hô hấp và kết quả sàng lọc MRSA mũi nếu có.</li>
+  <li>Viêm phổi liên quan thở máy: yêu cầu bệnh phẩm hô hấp dưới đạt chất lượng và kết quả phù hợp; sàng lọc mũi âm tính đơn độc chưa đủ (Kalil và cộng sự, 2016; Parente và cộng sự, 2018).</li>
+  <li>Ổ ngoài phổi: căn cứ vào bệnh phẩm tại ổ nghi nhiễm và cấy máu khi thích hợp.</li>
+</ul>
+<p>Giá trị tiên đoán âm phụ thuộc quần thể, tỷ lệ MRSA tại đơn vị và loại xét nghiệm (Metlay và cộng sự, 2019; Kalil và cộng sự, 2016; Parente và cộng sự, 2018).</p>
+<p class="criterion"><strong>Tiêu chí 3 – Lâm sàng ổn định hoặc cải thiện.</strong> Ghi diễn biến vận mạch, huyết động, nhu cầu oxy hoặc hỗ trợ thông khí so với lần đánh giá trước, cùng nhận định của bác sĩ. Khuyến cáo ATS/IDSA 2019 về đánh giá xuống thang sau 48 giờ được xây dựng cho viêm phổi cộng đồng (Metlay và cộng sự, 2019); nghiên cứu này áp dụng mốc đó như một quy ước vận hành cho các ổ nhiễm khác.</p>
+<p class="criterion"><strong>Tiêu chí 4 – Không còn chỉ định khác cần vancomycin.</strong> Bác sĩ đã rà soát các tiêu chuẩn loại ở mục 5.</p>
+<p><strong>Mốc đủ tiêu chí.</strong> Là thời điểm đầu tiên trong khoảng giờ 48–72 mà cả bốn tiêu chí cùng đạt, xét theo thông tin có sẵn lúc đó. Nhóm nghiên cứu xác định mốc này theo cùng một quy tắc cho mọi ca, dựa trên giờ trả kết quả vi sinh và ghi nhận lâm sàng, không dựa vào giờ bác sĩ ra quyết định ngừng. Ca chưa đủ tiêu chí đến hết giờ 72 không vào đoàn hệ và được ghi trong sổ sàng lọc.</p>
+<p>Các ca thiếu bằng chứng được ghi vào sổ sàng lọc để thẩm định. Chốt tiêu chí chất lượng bệnh phẩm và cách diễn giải kết quả sơ bộ với khoa Vi sinh trước khi tuyển.</p>
+</section>
+<section id="review">
+<h2>7. Quy trình rà soát của dược sĩ lâm sàng</h2>
+<ul>
+  <li>Dược sĩ rà danh sách người bệnh dùng vancomycin vào các ngày phụ trách (dự kiến 5 ngày/tuần, xác nhận theo lịch thực tế).</li>
+  <li>Tại giờ 48–72, dược sĩ lập phiếu đánh giá và trao đổi với bác sĩ khi tiếp cận được ca.</li>
+  <li>Ghi ngày giờ đề xuất, nội dung đề xuất (ngừng, tiếp tục hoặc chuyển thuốc), mức chấp nhận và lý do quyết định.</li>
+  <li>Bác sĩ điều trị quyết định cuối cùng.</li>
+  <li>Chỉ định sàng lọc mũi thực hiện theo thẩm quyền và quy trình bệnh viện.</li>
+  <li>Sổ sàng lọc toàn khoa bao gồm cả ngày ngoài lịch dược sĩ. Với mỗi ca, ghi rõ có hay không được dược sĩ rà soát trong cửa sổ quyết định.</li>
+  <li>Nếu có giai đoạn chạy thử, chốt ngày kết thúc trước khi tuyển chính thức.</li>
+</ul>
+</section>
+<section id="groups">
+<h2>8. Nhóm so sánh đồng thời và mốc theo dõi</h2>
+<p><strong>Cửa sổ quyết định.</strong> Bắt đầu tại mốc đủ tiêu chí và kéo dài 24 giờ. Thời điểm kết thúc cửa sổ là <strong>mốc phân nhóm</strong>.</p>
+<p><strong>Phân nhóm tại mốc.</strong></p>
+<ul>
+  <li><em>Nhóm ngừng sớm:</em> có y lệnh ngừng vancomycin trong cửa sổ và vẫn ngừng tại mốc phân nhóm.</li>
+  <li><em>Nhóm tiếp tục:</em> còn chỉ định điều trị tại mốc phân nhóm, kể cả trường hợp tạm giữ liều để chỉnh nồng độ nhưng vẫn có kế hoạch tiếp tục.</li>
+  <li>Đối chiếu y lệnh, giờ dùng liều cuối và lý do. Trường hợp không xác định được ý định điều trị được thẩm định và báo cáo riêng.</li>
+  <li>Với nhóm tiếp tục, ghi lý do bác sĩ chưa ngừng dù đã đủ tiêu chí. Thông tin này cho biết hai nhóm khác nhau ở điểm nào ngoài bộ tiêu chí.</li>
+</ul>
+<p><strong>Nguyên tắc theo dõi.</strong></p>
+<ul>
+  <li>So sánh kết cục thực hiện ở người còn sống và xác định được tình trạng điều trị tại mốc phân nhóm.</li>
+  <li>Thời gian dùng vancomycin được tính từ liều đầu ở cả hai nhóm. Các kết cục lâm sàng (tử vong, biến chứng nhiễm khuẩn, AKI, thời gian nằm ICU, nằm viện) được tính từ mốc phân nhóm.</li>
+  <li>Biến cố xảy ra trong cửa sổ quyết định (tử vong, chuyển viện, AKI, diễn tiến nặng) được ghi vào sơ đồ tuyển mẫu và không tính là kết cục của phân tích chính. Phân tích độ nhạy bắt đầu từ mốc đủ tiêu chí (mục 8.2 của Kế hoạch phân tích thống kê) có tính các biến cố này; diễn tiến nặng trong cửa sổ được thẩm định theo cùng cách với mục 9.3, so với tình trạng tại mốc đủ tiêu chí.</li>
+  <li>Giữ nhóm ban đầu khi có thay đổi thuốc về sau (phân tích theo quyết định tại mốc). Người ngừng vancomycin sau mốc vẫn thuộc nhóm tiếp tục, người khởi lại thuốc vẫn thuộc nhóm ngừng sớm. Ghi ngày giờ của mọi thay đổi này để làm phân tích theo điều trị thực nhận (mục 11).</li>
+  <li>Ghi riêng các ca chuyển ngay sang linezolid hoặc thuốc kháng MRSA khác.</li>
+  <li>Người bệnh chuyển khoa trong viện vẫn được theo dõi qua hồ sơ nội viện.</li>
+  <li>Thời gian dùng thuốc của các ca đủ tiêu chí nhưng không phân nhóm được vẫn được thu thập và mô tả riêng.</li>
+</ul>
+<p><strong>Kiểm tra độ tin cậy của phân loại.</strong> Lấy mẫu ngẫu nhiên 10–20% hồ sơ ở cả hai nhóm để hai người đánh giá độc lập tiêu chí chọn mẫu, dùng cùng biểu mẫu và chỉ thông tin có tại thời điểm quyết định. Ghi tỷ lệ đồng thuận, hệ số kappa khi ước tính được và cách giải quyết bất đồng.</p>
+</section>
+<section id="outcomes">
+<h2>9. Định nghĩa và đo lường kết cục</h2>
+<p><strong>Bảng tóm tắt kết cục, loại so sánh và mẫu số</strong></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Kết cục nghiên cứu"><table>
+<thead>
+<tr><th><strong>Kết cục</strong></th><th><strong>Vai trò và loại so sánh</strong></th><th><strong>Mốc bắt đầu</strong></th><th><strong>Cửa sổ</strong></th><th><strong>Mẫu số</strong></th></tr>
+</thead><tbody>
+<tr><td>Thời gian dùng vancomycin</td><td>Đồng kết cục chính; vượt trội</td><td>Liều đầu</td><td>Đến liều cuối của đợt kinh nghiệm</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Tử vong (gồm xin về hấp hối)</td><td>Đồng kết cục chính; không kém hơn, biên 10 điểm %</td><td>Mốc phân nhóm</td><td>28 ngày</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Biến chứng nhiễm khuẩn</td><td>Phụ then chốt; không kém hơn, biên 10 điểm %</td><td>Mốc phân nhóm</td><td>7 ngày (diễn tiến nặng), 30 ngày (MRSA mới)</td><td>Ca phân nhóm được</td></tr>
+<tr><td>AKI mới</td><td>Phụ then chốt; vượt trội</td><td>Mốc phân nhóm</td><td>14 ngày</td><td>Ca chưa có AKI, không điều trị thay thế thận, xác định được creatinin nền</td></tr>
+<tr><td>AKI giai đoạn ≥ 2 hoặc điều trị thay thế thận</td><td>Phụ; ước lượng</td><td>Mốc phân nhóm</td><td>14 ngày</td><td>Như AKI mới</td></tr>
+<tr><td>Thời gian còn nằm ICU; ra ICU còn sống</td><td>Phụ; ước lượng</td><td>Mốc phân nhóm</td><td>Ngày 7 và 14</td><td>Ca còn nằm ICU tại mốc</td></tr>
+<tr><td>Thời gian còn nằm viện; ra viện còn sống</td><td>Phụ; ước lượng</td><td>Mốc phân nhóm</td><td>Ngày 28</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Tử vong nội viện toàn đợt</td><td>Phụ; ước lượng</td><td>Mốc phân nhóm</td><td>Đến khi kết thúc đợt nằm viện</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Đợt nhiễm khuẩn mới</td><td>Phụ; ước lượng</td><td>Mốc phân nhóm</td><td>30 ngày, trong viện</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Tổng số ngày có dùng vancomycin, gồm cả khởi lại</td><td>Phụ; ước lượng</td><td>Liều đầu</td><td>14 ngày</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Số ngày dùng thuốc kháng MRSA</td><td>Phụ; ước lượng</td><td>Mốc phân nhóm</td><td>7 ngày</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Dùng lại vancomycin hoặc thuốc kháng MRSA</td><td>Phụ; mô tả</td><td>Quyết định ngừng thực sự đầu tiên</td><td>7 ngày</td><td>Ca đã ngừng</td></tr>
+<tr><td><em>C. difficile</em> ; vi khuẩn kháng thuốc mới</td><td>Phụ; mô tả</td><td>Mốc phân nhóm</td><td>Đến khi kết thúc đợt nằm viện</td><td>Ca phân nhóm được</td></tr>
+<tr><td>Xếp hạng kết cục tổng hợp</td><td>Hỗ trợ</td><td>Mốc phân nhóm</td><td>28 ngày</td><td>Ca phân nhóm được</td></tr>
+</tbody></table></div>
+<h3>9.1. Đồng kết cục chính thứ nhất: thời gian điều trị vancomycin theo kinh nghiệm</h3>
+<p>Số giờ từ lúc bắt đầu truyền liều đầu đến lúc bắt đầu truyền liều cuối thực tế của đợt vancomycin kinh nghiệm đầu tiên.</p>
+<ul>
+  <li>Lấy giờ từ phiếu thực hiện thuốc, kể cả liều trước nhập ICU nếu cùng đợt.</li>
+  <li>Ghi riêng giờ quyết định ngừng và lý do kết thúc.</li>
+  <li>Nếu chuyển sang điều trị đích bằng chính vancomycin, lấy liều cuối thuộc giai đoạn kinh nghiệm.</li>
+  <li>Tạm giữ liều để chỉnh nồng độ rồi tiếp tục cùng chỉ định vẫn là cùng đợt. Khởi lại sau một quyết định ngừng thực sự là đợt mới.</li>
+  <li>Nếu tử vong khi đang điều trị, ghi khoảng thời gian đã thực dùng và nguyên nhân kết thúc đợt.</li>
+  <li>Nếu chuyển viện khi còn dùng và không xác minh được liều cuối, đánh dấu chưa quan sát đủ thời gian.</li>
+  <li>Thời gian được tính từ liều đầu ở cả hai nhóm, tức tổng thời gian của đợt điều trị, cùng cách báo cáo với các nghiên cứu tại ICU (Diep và cộng sự, 2021; Lin và cộng sự, 2025). Cả hai nhóm đều đã dùng thuốc khoảng 48–72 giờ trước mốc đủ tiêu chí, nên chênh lệch giữa hai nhóm chỉ phát sinh sau mốc này.</li>
+</ul>
+<p><strong>Cách hiểu.</strong> Hai nhóm được chia theo việc ngừng hay tiếp tục thuốc, nên nhóm ngừng sớm gần như chắc chắn có thời gian dùng ngắn hơn. Kết cục này xác nhận hai nhóm thực sự khác nhau về phơi nhiễm và cho biết <em>độ lớn</em> của chênh lệch (số giờ vancomycin tránh được cho mỗi ca ngừng sớm). Nếu chênh lệch nhỏ, mọi so sánh lâm sàng phía sau đều khó diễn giải. Bằng chứng về an toàn và lợi ích dựa vào các kết cục ở mục 9.2–9.4.</p>
+<p><strong>Chỉ số hỗ trợ.</strong></p>
+<ul>
+  <li><em>Tổng số ngày có dùng vancomycin trong 14 ngày từ liều đầu</em>, tính cả các đợt khởi lại. Chỉ số này cho biết phần thời gian tiết kiệm được có bị mất đi do phải dùng lại thuốc hay không.</li>
+  <li><em>Số giờ từ liều đầu đến giờ y lệnh ngừng.</em> Ở người bệnh dùng liều giãn cách theo nồng độ (suy thận, lọc máu), khoảng cách giữa liều đầu và liều cuối có thể ngắn hơn thời gian phơi nhiễm thực; một liều duy nhất tương ứng 0 giờ theo quy ước liều đầu – liều cuối.</li>
+</ul>
+<p>Vì tiêu chuẩn chọn yêu cầu còn y lệnh tại giờ 48–72, thời gian dùng thuốc trong nghiên cứu là thời gian <em>có điều kiện</em> ở những đợt kéo dài đến mốc rà soát. Thời gian dùng của các đợt ngừng trước giờ 48 được mô tả riêng trong sơ đồ tuyển mẫu.</p>
+<h3>9.2. Đồng kết cục chính thứ hai: tử vong trong 28 ngày sau mốc phân nhóm (không kém hơn)</h3>
+<p><strong>Định nghĩa biến cố.</strong> Tử vong do mọi nguyên nhân tại bệnh viện nghiên cứu, hoặc xin về trong tình trạng hấp hối, trong 28 ngày kể từ mốc phân nhóm. Tiêu chí &quot;xin về hấp hối&quot; được thống nhất bằng văn bản trước khi tuyển.</p>
+<ul>
+  <li>Theo dõi toàn bộ người bệnh, kể cả sau chuyển khoa hoặc tái nhập ICU. Ghi tình trạng sống, ngày và hình thức ra viện.</li>
+  <li>Người ra viện còn sống do cải thiện trước ngày 28 được tính là còn sống tại ngày 28. [Nếu khả thi, xác minh tình trạng sống ngày 28 qua điện thoại — cần chốt.]</li>
+  <li>Chuyển viện khi bệnh còn nặng được ghi riêng cùng tình trạng sinh tồn khi rời viện; phân tích độ nhạy coi các ca này là biến cố.</li>
+</ul>
+<p><strong>Lý do gộp xin về hấp hối.</strong> Trong so sánh không kém hơn, bỏ sót tử vong làm hai nhóm trông giống nhau hơn và đẩy kết quả về phía kết luận &quot;không kém hơn&quot; (Mauri và D&#x27;Agostino, 2017). Gộp xin về hấp hối là lựa chọn thận trọng. Tử vong nội viện đơn thuần được báo cáo kèm theo.</p>
+<p><strong>Biên không kém hơn.</strong> 10 điểm phần trăm tuyệt đối cho hiệu (nhóm ngừng sớm − nhóm tiếp tục). Đây là biên dùng cho tử vong trong thử nghiệm PRORATA về ngừng kháng sinh theo procalcitonin tại ICU (Bouadma và cộng sự, 2010), thử nghiệm 8 so với 15 ngày kháng sinh trong viêm phổi liên quan thở máy (Chastre và cộng sự, 2003) và các thử nghiệm thuốc điều trị viêm phổi bệnh viện (Talbot và cộng sự, 2019). Các thử nghiệm lớn gần đây dùng biên hẹp hơn: 5,4 điểm ở ADAPT-Sepsis (Dark và cộng sự, 2025) và 4 điểm ở BALANCE (BALANCE Investigators, 2025). Biên 10 điểm vì vậy là mức rộng nhất còn có tiền lệ; không nới rộng biên để phù hợp với số ca tuyển được (Totton và cộng sự, 2024).</p>
+<h3>9.3. Biến chứng nhiễm khuẩn (kết cục phụ then chốt, không kém hơn)</h3>
+<p>Kết cục gộp, xảy ra khi có ít nhất một trong hai thành phần sau. Báo cáo cả kết cục gộp và từng thành phần.</p>
+<p><strong>Thành phần 1 – Nhiễm trùng ban đầu diễn tiến nặng trong 7 ngày.</strong> Có bằng chứng lâm sàng hoặc vi sinh cho thấy ổ nhiễm ban đầu còn hoạt động hoặc tiến triển, kèm ít nhất một dấu hiệu mới so với mốc phân nhóm:</p>
+<ul>
+  <li>xuất hiện sốc nhiễm khuẩn theo Sepsis-3: cần thuốc vận mạch để duy trì huyết áp trung bình từ 65 mmHg và lactat trên 2 mmol/L dù đã bù dịch đủ (Singer và cộng sự, 2016);</li>
+  <li>phải bắt đầu thở máy xâm nhập do suy hô hấp liên quan nhiễm trùng;</li>
+  <li>điểm SOFA tăng ít nhất 2 điểm do nhiễm trùng.</li>
+</ul>
+<p><strong>Thành phần 2 – Nhiễm MRSA mới được xác nhận, trong viện, đến ngày 30.</strong> Cần đủ ba điều kiện: bệnh phẩm lấy sau mốc phân nhóm, kết quả xác nhận MRSA và biểu hiện nhiễm khuẩn phù hợp. Hai người đánh giá các ca nghi ngờ để phân biệt nhiễm khuẩn với mang khuẩn. Ghi giờ lấy mẫu nếu kết quả trả muộn.</p>
+<p><strong>Thẩm định.</strong> Ghi giờ, tiêu chí đầu tiên, căn cứ quy kết và nguyên nhân cạnh tranh. Hai bác sĩ thẩm định độc lập, che thông tin nhóm khi khả thi và hội ý khi bất đồng. Ca thiếu bằng chứng ghi là chưa xác định. Ghi riêng nhiễm khuẩn mới ở ổ khác và thay đổi kháng sinh theo kinh nghiệm. Chốt tiêu chí và thử độ nhất quán trên hồ sơ mẫu trước khi tuyển.</p>
+<p><strong>Biên không kém hơn.</strong> 10 điểm phần trăm tuyệt đối. Nếu khảo sát khả thi cho thấy tỷ lệ biến cố nền dưới 15%, biên tuyệt đối 10 điểm là quá rộng so với tỷ lệ nền và cần được thu hẹp trước khi tuyển (Talbot và cộng sự, 2019).</p>
+<p>Khởi lại thuốc kháng MRSA không nằm trong kết cục gộp này, vì nhóm tiếp tục ít có cơ hội &quot;khởi lại&quot; hơn nhóm ngừng sớm. Chỉ số này được báo cáo riêng ở mục 9.8.</p>
+<h3>9.4. AKI mới mắc (kết cục phụ then chốt, vượt trội)</h3>
+<p>Dùng thành phần creatinin huyết thanh của KDIGO (2012); không dùng tiêu chí nước tiểu.</p>
+<p><strong>Định nghĩa biến cố.</strong> Trong 14 ngày sau mốc phân nhóm (hoặc đến khi ra viện hay tử vong nếu sớm hơn), lần đầu tiên có một trong các dấu hiệu:</p>
+<ul>
+  <li>creatinin tăng ít nhất 0,3 mg/dL (26,5 µmol/L) trong vòng 48 giờ;</li>
+  <li>creatinin đạt ít nhất 1,5 lần mức nền, khi sự gia tăng này đã biết hoặc được cho là xảy ra trong vòng 7 ngày;</li>
+  <li>bắt đầu điều trị thay thế thận.</li>
+</ul>
+<p><strong>Phân độ.</strong> Giai đoạn 1: tăng ít nhất 0,3 mg/dL hoặc 1,5–1,9 lần mức nền. Giai đoạn 2: 2,0–2,9 lần. Giai đoạn 3: từ 3,0 lần, hoặc creatinin từ 4,0 mg/dL (353,6 µmol/L), hoặc bắt đầu điều trị thay thế thận. <strong>AKI giai đoạn 2 trở lên hoặc điều trị thay thế thận</strong> là kết cục phụ định trước, vì AKI giai đoạn 1 nhạy với tần suất xét nghiệm (Oliveira và cộng sự, 2024) và một phân tích tại ICU chỉ thấy vancomycin liên quan đến AKI mức độ nhẹ khi nồng độ đáy không vượt 20 mg/L (Arnaud và Libório, 2020).</p>
+<p><strong>Creatinin nền (đề xuất, chốt trước khi tuyển).</strong></p>
+<ul>
+  <li>Ưu tiên giá trị ổn định trước đợt bệnh nếu có trong hồ sơ.</li>
+  <li>Nếu không có, dùng giá trị thấp nhất trong đợt nằm viện trước mốc phân nhóm.</li>
+  <li>Nếu không xác định được bằng hai cách trên, ghi &quot;chưa xác định&quot;.</li>
+</ul>
+<p><strong>Mẫu số.</strong> Loại khỏi mẫu số AKI mới các ca đã có AKI tại mốc phân nhóm, đang điều trị thay thế thận hoặc không xác định được creatinin nền. Ghi số ca và lý do theo nhóm.</p>
+<p><strong>Đo lường.</strong> Dùng cùng đơn vị và chuỗi xét nghiệm có ngày giờ. Creatinin lấy từ chăm sóc thường quy; ghi số lần đo ở mỗi nhóm để đánh giá khác biệt về mức độ giám sát. Ghi beta-lactam dùng kèm tại mốc (đặc biệt piperacillin-tazobactam), vì phối hợp này làm tăng AKI so với phối hợp cefepime hoặc meropenem (Pan và cộng sự, 2025).</p>
+<p><strong>Kỳ vọng thực tế.</strong> Trong một nghiên cứu mô phỏng thử nghiệm đích tại ICU, đường cong AKI của nhóm dùng vancomycin và nhóm dùng thuốc thay thế chồng lên nhau trong khoảng 2 ngày đầu rồi mới tách ra (Yasrebi-de Kom và cộng sự, 2025). Cả hai nhóm của nghiên cứu này đã dùng thuốc 48–96 giờ trước mốc, nên chênh lệch AKI chỉ có thể đến từ phần phơi nhiễm sau mốc.</p>
+<h3>9.5. Thời gian còn nằm ICU và ra ICU còn sống</h3>
+<p>Theo dõi từ mốc phân nhóm ở người còn nằm ICU tại mốc.</p>
+<ul>
+  <li>Biến cố quan tâm: lần đầu rời ICU còn sống trong đợt đó (chuyển xuống khoa có mức chăm sóc thấp hơn hoặc xuất viện do cải thiện).</li>
+  <li>Ghi ngày giờ vào và ra ICU, nơi chuyển đến, tử vong tại ICU, xin về trong tình trạng hấp hối, chuyển ngang sang ICU khác và tái nhập ICU. Ghi lý do chậm chuyển nếu có.</li>
+  <li>Người đã chuyển khoa còn sống trước mốc phân nhóm vẫn vào phân tích tử vong và thời gian nằm viện nhưng không thuộc tập nguy cơ của kết cục này.</li>
+  <li>Mô tả thêm tổng thời gian đợt ICU tính từ lúc nhập để đối chiếu với thực hành báo cáo của khoa.</li>
+</ul>
+<h3>9.6. Thời gian còn nằm viện và ra viện còn sống</h3>
+<p>Theo dõi từ mốc phân nhóm ở mọi ca phân nhóm được.</p>
+<ul>
+  <li>Biến cố quan tâm: ra viện còn sống (về nhà hoặc chuyển tuyến dưới do cải thiện).</li>
+  <li>Ghi ngày giờ ra viện và hình thức ra viện. Tử vong nội viện và xin về trong tình trạng hấp hối là biến cố cạnh tranh. Chuyển viện khi bệnh còn nặng được ghi riêng.</li>
+  <li>Mô tả thêm tổng thời gian nằm viện tính từ lúc nhập viện.</li>
+  <li>Mốc ngày 28 được chọn vì 28 và 90 ngày là hai mốc theo dõi thường dùng nhất cho kết cục số ngày không nằm viện trong các thử nghiệm hồi sức (Shackleton và cộng sự, 2025), và trùng với mốc tử vong 28 ngày trong nghiên cứu của Cowley và cộng sự (2019). Người bệnh còn nằm viện sau ngày 28 được ghi là chưa ra viện tại mốc này.</li>
+</ul>
+<p>Thời gian nằm ICU và nằm viện đều tính từ mốc phân nhóm, vì thời gian nằm trước mốc không thể chịu ảnh hưởng của quyết định ngừng thuốc. Cowley và cộng sự (2019) cũng tính thời gian nằm viện sau ngày mốc.</p>
+<h3>9.7. Đợt nhiễm khuẩn mới (trong viện, đến ngày 30 sau mốc phân nhóm)</h3>
+<p>Là đợt nhiễm khuẩn xuất hiện sau khi đợt ban đầu đã được xác nhận cải thiện và hết dấu hiệu nhiễm khuẩn hoạt động. Thẩm định ngày khởi phát, ổ nhiễm, tác nhân nếu có và khả năng tái phát cùng ổ hoặc cùng tác nhân. Trường hợp chưa phân biệt được với nhiễm trùng ban đầu dai dẳng hoặc nặng lên (mục 9.3) được ghi riêng.</p>
+<h3>9.8. Sử dụng thuốc kháng MRSA và dùng lại thuốc</h3>
+<ul>
+  <li><strong>Số ngày dùng thuốc kháng MRSA:</strong> số ngày lịch có dùng ít nhất một thuốc kháng MRSA trong 7 ngày sau mốc phân nhóm, mỗi ngày tính tối đa một lần. Ghi riêng số ngày dùng linezolid và teicoplanin. Ghi ngày tử vong hoặc ra viện để diễn giải.</li>
+  <li><strong>Khởi lại vancomycin:</strong> tỷ lệ khởi lại vancomycin tĩnh mạch trong 7 ngày sau quyết định ngừng thực sự đầu tiên; mẫu số là các ca đã ngừng vancomycin. Báo cáo thêm theo cửa sổ 2–7 ngày sau ngừng để so sánh được với Cowley và cộng sự (2019).</li>
+  <li><strong>Dùng lại thuốc kháng MRSA bất kỳ:</strong> tỷ lệ dùng lại trong 7 ngày kể từ khi ngừng toàn bộ điều trị kháng MRSA; mẫu số là các ca đã ngừng toàn bộ phổ kháng MRSA.</li>
+  <li>Với cả hai chỉ số dùng lại, ghi ngày dùng lại, chỉ định, kết quả cấy liên quan, tử vong, ra viện và thời gian quan sát.</li>
+</ul>
+<h3>9.9. <em>C. difficile</em> và vi khuẩn kháng thuốc</h3>
+<p>Ghi nhiễm <em>C. difficile</em> và lần đầu phân lập vi khuẩn kháng thuốc sau mốc phân nhóm trong đợt nằm viện (gồm <em>Enterococcus</em> kháng vancomycin theo kháng sinh đồ). Ghi kết quả đã có trước mốc phân nhóm, loại bệnh phẩm, ngày lấy mẫu, số ca được xét nghiệm và nhận định nhiễm khuẩn hay mang khuẩn. Ghi &quot;thiếu&quot; khi chưa có dữ liệu xét nghiệm.</p>
+<h3>9.10. Chỉ số quy trình</h3>
+<ul>
+  <li>tỷ lệ ngừng trong cửa sổ 24 giờ trên các ca đủ điều kiện và đánh giá được;</li>
+  <li>tỷ lệ đề xuất của dược sĩ được chấp nhận trên số đề xuất đã trao đổi, và lý do từ chối;</li>
+  <li>tỷ lệ ngừng trong cửa sổ và thời gian dùng vancomycin ở ca có và ca không được dược sĩ rà soát (mô tả);</li>
+  <li>số lần định lượng nồng độ vancomycin.</li>
+</ul>
+<p>So sánh giữa ca có và ca không được dược sĩ rà soát chỉ mang tính mô tả, không kiểm định giả thuyết. Kết quả được trình bày kèm thứ trong tuần của mốc đủ tiêu chí, vì ca không được rà soát thường rơi vào ngày ngoài lịch dược sĩ (cuối tuần, ngày nghỉ), là những ngày kháng sinh phổ rộng vốn ít được ngừng hơn (Honda và cộng sự, 2021).</p>
+<h3>9.11. Xếp hạng kết cục tổng hợp lợi ích – nguy cơ (phân tích hỗ trợ)</h3>
+<p>Mỗi người bệnh được xếp vào một trong năm mức tại ngày 28 sau mốc phân nhóm, từ tốt nhất đến xấu nhất, theo cách xếp hạng có lồng AKI do Evans và cộng sự (2020) minh họa:</p>
+<ol>
+  <li>còn sống, không biến chứng nhiễm khuẩn, không AKI;</li>
+  <li>còn sống, không biến chứng nhiễm khuẩn, có AKI;</li>
+  <li>còn sống, có biến chứng nhiễm khuẩn, không AKI;</li>
+  <li>còn sống, có biến chứng nhiễm khuẩn và AKI;</li>
+  <li>tử vong (gồm xin về hấp hối).</li>
+</ol>
+<p>Báo cáo xác suất một người bệnh nhóm ngừng sớm có mức xếp hạng tốt hơn một người bệnh nhóm tiếp tục, kèm khoảng tin cậy 95%, và phân bố năm mức ở mỗi nhóm. Không dùng thời gian kháng sinh làm tiêu chí phân định khi đồng hạng, vì thời gian dùng vancomycin chính là điều phân biệt hai nhóm. Phân tích này tóm tắt cán cân lợi ích – nguy cơ trong một con số và không thay thế các so sánh ở mục 9.2–9.4.</p>
+</section>
+<section id="size">
+<h2>10. Cỡ mẫu và tính khả thi</h2>
+<p><strong>Khảo sát khả thi.</strong> Rà thử 20–30 đợt liên tiếp, kết hợp số liệu hồi cứu 12 tháng của khoa nếu có, để ước tính: tốc độ tuyển, tỷ lệ ngừng sớm trong số ca đủ tiêu chí, tỷ lệ tử vong hoặc xin về hấp hối trong 28 ngày, tỷ lệ biến chứng nhiễm khuẩn, tỷ lệ AKI, độ lệch chuẩn của số giờ dùng thuốc và độ đầy đủ của dữ liệu.</p>
+<p><strong>Kết cục quyết định cỡ mẫu là tử vong (không kém hơn).</strong> Công thức cho hai nhóm cỡ không bằng nhau, giả định tỷ lệ thật ở hai nhóm bằng nhau (Julious và Campbell, 2012):</p>
+<p>Số ca nhóm ngừng sớm = (1,96 + 0,84)² × [p(1 − p) + p(1 − p)/k] / Δ²</p>
+<p>với p là tỷ lệ tử vong dự kiến, Δ là biên không kém hơn, k là số ca nhóm tiếp tục trên mỗi ca nhóm ngừng sớm; α một phía 0,025 (tương đương khoảng tin cậy 95% hai phía), lực 80%.</p>
+<p>Giả định minh họa: tử vong 25% ở cả hai nhóm (Cowley và cộng sự ghi nhận 23–28% tại ngày 28), biên 10 điểm phần trăm.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Cỡ mẫu theo tỷ lệ phân nhóm"><table>
+<thead>
+<tr><th><strong>Tỷ lệ ngừng sớm : tiếp tục</strong></th><th><strong>Nhóm ngừng sớm</strong></th><th><strong>Nhóm tiếp tục</strong></th><th><strong>Tổng</strong></th></tr>
+</thead><tbody>
+<tr><td>1 : 1</td><td>294</td><td>294</td><td>588</td></tr>
+<tr><td>1 : 2</td><td>221</td><td>442</td><td>663</td></tr>
+<tr><td>1 : 3</td><td>196</td><td>588</td><td>784</td></tr>
+<tr><td>1 : 4</td><td>184</td><td>736</td><td>920</td></tr>
+</tbody></table></div>
+<p>Các con số này chưa cộng hao hụt do thiếu dữ liệu và do hiệu chỉnh bằng trọng số (nên cộng ít nhất 10%).</p>
+<p><strong>Độ nhạy của cỡ mẫu theo giả định (tỷ lệ 1 : 2).</strong></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Cỡ mẫu khi thay đổi giả định"><table>
+<thead>
+<tr><th><strong>Thay đổi giả định</strong></th><th><strong>Nhóm ngừng sớm</strong></th><th><strong>Nhóm tiếp tục</strong></th></tr>
+</thead><tbody>
+<tr><td>Tử vong nền 35% thay vì 25%</td><td>268</td><td>536</td></tr>
+<tr><td>α một phía 0,05 (khoảng tin cậy 90%), như PRORATA</td><td>174</td><td>348</td></tr>
+<tr><td>Biến chứng nhiễm khuẩn, tỷ lệ nền 20%, biên 10 điểm</td><td>189</td><td>378</td></tr>
+<tr><td>AKI vượt trội, 36% so với 50% như Cowley và cộng sự</td><td>143</td><td>286</td></tr>
+<tr><td>Thời gian dùng vancomycin, chênh 24 giờ, độ lệch chuẩn 48 giờ</td><td>60</td><td>120</td></tr>
+</tbody></table></div>
+<p><strong>Độ chính xác đạt được với các cỡ mẫu nhỏ hơn.</strong> Nửa độ rộng khoảng tin cậy 95% của chênh lệch tử vong (tử vong 25%, tỷ lệ 1 : 2):</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Độ chính xác theo cỡ mẫu"><table>
+<thead>
+<tr><th><strong>Nhóm ngừng sớm / tiếp tục</strong></th><th><strong>Nửa độ rộng khoảng tin cậy 95%</strong></th><th><strong>Ý nghĩa với biên 10 điểm</strong></th></tr>
+</thead><tbody>
+<tr><td>40 / 80</td><td>± 16,4 điểm %</td><td>Không kết luận được không kém hơn khi tử vong quan sát ở hai nhóm bằng nhau; chỉ đạt nếu nhóm ngừng sớm thấp hơn trên 6 điểm</td></tr>
+<tr><td>60 / 120</td><td>± 13,4 điểm %</td><td>Chỉ đạt nếu tử vong quan sát ở nhóm ngừng sớm thấp hơn trên 3 điểm</td></tr>
+<tr><td>100 / 200</td><td>± 10,4 điểm %</td><td>Chỉ đạt nếu tử vong quan sát ở nhóm ngừng sớm thấp hơn nhóm tiếp tục</td></tr>
+<tr><td>221 / 442</td><td>± 7,0 điểm %</td><td>Đủ lực 80% khi hai nhóm thật sự bằng nhau</td></tr>
+</tbody></table></div>
+<p><strong>Quy tắc quyết định sau khảo sát khả thi.</strong></p>
+<ul>
+  <li><em>Nếu số ca ngừng sớm dự kiến đạt mức cần thiết:</em> tiến hành như kế hoạch.</li>
+  <li><em>Nếu không đạt:</em> các lựa chọn theo thứ tự ưu tiên là (1) kéo dài thời gian tuyển; (2) mở rộng sang ICU khác hoặc bệnh viện khác dùng cùng bộ tiêu chí; (3) bổ sung một đoàn hệ hồi cứu của chính khoa, với điều kiện tiêu chí ngừng xác định lại được từ hồ sơ, và phân tích riêng trước khi gộp.</li>
+  <li><em>Nếu vẫn không đạt:</em> giữ nguyên biên và kế hoạch phân tích, báo cáo chênh lệch kèm khoảng tin cậy 95% đối chiếu với biên. Khi khoảng tin cậy vượt qua biên, kết luận ghi là &quot;chưa kết luận được về tính không kém hơn&quot;. Không viết &quot;không có sự khác biệt&quot; dựa trên p &gt; 0,05.</li>
+  <li>Không nới rộng biên, không đổi kết cục chính và không đổi thứ tự kiểm định sau khi đã thấy số liệu.</li>
+</ul>
+</section>
+<section id="analysis">
+<h2>11. Thu thập và phân tích số liệu</h2>
+<p><strong>Sơ đồ tuyển mẫu và mô tả nền.</strong> Lập sơ đồ từ toàn bộ đợt dùng vancomycin đến số ca đủ tiêu chí, số phân nhóm được và mẫu số riêng cho từng kết cục. Mô tả theo nhóm, kèm chênh lệch chuẩn hóa:</p>
+<ul>
+  <li>tuổi, bệnh nền, bệnh thận mạn, ổ nhiễm, loại bệnh phẩm;</li>
+  <li>tại mốc đủ tiêu chí (trước quyết định) và tại mốc phân nhóm: điểm SOFA, vận mạch, lactat, thở máy, creatinin;</li>
+  <li>diễn biến từ liều đầu đến mốc đủ tiêu chí: thay đổi SOFA, mới thở máy, mới dùng vận mạch, xu hướng creatinin;</li>
+  <li>kháng sinh dùng kèm tại mốc: tên beta-lactam (ghi riêng piperacillin-tazobactam), và việc ngừng hay thu hẹp kháng sinh Gram âm trong cùng cửa sổ;</li>
+  <li>thời gian dùng vancomycin đến mốc, nồng độ thuốc khi có, thuốc độc thận phối hợp;</li>
+  <li>có/không được dược sĩ rà soát, ê-kíp phụ trách, thứ trong tuần.</li>
+</ul>
+<p>Báo cáo số thiếu theo biến và theo nhóm.</p>
+<p><strong>Thứ tự kiểm định định trước.</strong> Một chuỗi kiểm định duy nhất theo thứ tự cố định; chỉ kiểm định bước sau khi bước trước đạt. Chi tiết ở Kế hoạch phân tích thống kê kèm theo.</p>
+<ul>
+  <li><em>Bước 1 (hai đồng kết cục chính, phải cùng đạt):</em> thời gian dùng vancomycin (vượt trội, hai phía, α 0,05) và tử vong 28 ngày (không kém hơn, một phía, α 0,025).</li>
+  <li><em>Bước 2:</em> biến chứng nhiễm khuẩn (không kém hơn, một phía, α 0,025).</li>
+  <li><em>Bước 3:</em> AKI mới (vượt trội, hai phía, α 0,05).</li>
+</ul>
+<p>Kết luận &quot;ngừng sớm theo bộ tiêu chí giảm phơi nhiễm vancomycin mà không kém an toàn&quot; chỉ được đưa ra khi cả hai đồng kết cục chính đều đạt. Mọi kết cục khác được trình bày bằng ước lượng và khoảng tin cậy 95%, không kèm tuyên bố có hay không có khác biệt.</p>
+<p><strong>Thời gian dùng vancomycin.</strong></p>
+<ul>
+  <li>Báo cáo trung vị và khoảng tứ phân vị ở mỗi nhóm; chênh lệch trung vị bằng ước lượng Hodges–Lehmann kèm khoảng tin cậy 95%; kiểm định Mann–Whitney hai phía.</li>
+  <li>So sánh thêm tổng số ngày có dùng vancomycin trong 14 ngày từ liều đầu theo cùng cách.</li>
+  <li>Phân tích độ nhạy sau khi loại các ca tử vong khi đang điều trị.</li>
+  <li>Mô tả trung vị thời gian dùng thuốc của toàn đoàn hệ đủ tiêu chí, kể cả ca không phân nhóm được.</li>
+</ul>
+<p><strong>Tử vong và biến chứng nhiễm khuẩn (không kém hơn).</strong></p>
+<ul>
+  <li>Ước tính hiệu nguy cơ (nhóm ngừng sớm − nhóm tiếp tục) và khoảng tin cậy 95% hai phía.</li>
+  <li><em>Không kém hơn</em> khi giới hạn trên của khoảng tin cậy nhỏ hơn 10 điểm phần trăm. <em>Chưa kết luận được</em> khi khoảng tin cậy chứa giá trị 10. <em>Kém hơn</em> khi toàn bộ khoảng tin cậy nằm trên biên. Nếu giới hạn dưới lớn hơn 0 nhưng khoảng tin cậy còn chứa biên, ghi là nguy cơ cao hơn ở nhóm ngừng sớm và chưa chứng minh được không kém hơn (Piaggio và cộng sự, 2012).</li>
+  <li>Nếu đã đạt không kém hơn và giới hạn trên nhỏ hơn 0, chỉ mô tả ước lượng và khoảng tin cậy. Nghiên cứu không tuyên bố tử vong thấp hơn ở nhóm ngừng sớm, vì nhiễu do chỉ định cùng chiều với kết quả này.</li>
+  <li>Trình bày hình khoảng tin cậy đối chiếu với đường biên cho từng kết cục.</li>
+  <li>Với biến chứng nhiễm khuẩn, tử vong và ra viện còn sống trước khi đạt tiêu chí là các biến cố cạnh tranh; báo cáo thêm xác suất tích lũy.</li>
+</ul>
+<p><strong>Kiểm soát nhiễu.</strong></p>
+<ul>
+  <li><em>Lý do phải hiệu chỉnh:</em> trong so sánh không kém hơn, không hiệu chỉnh các yếu tố tiên lượng làm tăng khả năng kết luận sai là &quot;không kém hơn&quot; (Nicholas và cộng sự, 2015). Người được ngừng thuốc thường là người đang cải thiện; khi mô phỏng thêm biến &quot;ổn định lâm sàng ngày 3&quot;, lợi ích tử vong biểu kiến của xuống thang trong một đoàn hệ viêm phổi giảm rõ (van Heijl và cộng sự, 2019).</li>
+  <li><em>Phương pháp chính:</em> điểm xu hướng với trọng số chồng lấp (Thomas và cộng sự, 2020). Trọng số này giới hạn trong khoảng 0–1, cân bằng chính xác các biến đưa vào mô hình và ổn định hơn trọng số nghịch đảo xác suất khi mẫu nhỏ. Quần thể mục tiêu là những người bệnh mà bác sĩ có thể chọn một trong hai cách xử trí.</li>
+  <li><em>Biến trong mô hình điểm xu hướng (định trước, đo tại hoặc trước mốc đủ tiêu chí, tức trước khi có quyết định ngừng hay tiếp tục):</em> thay đổi SOFA từ liều đầu đến mốc đủ tiêu chí, điểm SOFA tại mốc đủ tiêu chí, dùng vận mạch, thở máy, creatinin, piperacillin-tazobactam dùng kèm, ổ nhiễm (phổi hay ngoài phổi). Giá trị đo trong cửa sổ quyết định 24 giờ không dùng để hiệu chỉnh, vì có thể đã chịu ảnh hưởng của việc ngừng thuốc. Không đưa vào mô hình các biến chỉ dự đoán quyết định điều trị (có dược sĩ rà soát, thứ trong tuần). Số biến không vượt quá khoảng một biến cho mỗi 10 ca của nhóm nhỏ hơn; nếu nhóm ngừng sớm dưới 70 ca, gộp hoặc bỏ bớt theo thứ tự ưu tiên trên.</li>
+  <li><em>Trình bày:</em> ước lượng có trọng số là phân tích chính cho kết cục không kém hơn và AKI; ước lượng thô báo cáo song song. Khoảng tin cậy tính bằng bootstrap lấy mẫu lại trong từng nhóm, ước lượng lại điểm xu hướng ở mỗi lần lặp. Báo cáo chênh lệch chuẩn hóa trước và sau trọng số, gồm cả các biến ngoài mô hình.</li>
+  <li><em>Nhiễu chưa đo:</em> tính E-value cho việc dịch chuyển ước lượng đến đúng biên không kém hơn (VanderWeele và Ding, 2017), tức mức liên quan tối thiểu mà một yếu tố chưa đo cần có để biến kết luận &quot;không kém hơn&quot; thành &quot;chưa kết luận được&quot;.</li>
+</ul>
+<p><strong>Hai tập phân tích cho kết cục không kém hơn.</strong></p>
+<ul>
+  <li><em>Theo quyết định tại mốc (chính):</em> giữ nhóm ban đầu bất kể thay đổi về sau.</li>
+  <li><em>Theo điều trị thực nhận (độ nhạy):</em> kiểm duyệt người bệnh tại thời điểm rời chiến lược ban đầu (nhóm ngừng sớm khởi lại thuốc kháng MRSA; nhóm tiếp tục ngừng thuốc trong 48 giờ sau mốc). Dùng trọng số nghịch đảo xác suất kiểm duyệt theo điểm SOFA và thuốc vận mạch hằng ngày khi nhóm có từ 10 ca rời chiến lược; dưới mức này, phân tích là kiểm duyệt đơn thuần và kết luận phải ghi rõ điều đó (mục 3.4 và 8.1 của Kế hoạch phân tích thống kê). Để ước lượng được trọng số này, nhóm ngừng sớm được ghi số liệu lâm sàng hằng ngày đến ngày 14 sau mốc phân nhóm.</li>
+  <li>Chỉ kết luận không kém hơn khi hai tập phân tích cho cùng kết luận (Mauri và D&#x27;Agostino, 2017; Bai và cộng sự, 2021).</li>
+</ul>
+<p><strong>AKI.</strong></p>
+<ul>
+  <li>Ước tính xác suất tích lũy AKI mới trong 14 ngày sau mốc trong tập nguy cơ riêng; tử vong và ra viện là biến cố cạnh tranh. Báo cáo hiệu nguy cơ và khoảng tin cậy 95%.</li>
+  <li>Báo cáo riêng AKI giai đoạn 2 trở lên hoặc điều trị thay thế thận.</li>
+  <li>Phân tích độ nhạy: dùng creatinin tại mốc phân nhóm làm nền; phân tầng theo có hay không dùng piperacillin-tazobactam; so sánh số lần đo creatinin giữa hai nhóm.</li>
+</ul>
+<p><strong>Thời gian nằm ICU và nằm viện.</strong></p>
+<ul>
+  <li>Trình bày xác suất tích lũy ra ICU còn sống đến ngày 7 và ngày 14, và ra viện còn sống đến ngày 28, bằng ước lượng Aalen–Johansen; tử vong là biến cố cạnh tranh (Austin và cộng sự, 2024).</li>
+  <li>Trình bày thêm trung vị và khoảng tứ phân vị số ngày còn nằm ICU và còn nằm viện, tách theo tình trạng sống lúc ra; chênh lệch bằng ước lượng Hodges–Lehmann.</li>
+  <li>Báo cáo riêng các ca chuyển sang ICU bệnh viện khác khi chưa xác định được thời điểm kết thúc chăm sóc tích cực.</li>
+</ul>
+<p><strong>Bảng tổng hợp mọi tiêu chí.</strong> Một bảng duy nhất liệt kê toàn bộ kết cục ở mục 9 với số biến cố hoặc trung vị ở mỗi nhóm, ước lượng chênh lệch thô và có trọng số, khoảng tin cậy 95%, và với hai kết cục không kém hơn thì thêm cột &quot;đối chiếu với biên&quot;.</p>
+<p><strong>Phân tích dưới nhóm định trước.</strong> Viêm phổi so với ổ ngoài phổi (để so trực tiếp với Cowley và cộng sự, 2019); có so với không được dược sĩ rà soát. Chỉ mô tả.</p>
+<p><strong>Hạn chế cần nêu khi diễn giải.</strong></p>
+<ul>
+  <li>Nghiên cứu quan sát: nhóm không được phân bổ ngẫu nhiên. Hai nhóm cùng đủ tiêu chí, nhưng lý do bác sĩ chưa ngừng ở nhóm tiếp tục có thể liên quan đến tiên lượng. Hướng dẫn Surviving Sepsis Campaign 2026 xếp bằng chứng quan sát về xuống thang ở mức chắc chắn rất thấp vì lý do này (Prescott và cộng sự, 2026).</li>
+  <li>Nhiễu do chỉ định có lợi cho nhóm ngừng sớm, nên cùng chiều với giả thuyết của nghiên cứu ở cả tử vong, biến chứng và AKI. Kết luận không kém hơn từ nghiên cứu này yếu hơn kết luận cùng tên từ một thử nghiệm ngẫu nhiên.</li>
+  <li>Thời gian dùng vancomycin gắn với định nghĩa nhóm, nên chỉ cho biết lượng thuốc tránh được.</li>
+  <li>AKI: khác biệt về tần suất đo creatinin giữa hai nhóm; phần phơi nhiễm trước mốc giống nhau ở hai nhóm.</li>
+  <li>Biên 10 điểm phần trăm rộng hơn biên của các thử nghiệm lớn gần đây; kết luận không kém hơn chỉ có nghĩa là loại trừ được mức tăng tử vong từ 10 điểm trở lên.</li>
+  <li>Kết quả chỉ áp dụng cho người còn sống và phân nhóm được tại mốc; không áp dụng cho các đợt ngừng trước giờ 48.</li>
+</ul>
+</section>
+<section id="ethics">
+<h2>12. Quản lý dữ liệu, đạo đức và tiến độ</h2>
+<p><strong>Đạo đức và dữ liệu.</strong> Trình hội đồng đạo đức và bệnh viện xem xét quy trình tuyển, tư vấn, thu thập và hình thức chấp thuận. Bác sĩ điều trị quyết định kê đơn theo tình trạng người bệnh. Mỗi ca có mã nghiên cứu. Lưu bảng nối mã tại bệnh viện, phân quyền truy cập và dùng dữ liệu đã mã hóa khi phân tích. Kiểm tra độc lập các trường hợp chưa rõ mốc phân nhóm, biến chứng nhiễm khuẩn hoặc AKI; ghi nhận cách giải quyết trước khi khóa dữ liệu. Kế hoạch phân tích thống kê (biên, thứ tự kiểm định, biến hiệu chỉnh, phân tích độ nhạy, bảng kết quả mẫu) là một tài liệu riêng kèm theo đề cương, được ký và ghi ngày trước khi tuyển ca đầu tiên.</p>
+<p><strong>Tiến độ.</strong></p>
+<ul>
+  <li><em>Chuẩn bị:</em> thống nhất tiêu chí theo ổ nhiễm, tiêu chí xin về hấp hối, quy tắc creatinin nền và kế hoạch thống kê. Thử biểu mẫu, khảo sát khả thi, chốt cỡ mẫu và hoàn tất phê duyệt.</li>
+  <li><em>Thu nhận:</em> rà danh sách vancomycin cả khoa, kể cả ngày ngoài lịch dược sĩ. Hằng tháng đối chiếu với danh sách cấp phát, kiểm tra trường dữ liệu thiếu và theo dõi số ca tích lũy ở mỗi nhóm.</li>
+  <li><em>Kết thúc:</em> hoàn tất theo dõi ca cuối, thẩm định biến cố, khóa dữ liệu và phân tích. Báo cáo sơ đồ tuyển mẫu, bảng nền, bảng tổng hợp kết cục hai nhóm và hoạt động dược lâm sàng.</li>
+</ul>
+</section>
+<section id="appendix">
+<h2>Phụ lục. Các trường tối thiểu của phiếu thu thập</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Các trường tối thiểu của phiếu thu thập"><table>
+<thead>
+<tr><th><strong>Nhóm dữ liệu</strong></th><th><strong>Trường cần ghi</strong></th></tr>
+</thead><tbody>
+<tr><td>Sàng lọc</td><td>Mã nghiên cứu, ngày vào viện, ngày vào ICU, tuổi, bệnh nền, ngày giờ liều đầu, ổ nhiễm, giờ rà soát, đạt tiêu chí và lý do loại</td></tr>
+<tr><td>Vi sinh và lâm sàng tại mốc</td><td>Loại và chất lượng mẫu, giờ lấy và trả kết quả, thuốc trước lấy mẫu, bằng chứng tại ổ nhiễm, SOFA, huyết động, vận mạch, lactat, thông khí</td></tr>
+<tr><td>Diễn biến trước mốc</td><td>SOFA, vận mạch, thở máy, lactat và creatinin tại liều đầu, tại mốc đủ tiêu chí và tại mốc phân nhóm; mới thở máy, mới dùng vận mạch, xu hướng creatinin</td></tr>
+<tr><td>Kháng sinh dùng kèm</td><td>Tên beta-lactam tại mốc (ghi riêng piperacillin-tazobactam), ngừng hoặc thu hẹp kháng sinh Gram âm trong cửa sổ, thuốc độc thận khác</td></tr>
+<tr><td>Quyết định</td><td>Giờ đủ tiêu chí và thứ trong tuần, mốc phân nhóm, có/không được dược sĩ rà soát, giờ góp ý, người quyết định, giờ y lệnh ngừng và liều cuối, lý do ngừng hoặc lý do tiếp tục, thuốc thay thế</td></tr>
+<tr><td>Thời gian dùng thuốc</td><td>Giờ truyền liều đầu và liều cuối của đợt kinh nghiệm, nguồn xác minh, lý do kết thúc, điều trị đích, các ngày có dùng vancomycin trong 14 ngày từ liều đầu, ngày ngừng muộn (nhóm tiếp tục), ngày dùng lại và chỉ định</td></tr>
+<tr><td>Thận</td><td>Creatinin nền và nguồn, chuỗi creatinin có giờ và đơn vị, số lần đo, AKI có sẵn, lọc máu, thời điểm và giai đoạn AKI đầu tiên, bắt đầu điều trị thay thế thận</td></tr>
+<tr><td>Tử vong và ra viện</td><td>Tình trạng sống ngày 28, ngày giờ và hình thức ra viện, tử vong, xin về hấp hối (theo tiêu chí), chuyển viện khi còn nặng, nguồn xác minh</td></tr>
+<tr><td>Biến chứng nhiễm khuẩn</td><td>Giờ và tiêu chí nặng lên, SOFA, vận mạch, lactat, thở máy, thẩm định nguyên nhân; MRSA mới và vị trí nhiễm; kết luận của hai người thẩm định</td></tr>
+<tr><td>Thời gian nằm</td><td>Ngày giờ ra ICU, nơi chuyển, tái nhập ICU, ngày giờ ra viện</td></tr>
+<tr><td>Vi sinh sau phân nhóm</td><td>Ngày cải thiện, đợt nhiễm mới, tái phát nghi ngờ, ổ nhiễm và kháng sinh đồ, <em>C. difficile</em> , vi khuẩn kháng thuốc đã có từ trước</td></tr>
+<tr><td>Xếp hạng tổng hợp</td><td>Mức 1–5 tại ngày 28</td></tr>
+</tbody></table></div>
+</section>
+<section id="references">
+<h2>Tài liệu tham khảo</h2>
+<ul>
+  <li>Arnaud FCS, Libório AB. &quot;Attributable Nephrotoxicity of Vancomycin in Critically Ill Patients: A Marginal Structural Model Study.&quot; <em>Journal of Antimicrobial Chemotherapy</em>, 2020.</li>
+  <li>Austin PC, Ibrahim M, Putter H. &quot;Accounting for Competing Risks in Clinical Research.&quot; <em>JAMA</em>, 2024.</li>
+  <li>Bai AD, và cộng sự. &quot;Intention-to-Treat Analysis May Be More Conservative than Per Protocol Analysis in Antibiotic Non-Inferiority Trials: A Systematic Review.&quot; <em>BMC Medical Research Methodology</em>, 2021.</li>
+  <li>BALANCE Investigators. &quot;Antibiotic Treatment for 7 versus 14 Days in Patients with Bloodstream Infections.&quot; <em>New England Journal of Medicine</em>, 2025.</li>
+  <li>Bouadma L, và cộng sự. &quot;Use of Procalcitonin to Reduce Patients&#x27; Exposure to Antibiotics in Intensive Care Units (PRORATA Trial): A Multicentre Randomised Controlled Trial.&quot; <em>Lancet</em>, 2010.</li>
+  <li>Campbell MJ, Julious SA, Altman DG. &quot;Estimating Sample Sizes for Binary, Ordered Categorical, and Continuous Outcomes in Two Group Comparisons.&quot; <em>BMJ</em>, 1995.</li>
+  <li>Chastre J, và cộng sự. &quot;Comparison of 8 vs 15 Days of Antibiotic Therapy for Ventilator-Associated Pneumonia in Adults: A Randomized Trial.&quot; <em>JAMA</em>, 2003.</li>
+  <li>Cowley MC, và cộng sự. &quot;Outcomes Associated With De-escalating Therapy for Methicillin-Resistant <em>Staphylococcus aureus</em> in Culture-Negative Nosocomial Pneumonia.&quot; <em>Chest</em>, 2019;155:53–59.</li>
+  <li>Dark P, và cộng sự. &quot;Biomarker-Guided Antibiotic Duration for Hospitalized Patients With Suspected Sepsis: The ADAPT-Sepsis Randomized Clinical Trial.&quot; <em>JAMA</em>, 2025.</li>
+  <li>Diep C, và cộng sự. &quot;Effect of Rapid Methicillin-Resistant <em>Staphylococcus aureus</em> Nasal Polymerase Chain Reaction Screening on Vancomycin Use in the Intensive Care Unit.&quot; <em>American Journal of Health-System Pharmacy</em>, 2021.</li>
+  <li>Evans SR, và cộng sự. &quot;Presenting Risks and Benefits: Helping the Data Monitoring Committee Do Its Job.&quot; <em>Annals of Internal Medicine</em>, 2020.</li>
+  <li>Freiberg JA, và cộng sự. &quot;Swab Testing to Optimize Pneumonia Treatment With Empiric Vancomycin: A Randomized Controlled Trial.&quot; <em>Clinical Infectious Diseases</em>, 2026;83(2):e260–e269.</li>
+  <li>Gupta AB, và cộng sự. &quot;Antibiotic De-Escalation in Adults Hospitalized for Community-Onset Sepsis.&quot; <em>JAMA Internal Medicine</em>, 2026.</li>
+  <li>Hazard D, và cộng sự. &quot;How to Avoid Time-Related Types of Bias in the Analysis of Clinical Infectious Diseases: Demonstration and Methods.&quot; <em>Clinical Microbiology and Infection</em>, 2025.</li>
+  <li>Honda H, và cộng sự. &quot;Impact of the Day of the Week on the Discontinuation of Broad-Spectrum Antibiotic Prescriptions; a Multi-Centered Observational Study.&quot; <em>Scientific Reports</em>, 2021.</li>
+  <li>Julious SA, Campbell MJ. &quot;Tutorial in Biostatistics: Sample Sizes for Parallel Group Clinical Trials With Binary Data.&quot; <em>Statistics in Medicine</em>, 2012.</li>
+  <li>Kalil AC, và cộng sự. &quot;Management of Adults With Hospital-acquired and Ventilator-associated Pneumonia: 2016 Clinical Practice Guidelines by the IDSA and the ATS.&quot; <em>Clinical Infectious Diseases</em>, 2016.</li>
+  <li>KDIGO Acute Kidney Injury Work Group. &quot;KDIGO Clinical Practice Guideline for Acute Kidney Injury.&quot; <em>Kidney International Supplements</em>, 2012;2:1–138.</li>
+  <li>Lin A, và cộng sự. &quot;Methicillin-Resistant <em>Staphylococcus aureus</em> Nasal Screening With Polymerase Chain Reaction for Early De-Escalation of Empiric Vancomycin in the Treatment of Suspected/Confirmed Respiratory Infection in Critically Ill Patients.&quot; <em>American Journal of Therapeutics</em>, 2025.</li>
+  <li>Mauri L, D&#x27;Agostino RB. &quot;Challenges in the Design and Interpretation of Noninferiority Trials.&quot; <em>New England Journal of Medicine</em>, 2017.</li>
+  <li>Metlay JP, và cộng sự. &quot;Diagnosis and Treatment of Adults with Community-acquired Pneumonia: An Official Clinical Practice Guideline of the ATS and IDSA.&quot; <em>American Journal of Respiratory and Critical Care Medicine</em>, 2019.</li>
+  <li>Nicholas K, và cộng sự. &quot;The Impact of Covariate Adjustment at Randomization and Analysis for Binary Outcomes: Understanding Differences Between Superiority and Noninferiority Trials.&quot; <em>Statistics in Medicine</em>, 2015.</li>
+  <li>Oliveira CL, và cộng sự. &quot;Effects of Inpatient Creatinine Testing Frequency on Acute Kidney Injury Identification and Staging: A Historical Cohort Study.&quot; <em>International Journal of Clinical Pharmacy</em>, 2024.</li>
+  <li>Pan K, và cộng sự. &quot;Vancomycin Combined With Piperacillin/Tazobactam Increases the Risk of Acute Kidney Injury Compared With Vancomycin Plus Other Anti-Pseudomonal Beta-Lactams: A Systematic Review and Network Meta-Analysis.&quot; <em>Journal of Antimicrobial Chemotherapy</em>, 2025.</li>
+  <li>Parente DM, và cộng sự. &quot;The Clinical Utility of Methicillin-Resistant <em>Staphylococcus aureus</em> (MRSA) Nasal Screening to Rule Out MRSA Pneumonia.&quot; <em>Clinical Infectious Diseases</em>, 2018.</li>
+  <li>Perneger T, Gayet-Ageron A. &quot;Evidence of Lack of Treatment Efficacy Derived From Statistically Nonsignificant Results of Randomized Clinical Trials.&quot; <em>JAMA</em>, 2023.</li>
+  <li>Piaggio G, và cộng sự. &quot;Reporting of Noninferiority and Equivalence Randomized Trials: Extension of the CONSORT 2010 Statement.&quot; <em>JAMA</em>, 2012.</li>
+  <li>Prescott HC, và cộng sự. &quot;Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2026.&quot; <em>Critical Care Medicine</em>, 2026.</li>
+  <li>Shackleton R, và cộng sự. &quot;Reporting of Hospital-Free Days as an Outcome Measure in Critical Care Trials: A Systematic Review.&quot; <em>Critical Care Medicine</em>, 2025.</li>
+  <li>Singer M, và cộng sự. &quot;The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3).&quot; <em>JAMA</em>, 2016.</li>
+  <li>Talbot GH, và cộng sự. &quot;Evidence-Based Study Design for Hospital-Acquired Bacterial Pneumonia and Ventilator-Associated Bacterial Pneumonia.&quot; <em>Journal of Infectious Diseases</em>, 2019.</li>
+  <li>Thomas LE, Li F, Pencina MJ. &quot;Overlap Weighting: A Propensity Score Method That Mimics Attributes of a Randomized Clinical Trial.&quot; <em>JAMA</em>, 2020.</li>
+  <li>Totton N, và cộng sự. &quot;A Review of UK Publicly Funded Non-Inferiority Trials: Is the Design More Inferior than It Should Be?&quot; <em>Trials</em>, 2024.</li>
+  <li>van Heijl I, và cộng sự. &quot;Confounding by Indication of the Safety of De-Escalation in Community-Acquired Pneumonia: A Simulation Study Embedded in a Prospective Cohort.&quot; <em>PLoS One</em>, 2019.</li>
+  <li>Van Heijl I, và cộng sự. &quot;Impact of Antimicrobial De-Escalation on Mortality: A Literature Review of Study Methodology and Recommendations for Observational Studies.&quot; <em>Expert Review of Anti-infective Therapy</em>, 2020.</li>
+  <li>VanderWeele TJ, Ding P. &quot;Sensitivity Analysis in Observational Research: Introducing the E-Value.&quot; <em>Annals of Internal Medicine</em>, 2017.</li>
+  <li>Yasrebi-de Kom IAR, và cộng sự. &quot;Vancomycin-Induced Acute Kidney Injury in Intensive Care Patients: A Target Trial Emulation Study Using Multicenter Routinely Collected Data.&quot; <em>Pharmacoepidemiology and Drug Safety</em>, 2025.</li>
+</ul>
+</section>
+<footer>
+  <a href="#top">↑ Đầu trang</a>
+  <a class="return" href="/portfolio#vanco" data-en="Back to the study summary">Trở về tóm tắt nghiên cứu</a>
+</footer>
+</article>
+</main>
+<script>
+  if (new URLSearchParams(location.search).get('lang') === 'en') {
+    for (const link of document.querySelectorAll('.return')) link.search = '?lang=en';
+    for (const el of document.querySelectorAll('[data-en]')) {
+      el.lang = 'en';
+      el.textContent = el.dataset.en;
+    }
+  }
+  const jump = document.getElementById('jump');
+  const progress = document.getElementById('progress');
+  const sections = [...document.querySelectorAll('article section')];
+  const contents = [...document.querySelectorAll('nav a')];
+  jump.addEventListener('change', () => { location.hash = jump.value; });
+  let active = -1;
+  function trackSection() {
+    const end = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    progress.style.transform = 'scaleX(' + Math.min(1, Math.max(0, scrollY / end)) + ')';
+    const current = sections.findLastIndex(section => section.getBoundingClientRect().top <= 150);
+    if (active === current) return;
+    contents[active]?.removeAttribute('aria-current');
+    contents[current]?.setAttribute('aria-current','location');
+    active = current;
+    jump.value = sections[current]?.id || 'top';
+  }
+  window.addEventListener('scroll', trackSection, {passive:true});
+  window.addEventListener('resize', trackSection);
+  window.addEventListener('pageshow', trackSection);
+  trackSection();
+</script>
+</body>
+</html>

@@ -11,6 +11,11 @@ HERE = Path(__file__).resolve().parent
 
 
 def build(output):
+    protocol = "de-cuong-vancomycin"
+    (output / protocol).mkdir(exist_ok=True, parents=True)
+    for asset in ("index.html", "de-cuong-vancomycin-icu.pdf"):
+        shutil.copyfile(HERE / protocol / asset, output / protocol / asset)
+
     demos = output / "demos"
     for name in ("lich-cong-tac", "kiem-ke-tt", "pharmadesk"):
         folder = demos / name

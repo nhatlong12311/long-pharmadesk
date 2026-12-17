@@ -4,11 +4,43 @@ const {chromium} = require(require.resolve('playwright-core', {paths:[__dirname 
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:3000').origin;
 const projects = [
   ['/pharmacalc/', 'Tra cứu thuốc', 'pharmacalc'],
-  ['/demos/pharmadesk/', 'Tổng hợp phiếu', 'case-study'],
+  ['/demos/pharmadesk/', 'Gộp phiếu', 'case-study'],
   ['/demos/lich-cong-tac/', 'Lịch công tác', 'pharmacy-schedule'],
   ['/demos/kiem-ke/', 'PharmaCount', 'pharmacy-schedule'],
   ['/demos/kiem-ke-tt/', 'Kiểm kê hằng ngày', 'pharmacy-schedule'],
 ];
+
+async function checkPickingList(page) {
+  const merge = page.locator('.toolbar').getByRole('button', {name:'Gộp phiếu', exact:true});
+  assert.deepEqual(await page.locator('nav button:not(#collapse)').evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute('aria-label'))),
+  ['Gộp phiếu', 'Báo cáo ABC/VEN', 'Tương tác thuốc', 'TDM', 'Báo cáo ADR']);
+  await page.waitForSelector('nav [aria-current=page][aria-label="Gộp phiếu"]');
+  async function verify(ward, totals, warnings) {
+    await merge.click();
+    assert.equal(await page.innerText('#output h2'), 'Phiếu tổng · Khoa ' + ward);
+    const rows = await page.locator('#output tbody tr').evaluateAll(nodes =>
+      nodes.map(row => [...row.cells].map(cell => cell.innerText)));
+    assert.equal(rows.length, Object.keys(totals).length);
+    assert.deepEqual(Object.fromEntries(rows.map(row => [row[0], Number(row[3])])), totals);
+    assert.deepEqual(Object.fromEntries(rows.filter(row => row[4]).map(row => [row[0], row[4]])), warnings);
+  }
+  const ceftriaxon = 'LASA · Dễ nhầm với Cefotaxim 1 g (DM08)';
+  const cefotaxim = 'LASA · Dễ nhầm với Ceftriaxon 1 g (DM02)';
+  await verify('Hồi sức', {DM02:8, DM03:12, DM05:12, DM06:20, DM07:8, DM08:5},
+    {DM02:ceftriaxon, DM08:cefotaxim});
+  // Omitting the third request changes the totals but the other LASA drug still gets a warning.
+  await page.locator('.files input').nth(2).uncheck();
+  await verify('Hồi sức', {DM02:8, DM03:12, DM05:12, DM06:16, DM07:8}, {DM02:ceftriaxon});
+  await page.selectOption('#folder', {label:'Nội tổng hợp'});
+  await verify('Nội tổng hợp', {DM01:50, DM05:3, DM06:20, DM07:4}, {});
+  await page.selectOption('#folder', {label:'Ngoại'});
+  await verify('Ngoại', {DM01:16, DM02:9, DM04:3, DM05:9, DM06:30}, {DM02:ceftriaxon});
+  assert.equal(await page.locator('#run-list button').count(), 4);
+  await page.getByRole('button', {name:'Bỏ chọn'}).click();
+  assert(await merge.isDisabled());
+  assert.equal(await page.locator('#output').count(), 0);
+}
 
 async function check(browser, width) {
   const page = await browser.newPage({viewport:{width, height:900}, reducedMotion:'reduce'});
@@ -21,16 +53,44 @@ async function check(browser, width) {
     }
   });
   await page.goto(origin + '/portfolio');
+  for (const selector of ['#work .all-projects', '#contact .github-contact']) {
+    assert.equal(await page.getAttribute(selector, 'href'), 'https://github.com/nhatlong12311?tab=repositories');
+  }
+  assert.match(await page.innerText('.intro'), /nghiên cứu khoa học/);
+  assert.doesNotMatch(await page.textContent('.intro'), /vancomycin/i);
+  assert.equal(await page.locator('.duties li').count(), 6);
+  assert.match(await page.innerText('#plan-2027'), /kháng sinh dự phòng/);
+  assert.match(await page.innerText('#plan-2027'), /ngoài ICU/);
+  assert.doesNotMatch(await page.textContent('#profile'), /Trừ tổng|Kiểm kê TT/i);
   const links = page.locator('#clinical-tools .app-links a');
   assert.deepEqual(await links.evaluateAll(nodes => nodes.map(a => a.getAttribute('href'))), projects.map(p => p[0]));
+  assert.match(await page.innerText('#clinical-tools a[href="/demos/kiem-ke-tt/"]'), /Kiểm kê hằng ngày/);
   await page.click('[data-filter="demo"]');
   assert.equal(await page.locator('.cards article:visible').count(), 2);
   await page.click('[data-filter="all"]');
   await page.click('a[href="#vanco"]');
-  assert.match(await page.innerText('dialog[open]'), /T24/);
-  assert.equal(await page.locator('dialog[open] a, dialog[open] input').count(),0);
+  const study = page.locator('dialog[open][data-project="vanco"]');
+  assert.match(await study.innerText(), /T24/);
+  assert.equal(await study.locator('#stopCriteria li').count(), 4);
+  assert.equal(await study.locator('a, input').count(), 1);
+  assert.equal(await study.locator('a#protocolLink').getAttribute('href'), '/de-cuong-vancomycin/');
+  await page.click('#protocolLink');
+  await page.waitForURL(origin + '/de-cuong-vancomycin/');
+  assert.equal(await page.locator('article section').count(), 14);
+  assert.equal(await page.locator('article table').count(), 5);
+  assert.equal(await page.locator('#tieu-chi .criterion').count(), 4);
+  assert.match(await page.innerText('#tieu-chi'), /sàng lọc mũi âm tính đơn độc chưa đủ/);
+  await page.click('.quick a[href="#tieu-chi"]');
+  await page.waitForFunction(() => document.getElementById('jump').value === 'tieu-chi');
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const file = await page.request.get(await page.locator('a[download]').evaluate(a => a.href));
+  assert.equal(file.status(), 200);
+  assert.equal((await file.body()).subarray(0,5).toString(), '%PDF-');
+  await page.click('header .return');
+  await study.waitFor();
   await page.keyboard.press('Escape');
   await page.click('[data-lang="en"]');
+  assert.equal(await page.getAttribute('.study-link','href'), '/de-cuong-vancomycin/?lang=en');
   assert.equal(await page.innerText('#future-title'), 'Future projects');
   assert.equal(await page.locator('#future article').count(), 4);
   for (const [i, [path, title, project]] of projects.entries()) {
@@ -57,12 +117,17 @@ async function check(browser, width) {
     await page.keyboard.press('Escape');
   }
   await page.click('.desk h3 a');
-  for (const [name, key] of Object.entries({abc:'abc', tdm:'tdm', adr:'adr', interaction:'ttt', aggregate:'gop', subtract:'tru'})) {
+  assert.equal(await page.locator('#case-modules button').count(), 5);
+  for (const [name, key] of Object.entries({abc:'abc', tdm:'tdm', adr:'adr', interaction:'ttt', aggregate:'gop'})) {
     await page.click('#case-modules [aria-controls="' + name + '"]');
     assert.equal(await page.locator('#deskDemo').evaluate(link => link.href), origin + '/demos/pharmadesk/?module=' + key);
   }
   await page.click('#deskDemo');
-  await page.waitForSelector('nav [aria-current=page][aria-label="Trừ tổng"]');
+  await page.waitForURL(origin + '/demos/pharmadesk/?module=gop');
+  await checkPickingList(page);
+  await page.goto(origin + '/demos/pharmadesk/?module=tru');
+  await page.waitForSelector('nav [aria-current=page][aria-label="Gộp phiếu"]');
+  assert.equal(await page.locator('#folder').inputValue(), '0');
   assert.deepEqual(errors, []);
   await page.close();
   console.log('Portfolio links, clinical examples and demos passed at ' + width + 'px');

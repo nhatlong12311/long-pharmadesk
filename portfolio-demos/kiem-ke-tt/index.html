@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="robots" content="noindex">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Kiểm kê hằng ngày · Sổ TT · Demo</title>
+  <title>Kiểm kê hằng ngày · Demo</title>
   <!-- Adapted from nhatlong12311/long-pharmadesk, b92ea5e · public ledger UI. -->
   <style>/* PharmaCount — mist-blue, cream and sage canvas with a compact stocktake timeline. */
 :root {
@@ -1528,7 +1528,7 @@ html:has(#runManager[open]) { overflow: hidden; }
 <div class="demo-header"><a href="/portfolio#pharmacy-schedule">← Portfolio</a><strong>DEMO</strong><p>Dữ liệu giả lập chỉ tồn tại trong phiên này. Không nhập thông tin thật.</p><button id="demoReset" class="secondary">Đặt lại</button></div>
 <div class="app-frame workspace-layout">
   <aside class="sidebar">
-    <header class="header-identity"><a class="brand" href="/portfolio#pharmacy-schedule"><span class="brand-mark" aria-hidden="true">+</span><strong>Sổ TT</strong></a></header>
+    <header class="header-identity"><a class="brand" href="/portfolio#pharmacy-schedule"><span class="brand-mark" aria-hidden="true">+</span><strong>Sổ kiểm kê</strong></a></header>
     <nav class="workspace-card" aria-label="Điều hướng"><a aria-current="page" id="countLink" href="#kiem-ke">Kiểm kê hằng ngày</a><button class="secondary" id="settings" type="button" disabled>Tên và mã STT</button><button class="secondary" id="receive" disabled>Nhập từ kho chính</button>
       <button class="secondary" id="printerSettings" aria-haspopup="dialog" aria-controls="warehousePrinter">Máy in kho</button>
       <button class="secondary" id="logout">Thoát sổ</button></nav>
@@ -1747,7 +1747,7 @@ const alphabet=new Intl.Collator('vi',{sensitivity:'accent',numeric:true});
 let revision, catalogVersion, catalog=[], displayedDay='', closedDay=false;
 let generation=0, pending, writing=false, lastSync=0, save;
 
-// Local fixture adapter for the Sổ TT daily ledger. All state is discarded on reload.
+// Local fixture adapter for the Sổ kiểm kê daily ledger. All state is discarded on reload.
 const sampleDrugs=[
   ['Amoxicillin 500 mg','Viên',160,36,120,4],
   ['Ceftriaxon 1 g','Lọ',60,18,40,0],
