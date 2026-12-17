@@ -1,15 +1,53 @@
-// Open the built Vercel output with a local HTTP server, then pass its origin here.
+// Run against Vercel or a local server with the public library routes in vercel.json.
 const assert = require('node:assert/strict');
 const {readFile} = require('node:fs/promises');
 const {chromium} = require(require.resolve('playwright-core', {paths:[__dirname + '/../pharmacount']}));
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:3000').origin;
 const projects = [
-  ['/pharmacalc/', 'Tra cứu thuốc', 'pharmacalc'],
+  ['/pharmacalc/', 'Drug lookup', 'pharmacalc'],
   ['/demos/pharmadesk/', 'Gộp phiếu', 'case-study'],
   ['/demos/lich-cong-tac/', 'Lịch công tác', 'pharmacy-schedule'],
   ['/demos/kiem-ke/', 'PharmaCount', 'pharmacy-schedule'],
   ['/demos/kiem-ke-tt/', 'Kiểm kê hằng ngày', 'pharmacy-schedule'],
 ];
+
+async function checkPharmaCalc(page) {
+  await page.waitForSelector('html[lang=en] [data-locale=en][aria-pressed=true]');
+  assert.equal(await page.title(), 'PharmaCalc · Drug library and clinical pharmacy tools');
+  assert.match(await page.innerText('.pc-intro'), /Not clinically validated/);
+  assert.equal(await page.getAttribute('.pc-intro a', 'href'), '/portfolio?lang=en#pharmacalc');
+  assert.match(await page.innerText('.rx-intro'), /1,825/);
+  await page.fill('.rx-search input', 'Vancocin');
+  await page.locator('.rx-row').filter({hasText:'Vancomycin'}).first().click();
+  await page.locator('.mg-quick-tools .mg-all').click();
+  await page.fill('.mg-search input', 'renal');
+  await page.locator('.mg-directory section button').first().click();
+  assert.match(await page.innerText('.mg-detail'), /renal/i);
+  await page.click('.oe-trigger button');
+  assert.match(await page.inputValue('.oe-composer textarea'), /vancomycin/i);
+  assert.match(await page.innerText('.oe-composer'), /PharmaCalc does not send/);
+  assert.equal(await page.getAttribute('.oe-composer .oe-ask', 'href'), 'https://www.openevidence.com/');
+  assert.equal(await page.getAttribute('.oe-composer .oe-ask', 'referrerpolicy'), 'no-referrer');
+  await page.keyboard.press('Escape');
+  await page.click('[data-locale=vi]');
+  await page.waitForSelector('html[lang=vi] [aria-label="Mở sổ tay ICU"]');
+  assert.equal(await page.title(), 'PharmaCalc · Tra thuốc và công cụ dược lâm sàng');
+  assert.match(await page.innerText('.pc-intro'), /Chưa thẩm định lâm sàng/);
+  await page.click('[aria-label="Mở sổ tay ICU"]');
+  assert.match(await page.innerText('body'), /Thang điểm lâm sàng/);
+  await page.keyboard.press('Escape');
+  for (const [tab, result] of [['crcl','54,7'],['tdm','523,7'],['colistin','54,666']]) {
+    await page.click('nav a[href="#' + tab + '"]');
+    await page.locator('button').filter({hasText:'Dùng ví dụ'}).first().click();
+    await page.locator('button[type="submit"], form button.primary, button.calc-btn').first().click();
+    const checkResult = value => document.querySelector('main').innerText.includes(value);
+    await page.waitForFunction(checkResult, result);
+    await page.click('[data-locale=en]');
+    await page.waitForFunction(checkResult, result.replace(',', '.'));
+    await page.click('[data-locale=vi]');
+    await page.waitForFunction(checkResult, result);
+  }
+}
 
 async function checkPickingList(page) {
   const merge = page.locator('.toolbar').getByRole('button', {name:'Gộp phiếu', exact:true});
@@ -69,7 +107,8 @@ async function check(browser, width) {
   await page.waitForSelector('header a[href="#contact"][aria-current="location"]', {state:'attached'});
   await page.goto(origin + '/portfolio#work');
   const links = page.locator('#clinical-tools .app-links a');
-  assert.deepEqual(await links.evaluateAll(nodes => nodes.map(a => a.getAttribute('href'))), projects.map(p => p[0]));
+  assert.deepEqual(await links.evaluateAll(nodes => nodes.map(a => a.pathname)), projects.map(p => p[0]));
+  assert.equal(await links.first().getAttribute('href'), '/pharmacalc/?lang=vi');
   assert.match(await page.innerText('#clinical-tools a[href="/demos/kiem-ke-tt/"]'), /Kiểm kê hằng ngày/);
   await page.click('[data-filter="demo"]');
   assert.equal(await page.locator('.cards article:visible').count(), 2);
@@ -103,19 +142,11 @@ async function check(browser, width) {
   assert.equal(await page.locator('#future article').count(), 4);
   for (const [i, [path, title, project]] of projects.entries()) {
     await links.nth(i).click();
-    await page.waitForURL(origin + path);
+    await page.waitForURL(origin + path + (project === 'pharmacalc' ? '?lang=en' : ''));
     await page.getByText(title, {exact:false}).first().waitFor({state:'attached'});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
     if (path === '/pharmacalc/') {
-      await page.click('[aria-label="Mở sổ tay ICU"]');
-      assert.match(await page.innerText('body'), /Thang điểm lâm sàng/);
-      await page.keyboard.press('Escape');
-      for (const [tab, result] of [['crcl','54,7'],['tdm','523,7'],['colistin','54,666']]) {
-        await page.click('nav a[href="#' + tab + '"]');
-        await page.locator('button').filter({hasText:'Dùng ví dụ'}).first().click();
-        await page.locator('button[type="submit"], form button.primary, button.calc-btn').first().click();
-        await page.waitForFunction(value => document.querySelector('main').innerText.includes(value), result);
-      }
+      await checkPharmaCalc(page);
     } else {
       assert.equal(await page.locator('input[type=file], input[type=email]').count(), 0);
       assert.match(await page.innerText('body'), /demo|giả lập/i);

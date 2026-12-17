@@ -11,8 +11,20 @@
       "excludeFiles": "{dist-vercel/**,tests/**,docs/**}"
     }
   },
+  "headers": [
+    {
+      "source": "/pharmacalc/PharmaDesk.html",
+      "headers": [
+        {"key": "Content-Disposition", "value": "attachment; filename=\"PharmaCalc.html\""},
+        {"key": "X-Content-Type-Options", "value": "nosniff"}
+      ]
+    }
+  ],
   "rewrites": [
     {"source": "/portfolio", "destination": "/portfolio.html"},
+    {"source": "/pharmacalc/:digest([a-f0-9]{64}).json", "destination": "https://pharmacalc.bountifulhornbill2.chatgpt.site/:digest.json"},
+    {"source": "/pharmacalc/:digest([a-f0-9]{64}).:part([0-9]+).bin", "destination": "https://pharmacalc.bountifulhornbill2.chatgpt.site/:digest.:part.bin"},
+    {"source": "/pharmacalc/PharmaDesk.html", "destination": "https://pharmacalc.bountifulhornbill2.chatgpt.site/PharmaDesk"},
     {"source": "/api/:path*", "destination": "/api/clinical?_clinical_path=:path*"}
   ]
 }
