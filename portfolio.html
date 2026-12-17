@@ -6,6 +6,19 @@
 <meta name="theme-color" content="#f7faf9">
 <title>Nguyễn Đăng Nhật Long | Dược sĩ lâm sàng ICU</title>
 <meta name="description" content="Dược sĩ lâm sàng ICU tại Bệnh viện Đa khoa Đồng Nai. Quản lý sử dụng kháng sinh, an toàn thuốc, nghiên cứu khoa học và ứng dụng AI trong dược bệnh viện.">
+<link rel="canonical" href="https://long-pharmadesk.vercel.app/portfolio">
+<link rel="alternate" hreflang="vi" href="https://long-pharmadesk.vercel.app/portfolio">
+<link rel="alternate" hreflang="en" href="https://long-pharmadesk.vercel.app/portfolio?lang=en">
+<meta property="og:type" content="profile">
+<meta property="og:url" content="https://long-pharmadesk.vercel.app/portfolio">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Nguyễn Đăng Nhật Long | Dược sĩ lâm sàng ICU">
+<meta property="og:description" content="Kinh nghiệm quản lý sử dụng kháng sinh, nghiên cứu lâm sàng và các ứng dụng hỗ trợ công việc tại khoa Dược.">
+<meta property="og:image" content="https://long-pharmadesk.vercel.app/portfolio-long.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nguyễn Đăng Nhật Long, dược sĩ lâm sàng ICU tại Bệnh viện Đa khoa Đồng Nai">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath fill='%23047c72' d='M11 0H23V11H34V23H23V34H11V23H0V11H11Z'/%3E%3C/svg%3E">
 <style>
 /* Embedded Vietnamese and Latin subsets for both hosting modes.
@@ -130,6 +143,7 @@ a:focus-visible,button:focus-visible {outline:3px solid #059b96;outline-offset:4
 strong,b {font-weight:600}
 .icon {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 .wrap,#workspace {width:min(1160px,86%);margin-inline:auto}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip {position:fixed;top:8px;left:8px;padding:12px;background:white;z-index:10;transform:translateY(-160%)}
 .skip:focus {transform:none}
 .print-only,.mobile {display:none}
@@ -148,6 +162,7 @@ nav a[aria-current]::after {content:"";position:absolute;bottom:1px;height:2px;b
 .language button {min-height:42px;padding-inline:3px}
 .language span {font-size:12px;font-weight:400;color:#9aabb2}
 .btn {min-height:49px;gap:10px;justify-content:center;border-radius:9px;padding:0 22px;line-height:1.3;border:1px solid transparent;transition:background .2s,border-color .2s,transform .2s}
+.btn.navy[aria-current] {background:var(--teal)}
 .btn.navy {color:#fff;background:var(--ink);min-height:42px;padding-inline:19px}
 .navy .icon {width:17px;height:17px}
 .btn.primary {color:#fff;background:var(--teal);gap:15px}
@@ -194,6 +209,7 @@ h2 {font-size:clamp(42px,3.7vw,54px)}
 .category svg {height:18px;width:18px;stroke-width:1.9}
 .card h3 {font-size:clamp(27px,2.2vw,34px);font-weight:600;letter-spacing:-.045em;line-height:1.21;margin:19px 0 12px;width:63%;text-wrap:balance}
 .card h3 a::after {content:"";position:absolute;inset:0;border-radius:20px}
+.card .validation {display:block;color:#644983;font-size:12px;font-weight:600;margin-top:8px}
 .card p {font-size:14px;color:#3a5262;max-width:60%;margin-bottom:23px;text-wrap:pretty}
 .card-bottom {margin-top:auto;font-size:13px;gap:9px;font-weight:600;color:var(--accent)}
 .card-bottom .icon {width:17px}
@@ -205,7 +221,8 @@ h2 {font-size:clamp(42px,3.7vw,54px)}
 .desk .art {width:40%;right:.5%;top:52%}
 .roster .art {width:41%;right:-1%}
 .card:focus-within {outline:3px solid var(--teal);outline-offset:4px}
-.card a:focus-visible {outline:none}
+.card h3 a:focus-visible {outline:none}
+.card .launch:focus-visible {outline-offset:2px;border-radius:5px}
 @media(hover:hover) {
   .card:hover {transform:translateY(-3px);box-shadow:0 10px 25px #0b394711}
   .card:hover .go {background:var(--accent);color:white}
@@ -244,7 +261,7 @@ li::marker {color:var(--teal)}
 #contact .wrap {display:flex;gap:38px;align-items:center;justify-content:space-between;padding-block:60px}
 #contact p {max-width:595px;color:#cfdee5;text-wrap:pretty}
 #contact .motto {font:500 clamp(23px,2vw,30px)/1.38 var(--serif);letter-spacing:-.025em;text-wrap:balance;color:#b2f1e3;margin-top:22px}
-.contact-links {display:flex;flex-direction:column;align-items:start;gap:26px;min-width:0}
+.contact-links {flex:none;display:flex;flex-direction:column;align-items:start;gap:26px;min-width:0}
 .icon.git {fill:currentColor;stroke:none}
 .all-projects {width:fit-content;max-width:100%;margin:30px auto 0;text-align:center}
 .github-contact {display:inline-flex;gap:12px;align-items:center;padding:9px 0;color:#b2f1e3;font-size:clamp(14px,1.18vw,17px);font-weight:600}
@@ -300,6 +317,7 @@ body:has(dialog[open]) {overflow:hidden}
 .app-links a .icon {color:var(--teal);width:22px;height:22px}
 .app-links a .icon:last-child {margin-left:auto;width:17px}
 .modules {margin-top:28px}
+#clinical-tools .privacy {max-width:780px;padding:14px 17px;border-left:3px solid #aa6933;border-radius:0 8px 8px 0;background:#fff7ed;color:#644321;font-size:14px}
 .modules summary {color:var(--teal);font-size:14px;font-weight:600;cursor:pointer}
 #future {background:var(--paper)}
 .future {display:grid;grid-template-columns:.77fr 1.23fr;gap:8%}
@@ -428,7 +446,7 @@ body:has(dialog[open]) {overflow:hidden}
 @page {size:A4;margin:11mm 13mm}
 @media print {
   :root {font-size:10pt;line-height:1.4}
-  header,footer,.skip,dialog,.buttons,#future,.launch,.all-projects,.filters,#print,.art,.go,.molecules,.card-bottom svg,
+  header,footer,.skip,dialog,.buttons,#future,.launch,.all-projects,.card .validation,.filters,#print,.art,.go,.molecules,.card-bottom svg,
   .category svg,.portrait::before,.badge-icon,#contact,#clinical-tools,#workspace,.summary {display:none!important}
   body,body:has(dialog[open]) {overflow:visible}
   #profile[hidden],.print-only {display:block!important}
@@ -542,12 +560,13 @@ body:has(dialog[open]) {overflow:hidden}
           <button data-filter="demo" aria-pressed="false">Demo</button>
         </div>
       </div>
+      <div class="sr-only" role="status" id="filter-result"></div>
       <div class="cards">
         <article class="card vanco" data-group="research">
           <div class="category"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L3.4 19.2A1.2 1.2 0 0 0 4.5 21h15a1.2 1.2 0 0 0 1.1-1.8L14 9V3M7 14h10"/></svg> <span data-en="Clinical research">Nghiên cứu lâm sàng</span></div>
           <h3><a href="#vanco" aria-haspopup="dialog"><span data-en="Early vancomycin discontinuation">Ngưng sớm vancomycin</span></a></h3>
           <p><span data-en="This study compares ICU outcomes after stopping or continuing empiric vancomycin in patients who meet criteria for discontinuation.">So sánh kết cục giữa nhóm ngưng sớm và nhóm tiếp tục dùng vancomycin khi người bệnh ICU đã đủ tiêu chí ngưng thuốc.</span></p>
-          <div class="card-bottom"><span class="status"><span data-en="In progress">Đang thực hiện</span></span><a class="launch study-link" href="/de-cuong-vancomycin/"><span data-en="Protocol (VI)">Đề cương</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
+          <div class="card-bottom"><span class="status"><span data-en="In progress">Đang thực hiện</span></span><a class="launch study-link" href="/de-cuong-vancomycin/" aria-label="Xem toàn văn đề cương nghiên cứu vancomycin" data-label="Read the vancomycin study protocol in Vietnamese"><span data-en="Protocol (VI)">Xem đề cương</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></div>
           <svg class="art" viewBox="0 0 240 270" aria-hidden="true"><use href="#vial"/></svg>
           <span class="go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
         </article>
@@ -562,7 +581,7 @@ body:has(dialog[open]) {overflow:hidden}
         <article class="card calc" data-group="software">
           <div class="category"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4"/></svg> <span data-en="Mobile app">Ứng dụng di động</span></div>
           <h3><a href="#pharmacalc" aria-haspopup="dialog">PharmaCalc</a></h3>
-          <p><span data-en="A free app for everyone with clinical pharmacy formulas, drug information, clinical scoring tools and dose calculators.">Tập hợp công thức dược lâm sàng, thông tin thuốc, thang điểm đánh giá và công cụ tính liều trong một ứng dụng miễn phí cho mọi người.</span></p>
+          <p><span data-en="Look up medicines, calculate doses and use clinical scoring tools and pharmacy formulas in one free app.">Tra cứu thuốc, tính liều và sử dụng các thang điểm, công thức dược lâm sàng trong một ứng dụng miễn phí cho mọi người.</span><small class="validation" data-en="Not clinically validated">Chưa thẩm định lâm sàng</small></p>
           <a href="/pharmacalc/" class="card-bottom launch"><span data-en="Open free app">Mở ứng dụng miễn phí</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><span class="print-only"><span data-en="Free · Not clinically validated">Miễn phí · Chưa thẩm định lâm sàng</span></span>
           <svg class="art" viewBox="0 0 240 270" aria-hidden="true"><use href="#mobile-app"/></svg>
           <span class="go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
@@ -583,8 +602,8 @@ body:has(dialog[open]) {overflow:hidden}
       <div class="wrap block experience">
         <div>
           <h2 id="experience-title"><span data-en="Experience">Kinh nghiệm</span></h2>
-          <p class="summary"><span data-en="I have worked in clinical pharmacy since 2020. In the ICU, I work with physicians and nurses to select medicines, adjust doses and monitor each patient’s response.">Tôi làm dược lâm sàng từ năm 2020. Tại ICU, tôi phối hợp với bác sĩ và điều dưỡng để lựa chọn thuốc, điều chỉnh liều và theo dõi đáp ứng điều trị của từng người bệnh.</span></p>
-          <button id="print" class="btn outline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6ZM17 11.5h1"/></svg> <span data-en="Print or save PDF">In hoặc lưu PDF</span></button>
+          <p class="summary"><span data-en="I started in hospital pharmacy in 2020 and joined the ICU in 2022. At Dong Nai General Hospital, I developed and implemented a protocol to monitor vancomycin levels. I also work with physicians to review antibiotic therapy as culture results become available.">Tôi làm dược lâm sàng từ năm 2020 và công tác tại ICU từ năm 2022. Ở Bệnh viện Đa khoa Đồng Nai, tôi đã xây dựng và triển khai quy trình theo dõi nồng độ vancomycin. Tôi cũng phối hợp với bác sĩ đánh giá lại phác đồ kháng sinh khi có kết quả vi sinh.</span></p>
+          <button id="print" class="btn outline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6ZM17 11.5h1"/></svg> <span data-en="Print or save profile as PDF">In hoặc lưu hồ sơ PDF</span></button>
         </div>
         <div class="timeline">
           <article>
@@ -625,7 +644,7 @@ body:has(dialog[open]) {overflow:hidden}
       <h2 id="tools-title"><span data-en="Explore the apps">Trải nghiệm ứng dụng</span></h2>
       <p><span data-en="Open the free PharmaCalc web app or explore hospital pharmacy workflows using simulated data in the demos.">PharmaCalc mở trực tiếp bản web miễn phí. Các bản demo dùng dữ liệu giả lập để bạn thử quy trình của khoa Dược.</span></p>
       <div class="app-links">
-        <a href="/pharmacalc/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4"/></svg> <span>PharmaCalc<small><span data-en="Free web app">Ứng dụng miễn phí</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a href="/pharmacalc/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4"/></svg> <span>PharmaCalc<small><span data-en="Free web app · Not clinically validated">Miễn phí · Chưa thẩm định lâm sàng</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
         <a href="/demos/pharmadesk/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span>PharmaDesk<small><span data-en="Demo · Five modules">Demo · Năm phân hệ</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
         <a href="/demos/lich-cong-tac/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 4h1m3.5 0h1m3.5 0h1m-10 3h1m3.5 0h1"/></svg> <span><span data-en="Duty roster">Lịch công tác</span><small><span data-en="Demo · Shifts and assignments">Demo · Phân công và ca trực</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
         <a href="/demos/kiem-ke/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 20.2a5 5 0 0 1 0-7l9.4-9.4a5 5 0 0 1 7 7l-9.4 9.4a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg> <span>PharmaCount<small><span data-en="Demo · Stocktaking">Demo · Kiểm kê kho</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
@@ -633,7 +652,7 @@ body:has(dialog[open]) {overflow:hidden}
       </div>
       <details class="modules">
         <summary><span data-en="Open the four PharmaDesk web tools">Mở bốn công cụ PharmaDesk trên web</span></summary>
-        <p><span data-en="Use simulated data to explore the tools and check results against clinical guidance.">Dùng dữ liệu giả lập để trải nghiệm và kiểm tra kết quả theo hướng dẫn chuyên môn.</span></p>
+        <p class="privacy"><span data-en="These four tools process data on a server. Use simulated data only. Do not upload patient records or enter personal health information.">Bốn công cụ này xử lý dữ liệu trên máy chủ. Chỉ dùng dữ liệu giả lập. Không nhập thông tin người bệnh hoặc tải lên hồ sơ bệnh án.</span></p>
         <div class="tool-grid">
           <a href="/tools?view=clinical&amp;module=abc"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span><span data-en="ABC/VEN analysis">Phân tích ABC/VEN</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
           <a href="/tools?view=clinical&amp;module=ttt"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 20.2a5 5 0 0 1 0-7l9.4-9.4a5 5 0 0 1 7 7l-9.4 9.4a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg> <span><span data-en="Drug interactions">Tương tác thuốc</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
@@ -660,12 +679,12 @@ body:has(dialog[open]) {overflow:hidden}
         </div>
       </div>
     </section>
-    <section id="contact">
+    <section id="contact" aria-labelledby="contact-title">
       <div class="wrap">
         <div>
-          <h2><span data-en="Get in touch">Liên hệ</span></h2>
-          <p class="motto"><span data-en="For me, a meaningful life is doing work I love and using it to give back to my community.">Với tôi, sống có ý nghĩa là được làm điều mình đam mê và mang lại giá trị cho cộng đồng.</span></p>
-          <p><span data-en="If you work in clinical pharmacy, research or health technology, I’d love to connect, collaborate and learn from one another.">Nếu bạn quan tâm đến dược lâm sàng, nghiên cứu hoặc ứng dụng công nghệ trong y tế, tôi rất vui được kết nối, hợp tác và cùng phát triển chuyên môn.</span></p>
+          <h2 id="contact-title"><span data-en="Get in touch">Liên hệ</span></h2>
+          <p class="motto"><span data-en="For me, a meaningful life means doing work I love that benefits my community.">Với tôi, sống có ý nghĩa là được làm điều mình đam mê và mang lại giá trị cho cộng đồng.</span></p>
+          <p><span data-en="I welcome opportunities to work with colleagues in clinical pharmacy, research and health technology. Please get in touch if you have a project in mind.">Nếu bạn quan tâm đến dược lâm sàng, nghiên cứu hoặc ứng dụng công nghệ trong y tế, tôi rất vui được kết nối, hợp tác và cùng phát triển chuyên môn.</span></p>
         </div>
         <div class="contact-links">
           <div class="email">
@@ -678,7 +697,7 @@ body:has(dialog[open]) {overflow:hidden}
       </div>
     </section>
   </div>
-  <section aria-labelledby="wsTitle" class="ws new-page" hidden="" id="workspace">
+  <section aria-labelledby="wsTitle" class="ws new-page" hidden="" id="workspace" data-nosnippet>
 <div class="ws-head"><div data-portfolio-intro><div class="ws-eyebrow">WORKSPACE CÁ NHÂN</div><h1 id="wsTitle">Không gian làm việc của Long</h1><p class="ws-desc">Quản lý lịch trực, nhật ký công việc và tiến độ dự án.</p></div><div class="ws-actions"><button class="ws-btn" id="wsExport" type="button">↓ Sao lưu JSON</button><button class="ws-btn" id="wsImport" type="button">↑ Khôi phục</button><input accept="application/json,.json" class="ws-file" id="wsImportFile" type="file"/><button class="ws-btn" id="wsICS" type="button">Xuất lịch .ics</button></div></div>
 <div class="ws-private">Workspace lưu dữ liệu trong trình duyệt trên thiết bị này. Dùng <strong>Sao lưu JSON</strong> để chuyển dữ liệu sang trình duyệt hoặc địa chỉ khác.</div>
 <div class="ws-shell" data-portfolio-cards><div class="ws-panel"><div class="ws-toolbar"><div><h3>Lịch công việc</h3><span class="ws-muted">Chọn một ngày để thêm hoặc sửa ca làm</span></div><button class="ws-btn primary" id="wsNewShift" type="button">+ Thêm lịch</button></div><div class="ws-toolbar"><button aria-label="Tháng trước" class="ws-btn" id="wsPrev">←</button><span class="ws-month" id="wsMonth"></span><div class="ws-actions"><button class="ws-btn" id="wsToday">Hôm nay</button><button aria-label="Tháng sau" class="ws-btn" id="wsNext">→</button></div></div><div class="ws-week"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div><div class="ws-grid" id="wsCalendar"></div><div class="ws-legend"><span><i style="background:#65b57d"></i>Nội trú</span><span><i style="background:#7da1dc"></i>Ngoại trú</span><span><i style="background:#e9b95a"></i>Khác</span></div></div><aside class="ws-panel"><div class="ws-toolbar"><h3>Tổng quan tháng</h3><span class="ws-pill" id="wsCountLabel">2026</span></div><div class="ws-mini"><div class="ws-stat"><b id="wsInCount">0</b><small>Ca nội trú</small></div><div class="ws-stat"><b id="wsOutCount">0</b><small>Ca ngoại trú</small></div></div><div class="ws-toolbar"><h3>Ca làm trong tháng</h3></div><div class="ws-tasks" id="wsShiftList"></div></aside></div>
@@ -692,7 +711,6 @@ body:has(dialog[open]) {overflow:hidden}
 <footer>
   <div class="wrap">
     <span>© <span id="year">2026</span> Nguyễn Đăng Nhật Long</span>
-    <a href="#workspace" id="wsLink">Workspace</a>
     <a href="#home" class="back"><span data-en="Back to top">Đầu trang</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a>
   </div>
 </footer>
@@ -924,6 +942,7 @@ body:has(dialog[open]) {overflow:hidden}
   const dialogs = all('dialog.detail');
   const projects = new Map(dialogs.map(dialog => [dialog.dataset.project, dialog]));
   const nav = all('#nav a');
+  const contactButton = $('header .actions a[href="#contact"]');
   const language = all('[data-lang]');
   const en = () => document.documentElement.lang === 'en';
 
@@ -953,6 +972,7 @@ body:has(dialog[open]) {overflow:hidden}
     for (const [node, vi] of translations) node.textContent = en() ? node.dataset.en : vi;
     for (const [node, vi] of labels) node.setAttribute('aria-label', en() ? node.dataset.label : vi);
     language.forEach(node => node.setAttribute('aria-pressed', node.dataset.lang === lang));
+    id('filter-result').textContent = '';
     id('toast').textContent = '';
   }
   language.forEach(button => button.addEventListener('click', () => {
@@ -987,9 +1007,9 @@ body:has(dialog[open]) {overflow:hidden}
   function highlight() {
     const link = nav.filter(a => id(a.hash.slice(1)).getBoundingClientRect().top <= $('header').offsetHeight + 90).at(-1);
     const end = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
-    const current = !id('profile').hidden && (end ? $('#nav a[href="#future"]') : link);
-    for (const a of nav) {
-      if (a === current) a.setAttribute('aria-current', 'location');
+    const current = !id('profile').hidden && (end && location.hash !== '#future' ? '#contact' : link?.hash);
+    for (const a of [...nav, contactButton]) {
+      if (a.hash === current) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
     }
   }
@@ -999,6 +1019,8 @@ body:has(dialog[open]) {overflow:hidden}
   function setFilter(value) {
     for (const button of all('[data-filter]')) button.setAttribute('aria-pressed', button.dataset.filter === value);
     for (const card of all('[data-group]')) card.hidden = value !== 'all' && !card.dataset.group.split(' ').includes(value);
+    const count = all('[data-group]:not([hidden])').length;
+    id('filter-result').textContent = en() ? count + (count === 1 ? ' project' : ' projects') : count + ' dự án';
   }
   all('[data-filter]').forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
   const moduleNames = { abc:'abc', tdm:'tdm', adr:'adr', interaction:'ttt', aggregate:'gop' };
@@ -1025,7 +1047,6 @@ body:has(dialog[open]) {overflow:hidden}
     const switching = id('profile').hidden !== ws;
     id('profile').hidden = ws;
     id('workspace').hidden = !ws;
-    id('wsLink').hidden = ws;
     if (ws) document.dispatchEvent(new Event('portfolio:workspace-open'));
     const modal = projects.get(key === 'case-modules' ? 'case-study' : key);
     for (const dialog of dialogs) {

@@ -11,6 +11,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def build(output):
+    output.mkdir(exist_ok=True, parents=True)
+    shutil.copyfile(HERE / "portfolio-long.jpg", output / "portfolio-long.jpg")
     protocol = "de-cuong-vancomycin"
     (output / protocol).mkdir(exist_ok=True, parents=True)
     for asset in ("index.html", "de-cuong-vancomycin-icu.pdf"):

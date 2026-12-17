@@ -63,11 +63,17 @@ async function check(browser, width) {
   assert.match(await page.innerText('#plan-2027'), /kháng sinh dự phòng/);
   assert.match(await page.innerText('#plan-2027'), /ngoài ICU/);
   assert.doesNotMatch(await page.textContent('#profile'), /Trừ tổng|Kiểm kê TT/i);
+  assert.equal(await page.locator('a[href="#workspace"], a[href^="tel:"]').count(), 0);
+  assert.equal(await page.getAttribute('link[rel="canonical"]', 'href'), 'https://long-pharmadesk.vercel.app/portfolio');
+  await page.goto(origin + '/portfolio#contact');
+  await page.waitForSelector('header a[href="#contact"][aria-current="location"]', {state:'attached'});
+  await page.goto(origin + '/portfolio#work');
   const links = page.locator('#clinical-tools .app-links a');
   assert.deepEqual(await links.evaluateAll(nodes => nodes.map(a => a.getAttribute('href'))), projects.map(p => p[0]));
   assert.match(await page.innerText('#clinical-tools a[href="/demos/kiem-ke-tt/"]'), /Kiểm kê hằng ngày/);
   await page.click('[data-filter="demo"]');
   assert.equal(await page.locator('.cards article:visible').count(), 2);
+  assert.equal(await page.textContent('#filter-result'), '2 dự án');
   await page.click('[data-filter="all"]');
   await page.click('a[href="#vanco"]');
   const study = page.locator('dialog[open][data-project="vanco"]');
