@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lịch công tác kho · Bản demo</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px/1.5 Inter,system-ui,sans-serif;color:#192b23;background:#f4f7f5;--line:#dde7e1;--accent:#17664e;--mint:#e4f3eb;--muted:#566960;--rail:227px}
+body,h1,h2,p{margin:0}
+button,select,input{border:1px solid #d1dfd6;background:white;border-radius:8px;color:inherit;font:inherit;padding:8px 11px;min-width:0;max-width:100%;min-height:38px}
+button,select{cursor:pointer}
+a,button{font-weight:600;text-decoration:none;color:var(--accent)}
+button,a,.flex,.tools,nav a,header,.brand,.panel-title,.search{display:inline-flex;align-items:center;gap:8px}
+button{justify-content:center;font-size:13px}
+button:disabled{color:var(--muted);opacity:.58;cursor:default}
+button:enabled:hover,nav a:hover,.tile:hover{background:#edf7f1;border-color:#97c7ae}
+button.primary,button.primary:hover{background:var(--accent);color:#fff;border-color:transparent}
+button.primary:hover{background:#104e3c}
+:focus-visible{outline:3px solid #409578;outline-offset:2px}
+svg{height:18px;width:18px;flex-shrink:0;vertical-align:middle}
+small,.muted,.hint{font-size:13px;color:var(--muted)}
+[hidden]{display:none!important}
+aside{background:white;position:fixed;inset:0 auto 0 0;border-right:1px solid var(--line);width:var(--rail);display:flex;flex-direction:column;padding:24px 13px 12px;overflow:auto;z-index:6}
+.brand{color:inherit;font-size:17px;line-height:1.25;margin:0 8px 32px;gap:12px}
+.brand small{display:block;font-weight:500;margin-top:4px}
+.brand i,.icon{display:grid;place-items:center;border-radius:10px;background:#eaf6ef;color:var(--accent);width:33px;height:33px;flex:none}
+.brand i{background:linear-gradient(140deg,#2b8467,#105841);color:white;height:41px;width:41px}
+.brand i svg{width:24px;height:24px}
+aside>strong{letter-spacing:.1em;font-size:11px;margin:0 10px 10px;color:#66796d}
+nav{display:grid;gap:4px}
+nav a{color:#41584c;padding:10px;min-height:45px;border-radius:8px;line-height:1.25;font-weight:540;gap:10px}
+nav a[aria-current]{background:var(--mint);color:var(--accent);box-shadow:inset 3px 0 var(--accent);font-weight:700}
+aside>a:last-child{margin-top:auto;padding:16px 10px 6px}
+#app{margin-left:var(--rail)}
+header{display:flex;background:white;min-height:64px;padding:10px 26px;border-bottom:1px solid var(--line);gap:15px;position:sticky;top:0;z-index:4}
+header div{color:var(--muted);font-size:13px;flex:1}
+header strong{color:#192b23}
+.square{border:none;padding:7px}
+.search{width:245px;border:1px solid #dfe7e2;padding:0 10px;border-radius:8px;background:#f7f9f8;color:var(--muted)}
+.search input{flex:1;background:none;padding:5px 0;border:none}
+kbd{border-radius:4px;border:1px solid var(--line);padding:0 6px;background:white}
+#demo{background:#e4f3eb;color:#154f3e;display:flex;justify-content:space-between;gap:12px;padding:8px 26px;align-items:center;font-size:13px}
+#demo button{flex:none;padding:4px 10px;min-height:32px;white-space:nowrap}
+main{max-width:1600px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:15px;padding:25px 27px 48px}
+.title,.tools,.panel-title,.line,.tags{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.title,.panel-title,.line{justify-content:space-between}
+h1{font-size:clamp(24px,2vw,32px);letter-spacing:-.04em;line-height:1.32}
+h2{font-size:16px;letter-spacing:-.018em}
+.title p{color:var(--muted);font-size:13px}
+.title p svg{color:var(--accent);margin-right:6px}
+.title .tools{gap:6px}
+.title button{padding:8px}
+.panel,.tile,dialog{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px #173d2910,0 4px 14px #173d2908;overflow:hidden}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.tile{color:inherit;display:flex;align-items:flex-start;padding:15px;min-height:98px;justify-content:space-between;gap:6px}
+.tile small{display:block;font-size:13px;font-weight:550;margin-bottom:8px}
+.tile b{font-size:16px;line-height:1.4;word-break:normal}
+.tile.tint{background:#e6f4eb}
+.tint .icon{background:#d4eadc}
+.warm,.tile.warm{color:#805013;background:#fff6e4;border-color:#f0dfbc}
+.warm .icon{color:#805013;background:#fae9c7}
+.columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:15px;align-items:start}
+.panel-title{padding:16px}
+.panel-title>div{display:flex;align-items:center;gap:10px}
+.panel-title small{display:block;margin-top:2px}
+.panel-title .tools{gap:6px}
+.content{padding:0 16px 16px}
+.notice{padding:11px;border-radius:8px;margin-bottom:8px;font-size:13px}
+.notice b{display:block;margin-bottom:5px}
+.scroll{overflow:auto;max-height:67vh}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:11px 16px;border-top:1px solid #e9efeb}
+th{color:var(--muted);background:#f7f9f8;font-size:12px;font-weight:600;position:sticky;top:0;z-index:2}
+td:first-child{font-weight:600}
+td button{padding:5px 9px;min-height:32px}
+tr:hover td{background:#f5faf6}
+.tag,.mark{display:inline-block;background:var(--mint);border-radius:6px;color:#175e45;padding:4px 8px;font-size:12px;font-weight:650}
+.amber{background:#fdf0d7;color:#775316}
+.gray{background:#f1f3f2;color:var(--muted)}
+.blue{background:#e4efff;color:#245793}
+.matrix :is(td,th){padding:7px 5px;text-align:center;min-width:36px}
+.matrix :is(td,th):first-child{position:sticky;left:0;z-index:1;text-align:left;background:white;padding:5px 12px;min-width:82px;box-shadow:1px 0 var(--line)}
+.matrix th:first-child{z-index:3}
+.matrix button{font-weight:600;padding:4px;min-width:28px;border:none;background:transparent;color:var(--accent)}
+.matrix .mark{padding:2px;min-width:24px}
+.matrix .weekend{background:#fdf8ed}
+.matrix .selected{background:#e1f3e8}
+.matrix .selected button{font-weight:800}
+.tags{color:var(--muted);font-size:12px}
+.tools label,form label{display:grid;gap:5px;color:var(--muted);font-size:13px}
+.tools label>*{color:#192b23}
+form{display:grid;gap:14px}
+form .tools{justify-content:flex-end}
+dialog{padding:20px;width:min(440px,94vw);color:inherit;max-height:90dvh;overflow:auto}
+dialog::backdrop,#shade{background:#0d342949;backdrop-filter:blur(2px)}
+dialog h2{font-size:19px}
+dialog .line{margin-bottom:10px}
+#message{position:fixed;bottom:20px;background:#154733;color:white;left:50%;transform:translateX(-50%);max-width:92vw;width:max-content;padding:11px 18px;border-radius:8px;z-index:7}
+#shade{position:fixed;inset:0;z-index:5}
+#contentView{display:contents}
+@media(min-width:961px){body.closed aside{display:none}body.closed #app{margin:0}}
+@media(max-width:1050px){.tiles{gap:9px}.tile{padding:11px}.tile b{font-size:14px}.tile .icon{width:27px;height:27px}}
+@media(max-width:960px){#app{margin:0}aside{display:none}body.open aside{display:flex}body.open #shade{display:block!important}}
+@media(max-width:780px){.columns{grid-template-columns:100%}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:82px}header,#demo{padding:10px 14px}main{padding:18px 14px;gap:12px}header{gap:10px}header div{font-size:0}header div strong{font-size:13px}header div svg{display:none}.search{width:min(196px,47vw)}.panel-title{padding:12px}.content{padding:0 12px 12px}td,th{padding:10px}.title{gap:12px}.tile small{font-size:12px}#demo{font-size:12px}.title .tools{width:100%}.title input{flex:1}.title .tools button{padding:7px}.panel-title .icon{width:29px;height:29px}}
+@media(max-width:495px){.tile{padding:10px}.tile .icon{display:none}.search{width:49vw}.panel-title h2{font-size:15px}.panel-title .flex{gap:5px}header{min-height:54px}#demo button{padding:5px 7px;font-size:12px}.title .tools{gap:4px}.title input{font-size:13px;padding:5px}.title button{font-size:12px}.panel-title small{font-size:12px}.matrix td{padding:5px}.title button svg{width:16px}.tile b{font-size:14px}.title .tools input{width:126px}kbd{display:none}}
+footer{display:none}@media(max-width:960px){footer{display:flex;justify-content:center;padding:0 12px 28px}}
+</style>
+</head>
+<body>
+<div id="shade" hidden></div>
+<aside id="rail">
+<a href="#trang-chu" class="brand"><i data-icon="cross"></i><span>Khoa Dược<small>Lịch công tác</small></span></a>
+<strong>PHÂN CÔNG</strong>
+<nav aria-label="Các lịch"></nav>
+<a href="/portfolio#pharmacy-schedule"><span data-icon="back"></span> Về portfolio</a>
+</aside>
+<div id="app">
+<header><button class="square" id="menu" aria-label="Ẩn hoặc hiện menu" aria-controls="rail" data-icon="menu"></button>
+<div>Lịch công tác <span data-icon="next"></span> <strong id="crumb"></strong></div>
+<label class="search"><span data-icon="search"></span><input type="search" id="q" placeholder="Tìm nhân sự…" aria-label="Tìm nhân sự theo mã" autocomplete="off"><kbd>/</kbd></label></header>
+<div id="demo"><span><b>Bản demo</b> · Dữ liệu giả lập. Thay đổi chỉ có hiệu lực đến khi tải lại trang.</span><button id="reset"><span data-icon="reset"></span>Đặt lại</button></div>
+<main id="page"></main><footer><a href="/portfolio#pharmacy-schedule"><span data-icon="back"></span>Về portfolio</a></footer>
+</div>
+<dialog aria-labelledby="dlgtitle"><div class="line"><h2 id="dlgtitle"></h2><button class="square" id="dismiss" aria-label="Đóng" data-icon="x"></button></div><form></form></dialog>
+<div role="status" id="message" hidden></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const paths={
+ cross:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+ back:'M20 12H4m7-7-7 7 7 7',menu:'M3 5h18M3 12h18M3 19h18',next:'m9 5 7 7-7 7',prev:'m15 5-7 7 7 7',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 6 5 5',
+ reset:'M3 10a9 9 0 1 1 2 8M3 4v6h6',x:'M5 5l14 14M5 19 19 5',
+ home:'m3 10 9-7 9 7v10H3ZM9 20v-7h6v7',box:'m3 7 9-4 9 4v10l-9 4-9-4ZM3 7l9 4 9-4m-9 4v10M8 5l9 4',
+ day:'M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M8 15h3',truck:'M2 17V5h12v12H7m7-9h4l4 5v4h-2M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
+ off:'M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18m-11 4 4 4m-4 0 4-4',
+ flag:'M5 22V3c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+ pc:'M2 4h20v13H2Zm10 13v4m-4 0h8',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-5v5l4 2',
+ team:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21v-2q0-5 7-5t7 5v2M17 5a3 3 0 0 1 0 6m1 4q4 0 4 5'
+};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+const pages=[
+ ['trang-chu','Trang chủ','home'],['giao-khoa-trai','Giao khoa/trại','box'],['bang-truc','Bảng trực','day'],
+ ['phan-cong-giao-thuoc','Phân công giao thuốc','truck'],['dang-ky-nghi','Đăng ký nghỉ / ra trực','off'],
+ ['chao-co','Tua chào cờ','flag'],['ngoi-may','Lịch ngồi máy','pc'],['ngoai-gio','Bảng làm ngoài giờ','clock'],['nhan-vien','Danh sách nhân sự','team']
+];
+const items=n=>Array.from({length:n},(_,i)=>i),pad=n=>String(n).padStart(2,'0');
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+const dt=d=>new Date(d+'T12:00:00Z'),step=(d,x)=>new Date(+dt(d)+86400000*x).toISOString().slice(0,10);
+const dow=d=>dt(d).getUTCDay(),weekday=d=>dow(d)>0&&dow(d)<6,stamp=d=>Math.floor(dt(d)/86400000);
+const pretty=d=>d.split('-').reverse().join('/'),mon=d=>pretty(d).slice(3),month=d=>d.slice(0,7),start=d=>month(d)+'-01';
+const days=d=>items(new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7),0)).getUTCDate()).map(i=>step(start(d),i));
+const dayNames=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const nextWork=d=>weekday(d)?d:step(d,dow(d)===0?1:2);
+const staff=items(18),name=i=>'NV '+pad(i+1),rot=(d,k=0)=>((stamp(d)+k)%18+18)%18,group=i=>'Nhóm '+(1+i%3);
+const wards=['Nội A','Nội B','Ngoại A','Ngoại B','Hồi sức','Nhi','Cấp cứu','Sản','Thần kinh','Nội A','Ngoại B'];
+const times=['08:00','08:15','08:30','09:00','09:15','09:30','10:00','10:30','11:00','13:30','14:30'];
+const statuses=['Chưa thực hiện','Đã bốc, chờ giao','Đã giao'];
+let date=today,index=0,requests=[],shifts={},seats={},changes={},states={},hours={},filter=-1,ward=-1,timer;
+const duty=d=>shifts[d]??rot(d),seat=d=>seats[d]??rot(d,2);
+function reason(d,i){
+ const r=requests.find(r=>r.ok&&r.d===d&&r.i===i);
+ return r?.type||(duty(step(d,-1))===i?'Ra trực':'');
+}
+const job=(d,j)=>changes[d+'_'+j]??rot(d,j+4);
+const missing=(d,j)=>reason(d,job(d,j))||[duty(d),seat(d)].includes(job(d,j))&&'Trùng lịch';
+const jobs=d=>weekday(d)?items(wards.length):[];
+const available=(d,j)=>staff.filter(i=>![duty(d),seat(d)].includes(i)&&!reason(d,i)&&!jobs(d).some(k=>k!==j&&job(d,k)===i));
+const stage=(d,j)=>states[d+'_'+j]??(d<today?2:d===today&&j<3?2:d===today&&j<5?1:0);
+function init(){
+ date=today;filter=-1;ward=-1;shifts={};seats={};changes={};states={};hours={};$('#q').value='';
+ const d=nextWork(today);
+ requests=[{d,i:job(d,6),type:'Nghỉ phép',ok:true},{d,i:job(d,8),type:'Nghỉ ốm',ok:false}];
+}
+const matches=i=>name(i).replace(' ','').toLowerCase().includes($('#q').value.trim().toLowerCase().replaceAll(' ',''));
+function message(s){clearTimeout(timer);$('#message').textContent=s;$('#message').hidden=false;timer=setTimeout(()=>$('#message').hidden=true,3000)}
+function go(n){if(index===n)render();else location.hash=pages[n][0]}
+function btn(caption,op,value='',cls=''){return '<button class="'+cls+'" data-op="'+op+'" data-v="'+value+'">'+caption+'</button>'}
+function tag(t,c=''){return '<span class="tag '+c+'">'+t+'</span>'}
+function panel(title,ico,body,sub='',action=''){
+ return '<section class="panel"><div class="panel-title"><div><i class="icon">'+icon(ico)+'</i><div><h2>'+title+'</h2>'+(sub?'<small>'+sub+'</small>':'')+'</div></div>'+action+'</div>'+body+'</section>';
+}
+function table(cols,rows,cls=''){
+ return rows.length?'<div class="scroll" tabindex="0"><table class="'+cls+'"><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="content muted">Không có mục phù hợp.</p>';
+}
+function tile(t,v,k,n,c=''){return '<a class="tile '+c+'" href="#'+pages[n][0]+'"><span><small>'+t+'</small><b>'+v+'</b></span><i class="icon">'+icon(k)+'</i></a>'}
+function select(label,key,opts,val){
+ return '<label>'+label+'<select name="'+key+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+(v===val?'selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+}
+const personSelect=(ids,val)=>select('Nhân sự','who',ids.map(i=>[i,name(i)]),val);
+function home(){
+ const off=type=>requests.filter(r=>r.ok&&r.type===type&&r.d===date).map(r=>name(r.i)).join(', ')||'Không có';
+ const pending=requests.filter(r=>!r.ok).length;
+ const gaps=jobs(date).filter(j=>missing(date,j));
+ const pick=staff.filter(i=>!reason(date,i)&&![seat(date),duty(date)].includes(i)&&!jobs(date).some(j=>job(date,j)===i));
+ const summary='<div class="tiles">'+[
+ tile('Người trực',name(duty(date)),'clock',2,'tint'),
+ tile('Người ra trực',staff.filter(i=>reason(date,i)==='Ra trực').map(name).join(', ')||'Không có','off',2),
+ tile('Người ngồi máy',weekday(date)?name(seat(date)):'Nghỉ cuối tuần','pc',6),
+ tile('Đăng ký chờ duyệt',pending+' yêu cầu','day',4,pending?'warm':''),
+ tile('Bốc thuốc ung thư','Nhóm '+(rot(date)%3+1),'cross',8),
+ tile('Ở kho buổi sáng',weekday(date)?pick.slice(0,2).map(name).join(', ')||'Chưa xếp':'Nghỉ cuối tuần','box',8),
+ tile('Người nghỉ phép',off('Nghỉ phép'),'team',4),
+ tile('Người nghỉ ốm',off('Nghỉ ốm'),'cross',4)
+ ].join('')+'</div>';
+ const shortage=gaps.map(j=>'<div class="notice warm"><b>'+wards[j]+' · '+times[j]+'</b><p>'+name(job(date,j))+' · '+missing(date,j)+'</p><p>Có thể thay '+(available(date,j).slice(0,3).map(name).join(', ')||'–')+'</p></div>'+btn('Chọn người thay','assign',j,'primary')).join('<br><br>');
+ return summary+'<div class="columns">'+deliveries('home')+panel('Cần người thay','team','<div class="content">'+(shortage||'<p class="muted">'+(weekday(date)?'Tất cả các khoa đã có người giao.':'Cuối tuần không giao trại.')+'</p>')+'</div>')+'</div>'+matrix();
+}
+function deliveries(mode){
+ const board=mode==='board',short=mode==='home';
+ const list=jobs(date),gaps=list.filter(j=>missing(date,j));
+ const filters=board?'<div class="content tools">'+select('Khoa / trại','ward',[[-1,'Tất cả'],...wards.slice(0,9).map((s,i)=>[i,s])],ward)+select('Trạng thái','filter',[[-1,'Tất cả'],...statuses.map((s,i)=>[i,s])],filter)+'</div>':'';
+ const rows=list.filter(j=>matches(job(date,j))&&(!board||(ward===-1||wards[j]===wards[ward])&&(filter===-1||stage(date,j)===filter))).map(j=>{
+ const row=[wards[j],times[j],missing(date,j)?tag(name(job(date,j))+' · '+missing(date,j),'amber'):name(job(date,j))];
+ if(board){const st=stage(date,j);row.push(missing(date,j)?btn('Chọn người thay','assign',j):select('','status'+j,statuses.map((s,i)=>[i,s]),st))}
+ else if(!short)row.push(btn(missing(date,j)?'Chọn người thay':'Đổi người','assign',j,missing(date,j)?'primary':''));
+ return row;
+ });
+ const cols=['Khoa / trại','Giờ giao','Người giao'];if(!short)cols.push(board?'Trạng thái':'Phân công');
+ const summary=list.length?(board?(list.filter(j=>stage(date,j)===2&&!missing(date,j)).length+'/'+list.length+' lượt đã giao'):(list.length-gaps.length)+'/'+list.length+' lượt đã có người giao'):'';
+ return panel(short?(date===today?'Lịch giao hôm nay':'Lịch giao thuốc'):board?'Danh sách giao':'Phân công trong ngày','box',list.length?filters+table(cols,rows):'<div class="content">Thứ Bảy và Chủ nhật không giao trại. '+btn('Ngày làm việc kế tiếp','day',nextWork(date))+'</div>',summary,short?btn('Mở phân công','go',3):btn(board?'Phân công':'Giao khoa/trại','go',board?3:1));
+}
+function matrix(){
+ const dates=days(date);
+ const marks={'Ra trực':['RT','blue'],'Nghỉ phép':['P','amber'],'Nghỉ ốm':['Ốm','amber'],'Học / công tác':['HC','gray']};
+ const cell=(d,i)=>{
+ const mark=duty(d)===i?['T','']:marks[reason(d,i)];
+ return mark?'<span class="mark '+mark[1]+'">'+mark[0]+'</span>':'';
+ };
+ const labels=['Nhân sự',...dates.map(d=>'<button data-op="day" data-v="'+d+'" title="'+pretty(d)+'">'+d.slice(-2)+'<br>'+(dow(d)?'T'+(dow(d)+1):'CN')+'</button>')];
+ const rows=staff.filter(matches).map(i=>[name(i),...dates.map(d=>cell(d,i))]);
+ const info='<div class="tags content">'+tag('T')+' Trực '+Object.entries(marks).map(([k,[m,c]])=>tag(m,c)+' '+k).join(' ')+'</div>';
+ let grid=table(labels,rows,'matrix');
+ if(rows.length){
+ const host=document.createElement('div');host.innerHTML=grid;
+ dates.forEach((d,i)=>{const c=d===date?'selected':!weekday(d)?'weekend':'';if(c)host.querySelectorAll('tr > :nth-child('+(i+2)+')').forEach(el=>el.className=c)});
+ grid=host.innerHTML;
+ }
+ return panel('Lịch trực tháng '+mon(date),'day',info+grid,'Chọn ngày ở đầu bảng để xem phân công.',index===0?btn('Mở bảng trực','go',2):btn('Đổi trực','swap','','primary'));
+}
+function roster(){
+ return '<div class="tiles">'+tile('Ngày đã chọn',pretty(date),'day',2)+tile('Người trực',name(duty(date)),'clock',2,'tint')+tile('Người ra trực',staff.filter(i=>reason(date,i)==='Ra trực').map(name).join(', ')||'Không có','off',4)+tile('Lịch giao thuốc',weekday(date)?'Xem phân công':'Cuối tuần','truck',3)+'</div>'+matrix();
+}
+function leave(){
+ const rows=ok=>requests.flatMap((r,k)=>{
+ if(r.ok!==ok||!matches(r.i))return [];
+ const gaps=jobs(r.d).filter(j=>job(r.d,j)===r.i);
+ return [[name(r.i),r.type,pretty(r.d),ok?(gaps.length?btn(gaps.length+' lượt cần người thay','plan',r.d):tag('Đã ghi nhận')):tag('Chờ duyệt','amber'),
+ ok?btn('Hủy đăng ký','remove',k):btn('Duyệt','approve',k,'primary')+' '+btn('Từ chối','remove',k)]];
+ });
+ const cols=['Nhân sự','Loại','Ngày','Trạng thái','Thao tác'];
+ return panel('Chờ duyệt ('+requests.filter(r=>!r.ok).length+')','off',table(cols,rows(false)),'Thử duyệt một yêu cầu để xem lịch giao thuốc thay đổi.',btn('Đăng ký nghỉ','leave','','primary'))+
+ panel('Đã duyệt','day',table(cols,rows(true)),'Mở lượt cần người thay để chọn nhân sự khác.',btn('Đổi trực','swap'));
+}
+function roll(flag){
+ const list=days(date).filter(d=>flag?dow(d)===1:weekday(d));
+ const rows=list.map(d=>{
+ const ids=flag?staff.filter(i=>group(i)===group(rot(d))&&!reason(d,i)):[seat(d)];
+ return [pretty(d),dayNames[dow(d)],ids,flag?group(rot(d)):btn('Chỉnh lịch','seat',d)];
+ }).filter(r=>r[2].some(matches)).map(([d,w,ids,op])=>[d,w,ids.map(name).join(', '),op]);
+ return panel(pages[index][1]+' · '+mon(date),pages[index][2],table(['Ngày','Thứ','Nhân sự',flag?'Tổ':'Thao tác'],rows),flag?'Luân phiên theo nhóm vào thứ Hai.':'Một người mỗi ngày từ thứ Hai đến thứ Sáu.');
+}
+const hourKey=(i,m)=>date.slice(0,4)+'/'+m+'/'+i;
+function overtime(){
+ const months=items(12).map(i=>i+1),m=Number(date.slice(5,7));
+ const rows=staff.filter(matches).map(i=>{
+ const vals=months.map(n=>hours[hourKey(i,n)]??(n<=m?(i*2+n*3)%13:0));
+ const total=vals.reduce((a,b)=>a+b,0);
+ return [name(i),...vals.map((h,j)=>j+1===m?btn(h,'hours',i):h||'–'),total,Math.max(0,200-total)];
+ });
+ return panel('Bảng giờ làm thêm năm '+date.slice(0,4),'clock',table(['Nhân sự',...months.map(x=>'T'+x),'Đã làm','Còn lại'],rows,'matrix'),'Chọn số giờ ở tháng '+m+' để chỉnh. Hạn mức minh họa là 200 giờ mỗi người mỗi năm.');
+}
+function people(){
+ const rows=staff.filter(matches).map(i=>[name(i),group(i),reason(date,i)||(
+ i===duty(date)?'Trực':i===seat(date)&&weekday(date)?'Ngồi máy':jobs(date).some(j=>job(date,j)===i)?'Giao thuốc':'Tại kho'),btn('Xem lịch','person',i)]);
+ return panel('Nhân sự kho','team',table(['Mã nhân sự','Tổ','Công việc trong ngày','Lịch trực'],rows),'Mã số và phân công đều là dữ liệu minh họa.');
+}
+function totals(){
+ const rows=staff.filter(matches).map(i=>{
+ const allocated=days(date).flatMap(d=>jobs(d).filter(j=>job(d,j)===i&&!missing(d,j)&&(ward===-1||wards[j]===wards[ward])).map(j=>stage(d,j)));
+ return [name(i),allocated.length,...items(3).map(s=>allocated.filter(n=>n===s).length)];
+ });
+ return panel('Thống kê tháng '+mon(date),'day',table(['Nhân sự','Được giao',...statuses],rows),ward===-1?'Tất cả các khoa, gồm cả những lượt đã lên lịch.':'Khoa / trại · '+wards[ward]);
+}
+const views=[home,()=>deliveries('board')+totals(),roster,()=>deliveries('plan'),leave,()=>roll(true),()=>roll(false),overtime,people];
+function refresh(){
+ $('#contentView').innerHTML=views[index]();
+ document.querySelectorAll('select[name^="status"]').forEach(s=>s.setAttribute('aria-label','Trạng thái giao '+s.closest('tr').cells[0].textContent+' '+s.closest('tr').cells[1].textContent));
+ document.querySelectorAll('button[data-op=hours]').forEach(b=>b.setAttribute('aria-label','Sửa số giờ làm thêm của '+name(+b.dataset.v)));
+ document.querySelectorAll('.matrix').forEach(t=>{
+ const el=t.querySelector('th.selected')||(index===7?t.rows[0].cells[+date.slice(5,7)]:null);
+ if(el){const width=t.parentElement.offsetWidth;const left=el.offsetLeft-t.parentElement.offsetLeft;if(left<90||left+el.offsetWidth>width-32)t.parentElement.scrollLeft=Math.max(0,left-width/2);}
+ });
+}
+function render(){
+ index=Math.max(0,pages.findIndex(p=>p[0]===location.hash.slice(1)));
+ const title=pages[index][1];
+ $('#crumb').textContent=title;
+ document.title=title+' · Lịch công tác kho · Bản demo';
+ $('nav').innerHTML=pages.map(([hash,t,k],i)=>'<a href="#'+hash+'" '+(i===index?'aria-current="page"':'')+'>'+icon(k)+t+'</a>').join('');
+ const prev='<button aria-label="Ngày trước" data-op="delta" data-v="-1">'+icon('prev')+'</button>';
+ const next='<button aria-label="Ngày sau" data-op="delta" data-v="1">'+icon('next')+'</button>';
+ const heading=index===0?(date===today?'Lịch công tác hôm nay':'Lịch công tác kho'):title;
+ $('#page').innerHTML='<div class="title"><div><p>'+icon('day')+dayNames[dow(date)]+', '+pretty(date)+'</p><h1>'+heading+'</h1></div><div class="tools">'+prev+'<input type="date" id="pick" min="2000-01-01" max="2099-12-31" aria-label="Ngày xem lịch" value="'+date+'">'+next+btn('Hôm nay','day',today)+'</div></div><div id="contentView"></div>';
+ refresh();
+}
+function modal(title,fields,submit,save){
+ $('#dlgtitle').textContent=title;
+ const form=$('form');
+ form.innerHTML=fields+'<p role="alert" id="warn" hidden></p><div class="tools"><button type="button" id="cancel">Hủy</button><button class="primary" type="submit">'+submit+'</button></div>';
+ $('#cancel').onclick=()=>$('dialog').close();
+ form.onsubmit=e=>{
+ e.preventDefault();
+ const result=save(Object.fromEntries(new FormData(form)));
+ if(result){$('#warn').textContent=result;$('#warn').hidden=false;return}
+ $('dialog').close();render();
+ };
+ $('dialog').showModal();
+}
+function assign(j){
+ const opts=available(date,j).filter(i=>i!==job(date,j));
+ if(!opts.length)return message('Chưa có người trống trong ngày.');
+ modal('Phân công giao thuốc','<p>'+wards[j]+' · '+times[j]+' · '+pretty(date)+'</p>'+personSelect(opts,opts[0])+'<small>Chỉ hiện nhân sự còn trống. Khi đổi người, lượt giao sẽ trở về trạng thái chưa thực hiện.</small>','Lưu phân công',v=>{
+ changes[date+'_'+j]=Number(v.who);states[date+'_'+j]=0;message('Đã cập nhật lịch giao thuốc.');
+ });
+}
+function conflict(r){
+ return duty(r.d)===r.i||weekday(r.d)&&seat(r.d)===r.i;
+}
+function leaveForm(){
+ const d=nextWork(date);
+ modal('Đăng ký nghỉ / ra trực',personSelect(staff,job(d,7))+select('Loại đăng ký','kind',['Nghỉ phép','Ra trực','Nghỉ ốm','Học / công tác'].map(x=>[x,x]))+
+ '<label>Ngày nghỉ<input required type="date" name="date" min="2000-01-01" max="2099-12-31" value="'+d+'"></label>','Gửi đăng ký',v=>{
+ const r={i:Number(v.who),type:v.kind,d:v.date,ok:false};
+ if(reason(r.d,r.i)||requests.some(x=>x.i===r.i&&x.d===r.d))return 'Nhân sự đã có lịch nghỉ trong ngày này.';
+ if(conflict(r))return 'Trùng ca trực hoặc lịch ngồi máy. Hãy đổi ca trước khi đăng ký.';
+ requests.unshift(r);date=r.d;message('Đã thêm vào danh sách chờ duyệt.');
+ });
+}
+function validSwitch(d){
+ const old=shifts;
+ shifts={...old,[date]:duty(d),[d]:duty(date)};
+ const affected=[date,d,step(date,1),step(d,1)];
+ const conflict=affected.some(x=>reason(x,duty(x))||weekday(x)&&(seat(x)===duty(x)||reason(x,seat(x))));
+ shifts=old;
+ return !conflict;
+}
+function swap(){
+ const ids=days(date).filter(d=>d!==date&&duty(d)!==duty(date)&&validSwitch(d));
+ if(!ids.length)return message('Chưa có ca trực phù hợp trong tháng.');
+ modal('Đổi ca trực','<p>'+name(duty(date))+' · '+pretty(date)+'</p>'+select('Đổi với ca','other',ids.map(d=>[d,name(duty(d))+' · '+pretty(d)]),ids[0])+'<small>Lịch ra trực ngày kế tiếp sẽ thay đổi theo ca trực. Kiểm tra phân công giao thuốc sau khi đổi.</small>','Đổi trực',v=>{
+ const d=v.other,a=duty(date),b=duty(d);
+ shifts[date]=b;shifts[d]=a;
+ message('Đã đổi hai ca trực và cập nhật lịch ra trực.');
+ });
+}
+function seatForm(d){
+ const ids=staff.filter(i=>!reason(d,i)&&i!==duty(d)&&!jobs(d).some(j=>job(d,j)===i));
+ if(!ids.length)return message('Chưa có nhân sự trống trong ngày.');
+ modal('Chỉnh lịch ngồi máy','<p>'+pretty(d)+'</p>'+personSelect(ids,seat(d)),'Lưu lịch',v=>{seats[d]=Number(v.who);message('Đã cập nhật lịch ngồi máy.')});
+}
+function editHours(i){
+ const m=+date.slice(5,7),key=hourKey(i,m);
+ modal('Chỉnh giờ làm thêm','<p>'+name(i)+' · Tháng '+mon(date)+'</p><label>Số giờ<input type="number" required name="h" min="0" max="200" step="0.5" value="'+(hours[key]??(i*2+m*3)%13)+'"></label>','Lưu số giờ',v=>{hours[key]=+v.h;message('Đã cập nhật số giờ làm thêm.')});
+}
+function choose(d){
+ if(!/^\d{4}-\d\d-\d\d$/.test(d)||d<'2000-01-01'||d>'2099-12-31'){message('Chọn ngày trong giai đoạn 2000–2099.');return}
+ date=d;filter=-1;ward=-1;render();
+}
+function action(op,v){
+ const n=+v;
+ switch(op){
+ case 'go':go(n);break;
+ case 'day':choose(v);break;
+ case 'delta':choose(step(date,n));break;
+ case 'assign':assign(n);break;
+ case 'seat':seatForm(v);break;
+ case 'swap':swap();break;
+ case 'hours':editHours(n);break;
+ case 'leave':leaveForm();break;
+ case 'plan':date=v;go(3);break;
+ case 'remove':requests.splice(n,1);message('Đã bỏ đăng ký.');refresh();break;
+ case 'approve':{
+ const r=requests[n];
+ if(conflict(r)||reason(r.d,r.i))return message('Trùng lịch. Hãy đổi ca trước khi duyệt.');
+ r.ok=true;date=r.d;message('Đã duyệt. Lịch công tác đã cập nhật.');render();break;
+ }
+ case 'person':$('#q').value=name(n);go(2);break;
+ }
+}
+$('#page').addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b)action(b.dataset.op,b.dataset.v)});
+$('#page').addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='pick'){if(t.value)choose(t.value);else t.value=date}
+ if(t.name==='ward'){ward=+t.value;refresh()}
+ if(t.name==='filter'){filter=+t.value;refresh()}
+ if(t.name.startsWith('status')){states[date+'_'+t.name.slice(6)]=+t.value;message('Đã cập nhật trạng thái giao thuốc.');refresh()}
+});
+$('#q').addEventListener('input',refresh);
+function closeMenu(){document.body.classList.remove('open');$('#menu').setAttribute('aria-expanded',getComputedStyle($('aside')).display!=='none')}
+$('#menu').onclick=()=>{
+ document.body.classList.toggle(innerWidth<=960?'open':'closed');
+ $('#menu').setAttribute('aria-expanded',getComputedStyle($('aside')).display!=='none');
+};
+$('#shade').onclick=closeMenu;
+$('aside').addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()});
+$('#dismiss').onclick=()=>$('dialog').close();
+$('#reset').onclick=()=>{init();go(0);message('Đã khôi phục lịch mẫu.')};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeMenu();
+ if(e.key==='/'&&!$('dialog').open&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();$('#q').focus()}
+});
+window.addEventListener('hashchange',()=>{filter=-1;ward=-1;render();scrollTo(0,0)});
+init();render();closeMenu();
+</script>
+</body>
+</html>

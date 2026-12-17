@@ -1,0 +1,31 @@
+.demo-bar {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  max-width:1760px; margin:0 auto 14px; padding:7px 14px;
+  background:#203d33; color:white; border-radius:18px; font-size:14px;
+}
+.demo-bar strong { color:#c8eca4; margin-right:6px }
+.demo-bar a { display:flex; align-items:center; min-height:42px; color:white; text-decoration:none; font-weight:600 }
+.demo-bar a:hover { text-decoration:underline }
+.demo-bar :focus-visible { outline-color:#c8eca4 }
+.demo-bar button { background:#e4f4de; color:#1c4234; padding:8px 12px; min-height:40px }
+.report-actions { margin:16px 0 }
+.report-scroll { overflow:auto; margin-top:17px }
+#demoTable { text-align:left; border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:14px }
+#demoTable th { background:#e2efe8 }
+#demoTable :is(td,th) { padding:12px 8px; white-space:nowrap; border-bottom:1px solid var(--line) }
+#demoTable :is(td,th):is(:nth-child(6),:nth-child(7),:nth-child(8)) { text-align:right }
+@media (max-width:799px) {
+  .demo-bar { display:grid; grid-template-columns:1fr auto; gap:0; padding:6px 16px 10px; margin:0; border-radius:0; font-size:13px }
+  .demo-bar p { grid-column:1/-1; grid-row:2; margin-top:5px; font-size:12px }
+  .demo-bar button { min-height:36px }
+}
+@media print {
+  @page { size:A4 portrait; margin:12mm }
+  body, .app-frame, .workspace-layout, #workspace, #export.tab, #export .card, .report-scroll {
+    background:white; display:block; margin:0; padding:0; border:0; box-shadow:none; width:100%; min-height:0; overflow:visible
+  }
+  .demo-bar, .workspace-summary, #workspace > :not(#export), .report-actions, #workspaceDock, #countSaved { display:none !important }
+  #demoTable { font-size:9pt; margin-top:8mm }
+  #demoTable :is(td,th) { white-space:normal; padding:6pt 3pt }
+  #demoTable tr { break-inside:avoid }
+}

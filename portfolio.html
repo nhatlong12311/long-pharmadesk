@@ -137,7 +137,7 @@ header {position:sticky;top:0;z-index:5;background:rgba(255,255,255,.97);border-
 .bar,.brand,nav,.actions,.language,.btn,.buttons,.section-head,.filters,.category,.card-bottom,.email,footer .wrap,footer a {display:flex;align-items:center}
 .bar {height:calc(var(--header) - 1px);justify-content:space-between}
 .brand {gap:10px;letter-spacing:-1.2px;font-size:23px;font-weight:600;white-space:nowrap}
-nav {gap:clamp(24px,3vw,46px);height:100%}
+nav {gap:clamp(19px,2.45vw,39px);height:100%}
 nav a,.actions,.filters,.btn {font-size:14px;font-weight:600}
 nav a {position:relative;color:var(--text);padding-block:10px}
 nav a[aria-current],nav a:hover,.language button[aria-pressed=true],.language button:hover {color:var(--teal)}
@@ -193,7 +193,7 @@ h2 {font-size:clamp(42px,3.7vw,54px)}
 .category {color:var(--accent);gap:8px;letter-spacing:1px;font-size:11px}
 .category svg {height:18px;width:18px;stroke-width:1.9}
 .card h3 {font-size:clamp(27px,2.2vw,34px);font-weight:600;letter-spacing:-.045em;line-height:1.21;margin:19px 0 12px;width:63%;text-wrap:balance}
-.card a::after {content:"";position:absolute;inset:0;border-radius:20px}
+.card h3 a::after {content:"";position:absolute;inset:0;border-radius:20px}
 .card p {font-size:14px;color:#3a5262;max-width:60%;margin-bottom:23px;text-wrap:pretty}
 .card-bottom {margin-top:auto;font-size:13px;gap:9px;font-weight:600;color:var(--accent)}
 .card-bottom .icon {width:17px}
@@ -266,18 +266,33 @@ body:has(dialog[open]) {overflow:hidden}
 .choice {display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}
 .choice button {font-size:13px;border:1px solid var(--line);padding:9px 14px}
 .module strong {display:block;font-size:16px;color:var(--ink);margin-bottom:6px}
-.shifts {padding:0;margin:0}
-.shifts>div {border-top:1px solid var(--line);display:grid;gap:10px;grid-template-columns:33% 1fr;font-size:14px;padding-block:15px}
-.shifts dt {font-weight:600}
-.shifts dd {margin:0;color:var(--text)}
-.count-demo {margin-top:15px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:13px;border:1px solid var(--line);border-radius:12px;padding:17px;font-size:14px}
-.counter label {font-size:13px;display:block;margin-bottom:5px}
-.counter div {display:flex;border-radius:9px;border:1px solid #b7c8ce}
-.counter button {font-size:22px;width:42px;height:42px;color:var(--teal)}
-.counter input {width:70px;border:0;border-inline:1px solid var(--line);font:inherit;font-size:16px;text-align:center;color:inherit;appearance:textfield}
-.counter input::-webkit-inner-spin-button,.counter input::-webkit-outer-spin-button {-webkit-appearance:none}
-#comparison {flex-basis:100%;font-weight:600;color:var(--accent);padding-top:12px;border-top:1px solid var(--line)}
-#comparison.match {color:var(--teal)}
+/* Running apps and planned research */
+.launch {z-index:1;position:relative;min-height:36px;gap:5px}
+.launch:hover,.launch:focus-visible {text-decoration:underline;text-underline-offset:4px}
+.detail a.run {display:flex;width:fit-content;justify-content:center;padding:12px 18px;gap:10px;border-radius:9px;background:var(--teal);color:white;margin:0 0 19px}
+.desk a.run {margin:18px 0}
+.detail a.run:hover {background:#07544f;text-decoration:none}
+.app-links {display:grid;gap:12px;margin-top:26px}
+#clinical-tools .app-links {grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr))}
+.app-links a {margin:0;display:flex;gap:15px;align-items:center;padding:17px 19px;font-size:16px;line-height:1.45;font-weight:600;color:var(--ink);border-radius:11px;background:#f6faf9;border:1px solid var(--line)}
+.app-links a:first-child {background:#e8f6f1;border-color:#c8e8de}
+.app-links a:hover {border-color:var(--teal);text-decoration:none}
+.app-links small {display:block;font-size:12.5px;font-weight:400;color:var(--text);margin-top:3px}
+.app-links a .icon {color:var(--teal);width:22px;height:22px}
+.app-links a .icon:last-child {margin-left:auto;width:17px}
+.modules {margin-top:28px}
+.modules summary {color:var(--teal);font-size:14px;font-weight:600;cursor:pointer}
+#future {background:var(--paper)}
+.future {display:grid;grid-template-columns:.77fr 1.23fr;gap:8%}
+.ideas {display:grid;gap:20px}
+.ideas h3 {font-size:18px;font-weight:600;letter-spacing:-.3px}
+.ideas p {color:var(--text);margin-top:5px;font-size:15px;line-height:1.72}
+.ideas article+article {border-top:1px solid var(--line);padding-top:20px}
+@media(max-width:760px){
+  .future {display:block}
+  .app-links a {gap:11px;font-size:14px;padding:14px 12px}
+  .category {letter-spacing:.6px}
+}
 /* Compact layouts */
 @media(max-width:1120px){
   .wrap,#workspace {width:90%}
@@ -394,7 +409,7 @@ body:has(dialog[open]) {overflow:hidden}
 @page {size:A4;margin:14mm}
 @media print {
   :root {font-size:10pt;line-height:1.4}
-  header,footer,.skip,dialog,.buttons,.filters,#print,.art,.go,.molecules,.card-bottom svg,
+  header,footer,.skip,dialog,.buttons,#future,.launch,.filters,#print,.art,.go,.molecules,.card-bottom svg,
   .category svg,.portrait::before,.badge-icon,#contact,#clinical-tools,#workspace,.summary {display:none!important}
   body,body:has(dialog[open]) {overflow:visible}
   #profile[hidden],.print-only {display:block!important}
@@ -419,7 +434,7 @@ body:has(dialog[open]) {overflow:hidden}
   .card h3,.timeline h3 {font-size:12pt;width:100%;line-height:1.25;margin:1mm 0}
   .card p {max-width:100%;margin-bottom:1mm}
   .card-bottom,.status {padding:0;font-size:8pt}
-  .desk .card-bottom {display:none}
+  .calc .print-only {font-size:8pt;color:var(--accent)}
   .experience {display:block;border-top:1px solid var(--line);margin-top:5mm}
   .timeline {margin-top:4mm;padding-left:5mm}
   .timeline article {break-inside:avoid}
@@ -446,6 +461,7 @@ body:has(dialog[open]) {overflow:hidden}
       <a href="#work"><span data-en="Projects">Dự án</span></a>
       <a href="#about"><span data-en="Experience">Kinh nghiệm</span></a>
       <a href="#clinical-tools"><span data-en="Tools">Công cụ</span></a>
+      <a href="#future"><span data-en="Future work">Tương lai</span></a>
       <a class="mobile" href="#contact"><span data-en="Contact">Liên hệ</span></a>
     </nav>
     <div class="actions">
@@ -504,11 +520,11 @@ body:has(dialog[open]) {overflow:hidden}
           <svg class="art" viewBox="0 0 240 270" aria-hidden="true"><use href="#vial"/></svg>
           <span class="go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
         </article>
-        <article class="card desk" data-group="software">
-          <div class="category"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span data-en="Hospital pharmacy">Dược bệnh viện</span></div>
+        <article class="card desk" data-group="software demo">
+          <div class="category"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span data-en="Hospital pharmacy · Demo">Dược bệnh viện · Demo</span></div>
           <h3><a href="#case-study" aria-haspopup="dialog">PharmaDesk</a></h3>
           <p><span data-en="PharmaDesk combines ward requests, checks quantities and prepares reports to reduce manual data entry in the pharmacy.">Tự động tổng hợp phiếu lĩnh thuốc, đối chiếu số lượng và lập báo cáo để dược sĩ kho bớt nhập liệu thủ công.</span></p>
-          <div class="card-bottom"><span data-en="Explore modules">Xem các phân hệ</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
+          <a href="/demos/pharmadesk/" class="card-bottom launch"><span data-en="Launch demo">Mở bản demo</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
           <svg class="art" viewBox="0 0 240 270" aria-hidden="true"><use href="#laptop"/></svg>
           <span class="go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
         </article>
@@ -516,7 +532,7 @@ body:has(dialog[open]) {overflow:hidden}
           <div class="category"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4"/></svg> <span data-en="Mobile app">Ứng dụng di động</span></div>
           <h3><a href="#pharmacalc" aria-haspopup="dialog">PharmaCalc</a></h3>
           <p><span data-en="A free app for everyone with clinical pharmacy formulas, drug information, clinical scoring tools and dose calculators.">Tập hợp công thức dược lâm sàng, thông tin thuốc, thang điểm đánh giá và công cụ tính liều trong một ứng dụng miễn phí cho mọi người.</span></p>
-          <div class="card-bottom"><span data-en="Free · Prototype">Miễn phí · Bản thử nghiệm</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
+          <a href="/pharmacalc/" class="card-bottom launch"><span data-en="Open free app">Mở ứng dụng miễn phí</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a><span class="print-only"><span data-en="Free · Not clinically validated">Miễn phí · Chưa thẩm định lâm sàng</span></span>
           <svg class="art" viewBox="0 0 240 270" aria-hidden="true"><use href="#mobile-app"/></svg>
           <span class="go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
         </article>
@@ -524,7 +540,7 @@ body:has(dialog[open]) {overflow:hidden}
           <div class="category"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 4h1m3.5 0h1m3.5 0h1m-10 3h1m3.5 0h1"/></svg> <span data-en="Pharmacy operations">Quản lý kho Dược</span></div>
           <h3><a href="#pharmacy-schedule" aria-haspopup="dialog"><span data-en="Duty roster &amp; inventory">Lịch công tác &amp; Kiểm kê kho</span></a></h3>
           <p><span data-en="Digital rosters and shelf-side counts help the team hand over shifts and reconcile stock without copying figures from paper.">Số hóa lịch trực và ghi nhận số đếm ngay tại kệ để nhóm kho bớt ghi chép, dễ bàn giao và đối chiếu tồn kho.</span></p>
-          <div class="card-bottom"><span data-en="Interactive demo">Bản demo</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
+          <div class="card-bottom"><span data-en="Explore demos">Xem các bản demo</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></div>
           <svg class="art" viewBox="0 0 240 270" aria-hidden="true"><use href="#agenda"/></svg>
           <span class="go"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
         </article>
@@ -565,13 +581,42 @@ body:has(dialog[open]) {overflow:hidden}
       </div>
     </section>
     <section id="clinical-tools" class="wrap block" aria-labelledby="tools-title">
-      <h2 id="tools-title"><span data-en="PharmaDesk tools">Công cụ PharmaDesk</span></h2>
-      <p><span data-en="Four web modules. Use simulated data to explore them and check results against clinical guidance.">Bốn phân hệ trên web. Hãy dùng dữ liệu giả lập để trải nghiệm và kiểm tra kết quả theo hướng dẫn chuyên môn.</span></p>
-      <div class="tool-grid">
-        <a href="/tools?view=clinical&amp;module=abc"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span><span data-en="ABC/VEN analysis">Phân tích ABC/VEN</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-        <a href="/tools?view=clinical&amp;module=ttt"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 20.2a5 5 0 0 1 0-7l9.4-9.4a5 5 0 0 1 7 7l-9.4 9.4a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg> <span><span data-en="Drug interactions">Tương tác thuốc</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-        <a href="/tools?view=clinical&amp;module=tdm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg> <span><span data-en="Drug monitoring">Theo dõi nồng độ thuốc</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
-        <a href="/tools?view=clinical&amp;module=adr"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11zM14 3v6h6M8.5 13h7m-7 4h5"/></svg> <span><span data-en="ADR reporting">Báo cáo ADR</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <h2 id="tools-title"><span data-en="Explore the apps">Trải nghiệm ứng dụng</span></h2>
+      <p><span data-en="Open the free PharmaCalc web app or explore hospital pharmacy workflows using simulated data in the demos.">PharmaCalc mở trực tiếp bản web miễn phí. Các bản demo dùng dữ liệu giả lập để bạn thử quy trình của khoa Dược.</span></p>
+      <div class="app-links">
+        <a href="/pharmacalc/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18.5h4"/></svg> <span>PharmaCalc<small><span data-en="Free web app">Ứng dụng miễn phí</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a href="/demos/pharmadesk/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span>PharmaDesk<small><span data-en="Demo · Six modules">Demo · Sáu phân hệ</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a href="/demos/lich-cong-tac/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 4h1m3.5 0h1m3.5 0h1m-10 3h1m3.5 0h1"/></svg> <span><span data-en="Duty roster">Lịch công tác</span><small><span data-en="Demo · Shifts and assignments">Demo · Phân công và ca trực</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a href="/demos/kiem-ke/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 20.2a5 5 0 0 1 0-7l9.4-9.4a5 5 0 0 1 7 7l-9.4 9.4a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg> <span>PharmaCount<small><span data-en="Demo · Stocktaking">Demo · Kiểm kê kho</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <a href="/demos/kiem-ke-tt/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11zM14 3v6h6M8.5 13h7m-7 4h5"/></svg> <span><span data-en="Daily stock ledger">Kiểm kê TT</span><small><span data-en="Demo · Daily ledger and print preview">Demo · Sổ hằng ngày và in thử</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <details class="modules">
+        <summary><span data-en="Open the four PharmaDesk web tools">Mở bốn công cụ PharmaDesk trên web</span></summary>
+        <p><span data-en="Use simulated data to explore the tools and check results against clinical guidance.">Dùng dữ liệu giả lập để trải nghiệm và kiểm tra kết quả theo hướng dẫn chuyên môn.</span></p>
+        <div class="tool-grid">
+          <a href="/tools?view=clinical&amp;module=abc"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></svg> <span><span data-en="ABC/VEN analysis">Phân tích ABC/VEN</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <a href="/tools?view=clinical&amp;module=ttt"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 20.2a5 5 0 0 1 0-7l9.4-9.4a5 5 0 0 1 7 7l-9.4 9.4a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg> <span><span data-en="Drug interactions">Tương tác thuốc</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <a href="/tools?view=clinical&amp;module=tdm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg> <span><span data-en="Drug monitoring">Theo dõi nồng độ thuốc</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <a href="/tools?view=clinical&amp;module=adr"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11zM14 3v6h6M8.5 13h7m-7 4h5"/></svg> <span><span data-en="ADR reporting">Báo cáo ADR</span></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        </div>
+      </details>
+    </section>
+    <section id="future" aria-labelledby="future-title">
+      <div class="wrap block future">
+        <div>
+          <h2 id="future-title"><span data-en="Future projects">Dự án tương lai</span></h2>
+          <p class="summary"><span data-en="I plan to explore these clinical pharmacy research questions and tools.">Tôi muốn phát triển thêm các hướng nghiên cứu và công cụ phục vụ dược lâm sàng.</span></p>
+        </div>
+        <div class="ideas">
+          <article><h3><span data-en="Bayesian vancomycin dosing">Vancomycin theo mô hình Bayes</span></h3>
+            <p><span data-en="Combine pharmacokinetic models with measured concentrations to estimate individual vancomycin exposure.">Kết hợp mô hình dược động học với nồng độ đo được để ước tính mức phơi nhiễm vancomycin ở từng người bệnh.</span></p></article>
+          <article><h3><span data-en="Individualised loading doses">Cá thể hóa liều nạp</span></h3>
+            <p><span data-en="Study how patient characteristics and treatment targets can inform the choice of loading dose in intensive care.">Nghiên cứu cách lựa chọn liều nạp phù hợp với đặc điểm người bệnh và mục tiêu điều trị tại ICU.</span></p></article>
+          <article><h3><span data-en="The outpatient “Triple Whammy”">Triple Whammy ngoại trú</span></h3>
+            <p><span data-en="Study the risk of acute kidney injury when patients take a renin–angiotensin system inhibitor, a diuretic and an NSAID together.">Khảo sát nguy cơ tổn thương thận cấp khi người bệnh dùng đồng thời thuốc ức chế hệ renin–angiotensin, thuốc lợi tiểu và thuốc chống viêm không steroid.</span></p></article>
+          <article><h3><span data-en="AI agents for pharmacists">AI agent cho dược sĩ</span></h3>
+            <p><span data-en="Explore how AI agents could summarise evidence and draft reports for pharmacist review.">Thử nghiệm trợ lý AI hỗ trợ tổng hợp tài liệu và chuẩn bị báo cáo để dược sĩ kiểm tra trước khi sử dụng.</span></p></article>
+        </div>
       </div>
     </section>
     <section id="contact">
@@ -718,17 +763,18 @@ body:has(dialog[open]) {overflow:hidden}
     <h2 id="vanco-title"><span data-en="Early discontinuation of empiric vancomycin in the ICU">Ngưng sớm vancomycin theo kinh nghiệm tại ICU</span></h2>
   </div>
   <div class="detail-body">
-    <p><span data-en="For ICU patients who meet criteria for discontinuation, how do outcomes differ between those who stop vancomycin early and those who continue treatment?">Ở người bệnh ICU đã đủ tiêu chí ngưng vancomycin, kết cục khác nhau thế nào giữa nhóm ngưng sớm và nhóm tiếp tục điều trị?</span></p>
-    <h3><span data-en="Study design">Thiết kế nghiên cứu</span></h3>
-    <p><span data-en="I am working on a prospective, single-centre cohort study. Treating physicians make prescribing decisions. The study team records those decisions and follows patient outcomes.">Tôi tham gia nghiên cứu đoàn hệ tiến cứu tại một trung tâm. Bác sĩ điều trị quyết định việc dùng thuốc. Nhóm nghiên cứu ghi nhận quyết định và theo dõi kết cục.</span></p>
-    <h3><span data-en="From case report forms to analysis">Từ phiếu thu thập đến dữ liệu phân tích</span></h3>
-    <p><span data-en="The study uses 15 forms and a shared data dictionary to capture information consistently throughout follow-up.">Bộ 15 biểu mẫu dùng chung một từ điển dữ liệu để nhóm nghiên cứu ghi nhận thông tin nhất quán qua các lần theo dõi.</span></p>
+    <p><span data-en="Among ICU patients who meet stopping criteria, how do treatment duration and clinical outcomes differ between those who stop vancomycin early and those who continue?">Ở người bệnh ICU đã đủ tiêu chí ngưng vancomycin, thời gian dùng thuốc và kết cục lâm sàng khác nhau thế nào giữa nhóm ngưng sớm và nhóm tiếp tục điều trị?</span></p>
+    <h3><span data-en="Study outline">Đề cương</span></h3>
+    <p><span data-en="A prospective, single-centre observational cohort. Treating physicians make prescribing decisions. The study team documents treatment and follows patient outcomes.">Nghiên cứu đoàn hệ quan sát tiến cứu tại một trung tâm. Bác sĩ điều trị quyết định việc kê đơn. Nhóm nghiên cứu ghi nhận diễn biến và theo dõi kết cục.</span></p>
+    <h3><span data-en="Study workflow">Quy trình theo dõi</span></h3>
     <ol>
-      <li><span data-en="Screen cases against protocol criteria and assign a study ID.">Sàng lọc theo tiêu chí của đề cương và gán mã nghiên cứu cho từng ca.</span></li>
-      <li><span data-en="Record microbiology sampling times, culture results and the decision to stop or continue treatment at T24.">Ghi thời điểm lấy mẫu vi sinh, kết quả nuôi cấy và quyết định ngưng hoặc tiếp tục thuốc tại mốc T24.</span></li>
-      <li><span data-en="Use standardised forms to track outcomes and check for missing fields and duplicate IDs before exporting data.">Theo dõi kết cục trên biểu mẫu chuẩn hóa, đối chiếu các trường còn thiếu và kiểm tra mã trùng trước khi xuất dữ liệu.</span></li>
+      <li><span data-en="Screen consecutive ICU patients receiving empiric vancomycin.">Sàng lọc liên tiếp các ca dùng vancomycin theo kinh nghiệm tại ICU.</span></li>
+      <li><span data-en="During the 48–72 hours after the first dose, define T0 as the first time all four stopping criteria are met.">Trong khoảng 48–72 giờ sau liều đầu, xác định T0 là thời điểm đầu tiên người bệnh đạt đồng thời bốn tiêu chí ngưng thuốc.</span></li>
+      <li><span data-en="At T24, 24 hours after T0, classify treatment based on the physician’s decision and doses administered.">Tại T24, tức 24 giờ sau T0, phân nhóm theo quyết định của bác sĩ và liều thuốc thực tế người bệnh đã nhận.</span></li>
     </ol>
-    <div class="note"><span data-en="The study is in progress. No findings are available to report yet.">Nghiên cứu đang thực hiện. Hiện chưa có kết quả để báo cáo.</span></div>
+    <h3><span data-en="Methods">Phương pháp</span></h3>
+    <p><span data-en="The planned outcomes are vancomycin duration and in-hospital death or discharge home while dying within 28 days of T24. Planned analyses in R use overlap weighting to balance baseline characteristics between groups.">Đề cương dự kiến đánh giá thời gian dùng vancomycin và nguy cơ tử vong nội viện hoặc xin về trong tình trạng hấp hối đến ngày 28 sau T24. Nhóm dự kiến phân tích bằng R, dùng trọng số chồng lấp để cân bằng các đặc điểm ban đầu giữa hai nhóm.</span></p>
+    <p class="note"><span data-en="In progress. This summary describes the draft protocol. Results are not yet available.">Đang thực hiện. Đây là tóm tắt đề cương dự thảo, chưa có kết quả để báo cáo.</span></p>
   </div>
 </dialog>
 <dialog class="detail desk" data-project="case-study" aria-labelledby="desk-title">
@@ -773,6 +819,8 @@ body:has(dialog[open]) {overflow:hidden}
         <span data-en="Compare two consolidated requests to identify discrepancies by medicine and trace them back to the source forms.">So sánh hai phiếu tổng hợp để phát hiện chênh lệch theo từng thuốc và kiểm tra lại phiếu gốc.</span>
       </div>
     </div>
+    <a class="run" id="deskDemo" href="/demos/pharmadesk/?module=abc"><span data-en="Try the selected module">Mở demo phân hệ đã chọn</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <p class="note"><span data-en="This demo uses sample requests. TDM and ADR cases include precomputed results from the original app so you can review and export reports.">Demo dùng phiếu mẫu. Các tình huống TDM và ADR có sẵn kết quả từ bản gốc để bạn thử quy trình rà soát và xuất báo cáo.</span></p>
     <div class="detail-links">
       <a href="#clinical-tools"><span data-en="Explore web tools">Mở công cụ web</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
       <a href="https://github.com/nhatlong12311/pharmadesk-updates/releases/latest" target="_blank" rel="noopener"><span data-en="Windows release">Bản phát hành Windows</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
@@ -786,18 +834,18 @@ body:has(dialog[open]) {overflow:hidden}
     <h2 id="calc-title">PharmaCalc</h2>
   </div>
   <div class="detail-body">
+    <a class="run" href="/pharmacalc/"><span data-en="Open PharmaCalc for free">Mở PharmaCalc miễn phí</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <p><span data-en="I wanted clinical pharmacists to find the formulas they need in one place. I built PharmaCalc in Vietnamese and made it free for everyone.">Tôi muốn dược sĩ lâm sàng có thể tìm mọi công thức cần dùng trong một ứng dụng. Vì vậy, tôi phát triển PharmaCalc bằng tiếng Việt và cung cấp miễn phí cho mọi người.</span></p>
     <h3><span data-en="On your phone">Tra cứu và tính toán trên điện thoại</span></h3>
     <ul>
       <li><span data-en="Look up and calculate clinical scores such as SOFA, Child–Pugh and 4T.">Tra cứu và tính các thang điểm lâm sàng như SOFA, Child–Pugh và 4T.</span></li>
       <li><span data-en="Estimate creatinine clearance, calculate colistin doses and look up dosing during continuous renal replacement therapy.">Ước tính độ thanh thải creatinin, tính liều colistin và tra liều thuốc khi lọc máu liên tục.</span></li>
       <li><span data-en="Review concentration–time curves for vancomycin, gentamicin and amikacin.">Xem đường cong nồng độ vancomycin, gentamicin và amikacin theo thời gian.</span></li>
-      <li><span data-en="Look up drug information and search the ICU handbook for formulas. Access to the full-text library requires separate activation.">Tra cứu thông tin thuốc và tìm công thức trong sổ tay ICU. Thư viện toàn văn cần kích hoạt riêng.</span></li>
+      <li><span data-en="Search eight Vietnamese summaries of DailyMed drug labels and the ICU handbook. The full-text library requires separate activation.">Tra nhanh tám bản tóm tắt nhãn thuốc DailyMed bằng tiếng Việt và tìm công thức trong sổ tay ICU. Thư viện toàn văn cần kích hoạt riêng.</span></li>
     </ul>
     <p><span data-en="The verification report compares formulas and units with five ICU handbooks and documents unresolved questions.">Báo cáo đối chiếu với năm sổ tay ICU ghi lại cách kiểm tra công thức, đơn vị và các điểm còn cần làm rõ.</span></p>
-    <p class="note"><strong><span data-en="This prototype uses simulated cases and has not been clinically validated.">Bản thử nghiệm dùng ca giả lập, chưa được thẩm định lâm sàng.</span></strong></p>
+    <p class="note"><strong><span data-en="The app runs on your device. Use simulated cases only. Calculations have not been clinically validated.">Ứng dụng chạy trực tiếp trên thiết bị. Chỉ dùng ca giả lập để thử nghiệm. Các phép tính chưa được thẩm định lâm sàng.</span></strong></p>
     <div class="detail-links">
-      <a href="https://github.com/nhatlong12311/PharmaCalc/blob/main/dist/PharmaDesk.html" target="_blank" rel="noopener"><span data-en="Free app on GitHub">Bản miễn phí trên GitHub</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       <a href="https://github.com/nhatlong12311/PharmaCalc/blob/main/KIEM-TRA-CONG-THUC.md" target="_blank" rel="noopener"><span data-en="Formula review">Đối chiếu công thức</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       <a href="https://github.com/nhatlong12311/PharmaCalc" target="_blank" rel="noopener"><span data-en="Instructions">Hướng dẫn</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
@@ -810,45 +858,13 @@ body:has(dialog[open]) {overflow:hidden}
     <h2 id="roster-title"><span data-en="Duty roster &amp; inventory">Lịch công tác &amp; Kiểm kê kho</span></h2>
   </div>
   <div class="detail-body">
-    <p><span data-en="I used AI to help develop digital tools for two pharmacy workflows. Staff can check a shared roster when shifts change and enter counts at the shelf to compare with recorded stock, avoiding a second round of data entry.">Tôi dùng AI hỗ trợ xây dựng công cụ số cho hai việc nhóm kho làm hằng ngày. Khi đổi ca, cả nhóm xem cùng một lịch. Khi kiểm kê, nhân viên ghi số đếm tại kệ để đối chiếu ngay với sổ kho, tránh chép lại từ phiếu giấy.</span></p>
-    <h3><span data-en="Duty roster">Lịch công tác</span></h3>
-    <div class="choice" role="group" aria-label="Chọn ngày" data-label="Choose a day">
-      <button aria-pressed="true" aria-controls="monday"><span data-en="Monday">Thứ Hai</span></button>
-      <button aria-pressed="false" aria-controls="tuesday"><span data-en="Tuesday">Thứ Ba</span></button>
-      <button aria-pressed="false" aria-controls="wednesday"><span data-en="Wednesday">Thứ Tư</span></button>
+    <p><span data-en="I used AI to help build tools for scheduling, shelf-side counts and stock reconciliation. Staff can review discrepancies before printing and spend less time transcribing figures from paper.">Tôi dùng AI hỗ trợ phát triển các công cụ giúp nhóm kho cập nhật lịch trực, ghi số đếm ngay tại kệ và đối chiếu với tồn sổ. Nhóm có thể rà soát chênh lệch trước khi in, giảm thời gian ghi chép lại từ giấy.</span></p>
+    <div class="app-links">
+      <a href="/demos/lich-cong-tac/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 4h1m3.5 0h1m3.5 0h1m-10 3h1m3.5 0h1"/></svg> <span><span data-en="Duty roster">Lịch công tác</span><small><span data-en="Explore assignments and shifts">Xem phân công và ca trực</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a href="/demos/kiem-ke/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 20.2a5 5 0 0 1 0-7l9.4-9.4a5 5 0 0 1 7 7l-9.4 9.4a5 5 0 0 1-7 0ZM8.5 8.5l7 7"/></svg> <span><span data-en="Stocktaking · PharmaCount">Kiểm kê kho · PharmaCount</span><small><span data-en="Count stock, reconcile differences and export a report">Đếm tại kệ, kiểm tra chênh lệch và xuất báo cáo</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a href="/demos/kiem-ke-tt/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-11zM14 3v6h6M8.5 13h7m-7 4h5"/></svg> <span><span data-en="Daily stock ledger">Kiểm kê TT</span><small><span data-en="Try an entry and preview the ledger before closing">Thử ghi sổ và xem bản in trước khi chốt</span></small></span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
-    <div aria-live="polite">
-      <dl class="shifts" id="monday">
-        <div><dt><span data-en="Morning">Ca sáng</span></dt><dd><span data-en="Team A · Prepare medications">Nhóm A · Chuẩn bị thuốc</span></dd></div>
-        <div><dt><span data-en="Afternoon">Ca chiều</span></dt><dd><span data-en="Team B · Deliver to Internal Medicine">Nhóm B · Giao thuốc đến khoa Nội</span></dd></div>
-        <div><dt><span data-en="Handover">Bàn giao</span></dt><dd><span data-en="All shifts covered">Đã đủ người trực</span></dd></div>
-      </dl>
-      <dl class="shifts" id="tuesday" hidden>
-        <div><dt><span data-en="Morning">Ca sáng</span></dt><dd><span data-en="Team B · Prepare medications">Nhóm B · Chuẩn bị thuốc</span></dd></div>
-        <div><dt><span data-en="Afternoon">Ca chiều</span></dt><dd><span data-en="Team C · Deliver to Surgery">Nhóm C · Giao thuốc đến khoa Ngoại</span></dd></div>
-        <div><dt><span data-en="Handover">Bàn giao</span></dt><dd><span data-en="Afternoon cover requested · Pending">Cần người thay ca chiều · Chờ xác nhận</span></dd></div>
-      </dl>
-      <dl class="shifts" id="wednesday" hidden>
-        <div><dt><span data-en="Morning">Ca sáng</span></dt><dd><span data-en="Team C · Stock check">Nhóm C · Kiểm kê kho</span></dd></div>
-        <div><dt><span data-en="Afternoon">Ca chiều</span></dt><dd><span data-en="Team A · Deliver to the ICU">Nhóm A · Giao thuốc đến ICU</span></dd></div>
-        <div><dt><span data-en="Handover">Bàn giao</span></dt><dd><span data-en="Team A confirmed cover">Nhóm A đã nhận ca thay</span></dd></div>
-      </dl>
-    </div>
-    <h3><span data-en="Stocktaking with PharmaCount">Kiểm kê kho với PharmaCount</span></h3>
-    <p><span data-en="Change the box count to see how the team checks discrepancies before preparing a report.">Thử thay đổi số hộp đếm được để kiểm tra chênh lệch trước khi xuất báo cáo.</span></p>
-    <div class="count-demo">
-      <div><strong><span data-en="Sample lot A · Shelf 01">Lô mẫu A · Kệ 01</span></strong><br><span data-en="Recorded stock of 120 boxes">Tồn sổ 120 hộp</span></div>
-      <div class="counter">
-        <label for="count"><span data-en="Count (boxes)">Thực đếm (hộp)</span></label>
-        <div>
-          <button data-delta="-1" aria-label="Bớt một hộp" data-label="Remove one box">−</button>
-          <input type="number" inputmode="numeric" min="0" max="999" value="118" id="count">
-          <button data-delta="1" aria-label="Thêm một hộp" data-label="Add one box">+</button>
-        </div>
-      </div>
-      <output id="comparison" for="count" aria-live="polite"></output>
-    </div>
-    <p class="note"><span data-en="This demo uses fictional data. Counts are never saved and there is no connection to hospital staffing or inventory systems.">Dữ liệu giả lập chỉ dùng để minh họa. Bản demo không lưu số đếm hay kết nối với lịch trực và kho thuốc của bệnh viện.</span></p>
+    <p class="note"><span data-en="All three demos use fictional records and run independently of hospital systems.">Cả ba bản demo đều dùng dữ liệu giả lập và chạy độc lập với hệ thống bệnh viện.</span></p>
   </div>
 </dialog>
 
@@ -865,31 +881,11 @@ body:has(dialog[open]) {overflow:hidden}
   const language = all('[data-lang]');
   const en = () => document.documentElement.lang === 'en';
 
-  // The inventory example is independent of both PharmaCount and the personal workspace.
-  const count = id('count');
-  function compareStock() {
-    const delta = count.valueAsNumber - 120;
-    const valid = count.value !== '' && count.validity.valid;
-    let message;
-    if (!valid) message = en() ? 'Enter a whole number from 0 to 999.' : 'Nhập số nguyên từ 0 đến 999.';
-    else if (delta === 0) message = en() ? 'Count matches recorded stock' : 'Đã khớp với tồn sổ';
-    else {
-      const diff = Math.abs(delta);
-      const boxes = diff === 1 ? 'box' : 'boxes';
-      message = en()
-        ? diff + ' ' + boxes + (delta < 0 ? ' short' : ' extra') + ' · Recount needed'
-        : (delta < 0 ? 'Thiếu ' : 'Thừa ') + diff + ' hộp · Cần kiểm tra lại';
+  // Flask also serves the portfolio. The interactive builds live on Vercel.
+  if (location.pathname === '/') {
+    for (const link of all('a[href^="/demos/"], a[href="/pharmacalc/"]')) {
+      link.href = 'https://long-pharmadesk.vercel.app' + link.getAttribute('href');
     }
-    id('comparison').textContent = message;
-    id('comparison').classList.toggle('match', valid && delta === 0);
-  }
-  count.addEventListener('input', compareStock);
-  for (const button of all('[data-delta]')) {
-    button.addEventListener('click', () => {
-      if (Number(button.dataset.delta) > 0) count.stepUp();
-      else count.stepDown();
-      compareStock();
-    });
   }
 
   // A language-specific URL can be shared without saving preferences or cookies.
@@ -900,7 +896,6 @@ body:has(dialog[open]) {overflow:hidden}
   const viDescription = description.content;
   function translate(lang) {
     document.documentElement.lang = lang;
-    compareStock();
     id('profileURL').search = en() ? '?lang=en' : '';
     document.title = en() ? 'Nguyễn Đăng Nhật Long | ICU Clinical Pharmacist' : pageTitle;
     description.content = en() ?
@@ -942,7 +937,7 @@ body:has(dialog[open]) {overflow:hidden}
   function highlight() {
     const link = nav.filter(a => id(a.hash.slice(1)).getBoundingClientRect().top <= $('header').offsetHeight + 90).at(-1);
     const end = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
-    const current = !id('profile').hidden && (end ? $('#nav a[href="#clinical-tools"]') : link);
+    const current = !id('profile').hidden && (end ? $('#nav a[href="#future"]') : link);
     for (const a of nav) {
       if (a === current) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
@@ -953,13 +948,18 @@ body:has(dialog[open]) {overflow:hidden}
 
   function setFilter(value) {
     for (const button of all('[data-filter]')) button.setAttribute('aria-pressed', button.dataset.filter === value);
-    for (const card of all('[data-group]')) card.hidden = value !== 'all' && value !== card.dataset.group;
+    for (const card of all('[data-group]')) card.hidden = value !== 'all' && !card.dataset.group.split(' ').includes(value);
   }
   all('[data-filter]').forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
+  const moduleNames = { abc:'abc', tdm:'tdm', adr:'adr', interaction:'ttt', aggregate:'gop', subtract:'tru' };
   for (const group of all('.choice')) {
     group.addEventListener('click', event => {
       const selected = event.target.closest('button');
       if (!selected) return;
+      if (group.id === 'case-modules') {
+        const module = moduleNames[selected.getAttribute('aria-controls')];
+        id('deskDemo').search = '?module=' + module;
+      }
       for (const button of group.querySelectorAll('button')) {
         button.setAttribute('aria-pressed',button === selected);
         id(button.getAttribute('aria-controls')).hidden = button !== selected;
@@ -986,10 +986,6 @@ body:has(dialog[open]) {overflow:hidden}
       if (link.closest('article').hidden) setFilter('all');
       if (link.getBoundingClientRect().bottom < 0 || link.getBoundingClientRect().top > innerHeight) {
         link.scrollIntoView({block:'center',behavior:'instant'});
-      }
-      if (key === 'pharmacy-schedule') {
-        count.value = count.defaultValue;
-        compareStock();
       }
       modal.showModal();
       modal.scrollTop = 0;

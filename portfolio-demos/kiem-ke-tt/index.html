@@ -1,0 +1,3167 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Kiểm kê hằng ngày · Sổ TT · Demo</title>
+  <!-- Adapted from nhatlong12311/long-pharmadesk, b92ea5e · public ledger UI. -->
+  <style>/* PharmaCount — mist-blue, cream and sage canvas with a compact stocktake timeline. */
+:root {
+  color-scheme: light;
+  font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
+  color: #22362a;
+  background: #e8efed;
+  --surface: #ffffff;
+  --ink: #22362a;
+  --muted: #58695e;
+  --line: #e2e7e1;
+  --primary: #263c2e;
+  --tint: #eef3eb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 4% 2%, #c9e5ed 0, transparent 44%),
+    radial-gradient(ellipse at 88% 12%, #f0e9e4 0, transparent 46%),
+    radial-gradient(ellipse at 85% 92%, #dce9dc 0, transparent 44%),
+    linear-gradient(145deg,#eaf1f3,#f1eeea 58%,#e9f0e7);
+  background-attachment: fixed;
+}
+button, input, select, textarea { font: inherit; }
+button { min-height: 44px; padding: 11px 17px; border: 0; border-radius: 12px; background: var(--primary); color: white; font-weight: 600; cursor: pointer; }
+button:hover:enabled { filter: brightness(.96); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+button.secondary { background: var(--tint); color: #2e4b38; }
+:focus-visible { outline: 3px solid #427859; outline-offset: 4px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.8rem,2.5vw,2.6rem); font-weight: 550; letter-spacing: -.055em; line-height: 1.15; }
+h1:focus { outline: none; }
+h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.3; margin-bottom: 8px; }
+h3 { font-size: 1.05rem; line-height: 1.4; }
+label { display: block; margin: 14px 0 6px; font-size: .875rem; font-weight: 650; }
+input, select, textarea { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #bdcdbd; border-radius: 11px; padding: 10px 12px; background: #fcfdf9; color: var(--ink); }
+select { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2358695e' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
+input[type=file] { padding: 7px; }
+input::file-selector-button { background: var(--tint); color: #294634; border: 0; padding: 7px 10px; border-radius: 7px; margin-right: 8px; cursor: pointer; }
+input[readonly] { background: #edf2e9; }
+[hidden], .hidden { display: none !important; }
+svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Each column starts at the top; the title belongs to the left information block. */
+.app-frame { --sidebar-width: 232px; --layout-gap: 28px; width: 100%; max-width: 1760px; min-height: calc(100vh - 48px); margin: 0 auto; padding: 28px 28px 105px; border: 7px solid #fff; border-radius: 36px; background: rgba(255,255,255,.36); box-shadow: 0 25px 70px -38px #34453835; }
+.workspace-layout { display: grid; grid-template-columns: var(--sidebar-width) minmax(0,1fr); column-gap: var(--layout-gap); align-items: start; }
+.workspace-summary { display: grid; gap: 16px; min-width: 0; }
+.header-identity { display: grid; gap: 7px; min-width: 0; padding: 14px; border: 1px solid #e4eae0; border-radius: 22px; background: #fff; }
+main { min-width: 0; }
+.account-actions { display: grid; gap: 8px; }
+.guest-mode .account-actions { display: none; }
+#accountButton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  background: #105541;
+  font-size: .9rem;
+  padding: 8px;
+}
+#accountButton svg { width: 18px; height: 18px; stroke-width: 1.9; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.brand-mark { display: grid; flex: 0 0 30px; height: 30px; place-items: center; border-radius: 10px; color: #e3eedb; background: #26382b; font: 400 1.6rem/1 system-ui,sans-serif; box-shadow: 0 5px 12px #263c2e15; }
+.brand strong { display: block; font-size: .95rem; font-weight: 650; letter-spacing: -.035em; }
+.sidebar { display: grid; gap: 16px; align-self: start; min-width: 0; }
+.nav-label { display: block; color: #667265; font-size: .65rem; line-height: 1.4; letter-spacing: .12em; font-weight: 650; }
+.workspace-card { display: grid; gap: 11px; min-width: 0; padding: 17px; border: 1px solid #e4eae0; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px -25px #3f573a55; }
+.workspace-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.workspace-card-heading h2 { margin: 0; font-size: .95rem; font-weight: 550; letter-spacing: -.02em; }
+.workspace-card-icon { display: grid; place-items: center; flex-shrink: 0; width: 31px; height: 31px; border-radius: 50%; color: #667b5c; background: #f1f5ed; }
+.workspace-card-icon svg { width: 17px; height: 17px; }
+#sidebarSession { line-height: 1.45; overflow-wrap: anywhere; }
+.workspace-import { width: 100%; min-height: 36px; padding: 8px; border: 1px solid #dfe7da; border-radius: 10px; background: #f2f6ee; color: #3e5738; font-size: .75rem; font-weight: 550; line-height: 1.4; }
+.workspace-file { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: #687761; font-size: .75rem; line-height: 1.5; }
+.workspace-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: .75rem; }
+.run-actions { display: inline-flex; align-items: center; gap: 5px; }
+#finalizeRun { min-height: 28px; padding: 4px 7px; border-radius: 999px; font-size: inherit; line-height: 1.5; white-space: nowrap; }
+#mode { color: #48633c; background: #edf3e8; padding: 5px 9px; border-radius: 999px; font-size: .75rem; line-height: 1.5; }
+#workspaceRunState { color: #637459; }
+.workspace-catalog-summary { display: grid; gap: 5px; }
+.workspace-catalog-summary > span { font-size: .75rem; color: #6c7a64; }
+.workspace-catalog-summary p { font-size: .9rem; color: #41543b; }
+.workspace-catalog-summary strong { font-size: 1.4rem; font-weight: 550; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.workspace-summary-dot { margin-inline: 4px; color: #96a18e; }
+.workspace-last-entry { display: grid; gap: 4px; padding-block: 10px; border-block: 1px solid #edf0e9; }
+.workspace-saved-time { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
+.workspace-saved-time time { font-size: .95rem; font-weight: 550; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.workspace-saved-time > span { font-size: .7rem; color: #74816d; }
+.workspace-saved-person { font-size: .75rem; color: #4e6344; overflow-wrap: anywhere; }
+.workspace-saved-drug { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: .73rem; color: #6b7b62; line-height: 1.5; }
+.workspace-saved-drug:empty { display: none; }
+.page-header { min-width: 0; margin: 0; }
+.page-header h1 { font-size: 1.125rem; line-height: 1.25; letter-spacing: -.035em; font-weight: 550; overflow-wrap: anywhere; }
+.header-identity #overviewName { margin-top: 4px; font-size: .72rem; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* All primary functions share one compact, keyboard-accessible bottom dock. */
+.function-dock { position: fixed; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 8px; left: 50%; bottom: max(18px,env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 20px); padding: 8px; border: 1px solid #fff; border-radius: 999px; background: #fffffff0; box-shadow: 0 12px 35px -12px #243b2b4d,0 0 0 1px #e5eae366; backdrop-filter: blur(18px); }
+.nav button { position: relative; display: grid; place-items: center; flex: 0 1 44px; width: 44px; height: 44px; min-height: 44px; min-width: 36px; padding: 0; border-radius: 50%; background: transparent; color: #53634b; }
+.nav button svg { width: 21px; height: 21px; }
+.nav button:hover { background: #edf3e8; filter: none; }
+.nav button.active { background: #273a2d; color: #f6faf0; box-shadow: 0 4px 12px #2a442326; }
+.nav-tooltip { position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translate(-50%,4px); padding: 7px 10px; border-radius: 9px; background: #26392c; color: #fff; font-size: .75rem; line-height: 1.3; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; box-shadow: 0 5px 12px #26392c1f; }
+.nav button:hover .nav-tooltip, .nav button:focus-visible .nav-tooltip { opacity: 1; visibility: visible; transform: translate(-50%,0); }
+.eyebrow { font-size: .67rem; font-weight: 600; letter-spacing: .13em; color: #647463; margin-bottom: 8px; }
+.masthead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dashboard-search { display: flex; align-items: center; gap: 9px; width: clamp(220px,23vw,330px); padding: 4px 5px 4px 17px; border: 1px solid #e6ebe3; border-radius: 999px; background: #fff; }
+.dashboard-search input { min-height: 36px; border: 0; background: transparent; padding: 5px 0; font-size: .875rem; }
+.dashboard-search button { min-height: 36px; padding: 5px 12px; border-radius: 999px; background: #e2e9dc; font-size: .8rem; }
+.search-mark { flex: 0 0 13px; height: 13px; position: relative; border: 1.5px solid #536653; border-radius: 50%; margin: 0 3px 2px 0; }
+.search-mark::after { content: ""; position: absolute; width: 6px; height: 1.5px; right: -4px; bottom: -2px; background: #536653; transform: rotate(45deg); }
+.icon-button { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 1px solid #e0e6dd; border-radius: 50%; background: #fff; color: var(--ink); font-size: 1.55rem; }
+.overview-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: 100%; max-width: 560px; padding: 4px 0 13px; margin: 0 auto 18px; border-bottom: 1px solid #e1e7dc; }
+.overview-metric { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 6px; padding: 0 14px; min-width: 0; }
+.overview-metric:first-child { padding-left: 4px; }
+.overview-metric + .overview-metric { border-left: 1px solid #e0e7da; }
+.overview-metric > span { grid-column: 1/-1; font-size: .8rem; color: #5d6d54; white-space: nowrap; }
+.overview-metric b { font-size: 2rem; font-weight: 350; letter-spacing: -.065em; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.overview-metric small { grid-column: 1/-1; color: #718066; font-size: .7rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-attention b { color: #9b583d; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0,1fr) 318px; align-items: stretch; gap: 28px; }
+.dashboard-center { min-width: 0; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.section-heading h2 { margin-bottom: 0; }
+.section-heading .eyebrow { margin-bottom: 6px; }
+.status-pill { flex-shrink: 0; padding: 7px 10px; border: 1px solid #ffffffad; border-radius: 999px; font-size: .75rem; line-height: 1.25; color: #476143; background: #f9fbf5b5; }
+.status-pill[data-state=complete] { background: #dfead6; color: #345a35; }
+.status-pill[data-state=warning] { background: #ffebd8; color: #834d27; }
+.orbit-overview { position: relative; }
+.orbit-heading { padding: 1px 2px 0; }
+.orbit-heading .eyebrow { display: none; }
+.orbit-heading h2 { font-size: 1.08rem; }
+.orbit-heading .masthead { flex: 0 1 275px; margin-left: auto; }
+.orbit-heading .dashboard-search { width: 100%; }
+.orbit-map { --orb-size: clamp(102px,8.2vw,126px); --orbit-rows: 2; position: relative; display: grid; grid-template-columns: var(--orb-size) minmax(0,1fr) var(--orb-size); grid-template-rows: repeat(var(--orbit-rows),minmax(120px,1fr)); align-items: center; column-gap: 12px; row-gap: 18px; min-height: 435px; padding-block: 14px; isolation: isolate; }
+.orbit-guide { position: absolute; width: 86%; height: 79%; left: 7%; top: 10%; border: 1px solid #e4eae0; border-radius: 50%; opacity: .6; z-index: -1; }
+.progress-ring { --progress: 0%; position: relative; grid-column: 2; grid-row: 1 / span var(--orbit-rows); justify-self: center; width: 100%; max-width: 430px; min-width: 0; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#5d7b55 var(--progress),#e2e9dd var(--progress)); box-shadow: 0 0 0 9px #f0f4ec; }
+.ring-center { position: absolute; inset: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 9px solid #f0f5eabf; border-radius: 50%; background: radial-gradient(ellipse at 38% 20%,#d8e8ca,#eaf2e2 68%,#f5f8f1); box-shadow: inset 0 0 24px #ffffffaa,0 12px 50px -20px #6c856a30; }
+.ring-center::before { content: ""; position: absolute; inset: 11px; border: 1px dashed #c9d7bd; border-radius: 50%; pointer-events: none; }
+.ring-kicker { margin-top: 8px; color: #425b40; font-size: .7rem; letter-spacing: .13em; }
+.ring-center > strong { margin: 8px 0 0; color: #263e2c; font-size: clamp(3.3rem,5.8vw,6.4rem); font-weight: 300; letter-spacing: -.085em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ring-center > strong span { font-size: .64em; letter-spacing: -.06em; }
+.progress-caption { margin: 10px 20px 0; text-align: center; font-size: .875rem; line-height: 1.5; color: #3f593b; }
+.ring-divider { width: 46px; height: 1px; margin: 16px 0 12px; background: #7c997164; }
+#ringRemaining { color: #496140; font-size: .75rem; text-align: center; margin-inline: 25px; }
+#shelfProgress { display: contents; }
+.area-orb { --area-progress: 0%; position: relative; display: flex; grid-column: var(--area-column); grid-row: var(--area-row); justify-self: center; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: var(--orb-size); aspect-ratio: 1; padding: 9px; border: 2px solid transparent; border-radius: 50%; color: var(--ink); font-weight: 400; background: linear-gradient(145deg,#fafcf7,#e9f2e4) padding-box,conic-gradient(#769867 var(--area-progress),#d1dfc8 var(--area-progress)) border-box; box-shadow: 0 8px 24px -17px #405c3440; }
+.area-orb:hover:enabled { box-shadow: 0 10px 25px -10px #405c3466; filter: none; }
+.area-orb:focus-visible { outline-offset: 5px; }
+.area-name { position: absolute; top: -10px; right: -2px; display: block; max-width: calc(100% + 4px); padding: 6px 10px; overflow: hidden; color: #4a6043; border: 1px solid #e6ece1; border-radius: 999px; background: #fff; box-shadow: 0 5px 14px -10px #4a604355; font-size: .75rem; font-weight: 550; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.area-kicker { margin-top: 6px; color: #77866d; font-size: .65rem; letter-spacing: .04em; }
+.area-orb strong { font-size: clamp(1.6rem,2.4vw,2.4rem); font-weight: 400; letter-spacing: -.045em; line-height: 1.05; }
+.area-orb strong small { font-size: .58em; }
+.area-count { color: #5b7052; font-size: .7rem; line-height: 1.25; }
+.orbit-map[data-group-count="0"] { grid-template-columns: 1fr; grid-template-rows: auto; }
+.orbit-map[data-group-count="0"] .progress-ring { grid-column: 1; width: min(75%,360px); }
+.orbit-map[data-layout="grid"] { display: flex; flex-direction: column; gap: 28px; padding-block: 32px; }
+.orbit-map[data-layout="grid"] .progress-ring { width: min(78%,360px); flex-shrink: 0; }
+.orbit-map[data-layout="grid"] .orbit-guide { display: none; }
+.orbit-map[data-layout="grid"] #shelfProgress { display: grid; width: 100%; grid-template-columns: repeat(auto-fit,minmax(var(--orb-size),1fr)); gap: 18px 12px; }
+.orbit-map[data-layout="grid"] .area-orb { grid-column: auto; grid-row: auto; }
+.orbit-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 16px 2px 10px; }
+.orbit-actions > button { min-width: 215px; min-height: 48px; border-radius: 999px; background: #26392c; padding: 12px 24px; box-shadow: 0 6px 18px #425a3520; }
+#openCount span { margin-left: 12px; font-size: 1.3rem; line-height: .7; }
+#areaHelp { font-size: .8rem; }
+.progress-definition { margin-top: 12px; color: #64735c; text-align: center; font-size: .7rem; line-height: 1.5; }
+.activity-section { padding: 18px; margin-top: 20px; border: 1px solid #e5eae1; border-radius: 25px; background: #fff; }
+.activity-section .eyebrow { display: none; }
+.activity-section h2 { font-size: 1.08rem; }
+.activity-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 12px; margin: 11px 0 8px; }
+.activity-toolbar select { max-width: 210px; min-height: 38px; padding-block: 6px; background-color: #fff7; font-size: .8rem; border-color: #d5dfce; border-radius: 999px; }
+.text-button { min-height: 40px; padding: 6px 0; background: transparent; color: #426140; font-size: .8rem; font-weight: 550; }
+.activity-toolbar .text-button:last-child { margin-left: auto; }
+#activityNotice { font-size: .75rem; }
+.activity-viewport { --event-width: 320px; --event-step: 116px; margin-top: 12px; padding: 5px 4px 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #d3ddcc transparent; border-radius: 12px; }
+.activity-timeline { position: relative; list-style: none; padding: 0; margin: 0; width: calc((var(--event-count,1) - 1)*var(--event-step) + var(--event-width)); min-width: 100%; height: 184px; background: repeating-linear-gradient(to right,#e9eee580 0,#e9eee580 1px,transparent 1px,transparent var(--event-step)); }
+.activity-event { position: absolute; left: calc(var(--event-column)*var(--event-step)); top: 0; width: var(--event-width); }
+.activity-event::before { content: ""; position: absolute; left: 0; top: 25px; height: calc(9px + var(--event-lane)*50px); width: 1px; background: #d7e2cf; }
+.activity-entry { display: flex; align-items: center; gap: 8px; position: absolute; top: calc(32px + var(--event-lane)*50px); width: var(--event-width); height: 44px; min-height: 44px; padding: 3px 4px 3px 13px; border: 1px solid #dfe7d8; border-radius: 999px; background: #f9fbf6; color: var(--ink); box-shadow: 0 5px 14px -9px #546c4655; text-align: left; font-weight: 400; }
+.activity-entry:hover:enabled { background: #edf3e7; filter: none; border-color: #b0c4a3; }
+.activity-entry.is-latest { border-color: #a5bd95; background: #edf4e7; }
+.activity-entry.is-latest .activity-quantity { background: #3f5c39; color: #fff; }
+.activity-time { display: flex; align-items: baseline; gap: 6px; width: var(--event-step); white-space: nowrap; color: #66765e; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.activity-time small { color: #839078; font-size: .65rem; }
+.activity-person { flex: 0 1 72px; min-width: 35px; padding-right: 8px; border-right: 1px solid #dce4d5; color: #617254; font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.activity-drug { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 550; }
+.activity-quantity { display: flex; flex: 0 0 auto; align-items: baseline; justify-content: center; gap: 4px; min-width: 55px; max-width: 46%; padding: 8px 10px; border-radius: 999px; background: #e4ecdE; color: #3d5734; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.activity-quantity b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .85rem; font-weight: 600; }
+.activity-quantity small { max-width: 36px; overflow: hidden; text-overflow: ellipsis; font-size: .66rem; font-weight: 400; }
+.activity-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.activity-footnote { font-size: .7rem; color: #687b5e; }
+.activity-scroll-controls { display: flex; gap: 6px; }
+.activity-scroll-controls .icon-button { width: 36px; height: 36px; min-height: 36px; flex-basis: 36px; font-size: 1.1rem; }
+.activity-timeline.is-empty { width: 100%; height: auto; min-height: 140px; background: none; }
+.activity-empty { display: flex; align-items: center; justify-content: center; gap: 15px; min-height: 140px; padding: 15px; }
+.activity-empty > span { font-size: 2.2rem; color: #839a76; }
+.activity-empty strong { font-size: .94rem; font-weight: 500; }
+.activity-empty p { margin-top: 6px; font-size: .8rem; line-height: 1.6; color: var(--muted); }
+.nxt-sidebar { display: flex; flex-direction: column; align-self: start; min-width: 0; padding: 25px 22px; border: 1px solid #dfe8d8; border-radius: 28px; background: linear-gradient(155deg,#deebd4,#edf4e7); color: #344d30; box-shadow: 0 15px 35px -28px #49664735; }
+.nxt-sidebar .eyebrow { color: #64785b; font-size: .65rem; }
+.nxt-sidebar h2 { font-size: 1.65rem; font-weight: 400; letter-spacing: -.05em; }
+.nxt-symbol { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid #c7d7bd; border-radius: 50%; font-size: 1.5rem; font-weight: 300; }
+.nxt-description { color: #5f7354; font-size: .8rem; margin-top: 11px; line-height: 1.5; }
+.nxt-segments { display: grid; grid-template-columns: repeat(4,1fr); padding: 4px; gap: 2px; margin-top: 18px; border: 1px solid #d2dfc8; border-radius: 999px; background: #fff8; }
+.nxt-segments button { min-height: 34px; padding: 5px 2px; color: #4f6744; background: transparent; border-radius: 999px; font-size: .7rem; font-weight: 500; white-space: nowrap; }
+.nxt-segments button.active { color: #fff; background: #48633c; }
+.nxt-rank-hint { font-size: .7rem; color: #5c7051; line-height: 1.6; margin: 14px 0 15px; }
+.nxt-priority-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: 8px; max-height: min(540px,60vh); min-height: 280px; overflow: auto; scrollbar-width: thin; scrollbar-color: #d4dfca transparent; overscroll-behavior: contain; }
+.nxt-priority-item { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: start; gap: 5px 10px; width: 100%; padding: 12px; border: 1px solid #e0e8da; border-radius: 16px; color: #304730; background: #fff; font-weight: 400; text-align: left; }
+.nxt-priority-item:focus-visible { outline: 3px solid #263e2c; outline-offset: -5px; }
+.nxt-item-top { grid-column: 1; display: flex; flex-direction: column; align-items: start; gap: 5px; }
+.nxt-item-top > strong { font-size: .8rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.delta-badge { padding: 4px 7px; border-radius: 999px; background: #f5e0cf; color: #8f482d; font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.surplus .delta-badge { background: #deebd5; color: #3b6336; }
+.unresolved .delta-badge { background: #e9e9db; color: #5d644b; }
+.nxt-item-code { grid-column: 1; color: #687560; font-size: .68rem; line-height: 1.4; overflow-wrap: anywhere; }
+.nxt-item-values { grid-column: 2; grid-row: 1 / span 2; display: grid; align-content: start; gap: 6px; min-width: 85px; padding: 2px 0 2px 9px; border-left: 1px solid #e7eddf; font-size: .65rem; color: #718265; }
+.nxt-item-values > span { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; }
+.nxt-item-values b { margin: 0; font-size: .75rem; font-weight: 600; color: #385330; font-variant-numeric: tabular-nums; }
+.nxt-item-values small { justify-self: end; font-size: .65rem; max-width: 90px; overflow-wrap: anywhere; }
+.nxt-unresolved-reason, .nxt-more { grid-column: 1/-1; font-size: .75rem; line-height: 1.5; }
+.nxt-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 310px; padding: 24px 15px; text-align: center; color: #49623e; border: 1px dashed #c5d7b9; border-radius: 18px; background: #ffffff60; }
+.nxt-empty-mark { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 17px; border: 1px solid #d4e0cb; border-radius: 16px; font-size: 1.8rem; }
+.nxt-empty h3 { font-size: 1.07rem; font-weight: 500; }
+.nxt-empty p { margin-top: 10px; font-size: .85rem; line-height: 1.65; color: #687d5c; }
+.nxt-sidebar-footer { margin-top: auto; padding-top: 25px; }
+#dashboardNxtSource { overflow-wrap: anywhere; font-size: .7rem; line-height: 1.5; color: #5c7051; }
+.nxt-sidebar-footer button { width: 100%; margin-top: 13px; border-radius: 999px; background: #26382b; font-size: .9rem; min-height: 46px; }
+#nxtScopeNote { padding-top: 17px; margin-top: 18px; border-top: 1px solid #d6e2cc; color: #58704c; font-size: .75rem; line-height: 1.65; }
+.catalog-details { margin-top: 26px; border: 1px solid #e4eae0; border-radius: 18px; background: #fff; }
+.catalog-details > summary { cursor: pointer; padding: 19px 22px; font-size: .9rem; font-weight: 600; }
+.catalog-details > summary span { margin-left: 18px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.catalog-details[open] > summary { border-bottom: 1px solid var(--line); }
+.dashboard-panels { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; padding: 16px; align-items: start; }
+.import-section + .import-section { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.card, .stat { min-width: 0; border: 1px solid #fff; background: var(--surface); }
+.card { padding: clamp(16px,2.1vw,25px); border-radius: 21px; }
+.stat { padding: 16px; border-radius: 16px; }
+.stat > span { color: var(--muted); font-size: .875rem; }
+.stat b { display: block; margin-top: 3px; font-size: 1.64rem; letter-spacing: -.035em; }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.row > * { min-width: 0; }
+.history-actions { margin-bottom: 10px; }
+.count-connection, .draft-recovery { grid-column: 1 / -1; }
+.count-connection { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: #53694c; font-size: .875rem; }
+.count-connection button { min-height: 40px; padding: 7px 12px; white-space: nowrap; font-size: .875rem; }
+.count-connection[data-state=offline], .count-connection[data-state=error] { border-color: #d8b993; color: #85551e; background: #fffaf0; }
+.draft-recovery, .count-conflict { padding: 14px; border: 1px solid #d8b993; border-radius: 14px; background: #fffaf0; color: #684b2e; }
+.draft-recovery p, .count-conflict p { margin: 6px 0 12px; font-size: .875rem; line-height: 1.5; }
+.count-conflict { margin-top: 12px; }
+.count-actions #saveState { flex-basis: 100%; min-width: 0; line-height: 1.5; }
+.count-actions #saveState:empty { display: none; }
+#countSaved:not(:empty) {
+  position: fixed;
+  z-index: 30;
+  top: max(12px,env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #104e3e;
+  color: white;
+  box-shadow: 0 6px 18px #13372930;
+  font-size: .9rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#historyExportScope { margin-bottom: 12px; }
+#historyExportStatus:not(:empty) { margin-bottom: 12px; }
+#historyExportStatus:empty { display: none; }
+.space { justify-content: space-between; }
+.actions { margin: 13px 0 0; }
+.muted { color: var(--muted); font-size: .875rem; line-height: 1.55; }
+#sessionId, #drugTitle, #drugMeta, .item { overflow-wrap: anywhere; }
+#quantityInputs { grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); }
+#editor {
+  width: min(640px,calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 18px 60px #203c2e40;
+}
+#editor::backdrop { background: #263c2e66; }
+html:has(#editor[open]) { overflow: hidden; }
+#editor .stat { background: #e7f1e0; border-color: transparent; }
+.big { font-size: 1.9rem; font-weight: 700; }
+.pill { display: inline-block; max-width: 100%; padding: 5px 10px; border-radius: 999px; background: var(--tint); color: #355d39; font-size: .8rem; overflow-wrap: anywhere; }
+.ok { background: #e0f1dc; color: #2f5e32; }
+.bad { background: #fae5e0; color: #842f35; }
+.warning, .note { background: #f7edd9; color: #664a16; }
+.note { margin-top: 12px; padding: 12px 14px; border-radius: 11px; font-size: .875rem; line-height: 1.6; }
+#saveState, #importInfo, #cloudState, #authState { margin-top: 9px; }
+:is(#saveState,#importInfo,#cloudState,#authState):empty { display: none; }
+#reviewList, #export .card > .muted { margin-bottom: 12px; }
+.item { display: block; width: 100%; padding: 13px 11px; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); text-align: left; font-weight: 400; }
+.item:last-child { border-bottom: 0; }
+.item[aria-current=true] { background: #e6f0de; }
+.item .muted { display: block; }
+.picker-strength { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab { display: none; }
+.tab.active { display: block; }
+#count.active { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; }
+#countFinder h2 label { margin: 0; font: inherit; }
+#export.active { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 18px; align-items: start; }
+#review.active { display: grid; gap: 18px; }
+.count-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+#results .item {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+}
+#results .picker-state { grid-area: 1 / 2; margin: 0; }
+#results .picker-meta { grid-column: 1 / -1; }
+@media (max-width: 799px), (hover: none) and (pointer: coarse) {
+  #results .picker-title, #results .picker-meta {
+    display: flex;
+    min-width: 0;
+    white-space: nowrap;
+    gap: .25em;
+    overflow: hidden;
+  }
+  #results .picker-title > *, #results .picker-meta > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Keep the unit and batch visible beside long names and manufacturers. */
+  #results .picker-title > span, #results .picker-meta > span + span {
+    flex-shrink: 0;
+    max-width: 76%;
+  }
+}
+@media (max-width: 510px) {
+  #results .picker-title { font-size: clamp(.875rem,3.75vw,1rem); }
+  #results .picker-meta { font-size: .8125rem; }
+  #results .picker-state { font-size: .6875rem; padding-inline: 6px; }
+}
+#comparison:empty { display: none; }
+@media (max-width: 1320px) {
+  body { padding: 15px; }
+  .app-frame { --sidebar-width: 208px; --layout-gap: 22px; padding: 23px 23px 100px; border-width: 6px; }
+  .dashboard-grid { grid-template-columns: minmax(0,1fr) 280px; gap: 20px; }
+  .header-identity { padding: 12px; }
+  .overview-metric { padding-inline: 12px; }
+  .nxt-sidebar { padding: 22px 17px; }
+  .nxt-sidebar h2 { font-size: 1.45rem; }
+  .workspace-card { padding: 17px; }
+  .activity-section { padding: 20px 17px; }
+  .orbit-map { --orb-size: 108px; }
+  .ring-center > strong { font-size: 4.9rem; }
+  .ring-kicker { font-size: .63rem; }
+  .progress-caption { font-size: .8rem; margin-top: 3px; }
+  .ring-divider { margin: 10px 0 9px; }
+  #ringRemaining { font-size: .7rem; }
+  .masthead { gap: 7px; }
+  .dashboard-search { width: 230px; }
+}
+@media (max-width: 1130px) {
+  .dashboard-grid { grid-template-columns: minmax(0,1fr); }
+  .orbit-map { --orb-size: 130px; min-height: 480px; max-width: 730px; margin: auto; }
+  .ring-center > strong { font-size: 6rem; }
+  .progress-caption { font-size: .9rem; }
+  .ring-kicker { font-size: .75rem; }
+  #ringRemaining { font-size: .8rem; }
+  .nxt-priority-list { grid-template-columns: repeat(2,minmax(0,1fr)); max-height: 480px; min-height: 0; }
+  .nxt-empty { grid-column: 1/-1; min-height: 220px; }
+  .nxt-segments { max-width: 390px; }
+  .nxt-sidebar-footer button { max-width: 330px; }
+  .dashboard-search { width: 285px; }
+  .catalog-details > summary span { display: block; margin: 7px 0 0; }
+}
+@media (max-width: 799px) {
+  :root {
+    --mobile-nav: calc(82px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--mobile-nav);
+  }
+  body { padding: 0; background-attachment: scroll; }
+  .app-frame { background: rgba(255,255,255,.27); min-height: 100vh; padding: 0 18px calc(100px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; }
+  .workspace-layout { display: flex; flex-direction: column; gap: 12px; padding-top: max(10px,env(safe-area-inset-top)); }
+  .workspace-summary { display: contents; }
+  .header-identity {
+    grid-template-columns: 34px minmax(0,1fr) auto;
+    gap: 9px;
+    align-items: center;
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 16px;
+  }
+  .brand { justify-content: center; min-height: 44px; }
+  .brand strong, #dashboard #manageRuns { display: none; }
+  .header-identity .page-header { grid-column: 2 / -1; }
+  .account-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  #accountButton { font-size: .82rem; }
+  .header-identity h1 { font-size: 1.05rem; text-wrap: balance; }
+  .header-identity #overviewName { margin-top: 2px; font-size: .78rem; }
+  .header-identity #mobileManageRuns {
+    display: block;
+    padding: 8px 11px;
+    background: #e5f0e1;
+    color: #254d32;
+    font-size: .82rem;
+  }
+  .guest-mode:has(#guestForm:not(.hidden)) .header-identity { display: none; }
+  .workspace-layout:has(#dashboard:not(.active)) .sidebar { display: none; }
+  main { width: 100%; }
+  .sidebar { order: 2; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; gap: 14px; margin-top: 10px; }
+  .sidebar > .nav-label, .workspace-overview { grid-column: 1/-1; }
+  .function-dock {
+    width: min(510px,calc(100% - 16px));
+    max-width: none;
+    gap: 2px;
+    padding: 5px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    border-radius: 22px;
+  }
+  .guest-mode .function-dock { width: min(240px,90%); }
+  .function-dock :is(#openCatalog,#openSession,.nav-tooltip) { display: none; }
+  .nav.function-dock button {
+    flex: 1 1 0;
+    align-content: center;
+    gap: 4px;
+    height: 54px;
+    border-radius: 17px;
+    transition: none;
+  }
+  .function-dock .nav-label-mobile {
+    display: block;
+    font-size: clamp(.675rem,2.95vw,.78rem);
+    letter-spacing: -.02em;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .dashboard-search input, .activity-toolbar select { font-size: 1rem; min-width: 0; }
+  .dashboard-search { min-width: 0; padding-block: 2px; }
+  .dashboard-search button, .activity-toolbar select, .activity-toolbar button, .nxt-segments button { min-height: 44px; }
+  .overview-metrics { padding-block: 8px 12px; margin-bottom: 14px; }
+  .overview-metric small { white-space: normal; overflow-wrap: anywhere; color: #52634d; }
+  .orbit-heading { flex-wrap: wrap; gap: 10px; }
+  .orbit-heading .masthead { flex-basis: 100%; order: 2; }
+  .orbit-actions { margin: 10px 2px; }
+  .orbit-actions button { width: 100%; }
+  .orbit-actions #areaHelp { display: none; }
+  .orbit-map, .orbit-map[data-layout="grid"] {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-height: 0;
+    padding: 12px 0 0;
+  }
+  .orbit-guide { display: none; }
+  .orbit-map .progress-ring, .orbit-map[data-layout="grid"] .progress-ring, .orbit-map[data-group-count="0"] .progress-ring {
+    width: min(70%,240px);
+    margin: 0 auto;
+  }
+  .ring-center > strong { margin: 2px 0; font-size: clamp(3rem,15vw,4rem); }
+  .ring-kicker { margin: 0; font-size: .68rem; }
+  .progress-caption, #ringRemaining { font-size: .78rem; margin: 0 19px; }
+  .ring-divider { margin: 7px auto; }
+  #shelfProgress, .orbit-map[data-layout="grid"] #shelfProgress {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit,minmax(min(138px,100%),1fr));
+    gap: 9px;
+  }
+  #shelfProgress:empty { display: none; }
+  .area-orb {
+    display: grid;
+    grid-column: auto;
+    grid-row: auto;
+    grid-template-columns: minmax(0,1fr) auto;
+    width: 100%;
+    aspect-ratio: auto;
+    padding: 11px 12px;
+    gap: 5px;
+    border: 1px solid #dae6d6;
+    border-radius: 15px;
+    background: #ffffffdf;
+    text-align: left;
+  }
+  .area-name {
+    position: static;
+    grid-column: 1/-1;
+    color: var(--ink);
+    font-weight: 650;
+    font-size: .9rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .area-orb::after {
+    content: "";
+    grid-column: 1/-1;
+    height: 5px;
+    margin-top: 3px;
+    border-radius: 9px;
+    background: linear-gradient(to right,#477951 var(--area-progress),#e2ebde var(--area-progress));
+  }
+  .area-kicker { display: none; }
+  .area-orb strong { font-size: 1.2rem; font-weight: 550; }
+  .area-orb strong small { font-size: .8em; }
+  .area-orb .area-count { font-size: .8rem; color: #455d46; }
+  .nxt-empty { min-height: 0; padding: 16px; }
+  .nxt-empty-mark { display: none; }
+  .nxt-sidebar-footer { padding-top: 12px; }
+  .nxt-priority-list { overscroll-behavior-y: auto; }
+  .masthead { width: 100%; }
+  .dashboard-search { flex: 1; width: auto; }
+  .overview-metric { padding-inline: 12px; }
+  .overview-metric b { font-size: 1.9rem; }
+  #count.active, #export.active { grid-template-columns: minmax(0,1fr); }
+  .dashboard-panels { grid-template-columns: minmax(0,1fr); padding: 10px; }
+  .activity-section { margin-top: 25px; }
+}
+@media (max-width: 560px) {
+  .app-frame { padding-inline: 14px; }
+  .overview-metric { padding: 0 5px; gap: 3px 0; grid-template-columns: minmax(0,1fr); }
+  .overview-metric > span { font-size: .75rem; }
+  .overview-metric b { font-size: clamp(1.25rem,6.3vw,1.75rem); }
+  .overview-metric small { font-size: .72rem; }
+  .overview-metric:last-child { padding-right: 0; }
+  .section-heading { flex-wrap: wrap; gap: 10px; }
+  .section-heading h2 { font-size: 1.15rem; }
+  .activity-section { padding: 19px 14px; }
+  .activity-toolbar { gap: 3px 10px; }
+  .activity-toolbar select { max-width: 175px; }
+  .activity-toolbar .text-button:last-child { margin-left: 0; }
+  .activity-viewport { --event-width: min(310px,calc(100vw - 76px)); --event-step: 108px; }
+  .activity-entry { gap: 6px; padding-left: 10px; }
+  .activity-person { flex-basis: 62px; padding-right: 6px; }
+  .activity-quantity { min-width: 48px; padding-inline: 8px; }
+  .nxt-priority-list { grid-template-columns: minmax(0,1fr); }
+  .nxt-sidebar { padding: 23px 19px; }
+  .nxt-sidebar h2 { font-size: 1.6rem; }
+  .catalog-details > summary { padding: 17px; }
+  .workspace-card { padding: 15px; gap: 12px; }
+  .workspace-card-heading h2 { font-size: .85rem; }
+  .workspace-card-icon { display: none; }
+  .sidebar { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .area-orb, .nxt-priority-item, .nav button { transition: background-color .18s,box-shadow .18s; }
+}
+
+/* Counting controls */
+#editor #quantityInputs {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,120px),1fr));
+  margin-top: 14px;
+}
+#editor #drugTitle {
+  padding: .55em .75em;
+  border: 1px solid #b4cfbb;
+  border-inline-start: 5px solid #39744e;
+  border-radius: 12px;
+  background: #e0efe1;
+  color: #173e2a;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* Manual calculator stays separate from the count until the user applies it. */
+#drugMeta { margin-top: 6px; }
+#openCalculator, #closeCalculator, #calcKeys button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+#openCalculator {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  white-space: nowrap;
+  gap: 6px;
+  padding: 8px 11px;
+  border: 1px solid #b4d6c5;
+  color: #08543f;
+  background: #ecf7f0;
+  font-size: .875rem;
+}
+#openCalculator svg, #countCalculator svg {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#countCalculator {
+  width: min(370px,calc(100% - 20px));
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  margin: auto;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 16px 80px #18392a4d;
+  font-variant-numeric: tabular-nums;
+}
+#countCalculator::backdrop { background: #112c22a6; }
+.calc-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calc-header > div { min-width: 0; }
+#calcTitle { margin-bottom: 1px; outline: none; }
+#calcDrug { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#closeCalculator { flex: 0 0 44px; padding: 0; border-radius: 50%; }
+.calc-screen {
+  margin: 12px 0;
+  padding: 11px 16px;
+  color: white;
+  background: #104e3e;
+  border-radius: 15px;
+  text-align: right;
+}
+#calcExpression {
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-height: 1.5em;
+  color: #d8eee4;
+  line-height: 1.5;
+}
+#calcResult { display: block; font-size: 2.25rem; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+#calcResult.long-number { font-size: clamp(1.15rem,5.6vw,1.5rem); }
+#calcKeys { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+#calcKeys button {
+  padding: 0;
+  height: 54px;
+  height: clamp(44px,7.6dvh,60px);
+  background: #f0f3f1;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 550;
+  user-select: none;
+}
+#calcKeys [data-calc="AC"] { grid-column: span 2; color: #943634; background: #faece8; font-size: 1.125rem; }
+#calcKeys .calc-op { color: #10553d; background: #dcefe4; font-size: 1.6rem; }
+#calcKeys #applyCalculator { grid-column: span 2; background: #13664e; color: white; font-size: 1.05rem; font-weight: 650; gap: 8px; }
+#calcKeys button:active { filter: brightness(.87); transform: scale(.96); }
+#calcKeys svg { width: 23px; height: 23px; }
+#calcHint { margin: 12px 0 0; font-size: .85rem; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+#calcHint.calc-warning { color: #9d3737; }
+@media (max-height: 600px), (max-width: 350px) {
+  #countCalculator { padding: 12px; }
+  .calc-screen { margin: 8px 0; padding: 8px 12px; }
+  #calcKeys { gap: 6px; }
+  #calcHint { margin: 8px 0 0; }
+  #openCalculator { gap: 4px; padding-inline: 8px; font-size: .8125rem; }
+}
+@media (min-width: 500px) and (max-height: 475px) {
+  #countCalculator[open] {
+    display: grid;
+    width: min(620px,calc(100% - 24px));
+    grid-template-columns: minmax(0,1fr) minmax(0,1.2fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 16px;
+  }
+  #calcKeys { grid-column: 2; grid-row: 1 / -1; }
+  .calc-screen { display: flex; flex-direction: column; justify-content: center; }
+  #calcHint { margin: 0; }
+}
+.quantity-tile {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #bfd9c9;
+  border-radius: 15px;
+  background: linear-gradient(155deg,#ecf6ee,#dceee2);
+}
+.quantity-tile:focus-within { border-color: #64aa95; background: #d5ebdd; }
+.quantity-tile label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; margin: 0 0 8px; }
+.quantity-tile small { font-size: .75rem; color: #225c4a; border-radius: 6px; background: #dcefe5; padding: 2px 5px; }
+.quantity-help { display: block; margin-top: 8px; color: #6d7669; font-size: .75rem; line-height: 1.4; text-align: center; }
+.quantity-tile input {
+  display: block;
+  min-height: 54px;
+  text-align: center;
+  padding: 4px 7px;
+  background: #fff;
+  border-color: #b7d1c6;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.quantity-tile input[aria-invalid="true"] { border-color: #a43e42; background: #fff4f1; }
+.picker-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 23px;
+  margin: 5px 0 0 7px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #f0f3ed;
+  color: #596750;
+  font-size: .73rem;
+  font-weight: 550;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+.picker-state[data-state="done"] { background: #e0edda; color: #315b35; }
+.picker-state[data-state="pending"] { background: #f7edd9; color: #75541e; }
+#editor .actual-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  column-gap: 12px;
+  margin-top: 12px;
+  background: linear-gradient(125deg,#0b654e,#0b483a);
+  color: #fff;
+  border: 1px solid #1f7b64;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px -13px #0a4939;
+}
+.actual-card :is(#teamTotal,#comparison) { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.actual-card > span, .actual-card #comparison { color: #ddf0e7; }
+.actual-card .big { margin: 4px 0; overflow-wrap: anywhere; font-size: clamp(1.6rem,4vw,2.2rem); font-variant-numeric: tabular-nums; }
+.count-actions, .pack-actions { margin-top: 12px; }
+.pack-actions:has(> :not([hidden])) { padding-top: 12px; border-top: 1px solid #deebe5; }
+.pack-actions:not(:has(> :not([hidden]))) { display: none; }
+#confirm { flex: 1 1 160px; }
+#closeCount { flex: 0 1 auto; }
+input[type=file] { background: #f4faf7; border-style: dashed; border-color: #a7c8ba; }
+input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820; }
+@media(max-width: 510px) {
+  .metric-top { font-size: .82rem; }
+  .metric-glyph { flex-basis: 23px; height: 23px; border-radius: 7px; font-size: .82rem; }
+  .quantity-tile { padding: 8px; }
+}
+
+/* Handheld counting */
+.shelf-total, .shelf-done { height: var(--shelf-size,0%); }
+@media (max-width: 799px) {
+  main, .card, .nav button, .hero-progress-copy { min-width: 0; }
+  .card { padding: 14px; border-radius: 16px; }
+
+  .count-screen .workspace-layout { gap: 10px; padding-top: max(10px,env(safe-area-inset-top)); }
+  .count-screen .page-header h1 { font-size: 1.05rem; line-height: 1.35; }
+  .count-screen .header-identity .page-header { grid-column: 2; }
+  .count-screen .account-actions { grid-column: 3; grid-template-columns: auto auto; gap: 5px; }
+  .count-screen #accountButton { width: 44px; }
+  .count-screen #accountLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .count-screen .header-identity #overviewName { font-size: .75rem; margin-top: 2px; }
+  .count-screen .sidebar { display: none; }
+  #count.active { gap: 10px; }
+  #countConnection { padding: 7px 12px; font-size: .8125rem; }
+  #refreshCount { min-height: 44px; }
+  #countFinder { scroll-margin-top: 12px; }
+  #countFinder .row { gap: 6px; margin-bottom: 10px; }
+  #countFinder h2 { margin: 0; font-size: 1.05rem; }
+  #countFinder #position { padding: 4px 8px; font-size: .75rem; }
+  #countFinder #position:empty { display: none; }
+  #countFinder .count-filters { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+  #countFinder select { padding-inline: 8px 24px; background-position: right 8px center; text-overflow: ellipsis; }
+  #countFinder #finderStatus:not(:empty) { margin-top: 8px; }
+  #results .item { min-height: 56px; padding: 9px; row-gap: 2px; }
+  #results .item[aria-current="true"] { box-shadow: inset 3px 0 #426b3c; }
+  #countFinder :is(input,select) { min-height: 48px; font-size: 1rem; }
+  #editor #drugTitle { margin-top: 2px; font-size: 1.125rem; line-height: 1.35; }
+  #editor #drugManufacturer, #editor .actual-card { overflow-wrap: anywhere; }
+  #editor #drugMeta { font-size: .85rem; line-height: 1.55; }
+  #editor #quantityInputs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; }
+  #editor .quantity-tile { padding: 8px; }
+  /* Let a wrapped pack factor increase the label row for every quantity field. */
+  @supports (grid-template-rows: subgrid) {
+    #editor .quantity-tile { display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; row-gap: 0; }
+  }
+  #editor .quantity-tile label { align-content: flex-start; min-height: 24px; font-size: .85rem; line-height: 1.35; }
+  #editor .quantity-tile small { max-width: 100%; overflow-wrap: anywhere; }
+  #editor .quantity-tile input { min-width: 0; min-height: 54px; padding-inline: 4px; font-size: clamp(1.125rem,5.5vw,1.45rem); }
+  #editor .count-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    display: grid;
+    grid-template-columns: minmax(0,2fr) minmax(80px,1fr);
+    gap: 8px;
+    margin-top: 14px;
+    padding: 10px 0 max(10px,env(safe-area-inset-bottom));
+    border-top: 1px solid #e2e9de;
+    background: #fff;
+    box-shadow: 0 -8px 12px -12px #29443255;
+  }
+  .count-actions button { width: 100%; min-height: 50px; padding: 10px 8px; font-size: .95rem; line-height: 1.35; }
+  #editor .count-actions #saveState { grid-column: 1 / -1; }
+  #editor :is(input,textarea) { scroll-margin-block: 18px calc(96px + env(safe-area-inset-bottom)); }
+  #saveState { margin: 7px 0 0; font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+}
+@media (max-width: 510px) {
+  #dashboard .metrics { margin-bottom: 11px; }
+  .metric { padding: 9px; gap: 5px; }
+  .metric small { min-height: 0; font-size: .73rem; }
+  .metric-top { gap: 3px; }
+  .dashboard-panels { grid-template-columns: minmax(0,1fr); }
+  .shelf-total,.shelf-done { width: var(--shelf-size,0%); height: 100%; border-radius: 5px; }
+}
+button.danger { background: #9d384c; color: white; }
+.staging-notice { margin: 0 0 12px; }
+#export .card > button { margin: 3px 4px 3px 0; }
+#reviewList .item:hover { background: #f4faf7; }
+#countFinder #results.touch-scrolling { overscroll-behavior-y: contain; }
+#countFinder #results { margin-top: 10px; max-height: 510px; overflow: auto; }
+@media (max-width: 799px) {
+  #countFinder #results { max-height: clamp(240px,calc(100dvh - var(--mobile-nav) - 340px),540px); }
+}
+@media (max-width: 340px) {
+  #countFinder .count-filters { gap: 6px; }
+  #countFinder select { padding-inline: 5px 19px; background-position: right 5px center; }
+}
+
+.manufacturer, #drugManufacturer { margin: 3px 0 8px; color: var(--muted); font-size: .82rem; }
+#guestPanel { margin: 0 auto 14px; max-width: 560px; }
+#guestStatus:not(:empty) { margin-top: 9px; }
+.guest-share { grid-column: 1 / -1; }
+#guestLinkHint, #guestLinkStatus:not(:empty) { margin-top: 8px; }
+.guest-mode .nav [data-tab]:not([data-tab=count]):not([data-tab=history]),
+.guest-mode:has(#guestForm:not(.hidden)) .nav, .guest-mode #dashboard, .guest-mode #review, .guest-mode #export,
+.guest-mode:has(#guestForm:not(.hidden)) #count { display: none; }
+.guest-mode:has(#guestForm:not(.hidden)) #pageHeader { display: none; }
+
+#ownerLoginForm { margin-top: 16px; }
+.owner-login-row { display: grid; gap: 12px; }
+.owner-login-row input { font-size: 1rem; }
+#ownerLoginFeedback { overflow-wrap: anywhere; }
+#login { background: #105541; }
+#ownerLoginFeedback:not(:empty), .guest-share #authState:not(:empty) { margin-top: 8px; }
+#ownerLoginFeedback:empty, .guest-share #authState:empty { display: none; }
+
+.nxt-tools {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: .75rem 0;
+}
+.nxt-tools > div, .nxt-tools > input { flex: 1 1 16rem; }
+.nxt-tools > select { width: auto; }
+.nxt-table { overflow: auto; max-height: 32rem; }
+.nxt-table table { width: 100%; min-width: 34rem; border-collapse: collapse; }
+.nxt-table th, .nxt-table td { padding: .7rem .6rem; text-align: right; border-bottom: 1px solid #dbe8e1; }
+.nxt-table th { position: sticky; top: 0; background: #ecf5f0; }
+.nxt-table th:first-child, .nxt-table td:first-child, .nxt-table td:last-child { text-align: left; }
+.nxt-difference { font-weight: 700; color: #963c2b; }
+
+.guest-mode .nav { gap: 10px; }
+.guest-mode #openCatalog, .guest-mode #openSession, .guest-mode .sidebar, .guest-mode #overviewMetrics, .guest-mode #dashboardTools { display: none; }
+.guest-mode .workspace-summary { display: contents; }
+.guest-mode .workspace-layout { grid-template-columns: minmax(0,1fr); row-gap: 16px; }
+
+#finderStatus:not(:empty) { margin-top: 12px; }
+#excel { scroll-margin-block: 20vh; }
+
+#confirm[aria-busy="true"] { opacity: 1; cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  #confirm[aria-busy="true"]::before {
+    content: "";
+    display: inline-block;
+    width: .8em;
+    height: .8em;
+    margin-inline-end: .5em;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    vertical-align: -.1em;
+    animation: count-saving .8s linear infinite;
+  }
+  @keyframes count-saving { to { transform: rotate(1turn); } }
+}
+
+.review-item:focus-visible { outline-offset: -3px; }
+.review-numbers {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: end;
+  gap: 8px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.review-numbers > span { color: var(--muted); font-size: .82rem; }
+.review-numbers > span strong { display: block; color: var(--ink); font-size: 1rem; }
+.review-delta { color: #813046; text-align: end; }
+
+
+/* Quantities and states remain readable on handheld screens. */
+.nxt-segments button { font-size: .875rem; }
+.area-count, .activity-person, .activity-quantity small, .activity-time small, .activity-footnote, #dashboardNxtSource,
+.nxt-rank-hint, .progress-definition { font-size: .75rem; }
+
+@media (max-width: 350px), (max-width: 799px) and (max-height: 680px) {
+  #editor .actual-card { padding: 9px 10px; column-gap: 8px; }
+  .actual-card .big { margin: 0; font-size: 1.35rem; }
+}
+@media (max-width: 799px) and (max-height: 680px) {
+  #editor .count-actions { padding-block: 6px; gap: 5px 8px; }
+  #editor #saveState { margin-top: 0; line-height: 1.35; }
+  #editor #drugTitle { padding: 6px 10px; font-size: 1rem; }
+  #editor #drugMeta { font-size: .8rem; line-height: 1.35; }
+  #editor .quantity-tile { padding: 6px; }
+  #editor .quantity-tile input { min-height: 46px; }
+}
+@media (max-width: 799px) and (max-height: 430px) {
+  #editor .count-actions { position: static; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body, .app-frame { background: #f1f4f1; }
+}
+
+#editor #countConflict:not([hidden]) ~ .pack-actions button { display: none; }
+#editor .pack-actions { gap: 0 12px; align-items: baseline; color: var(--muted); }
+#editor #packSummary { min-width: 0; overflow-wrap: anywhere; }
+#editor .pack-actions button { font-size: .82rem; background: transparent; color: #275d44; text-decoration: underline; padding: 7px 2px; }
+
+/* NXT rows can be opened from any cell or from the native keyboard control. */
+.nxt-table tr[data-nxt-row] { cursor: pointer; }
+.nxt-table tr[data-nxt-row]:is(:hover,:focus-within) { background: #f3f8f0; }
+.nxt-table td { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.nxt-open { display: block; width: 100%; padding: 0; text-align: left; background: transparent; color: var(--ink); }
+.nxt-open:focus-visible { outline-offset: 2px; }
+.nxt-meta, .nxt-action, #nxtChoices span { display: block; font-size: .84rem; line-height: 1.5; margin-top: 3px; }
+.nxt-meta { color: var(--muted); font-weight: 400; }
+.nxt-action { color: #216042; font-weight: 650; }
+#nxtPicker { width: min(520px,calc(100% - 24px)); max-height: calc(100dvh - 40px); margin: auto; color: var(--ink); overscroll-behavior: contain; }
+#nxtPicker::backdrop { background: #263c2e66; }
+html:has(#nxtPicker[open]) { overflow: hidden; }
+#nxtPickerHint { margin: 6px 0 12px; overflow-wrap: anywhere; }
+#nxtChoices button { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; }
+#nxtChoices button:hover { background: var(--tint); }
+@media (max-width: 700px) {
+  .nxt-table table { min-width: 0; }
+  .nxt-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .nxt-table tbody, .nxt-table table { display: block; }
+  .nxt-table tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 12px; margin: 8px 2px; border: 1px solid var(--line); border-radius: 14px; }
+  .nxt-table td { border: 0; padding: 0; font-size: .9rem; text-align: left; }
+  .nxt-table td:first-child, .nxt-table td:last-child { grid-column: 1/-1; }
+  .nxt-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); margin-bottom: 3px; }
+  .nxt-table td:last-child:not(:first-child) { font-weight: 650; border-top: 1px solid var(--line); padding-top: 6px; }
+}
+
+/* Long report filenames, account addresses and session IDs must fit the card. */
+:is(#review, #export, #history, #catalogDetails) .muted,
+#historyRows { overflow-wrap: anywhere; }
+.nxt-tools > div { min-width: 0; }
+
+@media (max-width: 799px) {
+  #nxtSource:not(:empty), #packInfo:not(:empty), #reviewList { margin-top: 10px; }
+  #nxtSummary { margin-top: 6px; font-weight: 600; color: var(--ink); }
+  #reviewList .review-item, #historyRows .item { padding-inline: 2px; line-height: 1.5; }
+  #historyRows .item > strong { display: block; margin-bottom: 3px; }
+  #historyRows .item > br { display: none; }
+  #historyRows .item > b { color: #285c40; font-size: .875rem; }
+  #historyRows .item > small { margin-block: 3px; }
+  #cloudActions, #cloudActions > p, #mergePacks, #downloadPackIssues, #sessionId:not(:empty) { margin-top: 10px; }
+}
+
+@media (max-width: 560px) {
+  #catalogDetails .dashboard-panels { padding: 0; gap: 0; }
+  #catalogDetails .session-card { border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; }
+  .history-actions, #catalogDetails .row, #export .row:not(.space) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+    align-items: stretch;
+  }
+  #export .actions:has(#disableGuestLink.hidden) { grid-template-columns: minmax(0,1fr); }
+  :is(#history, #catalogDetails, #export, .nxt-tools) button { padding: 10px 8px; font-size: .875rem; line-height: 1.4; }
+  #olderHistory, #mergePacks, #downloadPackIssues, #cloudActions > button, #invite,
+  .owner-login-row button, .nxt-tools > :is(button,select) { width: 100%; }
+  #export .card > button { width: 100%; margin: 0; }
+  #export .card > button + button { margin-top: 8px; }
+}
+
+.nav-label-mobile, #mobileManageRuns { display: none; }
+#manageRuns { margin-bottom: 12px; }
+#runManager { width: min(540px,94vw); max-height: 82dvh; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: white; color: var(--ink); }
+#runManager::backdrop { background: #14251e66; }
+html:has(#runManager[open]) { overflow: hidden; }
+.run-heading { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.run-heading h2 { margin: 0; }
+#runMessage:not(:empty) { margin-top: 14px; color: var(--muted); line-height: 1.5; font-size: .925rem; }
+#runIdentity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 3px 8px 3px 12px;
+  border-radius: 12px;
+  background: #f0f5ef;
+  color: #355440;
+  font-size: .875rem;
+}
+#runEmail { overflow-wrap: anywhere; }
+#runSignOut { flex: none; padding: 6px; font-size: .8125rem; background: transparent; text-decoration: underline; }
+.run-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 14px; }
+#retryRuns, #allRuns { margin-top: 12px; width: 100%; }
+#runManager button { touch-action: manipulation; }
+@media (max-width: 799px) {
+  #runManager { padding: 16px; overscroll-behavior: contain; }
+  #runManager h2 { font-size: clamp(1rem,4.6vw,1.1rem); }
+  .run-heading button { padding-inline: 10px; }
+  .run-heading { position: sticky; top: -16px; background: white; padding-block: 12px; margin-top: -12px; }
+  .run-tools button { padding: 9px 4px; font-size: .875rem; }
+  #runLogin { width: 100%; }
+  .run-entry button { padding-inline: 12px; }
+  .run-entry small { line-height: 1.55; }
+}
+#runManager h3, #runLogin { margin-top: 18px; }
+.run-entry { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.run-entry small { color: var(--muted); }
+.run-entry button { grid-column: 2; grid-row: 1 / 3; background: #105541; }
+.tt-stock .app-frame{max-width:1400px}
+.tt-stock nav a{color:var(--ink);border-radius:12px;padding:10px 12px;text-decoration:none;font-weight:600}
+.tt-stock nav a[aria-current],.tt-stock nav a:hover{background:var(--tint)}
+.tt-heading,.tt-actions,.tt-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tt-heading{justify-content:space-between;margin:0 0 22px}
+.tt-heading label{margin:0}.tt-heading input{margin-top:4px}
+.tt-actions h2{margin:0 auto 0 0}
+.tt-day-actions{display:flex;gap:inherit;margin-left:auto}
+.tt-printing .tt-day-actions{display:none}
+.tt-catalog{padding:clamp(15px,2.5vw,32px)}
+.tt-stock #items{display:grid;gap:10px}
+.tt-stock #items>div{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#fcfdf9}
+.tt-stock #items span{min-width:0;font-weight:650;overflow-wrap:anywhere}
+.tt-stock #items small{display:block;color:var(--muted);font-weight:500;font-size:.875rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.tt-stock #items small:last-child{color:var(--ink);font-weight:650}
+.tt-stock #items button{flex:none}
+.tt-stock dialog{width:min(460px,calc(100% - 24px));max-height:90dvh;border:1px solid var(--line);border-radius:22px;padding:24px;color:var(--ink);box-shadow:0 20px 65px #263c2e30}
+.tt-stock dialog::backdrop{background:#273a3055}
+.tt-footer{justify-content:flex-end;margin-top:20px}
+.tt-stock .tt-footer #cancel{font-size:.875rem;padding:8px 12px;min-height:44px}
+.tt-stock .tt-footer .primary{min-height:48px;font-size:1.0625rem;font-weight:700;line-height:1.25}
+.tt-stock .tt-footer:has(.primary:not([hidden])) .primary{flex:1 1 auto}
+.tt-stock .tt-footer:has(.primary[hidden]) #cancel{width:100%}
+.tt-stock #countSaved{margin:0}
+.tt-stock .tt-print-progress,.tt-stock #printerState{background:var(--tint);border-radius:12px;padding:12px 14px;font-size:.9rem;line-height:1.45}
+.tt-stock .tt-print-progress:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tt-stock .tt-print-progress span{flex:1 1 180px;overflow-wrap:anywhere}
+.tt-stock .tt-print-progress button{background:white;padding:6px 10px}
+.tt-stock .tt-print-progress[data-alert]{color:#85400b;background:#fff1db}
+.tt-stock #warehousePrinter p{margin:10px 0;line-height:1.45}
+.tt-stock #printerCode{display:block;overflow-wrap:anywhere;user-select:all;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
+.tt-stock #printerCodePanel small{display:block;margin-bottom:12px}
+.tt-stock #warehousePrinter .tt-footer{gap:8px}
+.tt-station-download{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 12px;border:1px solid #c6d8c7;border-radius:12px;color:#234c35;background:#eff6ef;text-decoration:none;text-align:center;font-size:.95rem;font-weight:650;line-height:1.35}
+.tt-station-download svg{flex:none}
+.tt-station-download:hover{background:#dfeddf;border-color:#8fb397}
+.tt-station-download:focus-visible{outline:3px solid #39725a;outline-offset:2px}
+.tt-gate .tt-station-download{margin-top:14px}
+.tt-install{margin:10px 0;font-size:.9rem;line-height:1.45}
+.tt-install summary{cursor:pointer;color:var(--primary);font-weight:600;padding:6px 0}
+.tt-install ol{margin:4px 0 12px;padding-left:20px;overflow-wrap:anywhere}
+.tt-install li+li{margin-top:6px}
+.tt-stock.tt-printing :is(#settings,#receive,#import,#manage){display:none}
+.tt-stock #openCalculator{grid-area:auto}
+.tt-stock #countCalculator{inset:0}
+.tt-stock #calcKeys [data-calc="AC"]{grid-column:auto}
+.tt-stock #err{color:#973925}.tt-stock #msg:empty,.tt-stock #err:empty{display:none}
+.tt-gate,.tt-ledger{font-family:Aptos,"Segoe UI",system-ui,sans-serif;background:radial-gradient(ellipse at 4% 2%,#c9e5ed,transparent 44%),radial-gradient(ellipse at 85% 92%,#dce9dc,transparent 44%),linear-gradient(145deg,#eaf1f3,#f1eeea 58%,#e9f0e7);min-height:100vh;--teal:#263c2e;--ink:#22362a;--light:#eef3eb;--line:#e2e7e1}
+.tt-gate main,.tt-ledger .panel{border-radius:22px;box-shadow:0 12px 40px #34453812}
+.tt-gate .brand{color:#263c2e}.tt-gate .mark,.tt-gate button,.tt-ledger .primary{background:#263c2e}
+.tt-ledger .mast{background:#fff;color:#22362a}.tt-ledger .mast a,.tt-ledger .mast button,.tt-ledger .mast .brand{color:#263c2e}
+.tt-ledger{padding:clamp(8px,2vw,24px)}
+.tt-ledger .app-frame{max-width:1500px}
+.tt-ledger .mast{position:static;border:1px solid #e2e7e1;border-radius:22px;padding:14px;box-shadow:none}
+.tt-ledger .mast .top,.tt-ledger .mast nav{display:grid;gap:7px;width:100%;padding:0;height:auto;min-height:0}
+.tt-ledger .mast .top>*{margin:0}
+.tt-ledger .mast .brand{padding:8px 0}
+.tt-ledger .mast a,.tt-ledger .mast nav button,.tt-ledger #logout{display:flex;align-items:center;gap:8px;text-align:left;text-decoration:none;border:0;padding:10px 12px;min-height:42px;border-radius:12px}
+.tt-ledger .mast nav button.active{background:#263c2e;color:white}
+.tt-ledger main.wrap{width:100%;max-width:none;margin:0;padding:0;min-width:0}
+.tt-ledger .pagehead{margin-top:0}
+.tt-ledger .progress-card{background:#263c2e;color:white}
+.tt-ledger .panel,.tt-ledger .metric,.tt-ledger .progress-card{border-radius:22px}
+.tt-ledger input[type=checkbox]{width:auto;min-height:0}
+@media(max-width:799px){
+  .tt-ledger .workspace-layout{display:block;padding:10px;border-width:3px;border-radius:22px}
+  .tt-ledger .mast{margin-bottom:18px}
+  .tt-ledger .mast .top,.tt-ledger .mast nav{display:flex;flex-wrap:wrap;align-items:center}
+  .tt-ledger .mast nav{order:1;width:100%}
+  .tt-ledger .mast a,.tt-ledger .mast nav button,.tt-ledger #logout{font-size:.85rem;padding:7px}
+  .tt-ledger #datebox{flex-wrap:wrap}
+}
+.stock-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,28px);margin:6px 0}
+.stock-metrics strong{display:block;font-variant-numeric:tabular-nums}
+.reconciliation{display:inline-block;border-radius:8px;padding:3px 8px;font-size:.82rem}
+.reconciliation.matched{color:#17553b;background:#e1f1e4}
+.reconciliation.different{color:#894309;background:#ffedda}
+.reconciliation.pending{color:#44505d;background:#edf0f2}
+.reconciliation.shortage{color:#963426;background:#ffe6df}
+.tt-stock #items .stock-detail{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--ink)}
+.tt-stock #items .stock-receipts{font-size:.81rem;color:var(--muted);font-weight:500}
+.tt-stock #items .drug-heading{min-width:0;overflow-wrap:anywhere}
+.tt-stock #items .open-count{display:block;min-height:0;max-width:100%;padding:0;text-align:left;color:var(--ink);font-weight:700;overflow-wrap:anywhere;background:transparent;filter:none}
+/* Expand the name's tap area to the card, underneath the STT and action buttons. */
+.tt-stock #items .open-count::after{content:"";position:absolute;inset:0;border-radius:16px}
+.tt-stock #items .drug-stt{display:block;max-width:100%;font-size:.82rem;line-height:1.45;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.tt-stock #items button.drug-stt{background:transparent;text-align:left;min-height:36px;padding:4px 0;position:relative;z-index:1}
+.tt-stock #items .drug-stt span{color:#165b42;text-decoration:underline;text-underline-offset:3px}
+.tt-stock #items .drug-actions{display:grid;gap:4px;position:relative}
+.tt-stock #items .drug-actions button{padding:6px 10px;min-height:40px;font-size:.81rem;line-height:1.3;border-radius:10px;white-space:nowrap}
+.tt-stock #items .receive-button{background:#e0eee5;color:#165339}
+.tt-stock #items .drug-more,.tt-stock #items .matched-quantity{display:none}
+
+#catalogError{color:#973925}
+
+.stock-summary{flex:1}
+.tt-stock #catalogError:empty,.tt-stock #removeError:empty{display:none}
+.tt-stock #msg{font-size:.875rem;color:var(--muted)}
+.tt-stock #retry{justify-self:start}
+.tt-actions #manage{width:auto;min-height:44px;padding:6px 28px 6px 9px;font-size:.875rem}
+.tt-stock .tt-form-body{min-height:0;overflow:auto}
+.tt-stock #fields label{margin:0}
+.tt-stock #fields{display:grid;gap:12px}
+.tt-stock #fields input,.tt-stock #fields select{display:block;margin-top:4px}
+.tt-stock dialog form{display:flex;flex-direction:column;max-height:calc(90dvh - 50px)}
+.tt-stock dialog h2{overflow-wrap:anywhere;flex:none}
+.tt-stock dialog .tt-footer{flex:none}
+.tt-stock #err:not(:empty){margin-top:10px;overflow-wrap:anywhere}
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .tt-stock{padding:0;background-attachment:scroll}
+  .tt-stock .workspace-layout{display:block;min-height:100dvh;padding:8px 10px max(16px,env(safe-area-inset-bottom));border:0;border-radius:0}
+  .tt-stock .sidebar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px;padding:3px 6px;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .tt-stock .header-identity,.tt-stock nav.workspace-card{padding:0;border:0;box-shadow:none}
+  .tt-stock .header-identity{width:auto}
+  .tt-stock .brand{min-height:44px;padding-inline:4px;gap:6px}
+  .tt-stock .brand-mark{flex-basis:26px;height:26px;border-radius:8px}
+  .tt-stock nav.workspace-card{display:flex;align-items:center;gap:3px}
+  .tt-stock nav a[aria-current]{display:none}
+  .tt-stock nav button{font-size:.8rem;padding:6px 8px;white-space:nowrap}
+  .tt-stock nav #logout{background:transparent}
+  .tt-stock .tt-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 2px 10px}
+  .tt-stock h1{font-size:clamp(1.25rem,5.1vw,1.75rem);letter-spacing:-.04em;line-height:1.15}
+  .tt-stock .tt-heading label{font-size:.75rem;color:var(--muted)}
+  .tt-stock .tt-heading input{display:block;width:9.15em;margin-top:2px;padding:7px 6px;font-size:16px}
+  .tt-stock .tt-catalog{padding:10px;gap:8px;border-radius:16px}
+  .tt-stock .tt-actions{display:grid;grid-template-columns:auto auto 1fr;gap:5px}
+  .tt-stock .tt-day-actions{display:contents}
+  .tt-stock .tt-actions h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tt-stock .tt-actions button,.tt-stock .tt-actions select{font-size:.8125rem;white-space:nowrap}
+  .tt-stock .tt-actions button{padding:7px 10px}
+  .tt-stock .tt-actions #closeDay{justify-self:end}
+  .tt-stock #search,.tt-stock form input,.tt-stock form select{font-size:16px}
+  .tt-stock #items{gap:8px}
+  .tt-stock #items>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px;padding:9px 10px;border-radius:13px}
+  .stock-summary{display:contents}
+  .drug-heading{grid-column:1;grid-row:1}
+  .drug-actions{grid-column:2;grid-row:1}
+  .tt-stock #items .stock-detail{font-size:.82rem}
+  .tt-stock #items .stock-receipts{flex-basis:100%;font-size:.78rem}
+  .stock-metrics{grid-column:1/-1;grid-row:2;margin:0}
+  .stock-metrics>div+div{border-left:1px solid var(--line);padding-left:8px}
+  .stock-summary>small{grid-column:1/-1;grid-row:3}
+  .tt-stock dialog{position:fixed;inset:auto 0 0;width:min(100%,520px);max-width:100%;max-height:96dvh;margin:0 auto;padding:16px 16px max(12px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+  .tt-stock dialog form{max-height:calc(96dvh - 30px - env(safe-area-inset-bottom))}
+  .tt-stock dialog .tt-form-body{overscroll-behavior:contain;padding-inline:3px}
+  .tt-stock #stockEditor #title{max-height:24dvh;overflow:auto;line-height:1.3}
+  .tt-stock dialog .tt-footer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+}
+@media(max-width:359px){
+  .tt-stock .tt-actions{gap:3px}
+  .tt-stock .tt-actions button{padding-inline:7px}
+  .tt-stock .tt-actions #manage{padding-left:6px;padding-right:21px;background-position:right 6px center}
+}
+
+.tt-stock [hidden]{display:none!important}
+.tt-stock nav.workspace-card{flex-wrap:wrap}
+.tt-stock nav a[aria-current]{display:block}
+.tt-stock #items [role=button]{cursor:pointer}
+.tt-stock #items [role=button]:focus-visible{outline:3px solid #487557}
+.tt-stock #fields .stock-field{display:grid;gap:9px;line-height:1.45;height:auto;min-width:0}
+.tt-stock #fields .stock-field input,.tt-stock #fields textarea{box-sizing:border-box;width:100%;margin:0}
+.tt-stock #fields textarea{font:inherit;padding:10px;resize:vertical}
+.tt-stock dialog .tt-form-body{padding:6px;scroll-padding:6px}
+.tt-stock dialog :focus-visible{outline-offset:1px}
+@media(max-width:799px){
+ .tt-stock .sidebar{flex-wrap:wrap}
+ .tt-stock nav.workspace-card{flex:1 1 100%}
+ .tt-stock nav a{font-size:.875rem}
+}
+
+.tt-stock #items .stock-summary{min-width:0}
+.tt-stock #items .card-note{grid-column:1/-1;grid-row:auto;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:.8125rem;font-weight:500}
+.tt-stock #fields textarea{min-height:0}
+
+.tt-stock #printReport{display:none}
+.tt-stock #printDay{justify-self:end}
+@page{size:A4 portrait;margin:9mm 8mm 9mm 12.7mm}
+@media print{
+  html:has(.tt-printing),body.tt-printing{background:white;color:black;margin:0;padding:0;min-height:0}
+  .tt-printing>.app-frame,.tt-printing>dialog,.tt-stock #countSaved{display:none!important}
+  .tt-printing #printReport{display:block;font:11pt/1.12 "Times New Roman","Liberation Serif",serif}
+  #printReport h1{margin:0;text-align:center;font:700 14pt/1.2 "Times New Roman","Liberation Serif",serif;letter-spacing:normal}
+  #reportDate{text-align:center;margin:1mm 0 2mm;font-size:12pt}
+  #printReport table{width:100%;table-layout:fixed;border-collapse:collapse}
+  #printReport thead{display:table-header-group}
+  #printReport tr{break-inside:avoid}
+  #printReport th,#printReport td{border:.6pt solid black;padding:1mm;text-align:center;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-line}
+  #printReport th{font-size:10pt}
+  #printReport td{height:6mm}
+  #printReport td:first-child,#printReport td:last-child{text-align:left}
+  #printReport td:first-child{font-weight:bold}
+}
+@media screen {
+  .tt-stock.tt-printing #printReport{display:block;max-width:950px;margin:1rem auto;background:white;border-radius:14px;padding:1rem}
+  #printReport h1,#reportDate{text-align:center}
+  #printReport table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #printReport th,#printReport td{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
+}
+
+/* Allow long drug labels and STT groups to wrap within a narrow dialog. */
+.tt-stock #fields,.tt-stock #fields .stock-field{grid-template-columns:minmax(0,1fr)}
+.tt-stock #fields :is(fieldset,legend,select,input,.stt-search){box-sizing:border-box;min-width:0;max-width:100%}
+.tt-stock #fields :is(legend,small,button),.tt-stock #err{overflow-wrap:anywhere}
+.tt-stock #fields fieldset{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0}
+.tt-stock #fields legend{font-weight:700;padding:0 4px}
+.tt-stock #fields select{width:100%;text-overflow:ellipsis}
+.tt-stock #fields .stt-chips{display:flex;flex-wrap:wrap;gap:5px}
+.tt-stock #fields :is(.stt-chips,.stt-results):empty{display:none}
+.tt-stock #fields .stt-chips button,.tt-stock #fields button.stt-toggle{font-size:.84rem;min-height:34px;padding:5px 9px;border-radius:8px}
+.tt-stock #fields .stt-chips button{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;text-align:left;white-space:normal;line-height:1.4}
+.tt-stock #fields .stt-chips button::after{content:"×";margin-left:auto;font-size:1.1rem}
+.tt-stock #fields button.stt-toggle{margin:6px 0;color:var(--teal);background:transparent;border:1px solid var(--line)}
+.tt-stock #fields .stt-search{display:flex;gap:6px;align-items:center}
+.tt-stock #fields .stt-search input{margin:0;flex:1;padding-inline:9px}
+.tt-stock #fields .stt-search button{padding:6px 10px;white-space:nowrap}
+.tt-stock #fields .stt-results{display:grid;gap:3px;max-height:min(30dvh,216px);overflow:auto;overscroll-behavior:contain;padding:4px}
+.tt-stock #fields .stt-results button{text-align:left;font-size:.88rem;min-height:40px;padding:8px;white-space:normal}
+.tt-stock #fields .stt-summary{font-size:.9rem;font-weight:650;margin:0 0 12px}
+.tt-stock #fields .stt-review{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.tt-stock #fields .stt-review small{display:block;margin-top:6px;font-variant-numeric:tabular-nums}
+.tt-stock #fields .stt-warning{border-color:#be6a36;color:#90390c}
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .tt-stock .sidebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px}
+  .tt-stock .sidebar nav.workspace-card{display:contents}
+  .tt-stock .sidebar nav a[aria-current]{display:none}
+  .tt-stock .sidebar nav #logout{grid-column:2;grid-row:1}
+  .tt-stock .sidebar nav #settings{grid-column:1;grid-row:2}
+  .tt-stock .sidebar nav #receive{grid-column:2;grid-row:2}
+  .tt-stock .sidebar nav button{min-height:40px;white-space:normal}
+  .tt-stock .sidebar{padding:0 6px 6px}
+  .tt-stock.tt-printing .tt-actions{grid-template-columns:1fr 1fr}
+  .tt-stock.tt-printing .tt-actions :is(#printDay,#excelDay){width:100%}
+}
+
+/* Keep secondary actions off the phone card, but accessible from its menu. */
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .tt-stock #items .drug-stt,
+  .tt-stock #items .card-note,
+  .tt-stock #items .legacy-receipts,
+  .tt-stock #items .receive-button,
+  .tt-stock #items .note-button{display:none}
+  .tt-stock #items .matched-quantity{display:inline;font-weight:inherit}
+  .tt-stock #items .drug-actions{align-self:start;margin-block:-5px}
+  .tt-stock #items .drug-actions .drug-more{
+    display:grid;place-items:center;width:44px;min-height:44px;padding:0;
+    background:transparent;color:#24553e;font-size:1.375rem;line-height:1;
+  }
+  .tt-stock #items .drug-more::before{content:"⋯"}
+  .tt-stock #items .drug-more:active{background:#e0eee5}
+  /* Keep the count actions above the phone keyboard. */
+  .tt-stock dialog:has(.count-prior){
+    position:fixed;
+    inset:auto 0 var(--count-bottom,0px);
+    width:min(100%,520px);
+    max-width:100%;
+    max-height:calc(var(--count-height,100dvh) - 8px);
+    margin:0 auto;
+    padding:12px 12px max(10px,env(safe-area-inset-bottom));
+    border-radius:18px 18px 0 0;
+    overscroll-behavior:contain;
+  }
+  .tt-stock dialog:has(.count-prior) form{
+    max-height:calc(var(--count-height,100dvh) - 22px - max(10px,env(safe-area-inset-bottom)));
+  }
+  .tt-stock dialog:has(.count-prior) #title{
+    margin:0 0 4px;
+    padding:8px 10px;
+    border-radius:10px;
+    border-inline-start:4px solid #39744e;
+    background:#e0efe1;
+    color:#173e2a;
+    font-size:1.0625rem;
+    line-height:1.32;
+    max-height:calc(var(--count-height,100dvh) * .26);
+    overflow:auto;
+  }
+  .tt-stock #fields:has(.count-prior){gap:10px}
+  .tt-stock .count-prior{margin:0;color:var(--muted);font-size:.8125rem;line-height:1.4;overflow-wrap:anywhere}
+  .tt-stock #fields .count-prior ~ .stock-field{
+    grid-template-columns:minmax(0,1fr) minmax(110px,42%);
+    align-items:center;
+    font-size:.875rem;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  .tt-stock #fields .count-prior ~ .stock-field input{
+    min-height:48px;
+    padding:6px 8px;
+    font-size:1.125rem;
+    font-variant-numeric:tabular-nums;
+    text-align:right;
+  }
+  .tt-stock dialog:has(.count-prior) .tt-footer{
+    display:grid;
+    grid-template-columns:auto auto minmax(0,1fr);
+    gap:8px;
+    padding-top:8px;
+    margin-top:4px;
+    border-top:1px solid var(--line);
+  }
+  .tt-stock dialog:has(.count-prior) .tt-footer button{padding-inline:8px}
+  .tt-stock dialog:has(.count-prior) .tt-footer:has(#openCalculator[hidden]){grid-template-columns:auto minmax(0,1fr)}
+  .tt-stock dialog:has(.count-prior) .tt-footer .primary{min-height:50px;font-size:1.125rem}
+}
+
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .tt-stock :is(#catalogForm,#removeForm) {
+    display:grid;
+    grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+    gap:10px;
+    border-block:1px solid var(--line);
+    padding-block:12px;
+  }
+  .tt-stock :is(#catalogForm,#removeForm) label {
+    grid-column:1/-1;
+    min-width:0;
+    margin:0;
+  }
+  .tt-stock :is(#catalogForm,#removeForm) :is(input,select) {display:block;margin-top:5px}
+  .tt-stock #removeChoice {text-overflow:ellipsis}
+  .tt-stock #removeError,.tt-stock #catalogError {grid-column:1/-1;overflow-wrap:anywhere}
+  .tt-stock #fields fieldset label:has(input[type=checkbox]) {
+    display:flex;
+    align-items:center;
+    min-height:44px;
+    padding-block:6px;
+    line-height:1.4;
+    overflow-wrap:anywhere;
+  }
+  .tt-stock #fields input[type=checkbox] {flex:none;inline-size:20px;block-size:20px;accent-color:var(--primary);margin-block:0}
+  .tt-stock #fields :is(.stt-chips,.stt-results) button,
+  .tt-stock #fields button.stt-toggle {min-height:44px;max-width:100%}
+  .tt-stock #fields button.stt-toggle {color:var(--ink)}
+  .tt-stock #fields .stt-search button {font-size:.875rem}
+  .tt-stock #fields > small[role=status]:empty {display:none}
+  .tt-stock #fields > small[role=status] {line-height:1.45;color:var(--muted)}
+  .tt-stock #fields:not(:has(*)) {line-height:1.5}
+  .tt-stock #fields textarea {font-size:16px;line-height:1.45;min-height:clamp(72px,18dvh,140px)}
+  .tt-stock dialog:has(textarea) #title {font-size:1.0625rem;max-height:25dvh;overflow:auto}
+  .tt-stock dialog .tt-footer:has(.primary[hidden]) {grid-template-columns:1fr}
+}
+
+.tt-stock .stock-finder { display: grid; gap: 8px; min-width: 0; }
+.tt-stock #stockFilters { display: flex; gap: 6px; }
+.tt-stock #stockFilters button {
+  padding: 7px 14px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tt-stock #stockFilters button[aria-pressed=true] { background: var(--primary); color: white; }
+.tt-stock #stockFilters b { margin-inline-start: 3px; }
+.tt-stock #noMatches { padding-block: 18px; text-align: center; color: var(--muted); }
+.tt-stock #noMatches button { margin-top: 12px; }
+.tt-stock #items .stock-metrics > div { min-width: 0; overflow-wrap: anywhere; }
+
+@media screen and (max-width:799px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px){
+  .tt-stock .workspace-layout {
+    padding: max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  }
+  .tt-stock .workspace-layout .sidebar:has(#settings) {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr 1fr auto;
+    gap: 5px;
+    padding: 5px;
+    margin-bottom: 10px;
+  }
+  .tt-stock .sidebar .header-identity { display: none; }
+  .tt-stock.tt-printing .workspace-layout .sidebar:has(#settings) { grid-template-columns:1fr auto auto; }
+  .tt-stock.tt-printing .sidebar .header-identity { display:block;justify-self:start; }
+  .tt-stock.tt-printing #printReport { padding:10px;overflow-x:auto;font-size:.875rem; }
+  #printReport table { table-layout:auto; }
+  #printReport td:is(:nth-child(2),:nth-child(3)) { white-space:nowrap; }
+  .tt-stock .sidebar nav :is(#settings,#receive,#printerSettings,#logout) {
+    grid-area: auto;
+    min-height: 44px;
+    padding: 6px;
+    font-size: .82rem;
+  }
+  .tt-stock .tt-heading h1 { text-wrap: balance; }
+  .tt-stock .tt-heading input { color: var(--ink); background-color: white; }
+  .tt-stock .tt-catalog { grid-template-columns: minmax(0,1fr); }
+  .tt-stock .tt-actions { grid-template-columns: 1.08fr 1fr .94fr; }
+  .tt-stock .tt-actions:has(#printTest:not([hidden])) { grid-template-columns:1.08fr 1fr .78fr .94fr; }
+  .tt-stock .tt-actions :is(#import,#manage,#printTest,#closeDay) { width: 100%; min-width: 0; white-space: normal; padding-inline: 4px; }
+  .tt-stock .tt-actions #manage { padding-right: 18px; background-position: right 4px center; }
+  .tt-stock .stock-finder {
+    position: sticky;
+    top: env(safe-area-inset-top,0px);
+    z-index: 2;
+    padding-block: 6px;
+    background: white;
+  }
+  .tt-stock #stockFilters { display: grid; grid-template-columns: 1fr 1.35fr .9fr; gap: 5px; }
+  .tt-stock #stockFilters button { padding: 6px 2px; font-size: .82rem; line-height: 1.35; }
+  .tt-stock #items > div { scroll-margin-top: 120px; padding-block: 7px 10px; }
+  .tt-stock #items .drug-name { color: #1c432f; line-height: 1.35; }
+  .tt-stock #items .stock-metrics small { font-size: .79rem; margin: 0 0 3px; }
+  .tt-stock .stock-metrics { grid-template-columns: 1fr 1fr 1.12fr; gap: 5px; }
+  .tt-stock #items .stock-metrics strong { font-size: .95rem; line-height: 1.4; }
+  .tt-stock #items .stock-metrics div:last-child strong { color: #115a42; }
+  .tt-stock #items > div[data-status="different"] { border-color: #e6c8a5; }
+  .tt-stock #items > div:has(.open-count:active) { background-color: #e8f3e6; }
+  .tt-stock #items .open-count { -webkit-tap-highlight-color: transparent; }
+  .tt-stock #msg { overflow-wrap: anywhere; }
+  .tt-gate main { padding: 22px; }
+  .tt-gate h1 { font-size: 1.55rem; margin-top: 20px; }
+}
+@media screen and (max-width:479px) {
+  .tt-stock .workspace-layout .sidebar:has(#settings) { grid-template-columns:1fr 1fr; }
+  .tt-stock .tt-actions:has(#printTest:not([hidden])) { grid-template-columns:1fr 1fr; }
+}
+@media screen and (max-width:799px) and (max-height:440px),screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px) {
+  .tt-stock .stock-finder { position: static; }
+  .tt-stock #stockEditor { padding-block:8px max(8px,env(safe-area-inset-bottom)); }
+  .tt-stock #stockEditor #title { font-size:1.0625rem;max-height:20dvh; }
+  .tt-stock #stockEditor #fields { gap:6px; }
+  .tt-stock #stockEditor .tt-form-body { padding-block:2px; }
+  .tt-stock #stockEditor .tt-footer { margin-top:4px;padding-top:4px; }
+}
+@media screen and (min-width:550px) and (max-height:480px) and (pointer:coarse) {
+  .tt-stock .stock-finder { grid-template-columns:1fr 1.5fr;align-items:center; }
+  .tt-stock .tt-heading input { display:inline-block;margin:0 0 0 7px; }
+  .tt-stock h1 { font-size:1.25rem; }
+}
+
+/* One physical count occupies the full metrics row on all screen sizes. */
+.tt-stock #items .stock-metrics.total-only { grid-template-columns:minmax(0,1fr); }
+.tt-stock #items .stock-metrics.total-only > div {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:2px 10px;
+}
+.tt-stock #items .stock-metrics.total-only small { margin:0; }
+.tt-stock #items .stock-metrics.total-only strong { color:#115a42; font-size:1.05rem; }
+.tt-stock .count-comparison {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:10px;
+  background:var(--tint);
+  border-radius:10px;
+  font-size:.9rem;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.tt-stock dialog:has(.catalog-editor){width:min(900px,100%)}
+.tt-stock .catalog-editor{display:grid;gap:12px;min-width:0}
+.tt-stock .catalog-editor fieldset{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tt-stock .catalog-editor label{font-size:.875rem;min-width:0}
+.tt-stock .catalog-editor input{font-size:16px;width:100%}
+@media(max-width:680px){.tt-stock .catalog-editor fieldset{grid-template-columns:minmax(0,1fr)}}
+
+.demo-header{background:#123d39;color:white;display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1400px;margin:0 auto 16px;padding:10px 18px;border-radius:16px;font-size:14px}
+.demo-header a{color:#fff;font-weight:650;text-decoration:none;padding-block:6px}
+.demo-header a:hover{text-decoration:underline}
+.demo-header strong{font-size:12px;letter-spacing:1px;color:#9ee7d6}
+.demo-header p{margin-right:auto}
+.demo-header button{font-size:13px;padding:8px 14px;min-height:36px}
+.tt-stock #preview{width:min(760px,95vw);font-size:15px}
+#preview header{text-align:center;padding:6px 0 16px}
+#previewLabel{display:block;color:#9c5521;font-size:14px;margin-bottom:7px}
+#previewDate{margin-top:5px;font-size:13px;color:#486251}
+#preview table{width:100%;table-layout:fixed;border-collapse:collapse}
+#preview th,#preview td{padding:9px;text-align:left;border:1px solid #c7d6d1;overflow-wrap:anywhere;white-space:pre-wrap}
+#preview th{background:#eef4f2}
+#previewHint{margin-top:15px;font-size:14px;line-height:1.55}
+#demoTip{font-size:14px;line-height:1.5;color:#365c4c;margin:4px 0 14px}
+.tt-printing #demoTip{display:none}
+@media(max-width:799px){
+ .demo-header{margin:8px 10px 0;gap:4px 10px;padding:10px 12px}
+ .demo-header p{order:4;font-size:12px;width:100%}
+ .demo-header strong{margin-right:auto}
+ .demo-header button{padding:6px 9px}
+ .tt-stock #preview{font-size:12px;padding:12px}
+ #preview th,#preview td{padding:5px}
+ #preview h2{font-size:18px}
+ #demoTip{font-size:13px}
+}
+@media print{
+ .demo-header,#preview .tt-footer,#previewHint,body:has(#preview[open])>.app-frame,body:has(#preview[open]) #printReport{display:none!important}
+ body:has(#preview[open]) #preview[open]{display:block!important;position:static;inset:auto;width:100%;max-height:none;max-width:none;border:none;box-shadow:none;padding:0;overflow:visible}
+ #preview::backdrop{background:transparent}
+ html,body.tt-stock{background:white;color:black;margin:0;padding:0}
+ #preview th,#preview td{padding:5px;border:1px solid #555}
+}
+  </style>
+</head>
+<body class="tt-stock">
+<div class="demo-header"><a href="/portfolio#pharmacy-schedule">← Portfolio</a><strong>DEMO</strong><p>Dữ liệu giả lập chỉ tồn tại trong phiên này. Không nhập thông tin thật.</p><button id="demoReset" class="secondary">Đặt lại</button></div>
+<div class="app-frame workspace-layout">
+  <aside class="sidebar">
+    <header class="header-identity"><a class="brand" href="/portfolio#pharmacy-schedule"><span class="brand-mark" aria-hidden="true">+</span><strong>Sổ TT</strong></a></header>
+    <nav class="workspace-card" aria-label="Điều hướng"><a aria-current="page" id="countLink" href="#kiem-ke">Kiểm kê hằng ngày</a><button class="secondary" id="settings" type="button" disabled>Tên và mã STT</button><button class="secondary" id="receive" disabled>Nhập từ kho chính</button>
+      <button class="secondary" id="printerSettings" aria-haspopup="dialog" aria-controls="warehousePrinter">Máy in kho</button>
+      <button class="secondary" id="logout">Thoát sổ</button></nav>
+  </aside>
+  <main>
+    <header class="tt-heading"><h1>Kiểm kê hằng ngày</h1><label>Ngày xem<input id="day" type="date"></label></header>
+    <section class="workspace-card tt-catalog">
+      <p id="demoTip">Chạm tên thuốc để kiểm đếm. Thử lọc <strong>Chưa đếm</strong>, nhập 30 viên cho Diazepam, rồi chọn <strong>In thử</strong> trước khi chốt ngày.</p><div class="tt-actions"><h2>Thuốc kiểm kê</h2><button class="secondary" id="import" disabled>Nhập file kho</button>
+      <select id="manage" aria-label="Thêm/Xóa thuốc" disabled>
+        <option value="">Thêm/Xóa</option>
+        <option value="add">Thêm</option>
+        <option value="remove" disabled>Xóa</option>
+        <option value="sample">Thêm từ mẫu KK</option>
+        <option value="catalog" id="catalogManager" disabled>Quản lý danh mục</option>
+      </select>
+      <span class="tt-day-actions">
+        <button id="printTest" class="secondary" title="Xem phiếu in thử trên thiết bị này" hidden>In thử</button>
+        <button id="closeDay" disabled>Chốt ngày</button>
+      </span>
+      <button id="printDay" hidden>In phiếu</button><button id="excelDay" hidden>Tải Excel</button></div>
+      <div id="testProgress" class="tt-print-progress" hidden><span role="status" id="testStatus"></span>
+        <button class="secondary" id="cancelTest" hidden>Hủy in thử</button>
+      </div>
+      <div id="printProgress" class="tt-print-progress" hidden><span role="status" id="printStatus"></span>
+        <button class="secondary" id="printCheck" hidden>Kiểm tra lại</button>
+      </div>
+      <form id="removeForm" hidden><label>Chọn thuốc muốn xóa<select id="removeChoice" required></select></label><button type="submit">Xác nhận xóa</button> <button type="button" class="secondary" id="removeCancel">Hủy</button><p id="removeError" role="alert"></p></form>
+      <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
+        <p id="catalogError" role="alert"></p>
+      <div class="stock-finder">
+        <input type="search" id="search" placeholder="Tìm tên hoặc mã thuốc" aria-label="Tìm tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false">
+        <div id="stockFilters" role="group" aria-label="Lọc thuốc trong ngày" hidden>
+          <button type="button" data-filter="all" aria-pressed="true">Tất cả <b>0</b></button>
+          <button type="button" data-filter="pending" aria-pressed="false">Chưa đếm <b>0</b></button>
+          <button type="button" data-filter="different" aria-pressed="false">Lệch <b>0</b></button>
+        </div>
+      </div>
+      <div id="noMatches" hidden><p role="status" id="noResultsText"></p><button id="clearFilters" class="secondary" type="button">Xem tất cả thuốc</button></div><p id="msg" role="status"></p><button id="retry" class="secondary" hidden>Thử kết nối lại</button><div id="items"></div>
+    </section>
+  </main>
+</div>
+<p id="countSaved" role="status" aria-live="polite" aria-atomic="true"></p>
+<dialog id="warehousePrinter" aria-labelledby="printerTitle">
+  <h2 id="printerTitle">Máy in kho</h2>
+  <p id="printerState">Bản demo dùng bản xem trước trên thiết bị này. Không có máy in kho nào được kết nối.</p>
+  <p>Trong ứng dụng gốc, trạm in Windows V1.6 nhận phiếu in thử trước khi chốt. Khi chốt ngày, trạm nhận phiếu chính thức riêng.</p>
+  <div class="tt-footer"><button id="closePrinter">Đóng</button></div>
+</dialog>
+<dialog id="preview" aria-labelledby="previewLabel">
+  <header><strong id="previewLabel"></strong><h2>KIỂM KÊ HẰNG NGÀY</h2><p id="previewDate"></p></header>
+  <table><colgroup><col style="width:36%"><col style="width:16%"><col style="width:18%"><col style="width:30%"></colgroup>
+  <thead><tr><th>Tên thuốc</th><th>Tồn TT</th><th>Tồn máy</th><th>Ghi chú</th></tr></thead><tbody id="previewRows"></tbody></table>
+  <p id="previewHint"></p>
+  <div class="tt-footer"><button id="previewClose" class="secondary">Đóng</button><button id="printLocal">In tại đây / PDF</button></div>
+</dialog>
+<dialog id="stockEditor" aria-labelledby="title"><form><h2 id="title"></h2><div class="tt-form-body"><div id="fields"></div><p id="err" role="alert"></p></div><div class="tt-footer"><button type="button" class="secondary" id="cancel">Đóng</button>
+ <button id="openCalculator" hidden class="secondary" type="button" aria-haspopup="dialog" aria-controls="countCalculator">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>
+  Máy tính
+ </button>
+ <button class="primary">Ghi</button></div></form></dialog>
+<dialog id="countCalculator" aria-labelledby="calcTitle" aria-describedby="calcDrug">
+ <div class="calc-header">
+  <div><h2 id="calcTitle" tabindex="-1" autofocus>Máy tính</h2><p id="calcDrug" class="muted"></p></div>
+  <button type="button" class="secondary" id="closeCalculator" aria-label="Đóng máy tính">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  </button>
+ </div>
+ <div class="calc-screen">
+  <div id="calcExpression"></div>
+  <output id="calcResult" aria-label="Kết quả">0</output>
+ </div>
+ <div id="calcKeys">
+  <button type="button" data-calc="AC" aria-label="Xóa tất cả">AC</button>
+  <button type="button" data-calc="Backspace" aria-label="Xóa ký tự cuối">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7zM12 9l6 6m0-6-6 6"/></svg>
+  </button>
+  <button type="button" data-calc="=" class="calc-op" aria-label="Bằng">=</button>
+  <button type="button" data-calc="/" class="calc-op" aria-label="Chia">÷</button>
+  <button type="button" data-calc="7">7</button>
+  <button type="button" data-calc="8">8</button>
+  <button type="button" data-calc="9">9</button>
+  <button type="button" data-calc="*" class="calc-op" aria-label="Nhân">×</button>
+  <button type="button" data-calc="4">4</button>
+  <button type="button" data-calc="5">5</button>
+  <button type="button" data-calc="6">6</button>
+  <button type="button" data-calc="-" class="calc-op" aria-label="Trừ">−</button>
+  <button type="button" data-calc="1">1</button>
+  <button type="button" data-calc="2">2</button>
+  <button type="button" data-calc="3">3</button>
+  <button type="button" data-calc="+" class="calc-op" aria-label="Cộng">+</button>
+  <button type="button" data-calc="0">0</button>
+  <button type="button" data-calc="." aria-label="Dấu phẩy">,</button>
+  <button id="applyCalculator" type="button" aria-describedby="calcHint" disabled>Lưu
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></svg>
+  </button>
+ </div>
+ <p id="calcHint" role="status"></p>
+</dialog>
+<article id="printReport" aria-label="Phiếu kiểm kê hằng ngày">
+  <h1>KIỂM KÊ HÀNG NGÀY · DEMO</h1>
+  <p id="reportDate"></p>
+  <table>
+    <colgroup><col style="width:44%"><col style="width:15%"><col style="width:15%"><col style="width:26%"></colgroup>
+    <thead><tr><th>Tên thuốc</th><th>Tồn TT</th><th>Tồn máy</th><th>Ghi chú</th></tr></thead>
+    <tbody id="reportRows"></tbody>
+  </table>
+</article>
+<script>
+'use strict';
+
+const inventoryCalculator = (() => {
+  const symbols = {'+':'+', '-':'−', '*':'×', '/':'÷'};
+  const limit = BigInt(Number.MAX_SAFE_INTEGER);
+  const complete = t => Array.isArray(t) || /\d$/.test(t);
+
+  // Keep fractions exact, even when a repeating decimal is shown on screen.
+  function decimal(text) {
+    const places = (text.split('.')[1] || '').length;
+    return [BigInt(text.replace('.', '')), 10n ** BigInt(places)];
+  }
+  function calculate(tokens) {
+    if (!tokens[0] || tokens[0] === '-') return [0n,1n];
+    let [n,d] = Array.isArray(tokens[0]) ? tokens[0] : decimal(tokens[0]);
+    let sum = 0n, base = 1n;
+    // Complete each product or quotient before adding it to the running sum.
+    for (let i = 1; i < tokens.length && tokens[i+1]; i += 2) {
+      const [a,b] = decimal(tokens[i+1]);
+      switch (tokens[i]) {
+        case '*': n *= a; d *= b; break;
+        case '/': n *= b; d *= a; break;
+        default:
+          sum = sum*d + n*base;
+          base *= d;
+          n = tokens[i] === '-' ? -a : a;
+          d = b;
+      }
+    }
+    return [sum*d + n*base, base*d];
+  }
+  // Fold the whole expression into a single exact operand, never its rounded display.
+  function reduce([n,d]) {
+    let a = n < 0n ? -n : n, b = d;
+    while (b) [a,b] = [b,a%b];
+    return [n/a,d/a];
+  }
+  function format([n,d]) {
+    const sign = n < 0n ? '−' : '';
+    if (n < 0n) n = -n;
+    let result = sign + (n/d);
+    n %= d;
+    if (n) result += ',';
+    for (let i = 0; n && i < 12; i++) {
+      n *= 10n;
+      result += n/d;
+      n %= d;
+    }
+    return n ? result + '…' : result;
+  }
+  function create() {
+    let tokens = [''], tooLong = false;
+    function read() {
+      const expression = tokens.map((t,i) => i%2 ? symbols[t] : Array.isArray(t) ?
+        format(t) : t.replace('-', '−').replace('.', ',')).join(' ').trim();
+      const [n,d] = calculate(tokens);
+      const last = tokens[tokens.length-1];
+      const error = tooLong ? 'Phép tính quá dài.' :
+        !d ? 'Không thể chia cho 0.' :
+        n > limit*d || n < -limit*d ? 'Kết quả vượt giới hạn số đếm.' : '';
+      return {expression, result:error ? '—' : format([n,d]),
+        value:!error && complete(last) && n%d === 0n ? Number(n/d) : null, error};
+    }
+    function press(key) {
+      const i = tokens.length-1, last = tokens[i];
+      if (key === 'AC') {
+        tokens = [''];
+      } else if (key === 'Backspace') {
+        if (i && !last) tokens.splice(-2);
+        else tokens[i] = Array.isArray(last) ? '' : last.slice(0,-1);
+      } else if (tooLong || typeof key !== 'string') {
+        return read();
+      } else if (key === '=') {
+        if (complete(last) && !read().error) tokens = [reduce(calculate(tokens))];
+      } else if (key === '.') {
+        if (Array.isArray(last)) tokens[i] = '0.';
+        else if (!last.includes('.')) tokens[i] += complete(last) ? '.' : '0.';
+      } else if (/^\d$/.test(key)) {
+        tokens[i] = Array.isArray(last) ? key : last.replace(/^(-?)0$/, '$1') + key;
+      } else if (/^[+*/-]$/.test(key)) {
+        if (!i && !last && key === '-') tokens[0] = '-';
+        else if (i && !last) tokens[i-1] = key;
+        else if (last && last !== '-') tokens.push(key,'');
+      }
+      // Bound both user input and denominator growth across repeated divisions.
+      tooLong = tokens.reduce((len,t) => len + (Array.isArray(t) ? String(t[1]).length : t.length), 0) > 256;
+      return read();
+    }
+    return {press,read};
+  }
+  return {create};
+})();
+if (typeof module !== 'undefined') module.exports = inventoryCalculator;
+
+</script>
+<script type="module">
+const el=id=>document.getElementById(id);
+const modal=el('stockEditor'), form=modal.querySelector('form');
+const calculator=el('countCalculator'), calculatorButton=el('openCalculator');
+const day=el('day');
+day.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+const selectedDay=new URLSearchParams(location.search).get('day');
+if(selectedDay && /^\d{4}-\d{2}-\d{2}$/.test(selectedDay)){
+  const today=day.value;day.value=selectedDay;if(!day.value)day.value=today;
+}
+const alphabet=new Intl.Collator('vi',{sensitivity:'accent',numeric:true});
+let revision, catalogVersion, catalog=[], displayedDay='', closedDay=false;
+let generation=0, pending, writing=false, lastSync=0, save;
+
+// Local fixture adapter for the Sổ TT daily ledger. All state is discarded on reload.
+const sampleDrugs=[
+  ['Amoxicillin 500 mg','Viên',160,36,120,4],
+  ['Ceftriaxon 1 g','Lọ',60,18,40,0],
+  ['Diazepam 5 mg','Viên',30,null,0,0,true],
+  ['Glucose 5% 500 ml','Chai',70,22,40,10],
+  ['Natri clorid 0,9% 500 ml','Chai',112,32,75,5],
+  ['Paracetamol 500 mg','Viên',200,40,130,30],
+  ['Vancomycin 1 g','Lọ',45,15,30,0],
+  ['Vitamin B1 100 mg','Viên',100,60,40,0],
+  ['Vitamin C 500 mg','Viên',150,50,100,0]
+].map(([name,unit,ending,shelf,base,incoming,totalOnly=false],index)=>({
+  name,unit,ending,shelf,base,incoming,totalOnly,codes:['TT-DEMO-0'+(index+1)],labels:[name]
+}));
+const fixtureDay=day.value;
+const ledgers=new Map();
+let nextId=100;
+const roundQty=n=>Math.round(n*1000)/1000;
+function ledger(date){
+  if(!ledgers.has(date)){
+    const rows=sampleDrugs.slice(0,7).map((d,i)=>({
+      id:'sample-'+i,code:d.codes[0],name:d.name,unit:d.unit,day:date,seq:1,adjustment:0,
+      total_only:d.totalOnly,ending:d.ending,incoming:d.incoming,base:d.base,
+      warehouse:roundQty(d.base+d.incoming),
+      shelf:date===fixtureDay?d.shelf:date<fixtureDay?d.ending-d.base-d.incoming:null
+    }));
+    const notes=date===fixtureDay?{'sample-1':'Kiểm lại lô mẫu trên kệ B.'}:{};
+    ledgers.set(date,{rows,notes,closed:false,version:1,catalogVersion:1});
+  }
+  return ledgers.get(date);
+}
+async function api(action,payload){
+  const state=ledger(payload.day);
+  if(action==='stockDay')return structuredClone(state);
+  if(action==='noteRead')return {note:state.notes[payload.drug]||''};
+  if(state.closed)throw Error('Ngày kiểm đã chốt.');
+  const data=structuredClone(state);
+  const rows=data.rows;
+  const lookup=id=>rows.find(r=>r.id===id);
+  const row=lookup(payload.drug);
+  const updateWarehouse=r=>{
+    if(r.total_only){r.warehouse=0;return;}
+    r.warehouse=roundQty((r.base??0)+r.incoming+r.adjustment);
+    if(r.warehouse<0 || r.warehouse>999999999)throw Error('Kiểm tra lại số tồn trong nhà sau điều chỉnh.');
+  };
+  if(payload.labels){
+    for(const label of payload.labels){
+      const r=lookup(label.id);
+      if(stockCodes(r.code).sort().join('|')!==stockCodes(label.code).sort().join('|')){
+        r.report_stale=true;r.ending=null;
+      }
+      Object.assign(r,label);
+    }
+    validateStockCodes(rows);
+    data.catalogVersion++;
+  }
+  switch(action){
+    case 'stockClose':{
+      const missing=rows.filter(r=>countedStock(r,payload.day).total==null||r.ending==null);
+      if(missing.length)throw Error('Cần đủ số đếm và tồn máy trước khi chốt. Kiểm tra '+missing.map(r=>r.name).join(', ')+'.');
+      data.closed=true;
+      break;
+    }
+    case 'stockSave':
+      if(!row.total_only){
+        if(payload.numbers.warehouse!=null)row.base=payload.numbers.warehouse;
+        row.adjustment=payload.adjustment;
+      }
+      row.shelf=payload.numbers.total??payload.numbers.shelf;
+      row.seq=(row.seq||0)+1;
+      updateWarehouse(row);
+      break;
+    case 'stockManual':
+      row.incoming=roundQty(row.incoming+payload.numbers.amount);
+      if(row.incoming>999999999)throw Error('Tổng nhập vượt giới hạn.');
+      updateWarehouse(row);
+      break;
+    case 'stockImport':
+    case 'stockReceipt':
+      for(const item of payload.items){
+        const r=lookup(item.id);
+        if(payload.source==='main'){r.incoming=item.incoming;updateWarehouse(r);}
+        else {r.ending=item.ending;r.report_stale=false;}
+      }
+      break;
+    case 'stockRemove':
+      rows.splice(rows.indexOf(row),1);
+      data.catalogVersion++;
+      break;
+    case 'drugs':
+      for(const item of payload.items){
+        if(!item.name.trim()||!item.unit.trim())throw Error('Hãy nhập tên thuốc và đơn vị tính.');
+        rows.push({...item,id:'new-'+nextId++,day:payload.day,shelf:null,ending:null,warehouse:null,
+          incoming:0,adjustment:0,total_only:usesTotalOnly(item)});
+      }
+      data.catalogVersion++;
+      break;
+    case 'stockSettings':break;
+    case 'noteSave':data.notes[payload.drug]=payload.note;break;
+    default:throw Error('Thao tác này chưa có trong bản demo.');
+  }
+  data.version++;
+  ledgers.set(payload.day,data);
+  return action==='noteSave'?{note:payload.note}:structuredClone(data);
+}
+
+function controls(enabled, hasRows){
+  if(el('settings'))el('settings').disabled=!enabled||!hasRows;
+  for(const id of ['receive','closeDay','import','catalogManager'])el(id).disabled=!enabled || !hasRows;
+  el('closeDay').hidden=closedDay;
+  syncTestPrint(enabled && hasRows);
+  el('printDay').hidden=!closedDay || !hasRows;
+  el('excelDay').hidden=!closedDay || !hasRows;
+  el('manage').disabled=!enabled;
+  el('manage').querySelector('[value=remove]').disabled=!enabled || !hasRows;
+  el('catalogForm').inert=!enabled;
+  el('removeForm').inert=!enabled;
+}
+function showStatus(){
+  el('retry').hidden=true;
+  el('msg').textContent=closedDay?'Đã chốt ngày '+day.value:catalog.length?'':'Chưa có thuốc trong ngày này.';
+}
+let noticeTimer;
+function savedNotice(message=''){
+  clearTimeout(noticeTimer);
+  el('countSaved').textContent=message;
+  if(message)noticeTimer=setTimeout(()=>savedNotice(),2500);
+}
+let cardNotes={};
+function localStockLabels(){return {};}
+const directSamples=sampleDrugs.filter(entry=>entry.totalOnly);
+function usesTotalOnly(row){
+  if(row.total_only!=null)return row.total_only;
+  const name=key(row.name).replaceAll(' ','');
+  const codes=stockCodes(row.code);
+  return directSamples.some(entry=>key(entry.name).replaceAll(' ','')===name ||
+    entry.codes.some(code=>codes.includes(code)));
+}
+const sortDrugs=(a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??'');
+function renderDay(date,data){
+  const notesChanged=data.notes && JSON.stringify(cardNotes)!==JSON.stringify(data.notes);
+  if(data.notes)cardNotes=data.notes;
+  lastSync=Date.now();
+  if(data.unchanged || (data.version && revision===data.version && displayedDay===date && closedDay===!!data.closed)){
+    showStatus();
+    if(notesChanged){renderCards();if(closedDay)renderPrintReport();}
+    return;
+  }
+  const {rows,closed}=data;
+  displayedDay=date;
+  closedDay=!!closed;
+  revision=data.version;
+  catalogVersion=data.catalogVersion;
+  catalog=rows.map(row=>({...row,total_only:usesTotalOnly(row)})).sort(sortDrugs);
+  controls(!closed,rows.length);
+  if(closed||!rows.length)hideRemove();
+  if(!el('removeForm').hidden)fillRemoveChoices();
+  if(closed)resetEditor();
+  showStatus();
+  renderCards();
+  if(closedDay){
+    renderPrintReport();
+    resetPrintStatus();
+
+  }
+}
+function countedStock(row,date){
+  const shelf=row.day===date ? row.shelf : null;
+  const warehouse=row.total_only ? row.warehouse??0 : row.warehouse;
+  const total=shelf!=null && warehouse!=null ? Math.round((warehouse+shelf)*1000)/1000 : null;
+  const delta=total!=null && row.ending!=null ? Math.round((total-row.ending)*1000)/1000 : null;
+  return {shelf,total,delta};
+}
+function renderPrintReport(){
+  const printable=closedDay && displayedDay===day.value && catalog.length>0;
+  document.body.classList.toggle('tt-printing',printable);
+  const body=el('reportRows');
+  if(!printable){
+    body.replaceChildren();
+    el('reportDate').textContent='';
+    return;
+  }
+  const [year,month,dayNumber]=displayedDay.split('-');
+  el('reportDate').textContent='Ngày '+dayNumber+' tháng '+month+' năm '+year;
+  const rows=document.createDocumentFragment();
+  for(const row of reportValues()){
+    const tr=document.createElement('tr');
+    for(const value of row)tr.insertCell().textContent=value==null?'—':String(value);
+    rows.append(tr);
+  }
+  body.replaceChildren(rows);
+}
+function openSampleDrugs(){
+  const date=day.value;
+  begin('Thêm thuốc từ mẫu KK hằng ngày');
+  const choices=[];
+  for(const entry of sampleDrugs){
+    const box=document.createElement('fieldset'),legend=document.createElement('legend');
+    legend.textContent=entry.name;box.append(legend);el('fields').append(box);
+    const exists=catalog.some(row=>stockCodes(row.code).some(code=>entry.codes.includes(code)) || key(row.name)===key(entry.name));
+    if(exists){legend.append(' · Đã có trong sổ');continue;}
+    const inputs=(entry.codes.length?entry.codes:['']).map((code,i)=>{
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';input.value=code;input.style.cssText='display:inline-block;width:auto;min-height:0;margin-right:6px';
+      label.append(input,code?code+' · '+entry.labels[i]:'Thêm thuốc chưa ghép mã STT');box.append(label);return input;
+    });
+    choices.push({entry,inputs});
+  }
+  save=async()=>{
+    const items=[];
+    for(const {entry,inputs} of choices){
+      const codes=inputs.filter(input=>input.checked).map(input=>input.value);
+      if(codes.length)items.push({name:entry.name,unit:entry.unit,code:codes.join(' | '),scope:'shelf'});
+    }
+    if(!items.length)throw Error('Chọn thuốc cần thêm.');
+    validateStockCodes([...catalog,...items]);
+    await write('drugs',{day:date,items});await load();
+    return {notice:'Đã thêm '+items.length+' thuốc'};
+  };
+}
+function reportRows(){
+  const ranks=new Map(catalog.map(row=>{
+    const codes=stockCodes(row.code),name=key(row.name);
+    const i=sampleDrugs.findIndex(entry=>codes.some(code=>entry.codes.includes(code))||key(entry.name)===name);
+    return [row.id,i<0?sampleDrugs.length:i];
+  }));
+  return [...catalog].sort((a,b)=>ranks.get(a.id)-ranks.get(b.id));
+}
+function reportValues(){
+  return reportRows().map(row=>[
+    row.name,countedStock(row,displayedDay).total,row.ending??null,cardNotes[row.id]??''
+  ]);
+}
+// Print a snapshot locally. No printer station credentials, jobs or network calls.
+const printProgress=el('printProgress'),preview=el('preview');
+function resetPrintStatus(){
+  printProgress.hidden=!closedDay;
+  el('printStatus').textContent=closedDay?'Đã chốt bản demo. Có thể in phiếu hoặc tải Excel.':'';
+}
+function syncTestPrint(available){el('printTest').hidden=!available;}
+function previewDay(test){
+  if(!catalog.length||day.value!==displayedDay)return;
+  el('previewLabel').textContent=test?'IN THỬ — CHƯA CHỐT NGÀY':'PHIẾU ĐÃ CHỐT';
+  el('previewHint').textContent=test?'Bản demo dùng số liệu đã ghi. Bạn có thể đóng phiếu và tiếp tục kiểm kê.':'Bản demo đã khóa số kiểm kê của ngày này.';
+  el('previewDate').textContent='Ngày '+displayedDay.split('-').reverse().join('/')+' · DỮ LIỆU GIẢ LẬP';
+  const body=el('previewRows');
+  body.replaceChildren();
+  for(const values of reportValues()){
+    const tr=body.insertRow();
+    for(const value of values)tr.insertCell().textContent=value??'—';
+  }
+  preview.showModal();
+  preview.scrollTop=0;
+}
+el('printTest').onclick=()=>previewDay(true);
+el('printDay').onclick=()=>previewDay(false);
+el('previewClose').onclick=()=>preview.close();
+el('printLocal').onclick=()=>window.print();
+el('printerSettings').onclick=()=>el('warehousePrinter').showModal();
+el('closePrinter').onclick=()=>el('warehousePrinter').close();
+el('demoReset').onclick=()=>location.reload();
+
+// Small uncompressed Open XML workbook. All free text is stored as inline strings.
+function workbook(rows){
+  const esc=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const sheet=rows.map((cells,i)=>'<row r="'+(i+1)+'">'+cells.map((v,j)=>{
+    const addr='ABCD'[j]+(i+1);
+    return typeof v==='number'?'<c r="'+addr+'"><v>'+v+'</v></c>':'<c r="'+addr+'" t="inlineStr"><is><t>'+esc(v)+'</t></is></c>';
+  }).join('')+'</row>').join('');
+  const ns='http://schemas.openxmlformats.org/',rel=ns+'officeDocument/2006/relationships';
+  const main=ns+'spreadsheetml/2006/main';
+  const links=(type,target)=>'<Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+rel+'/'+type+'" Target="'+target+'"/></Relationships>';
+  const files={
+    '[Content_Types].xml':'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+    '_rels/.rels':links('officeDocument','xl/workbook.xml'),
+    'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="kiemke" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':links('worksheet','worksheets/sheet1.xml'),
+    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><cols><col min="1" max="1" width="40" customWidth="1"/><col min="2" max="3" width="15" customWidth="1"/><col min="4" max="4" width="42" customWidth="1"/></cols><sheetData>'+sheet+'</sheetData></worksheet>'
+  };
+  const encoder=new TextEncoder(),zip=[],directory=[];
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[...u16(n),...u16(n>>>16)];
+  let offset=0;
+  for(const [path,xml] of Object.entries(files)){
+    const data=encoder.encode(xml),name=encoder.encode(path);
+    let crc=-1;
+    for(const byte of data){
+      crc^=byte;
+      for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    const meta=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(data.length),...u32(data.length),...u16(name.length),0,0];
+    const header=new Uint8Array([80,75,3,4,...meta,...name]);
+    zip.push(header,data);
+    directory.push(80,75,1,2,20,0,...meta,0,0,0,0,0,0,0,0,0,0,...u32(offset),...name);
+    offset+=header.length+data.length;
+  }
+  const count=Object.keys(files).length;
+  return new Blob([...zip,new Uint8Array(directory),new Uint8Array([80,75,5,6,0,0,0,0,...u16(count),...u16(count),...u32(directory.length),...u32(offset),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+el('excelDay').onclick=()=>{
+  if(!closedDay)return;
+  const rows=[['KIỂM KÊ HẰNG NGÀY · DEMO'],[displayedDay],['Tên thuốc','Tồn TT','Tồn máy','Ghi chú'],...reportValues()];
+  const link=document.createElement('a');
+  link.download='Kiem-ke-demo-'+displayedDay+'.xlsx';
+  link.href=URL.createObjectURL(workbook(rows));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+
+const cardStates=new WeakMap();
+function renderCards(){
+  const items=el('items'),list=document.createDocumentFragment();
+  const previous=Array.from(items.children);
+  for(const [i,r] of catalog.entries()){
+    const state=JSON.stringify([r,closedDay,day.value,cardNotes[r.id]]);
+    if(cardStates.get(previous[i])===state)continue;
+    const line=document.createElement('div'), text=document.createElement('div'), detail=document.createElement('small');
+    const heading=document.createElement('div');heading.className='drug-heading';
+    const name=document.createElement(closedDay?'strong':'button');name.className='drug-name';
+    name.textContent=r.name;
+    if(!closedDay){
+      name.type='button';
+      name.classList.add('open-count');
+      name.setAttribute('aria-label','Kiểm kê '+r.name);
+      name.onclick=()=>edit(r);
+    }
+    const code=document.createElement(closedDay?'span':'button');
+    const codes=stockCodes(r.code);
+    code.className='drug-stt';
+    code.textContent=codes.length?'STT '+codes.join(', '):'Chưa có mã STT';
+    if(!closedDay){
+      code.type='button';
+      code.setAttribute('aria-label','Sửa mã STT của '+r.name+' · '+code.textContent);
+      const editCode=document.createElement('span');
+      editCode.textContent=codes.length?'Sửa':'Thêm';
+      code.append(' ',editCode);
+      code.onclick=()=>openStockSettings(r.id);
+    }
+    heading.append(name,code);text.className='stock-summary';text.append(heading);
+    const {shelf,total,delta}=countedStock(r,day.value);
+    const quantity=value=>value==null?'—':value.toLocaleString('vi-VN')+' '+r.unit;
+    const metrics=document.createElement('div');metrics.className='stock-metrics';
+    const quantities=[['Tồn thực tế',total]];
+    if(r.total_only)metrics.classList.add('total-only');
+    else quantities.unshift(['Ngoài kệ',shelf],['Trong nhà',r.warehouse]);
+    for(const [label,value] of quantities){
+      const cell=document.createElement('div'),caption=document.createElement('small'),number=document.createElement('strong');
+      caption.textContent=label;number.textContent=quantity(value);cell.append(caption,number);metrics.append(cell);
+    }
+    text.append(metrics);
+    detail.className='stock-detail';
+    const machine=document.createElement('span'), receipts=document.createElement('span');
+    machine.className='machine-stock';receipts.className='stock-receipts';
+    machine.textContent='Tồn máy · '+quantity(r.ending);
+    const badge=document.createElement('b');
+    badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':'different');
+    const pending=r.report_stale?(codes.length?'Cần nhập lại file tồn':'Chờ ghép mã STT'):'Chờ nhập tồn máy';
+    badge.textContent=r.ending==null?pending:total==null?'Chờ kiểm đếm':delta===0?'Khớp':delta>0?'Thừa':'Thiếu';
+    if(delta===0){
+      const matched=document.createElement('span');
+      matched.className='matched-quantity';
+      matched.textContent=' '+quantity(total);
+      badge.append(matched);
+    }else if(delta!=null){
+      badge.classList.add(delta>0?'surplus':'shortage');
+      badge.append(' '+quantity(Math.abs(delta)));
+    }
+    detail.append(machine,badge);
+    if(r.main_known===false){
+      receipts.classList.add('legacy-receipts');
+      receipts.textContent='Số nhập cũ '+quantity(r.incoming)+' chưa tách nguồn';
+      detail.append(receipts);
+    }else if(r.incoming>0){
+      receipts.textContent='Kho chính '+quantity(r.incoming);
+      detail.append(receipts);
+    }
+    text.append(detail);
+    if(cardNotes[r.id]?.trim()){
+      const preview=document.createElement('small');
+      preview.className='card-note';
+      preview.textContent='Ghi chú · '+cardNotes[r.id];
+      text.append(preview);
+    }
+    line.dataset.search=key([r.name,r.code,r.drug_name].join(' '));
+    line.dataset.status=shelf==null?'pending':delta!=null && delta!==0?'different':'counted';
+    line.append(text);
+    const actions=document.createElement('div');actions.className='drug-actions';
+    if(!closedDay){
+      const receive=document.createElement('button');
+      receive.type='button';receive.className='secondary receive-button';
+      receive.textContent='Nhập kho';
+      receive.setAttribute('aria-label','Nhập kho chính cho '+r.name);
+      receive.onclick=()=>openReceipt(r.id);
+      actions.append(receive);
+    }
+    const button=document.createElement('button');button.type='button';
+    button.textContent='Ghi chú';button.className='secondary note-button';
+    button.setAttribute('aria-label','Ghi chú cho '+r.name);
+    button.onclick=()=>openNote(r);
+    const more=document.createElement('button');
+    more.type='button';more.className='secondary drug-more';
+    more.setAttribute('aria-label',(closedDay?'Xem ghi chú cho ':'Thao tác cho ')+r.name);
+    more.setAttribute('aria-haspopup','dialog');
+    more.onclick=()=>closedDay?openNote(r):openDrugActions(r);
+    actions.append(button,more);line.append(actions);
+    cardStates.set(line,state);
+    if(previous[i])previous[i].replaceWith(line);
+    else list.append(line);
+  }
+  for(let i=catalog.length;i<previous.length;i++)previous[i].remove();
+  if(list.childElementCount)items.append(list);
+  el('stockFilters').hidden=!catalog.length;
+  filterRows();
+}
+let firstLoadRetry;
+async function load(retryInitial=true){
+  const date=day.value;
+  if(!date || writing || pending?.date===date)return;
+  clearTimeout(firstLoadRetry);
+  const id=++generation;
+  pending={date,id};
+  if(displayedDay!==date){
+    savedNotice();
+    displayedDay='';catalog=[];cardNotes={};revision=undefined;catalogVersion=undefined;closedDay=false;
+    resetPrintStatus();
+    controls(false,false);
+    renderPrintReport();
+    el('items').replaceChildren();
+    el('stockFilters').hidden=true;
+    activeFilter='all';
+    el('noMatches').hidden=true;
+    el('retry').hidden=true;
+    el('msg').textContent='Đang tải số tồn…';
+  }
+  try{
+    const data=await api('stockDay',{day:date,knownVersion:revision,includeNotes:true});
+    if(id===generation && date===day.value)renderDay(date,data);
+  }catch(error){
+    if(id===generation && date===day.value){
+      el('msg').textContent=(displayedDay?'Đang hiển thị số đã tải. ':'')+error.message;
+      el('retry').hidden=false;
+      if(!displayedDay && retryInitial===true){
+        firstLoadRetry=setTimeout(()=>{
+          if(generation===id && day.value===date)load(false);
+        },1000);
+      }
+    }
+  }finally{
+    if(pending?.id===id)pending=null;
+  }
+}
+async function write(action,payload){
+  if(writing)throw Error('Đang ghi số liệu.');
+  writing=true;
+  ++generation;pending=null;
+  day.disabled=true;
+  document.querySelector('.tt-catalog').inert=true;
+  el('receive').disabled=true;
+  el('logout').disabled=true;
+  try{
+    const data=await api(action,payload);
+    if(previousDay?.day===payload.day)previousDay=null;
+    if(data.rows && payload.day===day.value)renderDay(payload.day,data);
+    return data;
+  }finally{
+    writing=false;
+    day.disabled=false;
+    document.querySelector('.tt-catalog').inert=false;
+    el('receive').disabled=closedDay || !catalog.length;
+    el('logout').disabled=false;
+  }
+}
+function stockWriter(action,date){
+  return async entry=>{
+    const data=await write(action,{day:date,...entry});
+    return data.rows.find(row=>row.id===entry.drug);
+  };
+}
+function refreshWhenIdle(){
+  if(!document.hidden && !modal.open && !writing && !closedDay &&
+     el('removeForm').hidden && el('catalogForm').hidden && Date.now()-lastSync>2500)load();
+}
+el('retry').onclick=load;
+window.addEventListener('focus',refreshWhenIdle);
+window.addEventListener('online',refreshWhenIdle);
+document.addEventListener('visibilitychange',refreshWhenIdle);
+
+function begin(title){
+  savedNotice();
+  calculatorButton.hidden=true;
+  calculatorButton.onclick=null;
+  form.querySelector('.primary').disabled=false;
+  form.querySelector('.tt-form-body').scrollTop=0;
+  form.querySelector('.primary').textContent='Ghi';
+  form.querySelector('.primary').hidden=false;
+  el('title').textContent=title;el('fields').replaceChildren();el('err').textContent='';if(!modal.open)modal.showModal();
+}
+function field(label,type,value=''){
+  const wrap=document.createElement('label'), input=document.createElement('input');
+  wrap.className='stock-field';const caption=document.createElement('span');caption.textContent=label;wrap.append(caption);input.type=type;input.value=value;input.required=true;
+  if(type==='number'){input.inputMode='decimal';input.min=0;input.step='0.001';input.max=999999999;}
+  wrap.append(input);el('fields').append(wrap);return input;
+}
+// Reuse a pending request and keep open days only for one refresh interval.
+let previousDay;
+function previousStock(day){
+  if(previousDay?.day===day && Date.now()<previousDay.expires)return previousDay.promise;
+  const entry={day,expires:Infinity};
+  previousDay=entry;
+  entry.promise=api('stockDay',{day}).then(data=>{
+    if(!data.closed)entry.expires=Date.now()+15000;
+    return data;
+  }).catch(error=>{entry.expires=0;throw error;});
+  return entry.promise;
+}
+async function showPrevious(drug,date,line){
+  const previous=new Date(date+'T12:00:00Z');
+  previous.setUTCDate(previous.getUTCDate()-1);
+  const day=previous.toISOString().slice(0,10);
+  const label='Chênh lệch hôm trước ('+day+') · ';
+  line.textContent=label+'Đang tải…';
+  try{
+    const data=await previousStock(day);
+    const r=data.rows.find(row=>row.id===drug.id);
+    let result='Chưa đủ số liệu';
+    const delta=r && countedStock(r,day).delta;
+    if(delta!=null){
+      result=delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+Math.abs(delta).toLocaleString('vi-VN')+' '+r.unit;
+    }
+    line.textContent=label+result;
+  }catch{line.textContent=label+'Chưa tải được';}
+}
+async function openNote(r){
+  const date=day.value;
+  begin('Ghi chú · '+r.name);
+  const label=document.createElement('label'),note=document.createElement('textarea');
+  label.className='stock-field';label.textContent='Ghi chú ngày '+date;
+  note.maxLength=2000;note.rows=2;label.append(note);el('fields').append(label);
+  note.disabled=true;form.querySelector('.primary').hidden=true;
+  save=()=>{throw Error('Chưa tải được ghi chú.');};
+  try{
+    const data=await api('noteRead',{day:date,drug:r.id});
+    if(!note.isConnected || !modal.open)return;
+    note.value=data.note??'';note.disabled=false;note.readOnly=closedDay;
+    form.querySelector('.primary').hidden=closedDay;
+    save=async()=>{
+      const saved=await write('noteSave',{day:date,drug:r.id,previous:data.note,note:note.value});
+      if(displayedDay===date){
+        cardNotes[r.id]=saved.note;
+        renderCards();
+      }
+      return {notice:saved.note?.trim()?'Đã lưu ghi chú · '+r.name:'Đã xóa ghi chú · '+r.name};
+    };
+    note.focus();
+  }catch(error){if(note.isConnected)el('err').textContent=error.message;}
+}
+function readAdjustment(input){
+  const text=input.value.trim().replace(',', '.');
+  if(text==='' || text==='-')return 0;
+  if(!/^[+-]?(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(text) || Math.abs(Number(text))>999999999){
+    throw Error('Điều chỉnh trong nhà cần là số có tối đa 3 chữ số thập phân, từ -999999999 đến 999999999.');
+  }
+  return Number(text);
+}
+function countFields(r,date){
+  if(r.total_only){
+    const total=field('Tồn thực tế','number',countedStock(r,date).total??'');
+    const comparison=document.createElement('div');
+    comparison.className='count-comparison';
+    comparison.setAttribute('role','status');
+    el('fields').append(comparison);
+    function compare(){
+      if(r.ending==null){
+        comparison.textContent='Chưa có tồn máy cho ngày này. Kiểm tra mã STT và nhập file kho của ngày đang xem.';
+        return;
+      }
+      const qty=n=>n.toLocaleString('vi-VN')+' '+r.unit;
+      const delta=total.validity.valid?Math.round((total.valueAsNumber-r.ending)*1000)/1000:null;
+      const badge=document.createElement('b');
+      badge.className='reconciliation '+(delta==null?'pending':delta===0?'matched':delta>0?'different':'shortage');
+      badge.textContent=delta==null?'Chờ kiểm đếm':delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+qty(Math.abs(delta));
+      comparison.replaceChildren('Tồn máy · '+qty(r.ending),badge);
+    }
+    total.addEventListener('input',compare);
+    compare();
+    return {inputs:[total],values:()=>({numbers:{total:total.valueAsNumber}})};
+  }
+  const shelf=field('Ngoài kệ · số đếm thực tế','number',r.day===date?r.shelf??'':'');
+  const initial=r.seq==null?field('Trong nhà · tồn ban đầu trước khi nhận từ kho chính','number'):null;
+  const adjustment=field('Trong nhà · điều chỉnh cả ngày (+/−)','text',r.adjustment || '-');
+  adjustment.required=false;
+  adjustment.inputMode='decimal';
+  const placeAfterMinus=()=>{if(adjustment.value==='-')adjustment.setSelectionRange(1,1);};
+  adjustment.onfocus=()=>{if(adjustment.selectionStart===adjustment.selectionEnd)placeAfterMinus();};
+  adjustment.onclick=placeAfterMinus;
+  return {
+    inputs:[shelf,initial,adjustment].filter(Boolean),
+    values:()=>({adjustment:readAdjustment(adjustment),numbers:{
+      warehouse:initial?.valueAsNumber??null,shelf:shelf.valueAsNumber}})
+  };
+}
+function edit(r){
+  begin(r.name+' · '+r.unit);
+  const prior=document.createElement('p');
+  prior.className='count-prior';
+  el('fields').append(prior);
+  const date=day.value,record=stockWriter('stockSave',date);
+  showPrevious(r,date,prior);
+  const {inputs,values}=countFields(r,date);
+  if(typeof inventoryCalculator!=='undefined'){
+    calculatorButton.hidden=false;
+    calculatorButton.onclick=()=>openCalculator(r,inputs[0]);
+  }
+  inputs.forEach((input,index)=>{
+    const next=inputs[index+1];
+    input.autocomplete='off';
+    input.enterKeyHint=next?'next':'done';
+    if(next)input.onkeydown=event=>{
+      if(event.key!=='Enter' || event.isComposing)return;
+      event.preventDefault();
+      if(input.reportValidity())next.focus();
+    };
+  });
+
+  // Some mobile keyboards cover the layout viewport instead of resizing it.
+  const viewport=window.visualViewport;
+  if(viewport){
+    const fit=()=>{
+      const covered=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
+      modal.style.setProperty('--count-height',viewport.height+'px');
+      modal.style.setProperty('--count-bottom',covered+'px');
+    };
+    fit();
+    viewport.addEventListener('resize',fit);
+    viewport.addEventListener('scroll',fit);
+    modal.addEventListener('close',()=>{
+      viewport.removeEventListener('resize',fit);
+      viewport.removeEventListener('scroll',fit);
+      modal.style.removeProperty('--count-height');
+      modal.style.removeProperty('--count-bottom');
+    },{once:true});
+  }
+  inputs[0].focus();
+  inputs[0].select();
+  save=async()=>{
+    const entry=values();
+    const row=await record({drug:r.id,seq:r.seq,...entry});
+    const {shelf,total}=countedStock(row,date);
+    const quantity=r.total_only?total:shelf;
+    if(quantity!==(entry.numbers.total??entry.numbers.shelf) ||
+       (!r.total_only && row.adjustment!==entry.adjustment)){
+      throw Error('Số trong sổ khác với phiếu này. Đóng phiếu và kiểm tra lại trước khi ghi.');
+    }
+    const where=r.total_only?' tồn thực tế':' ngoài kệ';
+    return {drug:r.id,notice:'Đã lưu '+quantity.toLocaleString('vi-VN')+' '+row.unit+where+' · '+row.name};
+  };
+}
+
+// PharmaCount exposes an integer value and shows exact decimals with a comma.
+// TT accepts up to three decimal places. Never round a longer or repeating result.
+function calculatorCount({expression,result,value,error}){
+  if(error)return {error};
+  if(!/[\d…]$/.test(expression))return {};
+  if(result.startsWith('−'))return {error:'Số kiểm không được âm.'};
+  if(value===null){
+    if(!/^\d+,\d{1,3}$/.test(result))return {error:'Số kiểm chỉ nhận tối đa 3 chữ số thập phân.'};
+    value=Number(result.replace(',','.'));
+  }
+  if(value>999999999)return {error:'Số kiểm vượt quá 999.999.999.'};
+  return {value};
+}
+function openCalculator(r,input){
+  if(!modal.open || closedDay || writing || !form.contains(input))return;
+  const engine=inventoryCalculator.create();
+  const hint='Lưu vào ô '+(r.total_only?'Tồn thực tế':'Ngoài kệ')+' ('+r.unit+')';
+  const apply=el('applyCalculator');
+  el('calcDrug').textContent=r.name;
+  function render(state){
+    const {value,error}=calculatorCount(state);
+    const line=el('calcExpression');
+    line.textContent=state.expression;line.scrollLeft=line.scrollWidth;
+    el('calcResult').textContent=state.result;
+    el('calcResult').classList.toggle('long-number',state.result.length>11);
+    el('calcHint').textContent=error||hint;
+    el('calcHint').classList.toggle('calc-warning',!!error);
+    apply.disabled=value==null;
+  }
+  el('calcKeys').onclick=event=>{
+    const key=event.target.closest('[data-calc]')?.dataset.calc;
+    if(key)render(engine.press(key));
+  };
+  calculator.onkeydown=event=>{
+    if(event.ctrlKey || event.metaKey || event.altKey || event.isComposing)return;
+    if(event.key==='Enter' && event.target.tagName!=='BUTTON'){
+      event.preventDefault();apply.click();return;
+    }
+    const key=({Delete:'AC',',':'.',x:'*',X:'*','×':'*','÷':'/','−':'-'})[event.key]||event.key;
+    if(!/^[0-9+*/.=-]$/.test(key) && key!=='Backspace' && key!=='AC')return;
+    event.preventDefault();
+    el('calcTitle').focus({preventScroll:true});
+    render(engine.press(key));
+  };
+  apply.onclick=()=>{
+    if(!calculator.open || !modal.open || closedDay || writing || !form.contains(input))return;
+    const {value}=calculatorCount(engine.read());
+    if(value==null)return;
+    input.value=String(value);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    calculator.close();
+    input.scrollIntoView({block:'nearest'});
+  };
+  calculatorButton.focus({preventScroll:true});
+  calculator.showModal();
+  render(engine.read());
+}
+el('closeCalculator').onclick=()=>calculator.close();
+modal.addEventListener('close',()=>calculator.close());
+form.onsubmit=async e=>{
+  e.preventDefault();const button=form.querySelector('.primary');
+  if(button.disabled || button.hidden || !modal.open || writing)return;
+  const label=button.textContent;
+  button.disabled=el('cancel').disabled=calculatorButton.disabled=true;
+  button.textContent='Đang ghi…';el('err').textContent='';
+  el('fields').inert=true;
+  form.setAttribute('aria-busy','true');
+  try{
+    const result=await save();
+    modal.close();
+    if(result?.notice)savedNotice(result.notice);
+    if(result?.drug){
+      const card=el('items').children[catalog.findIndex(row=>row.id===result.drug)];
+      const target=card && !card.hidden?card.querySelector('.open-count'):el('stockFilters').querySelector('[aria-pressed=true]');
+      target?.focus({preventScroll:true});
+    }
+    if(result?.closed){printProgress.scrollIntoView({block:"center"});previewDay(false);}
+  }catch(err){
+    el('err').textContent=err.message;el('err').scrollIntoView({block:'nearest'});
+    lastSync=0;
+  }finally{
+    form.removeAttribute('aria-busy');
+    button.disabled=el('cancel').disabled=calculatorButton.disabled=false;
+    el('fields').inert=false;button.textContent=label;
+  }
+};
+modal.addEventListener('cancel',event=>{if(writing || form.hasAttribute('aria-busy'))event.preventDefault();});
+modal.addEventListener('close',refreshWhenIdle);
+el('cancel').onclick=()=>modal.close();
+day.required=true;
+day.onchange=()=>{if(!day.value){day.value=displayedDay || new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());}hideRemove();resetEditor();const url=new URL(location.href);url.searchParams.set('day',day.value);history.replaceState(null,'',url);load();};
+el('closeDay').onclick=()=>{
+  const date=day.value,version=revision;
+  begin('Chốt ngày '+date);
+  el('fields').textContent='Chốt ngày sẽ khóa số kiểm kê của ngày này trong bản demo và mở phiếu để xem. Không gửi lệnh đến máy in kho.';
+  form.querySelector('.primary').textContent='Chốt và in';
+  save=async()=>{
+    const printOrder=reportRows().map(row=>row.id);
+    await write('stockClose',{day:date,version,includeNotes:true,printOrder});
+    return {closed:closedDay};
+  };
+};
+el('logout').onclick=()=>location.assign('/portfolio#pharmacy-schedule');
+const key=v=>String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d').replace(/\s+/g,' ');
+el('import').onclick=()=>openImport(false);
+
+function sttKey(value){return String(value??'').trim().toUpperCase();}
+function stockCodes(value){
+  return [...new Set(String(value??'').split('|').map(sttKey).filter(Boolean))];
+}
+
+// A display name may cover several STTs. Resolve each STT independently.
+function stockDirectory(inventory,stockNames,masterNames){
+  const directory=new Map();
+  for(const drug of sampleDrugs){
+    drug.codes.forEach((code,index)=>{
+      const name=drug.labels[index].replace(' (ngoài file tồn mẫu)','');
+      directory.set(code,{name,source:'sample'});
+    });
+  }
+  for(const row of inventory){
+    for(const code of stockCodes(row.code)){
+      const saved=row.stt_names?.[code];
+      if(saved?.name)directory.set(code,saved);
+      else if(!directory.has(code))directory.set(code,{name:''});
+    }
+  }
+  masterNames?.forEach((names,code)=>{
+    if(directory.get(code)?.source!=='stock'){
+      directory.set(code,{name:[...names].join(' / '),source:'catalog'});
+    }
+  });
+  stockNames?.forEach((names,code)=>{
+    directory.set(code,{name:[...names].join(' / '),source:'stock'});
+  });
+  return directory;
+}
+
+function changedCodeNames(row,codes,directory){
+  const updates=[];
+  for(const code of codes){
+    const label=directory.get(code),previous=row.stt_names?.[code];
+    if(!label?.name || label.source==='sample')continue;
+    if(label.name!==previous?.name || label.source!==previous?.source)updates.push([code,label]);
+  }
+  return updates.length?Object.fromEntries(updates):undefined;
+}
+
+function codeLabel(code,name){
+  return name?code+' | '+name:code;
+}
+
+// Only load the bundled sample. No file picker or network access.
+function readFile(input,options,onChange){
+  const button=document.createElement('button');
+  button.type='button';button.className='secondary';
+  button.textContent=options.master?'Nạp danh mục mẫu':'Nạp file mẫu';
+  const wrap=input.parentElement;
+  wrap.replaceChildren(button);
+  button.onclick=()=>{
+    const groups=new Map(),names=new Map();
+    for(const d of sampleDrugs){
+      const code=d.codes[0];
+      groups.set(code,{code,ending:d.ending,incoming:d.incoming,unit:key(d.unit)});
+      names.set(code,new Set([d.name]));
+    }
+    onChange(options.master?{names}:{groups,missing:0,stockNames:names});
+    button.textContent=options.master?'Đã nạp danh mục mẫu':'Đã nạp file mẫu';
+    button.disabled=true;
+  };
+  if(!options.master)button.click();
+}
+function validateStockCodes(rows){
+  const owners=new Map();
+  for(const row of rows){
+    for(const code of stockCodes(row.code)){
+      if(owners.has(code))throw Error('Mã '+code+' đang ghép với cả '+owners.get(code)+' và '+row.name+'. Mỗi mã chỉ dùng cho một thuốc.');
+      owners.set(code,row.name);
+    }
+  }
+}
+
+function codeChips(box,selected,directory,update,describe=()=>''){
+  box.className='stt-chips';
+  box.replaceChildren();
+  for(const code of selected){
+    const button=document.createElement('button');
+    button.type='button';button.className='secondary';
+    const name=directory.get(code)?.name;
+    const label=codeLabel(code,name||'Chưa có tên kho')+describe(code);
+    button.textContent=label;
+    button.setAttribute('aria-label','Bỏ mã '+label);
+    button.onclick=()=>{selected.delete(code);update(code);};
+    box.append(button);
+  }
+}
+
+const compact=s=>key(s).replace(/[^a-z0-9]/g,'');
+function codeChoice(code,label,unit=''){
+  return {code,label,unit:key(unit),search:key(code+' '+label),match:compact(label)};
+}
+// Only render a short list for the active drug, even with a large master catalog.
+function codeSearch(container,choose,manual=false){
+  const box=document.createElement('div'),input=document.createElement('input'),results=document.createElement('div');
+  box.className='stt-search';
+  input.type='search';input.autocomplete='off';input.placeholder='Mã STT hoặc tên';
+  input.setAttribute('aria-label',manual?'Chọn hoặc nhập mã STT':input.placeholder);
+  results.className='stt-results';
+  box.append(input);container.append(box,results);
+  if(manual){
+    const add=document.createElement('button');
+    add.type='button';add.className='secondary';add.textContent='Thêm mã';
+    add.onclick=()=>choose(sttKey(input.value));box.append(add);
+  }
+  let options=[],selected,target;
+  function draw(){
+    results.replaceChildren();
+    const query=key(input.value),exact=sttKey(input.value),words=query.split(' ');
+    if(!query&&manual)return;
+    const preferred=[],others=[];
+    for(const item of options){
+      if(selected.has(item.code)||!words.every(word=>item.search.includes(word)))continue;
+      const similar=target.length>=3 && item.match.length>=3 && (item.match.includes(target)||target.includes(item.match));
+      const match=query?item.code===exact:similar;
+      (match?preferred:others).push(item);
+    }
+    const matches=preferred.concat(others);
+    for(const {code,label} of matches.slice(0,12)){
+      const button=document.createElement('button');
+      button.type='button';button.className='secondary';
+      button.textContent=codeLabel(code,label);
+      button.onclick=()=>choose(code);
+      results.append(button);
+    }
+    if(!matches.length || matches.length>12){
+      const hint=document.createElement('small');
+      hint.textContent=matches.length?'Có '+matches.length+' mã. Gõ thêm để thu hẹp.':manual?'Chưa thấy mã phù hợp. Dùng Thêm mã nếu đây là mã mới.':'Không có mã phù hợp cùng đơn vị.';
+      results.append(hint);
+    }
+  }
+  input.oninput=draw;
+  input.onkeydown=event=>{
+    if(event.key!=='Enter')return;
+    event.preventDefault();
+    const code=sttKey(input.value);
+    if(code && options.some(item=>item.code===code))choose(code);
+    else if(results.querySelectorAll('button').length===1)results.querySelector('button').click();
+    else if(manual && code && !results.querySelector('button'))choose(code);
+  };
+  return {input,show(items,codes,name,query=''){
+    options=items;selected=codes;target=compact(name);input.value=query;draw();
+  }};
+}
+
+function openCatalogManager(){
+  if(closedDay||writing||!catalog.length)return;
+  const snapshot=catalogVersion,date=day.value;
+  begin('Quản lý danh mục');
+  const search=field('Tìm mã STT, tên thuốc hoặc tên hiển thị','search');
+  search.required=false;
+  const hint=document.createElement('small');
+  hint.textContent='Ngăn cách nhiều mã bằng dấu |. Bấm Ghi để cập nhật sổ mẫu.';
+  const list=document.createElement('div');
+  list.className='catalog-editor';
+  el('fields').append(hint,list);
+  const drafts=catalog.map(row=>{
+    const box=document.createElement('fieldset');
+    const legend=document.createElement('legend');
+    legend.textContent=row.name+' · '+row.unit;
+    box.append(legend);
+    list.append(box);
+    const original={code:row.code||'',drug_name:row.drug_name??row.name,name:row.name};
+    const values={...original};
+    for(const [k,title] of [['code','Mã STT'],['drug_name','Tên thuốc'],['name','Tên hiển thị']]){
+      const label=document.createElement('label'),input=document.createElement('input');
+      label.textContent=title;
+      input.value=original[k];input.maxLength=k==='code'?4096:150;
+      input.oninput=()=>{values[k]=input.value.trim();update();};
+      label.append(input);box.append(label);
+    }
+    return {box,row,values,changed:()=>Object.keys(values).some(k=>values[k]!==original[k])};
+  });
+  function update(){
+    const count=drafts.filter(d=>d.changed()).length;
+    form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
+  }
+  search.oninput=()=>{
+    for(const d of drafts)d.box.hidden=!key(Object.values(d.values).join(' ')).includes(key(search.value));
+  };
+  search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur();}};
+  save=async()=>{
+    const labels=[];
+    for(const d of drafts){
+      if(!d.changed())continue;
+      const {name,drug_name,code}=d.values;
+      if(!name||!drug_name)throw Error('Cần đủ hai tên cho '+d.row.name+'.');
+      labels.push({id:d.row.id,name,drug_name,code:stockCodes(code).join(' | ')});
+    }
+    if(!labels.length)return;
+    await write('stockSettings',{day:date,catalogVersion:snapshot,labels,includeNotes:true});
+    return {notice:'Đã cập nhật '+labels.length+' thuốc'};
+  };
+}
+
+el('settings').onclick=()=>openStockSettings();
+function openStockSettings(drugId){
+  if(closedDay || writing || !catalog.length)return;
+  begin('Tên hiển thị và mã STT');
+  const area=el('fields'),date=day.value,snapshot=catalogVersion;
+  const drafts=catalog.map(row=>({row,name:row.name,codes:new Set(stockCodes(row.code)),query:''}));
+  const picker=document.createElement('select'),label=document.createElement('label');
+  label.className='stock-field';label.textContent='Thuốc đang kiểm';label.append(picker);area.append(label);
+  for(const {row} of drafts)picker.add(new Option('',row.id));
+  if(drugId!=null)picker.value=drugId;
+  const alias=field('Tên hiển thị','text');alias.maxLength=150;
+  const chipLabel=document.createElement('small');
+  chipLabel.textContent='Mã STT | Tên gốc trong kho · Bấm × để gỡ mã.';
+  const chips=document.createElement('div');area.append(chipLabel,chips);
+  const search=codeSearch(area,addCode,true);
+  const file=field('Danh mục mẫu','text');file.required=false;file.accept='.xlsx,.xls';
+  const hint=document.createElement('small');hint.setAttribute('role','status');area.append(hint);
+  let active,choices,directory,loading=false;
+  function rebuild(names){
+    directory=stockDirectory(catalog,null,names);
+    choices=Array.from(directory,([code,label])=>codeChoice(code,label.name));
+  }
+  function changed(d){
+    return d.name.trim()!==d.row.name || [...d.codes].join('|')!==stockCodes(d.row.code).join('|') ||
+      !!changedCodeNames(d.row,d.codes,directory);
+  }
+  function describe(d,i){
+    picker.options[i].textContent=(changed(d)?'• ':'')+(d.name.trim()||d.row.name)+' · '+d.row.unit+' · '+([...d.codes].join(', ')||'chưa ghép mã');
+  }
+  function update(removed){
+    if(removed && sttKey(active.query)===removed)active.query='';
+    describe(active,picker.selectedIndex);
+    const count=drafts.filter(changed).length;
+    form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
+    codeChips(chips,active.codes,directory,update);
+    search.show(choices,active.codes,active.name,active.query);
+  }
+  function selectDrug(){
+    active=drafts[picker.selectedIndex];
+    alias.value=active.name;el('err').textContent='';update();
+  }
+  function addCode(code){
+    if(!code)return;
+    if(code.includes('|')||code.length>60){el('err').textContent='Nhập từng mã STT, tối đa 60 ký tự.';return;}
+    if(!choices.some(item=>item.code===code) && choices.some(item=>key(item.label).includes(key(code)))){
+      el('err').textContent='Chọn kết quả bên dưới hoặc nhập đầy đủ mã STT.';return;
+    }
+    active.codes.add(code);active.query='';el('err').textContent='';update();search.input.focus();
+  }
+  alias.oninput=()=>{active.name=alias.value;update();};
+  search.input.addEventListener('input',()=>{active.query=search.input.value;});
+  picker.onchange=selectDrug;
+  rebuild();drafts.forEach(describe);selectDrug();
+  const help='Đổi hoặc gỡ mã sẽ ngừng đối chiếu tồn máy cũ ở các ngày chưa chốt. Nhập lại file tồn sau khi ghép đúng mã.';
+  const local=localStockLabels();
+  const legacy=drafts.filter(({row})=>{
+    const old=local[row.id];
+    return typeof old?.name==='string' && typeof old.code==='string' &&
+      (old.name!==row.name || stockCodes(old.code).join('|')!==stockCodes(row.code).join('|'));
+  });
+  if(legacy.length){
+    const restore=document.createElement('button');
+    restore.type='button';restore.className='secondary';
+    restore.textContent='Xem lại tên và mã cũ trên máy ('+legacy.length+')';
+    restore.onclick=()=>{
+      for(const d of legacy){
+        if(changed(d)||d.query)continue;
+        d.name=local[d.row.id].name;
+        d.codes=new Set(stockCodes(local[d.row.id].code));
+      }
+      picker.value=legacy[0].row.id;
+      drafts.forEach(describe);selectDrug();restore.remove();
+    };
+    area.append(restore);
+  }
+  hint.textContent=help;
+  readFile(file,{master:true},({names,error,loading:busy})=>{
+    loading=!!busy;
+    hint.textContent=loading?'Đang đọc danh mục…':(names?names.size+' mã trong danh mục. ':'')+help;
+    el('err').textContent=error||'';
+    rebuild(names);drafts.forEach(describe);update();
+  });
+  save=async()=>{
+    if(loading)throw Error('Đang đọc danh mục.');
+    for(const [i,d] of drafts.entries()){
+      const code=sttKey(d.query);
+      if(code && choices.some(item=>item.code===code)){d.codes.add(code);d.query='';}
+      if(!d.name.trim()||d.query.trim()){
+        picker.selectedIndex=i;selectDrug();
+        throw Error(!d.name.trim()?'Điền tên hiển thị.':'Chọn mã, bấm Thêm mã hoặc xóa nội dung tìm kiếm cho '+d.name+'.');
+      }
+    }
+    update();
+    const rows=drafts.map(d=>({
+      id:d.row.id,name:d.name.trim(),code:[...d.codes].join(' | '),
+      stt_names:changedCodeNames(d.row,d.codes,directory)
+    }));
+    validateStockCodes(rows);
+    const labels=rows.filter((_,i)=>changed(drafts[i]));
+    if(!labels.length)return;
+    await write('stockSettings',{day:date,catalogVersion:snapshot,labels,includeNotes:true});
+    return {notice:'Đã cập nhật '+labels.length+' thuốc'};
+  };
+}
+
+// The old sample listed these two products under a single STT. A shared
+// strength or an ambiguous code must not merge their warehouse balances.
+function mixedProducts(drug,codes,stockNames){
+  const names=[];
+  for(const code of codes)names.push(...(stockNames?.get(code)??[]));
+  if(!names.length)return false;
+  const labels=[drug.name,drug.drug_name,...names].map(key);
+  return labels.some(s=>/^cefopefast(?:\s|$)/.test(s)) &&
+    labels.some(s=>/^cefoperazone\s*2000(?:\D|$)/.test(s));
+}
+const mixedProductError='Cefopefast 2g và Cefoperazone 2000 là hai thuốc riêng. Kiểm tra lại mã STT trước khi ghi.';
+
+function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterNames){
+  const summary=document.createElement('p'),fields=document.createElement('div');
+  summary.className='stt-summary';fields.className='stt-review';
+  container.append(summary,fields);
+  let names,options,active,directory;
+  const picks=[];
+  const chooser=document.createElement('div');
+  const search=codeSearch(chooser,code=>{
+    const {selected,alias,drug}=active;
+    if(!selected.size && alias.value===drug.name && !drug.code){
+      alias.value=names.get(code)?.values().next().value??drug.name;
+    }
+    selected.add(code);active.update();
+    openChoices(active);
+    search.input.focus();
+  });
+  function openChoices(pick){
+    if(active && active!==pick)active.button.textContent='Thêm mã';
+    active=pick;
+    pick.button.textContent='Ẩn tìm mã';
+    pick.button.after(chooser);
+    search.show(options.filter(item=>!item.unit||item.unit===pick.unit),pick.selected,pick.drug.name);
+  }
+  function setNames(lookup){
+    names=lookup;
+    directory=stockDirectory(inventory,stockNames,names);
+    options=Array.from(groups.values(),g=>codeChoice(g.code,directory.get(g.code)?.name??'',g.unit));
+    for(const pick of picks)pick.drawChips();
+    if(active)openChoices(active);
+  }
+  setNames(masterNames??new Map());
+  const total=(rows,field)=>Math.round(rows.reduce((n,g)=>n+g[field],0)*1000)/1000;
+  function summarize(){
+    const matched=picks.filter(p=>p.rows.length&&!p.wrongUnit&&!p.mixed).length;
+    const wrong=picks.filter(p=>p.wrongUnit).length;
+    summary.textContent='Khớp '+matched+'/'+picks.length+' thuốc'+(wrong?' · '+wrong+' thuốc khác đơn vị':'')+'. Chỉ ghi các thuốc khớp mã.';
+    if(picks.some(p=>p.mixed))summary.textContent+=' '+mixedProductError;
+  }
+  for(const drug of inventory){
+    const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');
+    legend.textContent=drug.name+' · '+drug.unit;fieldset.append(legend);
+    const original=stockCodes(drug.code),selected=new Set(original),unit=key(drug.unit);
+    const chips=document.createElement('div'),alias=document.createElement('input'),qty=document.createElement('small');
+    const button=document.createElement('button');
+    button.type='button';button.className='secondary stt-toggle';button.textContent='Thêm mã';
+    button.setAttribute('aria-label','STT cho '+drug.name);
+    alias.maxLength=150;alias.setAttribute('aria-label','Tên hiển thị');alias.value=drug.name;
+    const pick={drug,unit,selected,original,alias,button,update,drawChips};
+    const conflicts=g=>g?.unit && key(g.unit)!==unit;
+    function drawChips(){
+      codeChips(chips,selected,directory,()=>{
+        update();
+        if(active===pick)openChoices(pick);
+      },code=>{
+        const g=groups.get(code);
+        return !g?' (ngoài file)':conflicts(g)?' (khác ĐVT · '+g.unit+')':'';
+      });
+    }
+    function update(){
+      const entries=Array.from(selected,code=>groups.get(code)).filter(Boolean);
+      pick.rows=entries.filter(g=>!conflicts(g));
+      pick.wrongUnit=entries.find(conflicts);
+      pick.mixed=mixedProducts(drug,selected,stockNames);
+      drawChips();
+      const rows=pick.rows;
+      alias.hidden=receiptsOnly||!rows.length;
+      qty.textContent=pick.wrongUnit?'Kiểm tra đơn vị của mã '+pick.wrongUnit.code+'.':rows.length?'':'Chưa có mã khớp trong file.';
+      if(!receiptsOnly && !rows.length && original.some(code=>!selected.has(code))){
+        qty.textContent='Bấm Ghi để gỡ mã đã bỏ chọn và ngừng đối chiếu tồn máy cũ.';
+      }
+      if(pick.mixed)qty.textContent=mixedProductError;
+      else if(rows.length && !pick.wrongUnit){
+        qty.textContent=receiptsOnly?'Kho chính: '+total(rows,'incoming'):'Tồn cuối: '+total(rows,'ending');
+      }
+      fieldset.classList.toggle('stt-warning',!!pick.wrongUnit || pick.mixed);
+      if(fieldset.isConnected)summarize();
+    }
+    button.onclick=()=>{
+      if(active===pick){active=null;chooser.remove();button.textContent='Thêm mã';return;}
+      openChoices(pick);search.input.focus();
+    };
+    update();fieldset.append(chips,button,alias,qty);fields.append(fieldset);picks.push(pick);
+  }
+  summarize();
+  function collect(){
+    const items=[];
+    if(receiptsOnly)validateStockCodes(picks.map(p=>({name:p.drug.name,code:[...p.selected].join('|')})));
+    for(const {drug,selected,original,alias,rows,wrongUnit,mixed} of picks){
+      if(mixed)throw Error(mixedProductError);
+      if(wrongUnit)throw Error('STT '+wrongUnit.code+' khác đơn vị của '+drug.name+'. Kiểm tra lại mã và đơn vị trước khi ghi.');
+      if(!rows.length){
+        // Only an explicit removal changes an unmatched drug. Missing file
+        // rows alone must never clear a mapping or overwrite stock with zero.
+        if(!receiptsOnly && original.some(code=>!selected.has(code))){
+          items.push({id:drug.id,code:[...selected].join(' | '),name:drug.name});
+        }
+        continue;
+      }
+      for(const code of selected){
+        if(!receiptsOnly && !original.includes(code) && !names.has(code))throw Error('Cần file danh mục có mã '+code+' để ghép lần đầu.');
+      }
+      if(!receiptsOnly && !alias.value.trim())throw Error('Điền tên hiển thị cho '+drug.name+'.');
+      const item={id:drug.id,incoming:total(rows,'incoming')};
+      if(!receiptsOnly)Object.assign(item,{code:[...selected].join(' | '),name:alias.value.trim(),ending:total(rows,'ending')});
+      items.push(item);
+    }
+    if(!items.length)throw Error('Chọn STT cho ít nhất một thuốc cần kiểm.');
+    if(!receiptsOnly){
+      const changes=new Map(items.map(item=>[item.id,item]));
+      validateStockCodes(inventory.map(row=>changes.get(row.id)??row));
+    }
+    return items;
+  }
+  return {collect,setNames};
+}
+
+function openImport(receiptsOnly){
+  const date=day.value,inventory=catalog,snapshot=catalogVersion;
+  begin((receiptsOnly?'Nhập từ kho chính':'Nhập file kho')+' · '+date);
+  const file=field('File mẫu','text');
+  file.accept='.xls,.xlsx,.csv,.tsv';
+  const lookup=field('Danh mục mẫu','text');
+  lookup.required=false;lookup.accept='.xlsx,.xls';
+  const status=document.createElement('small'),preview=document.createElement('small'),review=document.createElement('div');
+  status.setAttribute('role','status');preview.setAttribute('role','status');el('fields').append(status,preview,review);
+  let rows={},master={},mapping;
+  function refresh(){
+    el('err').textContent=rows.error||master.error||'';
+    if(el('err').textContent)el('err').scrollIntoView({block:'nearest'});
+    status.textContent=master.loading?'Đang đọc danh mục…':master.names?master.names.size+' mã trong danh mục.':'';
+    status.hidden=!status.textContent;
+    form.querySelector('.primary').disabled=!!(rows.loading||master.loading||rows.error||master.error);
+  }
+  readFile(lookup,{master:true},data=>{
+    master=data;refresh();
+    mapping?.setNames(master.names??new Map());
+  });
+  const codes=inventory.map(r=>({id:r.id,name:r.name,unit:r.unit,codes:stockCodes(r.code)}));
+  const current=new Map(inventory.map(row=>[row.id,row]));
+  readFile(file,{inventory:codes,receiptsOnly},data=>{
+    rows=data;mapping=null;review.replaceChildren();refresh();
+    preview.textContent=data.loading?'Đang đọc file…':'';
+    if(data.groups){
+      const {groups,missing}=data;
+      preview.textContent=groups.size+' STT sau khi gộp · '+missing+' dòng thiếu STT được bỏ qua. '+
+        (receiptsOnly?'Ghi tổng nhận từ kho chính trong ngày.':'Chỉ dùng dữ liệu mẫu trong phiên này.');
+      mapping=reviewStt(review,groups,inventory,receiptsOnly,data.stockNames,master.names);
+    }else if(data.items){
+      preview.textContent='Trang '+data.name+' · '+data.items.length+' thuốc · bỏ qua '+data.skipped+' dòng ngoài danh mục. Các dòng cùng thuốc được cộng theo lô. '+(receiptsOnly?'Ghi tổng nhập trong ngày của các thuốc đã ghép.':'Bấm Ghi để thay toàn bộ số liệu file của ngày này.');
+    }
+  });
+  save=async()=>{
+    const selected=mapping?mapping.collect():rows.items;
+    if(!selected?.length)throw Error('Hãy chọn file hợp lệ.');
+    if(!mapping && selected.some(item=>{
+      const drug=current.get(item.id);
+      return mixedProducts(drug,stockCodes(drug.code),rows.stockNames);
+    }))throw Error(mixedProductError);
+    const items=selected.filter(item=>item.incoming!=null)
+      .map(({id,incoming,ending})=>({id,incoming,...(receiptsOnly?{}:{ending})}));
+    const action=receiptsOnly||mapping?'stockReceipt':'stockImport';
+    const payload={day:date,items,source:receiptsOnly?'main':'report',catalogVersion:snapshot,includeNotes:true};
+    if(!receiptsOnly){
+      const directory=stockDirectory(inventory,rows.stockNames,master.names);
+      const labels=[];
+      for(const item of selected){
+        const row=current.get(item.id);
+        const name=item.name??row.name,code=item.code??row.code;
+        const stt_names=changedCodeNames(row,stockCodes(code),directory);
+        if(stt_names || row.name!==name || stockCodes(row.code).join(' | ')!==stockCodes(code).join(' | ')){
+          labels.push({id:item.id,name,code,stt_names});
+        }
+      }
+      if(!items.length && labels.length){
+        await write('stockSettings',{day:date,catalogVersion:snapshot,labels,includeNotes:true});
+        return {notice:'Đã gỡ mã STT · '+labels.length+' thuốc'};
+      }
+      if(labels.length)payload.labels=labels;
+    }
+    await write(action,payload);
+    return {notice:'Đã nhập file '+(receiptsOnly?'kho chính':'tồn kho')+' · '+items.length+' thuốc'};
+  };
+}
+
+function menuButton(title,action){
+  const button=document.createElement('button');
+  button.type='button';button.className='secondary';button.textContent=title;button.onclick=action;
+  el('fields').append(button);
+}
+function openDrugActions(r){
+  begin(r.name);
+  const submit=form.querySelector('.primary');
+  submit.hidden=true;submit.disabled=true;
+  menuButton('Nhập kho',()=>openReceipt(r.id));
+  menuButton('Ghi chú',()=>openNote(r));
+  menuButton('Sửa tên và mã STT',()=>openStockSettings(r.id));
+  el('fields').firstElementChild.focus();
+}
+let activeFilter='all';
+const filterButtons=el('stockFilters').querySelectorAll('button');
+function filterRows(){
+  const query=key(el('search').value);
+  const totals={all:0,pending:0,different:0};
+  for(const line of el('items').children){
+    const matches=line.dataset.search.includes(query);
+    const status=line.dataset.status;
+    if(matches){
+      totals.all++;
+      if(status!=='counted')totals[status]++;
+    }
+    const hidden=!matches || (activeFilter!=='all' && activeFilter!==status);
+    if(line.hidden!==hidden)line.hidden=hidden;
+  }
+  for(const button of filterButtons){
+    const filter=button.dataset.filter;
+    button.setAttribute('aria-pressed',String(activeFilter===filter));
+    button.querySelector('b').textContent=totals[filter];
+  }
+  el('noMatches').hidden=!catalog.length || totals[activeFilter]>0;
+  if(!el('noMatches').hidden){
+    el('noResultsText').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
+      activeFilter==='pending'?'Đã đếm hết thuốc trong ngày.':'Chưa có dòng chênh lệch để hiển thị.';
+  }
+}
+function updateFinder(){
+  filterRows();
+  const finder=el('search').closest('.stock-finder');
+  if(el('items').getBoundingClientRect().top<finder.getBoundingClientRect().bottom){
+    finder.parentElement.scrollIntoView({block:'start'});
+  }
+}
+for(const button of filterButtons){
+  button.onclick=()=>{
+    activeFilter=button.dataset.filter;
+    updateFinder();
+  };
+}
+el('clearFilters').onclick=()=>{
+  activeFilter='all';
+  el('search').value='';
+  updateFinder();
+};
+el('search').oninput=updateFinder;
+el('search').onkeydown=event=>{
+  if(event.key==='Enter' && !event.isComposing)event.currentTarget.blur();
+};
+function fillRemoveChoices(){
+  const select=el('removeChoice'), previous=select.value;
+  select.replaceChildren(new Option('Chọn thuốc…',''));
+  for(const row of catalog)select.add(new Option([row.name,row.unit].filter(Boolean).join(' · '),row.id));
+  if(catalog.some(row=>row.id===previous))select.value=previous;
+}
+function hideRemove(){
+  el('removeForm').hidden=true;el('removeChoice').value='';el('removeError').textContent='';
+}
+function showRemove(){
+  resetEditor();fillRemoveChoices();el('removeForm').hidden=false;
+  el('removeChoice').focus();
+}
+el('removeCancel').onclick=()=>{hideRemove();el('manage').focus();};
+el('removeForm').onsubmit=async event=>{
+  event.preventDefault();
+  const submit=event.currentTarget.querySelector('[type=submit]');
+  if(submit.disabled||!el('removeChoice').value)return;
+  submit.disabled=true;
+  try{
+    await write('stockRemove',{day:day.value,drug:el('removeChoice').value,catalogVersion,includeNotes:true});
+    savedNotice('Đã xóa thuốc khỏi danh sách');
+    hideRemove();el('manage').focus();
+  }catch(error){el('removeError').textContent=error.message;}
+  finally{submit.disabled=false;}
+};
+function resetEditor(){
+  el('catalogForm').reset();el('catalogForm').hidden=true;el('catalogError').textContent='';
+}
+el('manage').onchange=event=>{
+  const action=event.target.value;
+  event.target.value='';
+  if(action==='catalog'){openCatalogManager();return;}
+  if(action==='sample'){openSampleDrugs();return;}
+  if(action==='remove'){showRemove();return;}
+  if(action!=='add')return;
+  hideRemove();el('catalogForm').hidden=false;el('catalogForm').elements.namedItem('name').focus();
+};
+el('catalogCancel').onclick=()=>{resetEditor();el('manage').focus();};
+el('catalogForm').onsubmit=async event=>{
+  event.preventDefault();
+  const editor=event.currentTarget,submit=editor.querySelector('button');
+  if(submit.disabled)return;
+  submit.disabled=true;el('catalogError').textContent='';
+  const item=Object.fromEntries(new FormData(editor));item.scope='shelf';
+  try{
+    validateStockCodes([...catalog,item]);
+    await write('drugs',{day:day.value,items:[item]});
+    editor.reset();editor.hidden=true;
+    await load();el('manage').focus();
+    savedNotice('Đã thêm '+item.name);
+  }
+  catch(e){el('catalogError').textContent=e.message;}
+  finally{submit.disabled=false;}
+};
+el('receive').onclick=()=>openReceipt();
+function openReceipt(drugId){
+  if(closedDay || writing || !catalog.length)return;
+  const inventory=catalog,record=stockWriter('stockManual',day.value);
+  begin('Nhập từ kho chính');
+  menuButton('Nhập từ file',()=>openImport(true));
+  const label=document.createElement('label'),select=document.createElement('select');
+  label.className='stock-field';label.textContent='Thuốc';
+  for(const row of inventory)select.add(new Option([row.name,row.unit,row.code].filter(Boolean).join(' · '),row.id));
+  if(drugId!=null)select.value=drugId;
+  label.append(select);el('fields').append(label);
+  const amount=field('Số lượng vừa nhận từ kho chính','number');
+  const summary=document.createElement('small');summary.setAttribute('role','status');el('fields').append(summary);
+  function describeReceipt(){
+    const row=inventory[select.selectedIndex];
+    form.querySelector('.primary').disabled=row.main_known===false;
+    if(row.main_known===false){
+      summary.textContent='Số nhập cũ chưa tách nguồn. Nhập file kho chính trước khi ghi thêm.';
+      return;
+    }
+    const received=row.incoming??0;
+    summary.textContent='Đã nhận trong ngày · '+received.toLocaleString('vi-VN')+' '+row.unit+
+      (row.total_only?' · Số nhận không cộng vào Tồn thực tế.':'');
+  }
+  select.onchange=()=>{amount.value='';describeReceipt();};
+  describeReceipt();
+  save=async()=>{
+    const row=await record({drug:select.value,numbers:{amount:amount.valueAsNumber}});
+    return {notice:'Đã lưu · Tổng nhập kho chính '+row.incoming.toLocaleString('vi-VN')+' '+row.unit+' · '+row.name};
+  };
+}
+
+load();
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted && !modal.open)load();
+  });
+
+</script>
+</body></html>
