@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const {readFile} = require('node:fs/promises');
 const {chromium} = require(require.resolve('playwright-core', {paths:[__dirname + '/../pharmacount']}));
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:3000').origin;
+const fullApp = '/pharmacalc/day-du.html';
 const projects = [
-  ['/pharmacalc/', 'Drug lookup', 'pharmacalc'],
+  [fullApp, 'Drug lookup', 'pharmacalc'],
   ['/demos/pharmadesk/', 'Gộp phiếu', 'case-study'],
   ['/demos/lich-cong-tac/', 'Lịch công tác', 'pharmacy-schedule'],
   ['/demos/kiem-ke/', 'PharmaCount', 'pharmacy-schedule'],
@@ -63,8 +64,8 @@ async function checkLibraryFallback(browser) {
   await page.waitForSelector('.rx-row');
   assert.match(await page.innerText('.rx-intro'), /1\.825/);
   await page.click('.pc-intro a');
-  await page.click('dialog[open] #fullLibrary');
-  await page.waitForURL(origin + '/pharmacalc/day-du.html?lang=vi');
+  await page.click('dialog[open][data-project="pharmacalc"] a.run');
+  await page.waitForURL(origin + fullApp + '?lang=vi');
   await page.waitForSelector('.rx-row');
   assert.match(await page.innerText('.rx-intro'), /1\.825/);
   await page.fill('.rx-search input','Vancocin');
@@ -135,7 +136,12 @@ async function check(browser, width) {
   await page.goto(origin + '/portfolio#work');
   const links = page.locator('#clinical-tools .app-links a');
   assert.deepEqual(await links.evaluateAll(nodes => nodes.map(a => a.pathname)), projects.map(p => p[0]));
-  assert.equal(await links.first().getAttribute('href'), '/pharmacalc/?lang=vi');
+  const launches = page.locator('.card.calc a.launch, #clinical-tools a[href*="/pharmacalc/"], dialog.calc a.run');
+  const checkLaunchLinks = async lang => {
+    const expected = origin + fullApp + '?lang=' + lang;
+    assert.deepEqual(await launches.evaluateAll(items => items.map(a => a.href)), [expected, expected, expected]);
+  };
+  await checkLaunchLinks('vi');
   assert.match(await page.innerText('#clinical-tools a[href="/demos/kiem-ke-tt/"]'), /Kiểm kê hằng ngày/);
   await page.click('[data-filter="demo"]');
   assert.equal(await page.locator('.cards article:visible').count(), 2);
@@ -165,6 +171,7 @@ async function check(browser, width) {
   await page.keyboard.press('Escape');
   await page.click('[data-lang="en"]');
   assert.equal(await page.getAttribute('.study-link','href'), '/de-cuong-vancomycin/?lang=en');
+  await checkLaunchLinks('en');
   assert.equal(await page.innerText('#future-title'), 'Future projects');
   assert.equal(await page.locator('#future article').count(), 4);
   for (const [i, [path, title, project]] of projects.entries()) {
@@ -172,7 +179,8 @@ async function check(browser, width) {
     await page.waitForURL(origin + path + (project === 'pharmacalc' ? '?lang=en' : ''));
     await page.getByText(title, {exact:false}).first().waitFor({state:'attached'});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
-    if (path === '/pharmacalc/') {
+    if (project === 'pharmacalc') {
+      assert.equal(await page.locator('script[id^="rx-"]').count(), 116);
       await checkPharmaCalc(page);
     } else {
       assert.equal(await page.locator('input[type=file], input[type=email]').count(), 0);

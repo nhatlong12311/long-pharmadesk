@@ -71,7 +71,8 @@ BANNER = """<div class="pc-intro" style="background:#e4f5f1;color:#145b54">
 new MutationObserver(() => {
   const lang = document.documentElement.lang;
   const en = lang === "en";
-  document.querySelector(".pc-intro a").href = en ? "/portfolio?lang=en#pharmacalc" : "/portfolio#pharmacalc";
+  const host = location.protocol === "file:" ? "https://long-pharmadesk.vercel.app" : "";
+  document.querySelector(".pc-intro a").href = host + (en ? "/portfolio?lang=en#pharmacalc" : "/portfolio#pharmacalc");
   document.querySelector(".pc-intro span").textContent = en
     ? "Free · Not clinically validated" : "Miễn phí · Chưa thẩm định lâm sàng";
   const url = new URL(location.href);
@@ -152,8 +153,7 @@ def integrate(page, index, blocks=None):
         ('children:"Desk"', 'children:"Calc"'),
         ("globalThis.localStorage?.getItem(", "portfolioLanguage("),
         ("<head>", HEAD),
-        ("<body>", "<body>" + (BANNER if blocks is None else
-                               BANNER.replace('"/portfolio', '"https://long-pharmadesk.vercel.app/portfolio'))),
+        ("<body>", "<body>" + BANNER),
     ]:
         if page.count(old) != 1:
             raise ValueError("Check PharmaCalc integration for " + old)
