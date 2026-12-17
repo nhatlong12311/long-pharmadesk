@@ -1,29 +1,35 @@
 """Publish the reviewed public web distribution. Never copy a private activation."""
 
+import base64
 import json
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from time import sleep
 from urllib.error import URLError
 from urllib.request import urlopen
+from zipfile import ZipFile
 
-REVISION = "763b4e146cec440167c8c433d96d20e5088b0cf9"
+REVISION = "fb687b536076b65767426a91f34813f74021b93a"
 SOURCE = f"https://raw.githubusercontent.com/nhatlong12311/PharmaCalc/{REVISION}/dist/"
 FILES = {
-    "index.html": "3402fcbf0a1ea3c7bd57d9b68334a964b728f4d77b011911b8dc5db120ba51be",
+    "index.html": "989f0bd4aa0d706e276b1a9ff85fbb361f3e06ab32cb239821389ce3c2597f1b",
     "icon-180.png": "d37e10f26f4e721528b6bfe9d741ce06a84a4920f918f4a8a74f8b39ba8fa9d7",
     "icon-192.png": "947b22bd0a0c60bc56f832d979fa10372c57f9493befff518af6e4db29d7023f",
     "icon-512.png": "757d47ad9524611bf15e9b6df3e451b18ed7d9cc9ef691272420e854f6cd3e63",
     "manifest.webmanifest": "8af7109c175d84ccf6d772d919499c1d08fe75ca8c168856d54088b97193d53b",
-    "sw.js": "789902e69b73eda013e60445e879ebd126a474fa34c98a9bc1199ca401cd2b00",
+    "sw.js": "16c5c2a7854227367d9fe0dca7eac9252d2724679bb6bc73ee232e6abfe8e42f",
     "NOTICE.txt": "70e9255c2ef2247d5f7eb62ac9136cc56edb137f3923b34f0b6451a5387402aa",
 }
 
 # Public release from the app's README. The normal dist uses the legacy pack.
-# Only pin the public manifest here. Vercel routes the hashed assets to the
-# official host on demand and the upstream reader verifies each SHA-256.
+# Take only the pinned, non-executable data blocks from the public release.
+# The browser never needs a third-party host to open or search the library.
+PORTABLE_URL = "https://pharmacalc.bountifulhornbill2.chatgpt.site/PharmaDesk"
+BLOCKS_SHA256 = "3153922a6fcde6517776f27e835cb0a28be6f819389e79f83481151f36445535"
 LEGACY_PACK = "1d6c3658c742b4097ec9a52b253c858f877ca620407c28e97f6642d824cdc71d"
 PUBLIC_LIBRARY = {
     "catalog": {
@@ -77,12 +83,53 @@ new MutationObserver(() => {
 </script>"""
 
 
-def integrate(page):
+def publish_library(target, portable):
+    """Validate the entire public edition before publishing any drug data."""
+    pairs = re.findall(rb'<script type="application/octet-stream" id="rx-([0-9a-f]{64})">'
+                       rb'([A-Za-z0-9+/=]+)</script>', portable)
+    digest = sha256()
+    for key, data in pairs:
+        digest.update(key + b":" + data + b"\n")
+    if digest.hexdigest() != BLOCKS_SHA256:
+        raise ValueError("Unexpected PharmaCalc public library package")
+    blocks = {key.decode(): data.decode() for key, data in pairs}
+
+    def unpack(info):
+        key, size = info["sha256"], info["size"]
+        name = key + ".json"
+        with ZipFile(BytesIO(base64.b64decode(blocks[key], validate=True))) as archive:
+            if archive.namelist() != [name] or archive.getinfo(name).file_size != size:
+                raise ValueError("Unexpected PharmaCalc record group")
+            raw = archive.read(name)
+        if sha256(raw).hexdigest() != key:
+            raise ValueError("Corrupt PharmaCalc record group")
+        # Keep the catalog URL for users with the previous shell still open.
+        (target / name).write_bytes(raw)
+        return raw
+
+    index = unpack(PUBLIC_LIBRARY["catalog"])
+    for group in json.loads(index)["chunks"]["records"]["files"]:
+        unpack(group)
+    return index, blocks
+
+
+def integrate(page, index, blocks=None):
     legacy = (f'<script id="pharma-database" type="application/octet-stream" '
               f'data-format="gcm" data-sha256="{LEGACY_PACK}"></script>')
+    if blocks is None:
+        info = dict(PUBLIC_LIBRARY, catalogBase64=base64.b64encode(index).decode())
+    else:
+        info = {"catalog": PUBLIC_LIBRARY["catalog"], "inline": True}
     library = (f'<script id="pharma-database" type="application/json" '
                f'data-format="open" data-sha256="{CATALOG}">'
-               + json.dumps(PUBLIC_LIBRARY, separators=(",", ":")) + "</script>")
+               + json.dumps(info, separators=(",", ":")) + "</script>")
+    if blocks is not None:
+        library += "".join(f'<script type="application/octet-stream" id="rx-{key}">{data}</script>'
+                           for key, data in blocks.items())
+        page = page.replace('<link rel="manifest" href="./manifest.webmanifest">'
+                            '<link rel="apple-touch-icon" href="./icon-180.png">', '')
+        page = page.replace('if(location.protocol!=="file:" && "serviceWorker" in navigator) '
+                            'navigator.serviceWorker.register("./sw.js").catch(()=>{});', '')
     # Change UI copy, including translation keys, but preserve the original
     # PharmaDesk model, file formats, device data and clinical calculations.
     for phrase, count in [
@@ -105,7 +152,8 @@ def integrate(page):
         ('children:"Desk"', 'children:"Calc"'),
         ("globalThis.localStorage?.getItem(", "portfolioLanguage("),
         ("<head>", HEAD),
-        ("<body>", "<body>" + BANNER),
+        ("<body>", "<body>" + (BANNER if blocks is None else
+                               BANNER.replace('"/portfolio', '"https://long-pharmadesk.vercel.app/portfolio'))),
     ]:
         if page.count(old) != 1:
             raise ValueError("Check PharmaCalc integration for " + old)
@@ -113,10 +161,10 @@ def integrate(page):
     return page
 
 
-def download(name):
+def download(url):
     for attempt in range(3):
         try:
-            with urlopen(SOURCE + name, timeout=45) as response:
+            with urlopen(url, timeout=45) as response:
                 return response.read()
         except (URLError, TimeoutError):
             if attempt == 2:
@@ -124,15 +172,18 @@ def download(name):
             sleep(1 + attempt)
 
 
-def build(target, source=None):
+def build(target, source=None, portable=None):
     target.mkdir(parents=True, exist_ok=True)
+    index, blocks = publish_library(target, portable.read_bytes() if portable else download(PORTABLE_URL))
 
     def install(name):
-        content = (source / name).read_bytes() if source else download(name)
+        content = (source / name).read_bytes() if source else download(SOURCE + name)
         if sha256(content).hexdigest() != FILES[name]:
             raise ValueError(f"Checksum mismatch for PharmaCalc {name}")
         if name == "index.html":
-            content = integrate(content.decode()).encode()
+            page = content.decode()
+            (target / "day-du.html").write_text(integrate(page, index, blocks), encoding="utf-8")
+            content = integrate(page, index).encode()
         elif name == "manifest.webmanifest":
             manifest = json.loads(content)
             manifest.update(name="PharmaCalc – Tra thuốc và công cụ dược lâm sàng", short_name="PharmaCalc")
@@ -146,13 +197,13 @@ def build(target, source=None):
     # integrated HTML too, so branding and language updates invalidate it.
     worker = target / "sw.js"
     script = worker.read_text(encoding="utf-8")
-    if script.count(LEGACY_PACK) != 1 or script.count("8b3d7f8242c6:") != 1:
+    if script.count(LEGACY_PACK) != 1 or script.count("77aae5bb18e6:") != 1:
         raise ValueError("Check PharmaCalc service worker")
     revision = sha256((target / "index.html").read_bytes() + worker.read_bytes()
                       + (target / "manifest.webmanifest").read_bytes()).hexdigest()[:12]
-    script = script.replace(LEGACY_PACK, "catalog:" + CATALOG).replace("8b3d7f8242c6:", revision + ":")
+    script = script.replace(LEGACY_PACK, "catalog:" + CATALOG).replace("77aae5bb18e6:", revision + ":")
     worker.write_text(script, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+    build(*(Path(arg) for arg in sys.argv[1:]))

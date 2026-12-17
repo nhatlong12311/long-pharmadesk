@@ -1,4 +1,4 @@
-// Run against Vercel or a local server with the public library routes in vercel.json.
+// Run against Vercel or a local server serving the complete portfolio build.
 const assert = require('node:assert/strict');
 const {readFile} = require('node:fs/promises');
 const {chromium} = require(require.resolve('playwright-core', {paths:[__dirname + '/../pharmacount']}));
@@ -47,6 +47,33 @@ async function checkPharmaCalc(page) {
     await page.click('[data-locale=vi]');
     await page.waitForFunction(checkResult, result);
   }
+}
+
+async function checkLibraryFallback(browser) {
+  const page = await browser.newPage({viewport:{width:390,height:854},serviceWorkers:'block'});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  // Reproduce the older WebView and an unavailable catalog request on first visit.
+  await page.addInitScript(() => {
+    delete AbortSignal.prototype.throwIfAborted;
+    delete Array.prototype.at;
+  });
+  await page.route('**/pharmacalc/*.json', route => route.abort());
+  await page.goto(origin + '/pharmacalc/?lang=vi');
+  await page.waitForSelector('.rx-row');
+  assert.match(await page.innerText('.rx-intro'), /1\.825/);
+  await page.click('.pc-intro a');
+  await page.click('dialog[open] #fullLibrary');
+  await page.waitForURL(origin + '/pharmacalc/day-du.html?lang=vi');
+  await page.waitForSelector('.rx-row');
+  assert.match(await page.innerText('.rx-intro'), /1\.825/);
+  await page.fill('.rx-search input','Vancocin');
+  await page.locator('.rx-row').first().click();
+  await page.waitForSelector('.mg-quick');
+  assert.match(await page.innerText('.rx-title h2'), /Vancomycin/i);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log('Embedded catalog and portable monographs passed with JSON requests blocked');
 }
 
 async function checkPickingList(page) {
@@ -176,6 +203,7 @@ async function check(browser, width) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium'});
   try {
     for (const width of [1440,390]) await check(browser, width);
+    await checkLibraryFallback(browser);
   } finally {
     await browser.close();
   }

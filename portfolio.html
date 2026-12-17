@@ -912,6 +912,7 @@ body:has(dialog[open]) {overflow:hidden}
     <p><span data-en="The verification report compares formulas and units with five ICU handbooks and documents unresolved questions.">Báo cáo đối chiếu với năm sổ tay ICU ghi lại cách kiểm tra công thức, đơn vị và các điểm còn cần làm rõ.</span></p>
     <p class="note"><strong><span data-en="Use simulated cases only. Calculations and machine translations have not been clinically validated. Check the 2021 drug information against current references.">Chỉ dùng ca giả lập. Các phép tính và bản dịch máy chưa được thẩm định lâm sàng. Thư viện dùng tài liệu năm 2021, cần đối chiếu với nguồn hiện hành.</span></strong></p>
     <div class="detail-links">
+      <a id="fullLibrary" href="/pharmacalc/day-du.html"><span data-en="Open all 1,825 monographs in one file (22 MB)">Mở trọn bộ 1.825 chuyên luận trong một tệp (22 MB)</span></a>
       <a href="https://github.com/nhatlong12311/PharmaCalc/blob/main/KIEM-TRA-CONG-THUC.md" target="_blank" rel="noopener"><span data-en="Formula review">Đối chiếu công thức</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       <a href="https://github.com/nhatlong12311/PharmaCalc" target="_blank" rel="noopener"><span data-en="Instructions">Hướng dẫn</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
@@ -970,6 +971,7 @@ body:has(dialog[open]) {overflow:hidden}
       link.setAttribute('href',protocolURL + (en() ? '?lang=en' : ''));
     }
     for (const link of calcLinks) link.setAttribute('href', calcURL + '?lang=' + lang);
+    id('fullLibrary').setAttribute('href', calcURL + 'day-du.html?lang=' + lang);
     id('profileURL').search = en() ? '?lang=en' : '';
     document.title = en() ? 'Nguyễn Đăng Nhật Long | ICU Clinical Pharmacist' : pageTitle;
     description.content = en() ?
@@ -1010,7 +1012,7 @@ body:has(dialog[open]) {overflow:hidden}
     if (event.relatedTarget && !$('header').contains(event.relatedTarget)) setMenu(false);
   });
   function highlight() {
-    const link = nav.filter(a => id(a.hash.slice(1)).getBoundingClientRect().top <= $('header').offsetHeight + 90).at(-1);
+    const link = nav.filter(a => id(a.hash.slice(1)).getBoundingClientRect().top <= $('header').offsetHeight + 90).pop();
     const end = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
     const current = !id('profile').hidden && (end && location.hash !== '#future' ? '#contact' : link?.hash);
     for (const a of [...nav, contactButton]) {
