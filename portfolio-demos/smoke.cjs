@@ -1,5 +1,6 @@
 // Open the built Vercel output with a local HTTP server, then pass its origin here.
 const assert = require('node:assert/strict');
+const {readFile} = require('node:fs/promises');
 const {chromium} = require(require.resolve('playwright-core', {paths:[__dirname + '/../pharmacount']}));
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:3000').origin;
 const projects = [
@@ -83,9 +84,10 @@ async function check(browser, width) {
   await page.click('.quick a[href="#tieu-chi"]');
   await page.waitForFunction(() => document.getElementById('jump').value === 'tieu-chi');
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  const file = await page.request.get(await page.locator('a[download]').evaluate(a => a.href));
-  assert.equal(file.status(), 200);
-  assert.equal((await file.body()).subarray(0,5).toString(), '%PDF-');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('a[download]')]);
+  assert.equal(await file.failure(), null);
+  assert.equal(file.suggestedFilename(), 'de-cuong-vancomycin-icu.pdf');
+  assert.equal((await readFile(await file.path())).subarray(0,5).toString(), '%PDF-');
   await page.click('header .return');
   await study.waitFor();
   await page.keyboard.press('Escape');
