@@ -357,7 +357,51 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   await Promise.all([a.close(),b.close()]);
 });
 
-test('phone calculator replaces only loose units and leaves saving to the count confirmation',async()=>{
+test('phone calculator replaces the selected pack and defaults to loose units on a new medicine',async()=>{
+  const p=await phone(390);
+  // Blisters appear before loose units on screen, but follow them in storage.
+  const pack=[{name:'Hộp',factor:30},...item.pack,{name:'Vỉ',factor:10}];
+  const items=[{...item,pack},{...item,pack,id:'002',code:'002',name:'Thuốc khác'}];
+  const calculate=async expression=>{
+    await p.tap('#openCalculator');
+    await p.keyboard.type(expression);
+    await p.tap('#applyCalculator');
+  };
+  const check=async(values,total)=>{
+    assert.deepEqual(await Promise.all([0,1,2].map(i=>p.inputValue('#qty-'+i))),values.map(String));
+    assert.equal(await p.textContent('#actual'),total+' viên');
+  };
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'packs.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#results [data-i="0"]');
+  // The first enabled field already has focus. Tapping it still selects Hộp.
+  await p.tap('#qty-0');
+  await calculate('2+1');
+  await check([3,0,0],90);
+  await p.tap('#qty-1');
+  await calculate('4+3');
+  await check([3,7,0],97);
+  await p.tap('#qty-2');
+  await calculate('6/3');
+  await check([3,7,2],117);
+  await confirmAndReturn(p);
+  await p.tap('#results [data-i="0"]');
+  await calculate('3+1');
+  await check([3,4,2],114);
+  await p.tap('#qty-0');
+  await calculate('3+2');
+  await check([5,4,2],174);
+  await confirmAndReturn(p);
+  await p.tap('#results [data-i="1"]');
+  // Neither the previous selection nor autofocus should redirect this result.
+  await calculate('5+4');
+  await check([0,9,0],9);
+  await p.close();
+});
+
+test('phone calculator replaces selected loose units and leaves saving to the count confirmation',async()=>{
   const p=await phone(320);
   await p.setViewportSize({width:320,height:568});
   // The loose field appears last onscreen, although it is stored before blisters.
@@ -445,6 +489,7 @@ test('signed counts and cleared fields save without sign buttons',async()=>{
   assert.equal(await p.textContent('#actual'),'0 viên');
   await p.fill('#qty-2','-3');
   assert.equal(await p.inputValue('#qty-0'),'0');
+  await p.tap('#qty-1');
   await p.tap('#openCalculator');
   await p.keyboard.type('2-9');
   await p.tap('#applyCalculator');

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=48"></head><body>
+<link rel="stylesheet" href="theme.css?v=49"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -1523,11 +1523,22 @@ $('statusFilter').onchange=applyFinderFilters;
 let savingDraft=null;
 let editorPosition=null, savedNoticeTimer;
 let calculation=null;
+let calculatorField=null;
 function looseIndex(){
  return draftPack.findIndex(pack=>pack.name==='Đơn vị lẻ'&&pack.factor===1);
 }
+function calculatorIndex(){
+ return calculatorField?Number(calculatorField.dataset.n):looseIndex();
+}
+function chooseCalculatorField(input){
+ if(calculatorField===input)return;
+ calculatorField?.removeAttribute('data-calc-target');
+ calculatorField=input;
+ input?.setAttribute('data-calc-target','true');
+ $('openCalculator').disabled=!canCalculate();
+}
 function canCalculate(){
- return !lock&&!state.closedAt&&!draftConflict&&!recoveredDraft&&looseIndex()>=0&&
+ return !lock&&!state.closedAt&&!draftConflict&&!recoveredDraft&&calculatorIndex()>=0&&
   draftItemId===state.items[selected]?.id&&draftScope===countRunScope();
 }
 function updateConfirmButton(){
@@ -1555,16 +1566,17 @@ function renderCalculation({expression,result,value,error}){
  $('calcResult').textContent=result;
  $('calcResult').classList.toggle('long-number',result.length>11);
  const fractional=value===null&&/[\d…]$/.test(expression);
- const message=error||(fractional?'Ô lẻ chỉ nhận số nguyên.':'');
+ const message=error||(fractional?'Ô '+calculation.label+' chỉ nhận số nguyên.':'');
  $('calcHint').textContent=message||calculation.hint;
  $('calcHint').classList.toggle('calc-warning',!!message);
  $('applyCalculator').disabled=value===null;
 }
 $('openCalculator').onclick=()=>{
  if(!canCalculate()||!$('editor').open)return;
- const item=state.items[selected],current=draft[looseIndex()];
- const hint=current&&current!=='0'?'Thay '+current+' '+String(item.unit||'đơn vị').toLowerCase()+' trong ô lẻ':'Nhập kết quả vào ô lẻ';
- calculation={engine:inventoryCalculator.create(),edit:draft,hint};
+ const item=state.items[selected],index=calculatorIndex(),current=draft[index];
+ const label=packLabel(item,draftPack[index].name);
+ const hint=current&&current!=='0'?'Thay số '+current+' trong ô '+label:'Nhập kết quả vào ô '+label;
+ calculation={engine:inventoryCalculator.create(),edit:draft,index,label,hint};
  $('calcDrug').textContent=drugTitle(item);
  // Return focus to the button rather than reopening the phone keyboard.
  $('openCalculator').focus({preventScroll:true});
@@ -1600,7 +1612,7 @@ $('countCalculator').onclose=()=>{
 $('applyCalculator').onclick=()=>{
  if(!calculation||calculation.edit!==draft||!canCalculate()||!$('editor').open||!$('countCalculator').open)return;
  const {value}=calculation.engine.read();
- const input=$('qty-'+looseIndex());
+ const input=$('qty-'+calculation.index);
  if(!Number.isSafeInteger(value)||!input||input.readOnly||input.disabled)return;
  // Follow the same recovery, comparison and confirmation path as manual entry.
  input.value=String(value);
@@ -1629,6 +1641,7 @@ function renderQuantityInputs(item){
  $('setBlisterFactor').hidden=$('setPackFactor').hidden||!isTablet(item);
 }
 function renderEditor(){
+ calculatorField=null;
  const x=state.items[selected];if(!x)return;updateConfirmButton();
  const group=inventoryDashboard.groupName(x);
  $('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;
@@ -1642,13 +1655,15 @@ function renderEditor(){
  inputs.forEach((el,index)=>{
   el.enterKeyHint=index<inputs.length-1?'next':'done';
   el.readOnly=!!recoveredDraft||!!state.closedAt;
+  el.onfocus=()=>chooseCalculatorField(el);
   el.oninput=()=>{
+   chooseCalculatorField(el);
    draft[Number(el.dataset.n)]=countText(el.value);
    revealed=false;markCountEdited();renderCompare();
   };
   // Leave the field empty while editing so a new digit replaces the placeholder.
   el.onblur=()=>{el.value=countText(el.value)};
-  el.onclick=()=>{if(el.value==='0')el.select()};
+  el.onclick=()=>{chooseCalculatorField(el);if(el.value==='0')el.select()};
   el.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();const next=inputs[index+1];if(next){next.focus();next.select()}else $('confirm').focus()}};
  });
  renderCountConflict();renderCompare();
@@ -1936,6 +1951,8 @@ function focusCountQuantity(){
  const first=$('quantityInputs').querySelector('input:not(:disabled)');
  if(first){first.focus({preventScroll:true});first.select()}
  else $('drugTitle').focus();
+ // Automatic focus is for typing. Only a deliberate selection redirects the calculator.
+ chooseCalculatorField(null);
 }
 function renderReview(){
  renderNxtReview();

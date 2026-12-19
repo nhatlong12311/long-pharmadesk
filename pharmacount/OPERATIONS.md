@@ -71,7 +71,7 @@ Nút **Xem thành viên đã được mời** đọc quyền của đợt đang 
 1. Đăng nhập bằng email được mời và chọn **Mở** bên cạnh tên đợt đang kiểm. Nếu dùng liên kết khách, nhập tên để vào đợt.
 2. Chọn khu/kệ hoặc tìm theo tên thuốc.
 3. Chọn đúng thuốc để mở bảng đếm. Kiểm tra lô, hạn dùng và quy cách trước khi đếm.
-4. Nhập số hộp, vỉ và đơn vị lẻ. Ô đếm để trống được tính là 0. Nếu dùng **Máy tính**, bấm **=** để tính tiếp từ kết quả hoặc **Nhập** để điền vào ô lẻ.
+4. Nhập số hộp, vỉ và đơn vị lẻ. Ô đếm để trống được tính là 0. Chọn ô cần điền rồi mở **Máy tính**. Bấm **=** để tính tiếp hoặc **Nhập** để điền kết quả vào ô đã chọn. Nếu chưa chọn ô nào, kết quả vào **Đơn vị lẻ**.
 5. Xem **Số bạn đếm** và bấm **Xác nhận đã đếm**.
 6. Khi bảng đếm tự đóng, kiểm tra thông báo đã lưu **trên máy chủ** rồi chọn thuốc tiếp theo. Nếu lưu lỗi, bảng vẫn mở để bạn kiểm tra và thử lại.
 7. Nếu có bản nhập chưa lưu, đọc thông báo trước khi rời thuốc. Bản khôi phục từ tab vẫn phải được xem lại và xác nhận.
