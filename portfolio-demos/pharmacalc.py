@@ -14,7 +14,7 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 REVISION = "79dd19baa140aa27b14279805498d55d5219ee78"
-SOURCE = f"https://raw.githubusercontent.com/nhatlong12311/PharmaCalc/{REVISION}/dist/"
+REPO = "https://raw.githubusercontent.com/nhatlong12311/PharmaCalc/"
 FILES = {
     "index.html": "a69ea34f301eeedb6318324ec9e6b40fe4c18372061b929fc3aa881b1ec089d7",
     "icon-180.png": "2623517fb7aea219a9cc6a52ab2f8f9e67a699dc17cffd3f02210e5ad2e8239d",
@@ -109,8 +109,15 @@ def publish_library(target, portable):
         return raw
 
     index = unpack(PUBLIC_LIBRARY["catalog"])
-    for group in json.loads(index)["chunks"]["records"]["files"]:
-        unpack(group)
+    catalog = json.loads(index)
+    count = 0
+    for group in catalog["chunks"]["records"]["files"]:
+        records = json.loads(unpack(group))
+        if not all(isinstance(sections, list) and sections for sections in records):
+            raise ValueError("Empty PharmaCalc monograph")
+        count += len(records)
+    if count != len(catalog["records"]) or count < 1825:
+        raise ValueError("Incomplete PharmaCalc public library")
     return index, blocks
 
 
@@ -133,20 +140,17 @@ def integrate(page, index, blocks=None):
                             'navigator.serviceWorker.register("./sw.js").catch(()=>{});', '')
     # Change UI copy, including translation keys, but preserve the original
     # PharmaDesk model, file formats, device data and clinical calculations.
-    for phrase, count in [
-        ("dùng PharmaDesk.", 1),
-        ("ứng dụng PharmaDesk.", 2),
-        ("the PharmaDesk tab or app.", 1),
-        ("PharmaDesk không tự gửi", 4),
-        ("PharmaDesk does not send", 2),
-        ("khỏi PharmaDesk trên", 2),
-        ("from PharmaDesk on", 1),
+    for phrase in [
+        "dùng PharmaDesk.",
+        "ứng dụng PharmaDesk.",
+        "the PharmaDesk tab or app.",
+        "PharmaDesk không tự gửi",
+        "PharmaDesk does not send",
+        "khỏi PharmaDesk trên",
+        "from PharmaDesk on",
     ]:
-        if page.count(phrase) != count:
-            raise ValueError("Check PharmaCalc branding for " + phrase)
         page = page.replace(phrase, phrase.replace("PharmaDesk", "PharmaCalc"))
     for old, new in [
-        (legacy, library),
         ("On the web, sign in with the same ChatGPT account to sync your pins and order.",
          "This edition saves your pins and their order in this browser."),
         ("Trên web, đăng nhập cùng tài khoản ChatGPT để đồng bộ mã công cụ và thứ tự ghim.",
@@ -154,6 +158,12 @@ def integrate(page, index, blocks=None):
         ("Đồng bộ tùy chọn", "Đồng bộ tùy chọn trên ChatGPT Sites"),
         ("Trang web sử dụng ChatGPT Sites để xác thực và dịch vụ lưu trữ của Sites.",
          "Bản trên portfolio không dùng dịch vụ đăng nhập và đồng bộ của ChatGPT Sites."),
+    ]:
+        page = page.replace(old, new)
+    # Only the actual integration points are mandatory. Changes to optional
+    # help text or to the number of translated labels must not block a release.
+    for old, new in [
+        (legacy, library),
         ("globalThis.localStorage?.getItem(", "portfolioLanguage("),
     ]:
         if page.count(old) != 1:
@@ -167,24 +177,46 @@ def integrate(page, index, blocks=None):
     return shell.replace("<head>", "<head>" + HEAD).replace("<body>", "<body>" + BANNER) + root + app
 
 
-def download(url):
-    for attempt in range(3):
+def latest():
+    """The release branch only moves after both editions pass browser tests."""
+    with urlopen(REPO + "portfolio-release/release.json", timeout=5) as response:
+        release = json.loads(response.read(4096))
+    for key in ("revision", "source"):
+        if not re.fullmatch("[0-9a-f]{40}", release[key]):
+            raise ValueError("Invalid PharmaCalc revision")
+    hashes = release["files"]
+    if set(hashes) != set(FILES) or not all(re.fullmatch("[0-9a-f]{64}", h) for h in hashes.values()):
+        raise ValueError("Invalid PharmaCalc distribution")
+    return release
+
+
+def download(url, attempts=3, timeout=45):
+    for attempt in range(attempts):
         try:
-            with urlopen(url, timeout=45) as response:
+            with urlopen(url, timeout=timeout) as response:
                 return response.read()
         except (URLError, TimeoutError):
-            if attempt == 2:
+            if attempt + 1 == attempts:
                 raise
             sleep(1 + attempt)
 
 
-def build(target, source=None, portable=None):
+def build(target, source=None, portable=None, *, release=None, live=False):
     target.mkdir(parents=True, exist_ok=True)
     index, blocks = publish_library(target, portable.read_bytes() if portable else download(PORTABLE_URL))
 
+    hashes = release["files"] if release else FILES
+    revision = release["revision"] if release else REVISION
+    base = f"{REPO}{revision}/dist/"
+
     def install(name):
-        content = (source / name).read_bytes() if source else download(SOURCE + name)
-        if sha256(content).hexdigest() != FILES[name]:
+        if source:
+            content = (source / name).read_bytes()
+        elif live:
+            content = download(base + name, attempts=1, timeout=15)
+        else:
+            content = download(base + name)
+        if sha256(content).hexdigest() != hashes[name]:
             raise ValueError(f"Checksum mismatch for PharmaCalc {name}")
         if name == "index.html":
             page = content.decode()
@@ -206,10 +238,10 @@ def build(target, source=None, portable=None):
     cache_key = re.compile(r"const cacheName = prefix \+ '[0-9a-f]{12}:' \+ handbookHash;")
     if script.count(LEGACY_PACK) != 1 or len(cache_key.findall(script)) != 1:
         raise ValueError("Check PharmaCalc service worker")
-    revision = sha256((target / "index.html").read_bytes() + worker.read_bytes()
+    cache_id = sha256((target / "index.html").read_bytes() + worker.read_bytes()
                       + (target / "manifest.webmanifest").read_bytes()).hexdigest()[:12]
     script = script.replace(LEGACY_PACK, "catalog:" + CATALOG)
-    script = cache_key.sub(f"const cacheName = prefix + '{revision}:' + handbookHash;", script)
+    script = cache_key.sub(f"const cacheName = prefix + '{cache_id}:' + handbookHash;", script)
     worker.write_text(script, encoding="utf-8")
 
 

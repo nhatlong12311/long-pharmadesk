@@ -5,7 +5,8 @@ import shutil
 import subprocess
 import sys
 
-from pharmacalc import build as build_pharmacalc
+import json
+import pharmacalc
 
 HERE = Path(__file__).resolve().parent
 
@@ -25,7 +26,22 @@ def build(output):
         shutil.copyfile(HERE / name / "index.html", folder / "index.html")
     subprocess.run([sys.executable, str(HERE / "kiem-ke" / "build_demo.py"),
                     str(demos / "kiem-ke")], check=True)
-    build_pharmacalc(output / "pharmacalc")
+    # Keep an independent last-known-good copy in every Vercel deployment.
+    # The digest-addressed drug JSON stays static at the original paths.
+    folder = output / "pharmacalc"
+    try:
+        release = pharmacalc.latest()
+        pharmacalc.build(folder, release=release)
+    except Exception as error:
+        print("Using the pinned PharmaCalc snapshot:", error, flush=True)
+        pharmacalc.build(folder)
+        release = {"source": pharmacalc.REVISION, "revision": pharmacalc.REVISION,
+                   "files": pharmacalc.FILES}
+    snapshot = folder / "snapshot"
+    snapshot.mkdir(exist_ok=True)
+    for name in (*pharmacalc.FILES, "day-du.html"):
+        shutil.copyfile(folder / name, snapshot / name)
+    (snapshot / "release.json").write_text(json.dumps(release), encoding="utf-8")
 
 
 if __name__ == "__main__":

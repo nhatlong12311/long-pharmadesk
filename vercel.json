@@ -5,6 +5,11 @@
   "buildCommand": "python3.12 web/build.py dist-vercel --server && python3.12 portfolio-demos/build.py dist-vercel",
   "outputDirectory": "dist-vercel",
   "functions": {
+    "api/calc.py": {
+      "maxDuration": 60,
+      "includeFiles": "{portfolio-demos/pharmacalc.py,dist-vercel/pharmacalc/snapshot/**}",
+      "excludeFiles": "{tests/**,docs/**,dist-vercel/demos/**,dist-vercel/pharmacalc/*.json}"
+    },
     "api/clinical.py": {
       "maxDuration": 60,
       "includeFiles": "{abcven.py,adr.py,common.py,tdm.py,ttt.py,ABC_VEN/**,ADR/**,TUONG_TAC/**}",
@@ -24,6 +29,7 @@
     {"source": "/portfolio", "destination": "/portfolio.html"},
     {"source": "/pharmacalc/:digest([a-f0-9]{64}).:part([0-9]+).bin", "destination": "https://pharmacalc.bountifulhornbill2.chatgpt.site/:digest.:part.bin"},
     {"source": "/pharmacalc/PharmaDesk.html", "destination": "/pharmacalc/day-du.html"},
+    {"source": "/pharmacalc/current/:asset", "destination": "/api/calc?asset=:asset"},
     {"source": "/api/:path*", "destination": "/api/clinical?_clinical_path=:path*"}
   ]
 }
