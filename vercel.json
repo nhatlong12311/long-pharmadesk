@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "python3.12 -m pip --version || dnf install -y python3.12 python3.12-pip",
-  "buildCommand": "python3.12 web/build.py dist-vercel --server && python3.12 portfolio-demos/build.py dist-vercel",
+  "buildCommand": "python3.12 web/build.py dist-vercel --server && python3.12 portfolio-demos/build.py dist-vercel --live",
   "outputDirectory": "dist-vercel",
   "functions": {
     "api/calc.py": {
@@ -16,20 +16,12 @@
       "excludeFiles": "{dist-vercel/**,tests/**,docs/**}"
     }
   },
-  "headers": [
-    {
-      "source": "/pharmacalc/PharmaDesk.html",
-      "headers": [
-        {"key": "Content-Disposition", "value": "attachment; filename=\"PharmaCalc.html\""},
-        {"key": "X-Content-Type-Options", "value": "nosniff"}
-      ]
-    }
-  ],
   "rewrites": [
     {"source": "/portfolio", "destination": "/portfolio.html"},
     {"source": "/pharmacalc/:digest([a-f0-9]{64}).:part([0-9]+).bin", "destination": "https://pharmacalc.bountifulhornbill2.chatgpt.site/:digest.:part.bin"},
-    {"source": "/pharmacalc/PharmaDesk.html", "destination": "/pharmacalc/day-du.html"},
-    {"source": "/pharmacalc/current/:asset", "destination": "/api/calc?asset=:asset"},
+    {"source": "/pharmacalc", "destination": "/api/calc?asset=index.html"},
+    {"source": "/pharmacalc/", "destination": "/api/calc?asset=index.html"},
+    {"source": "/pharmacalc/:asset(day-du\\.html|PharmaDesk\\.html|index\\.html|sw\\.js|icon-180\\.png|icon-192\\.png|icon-512\\.png|manifest\\.webmanifest|NOTICE\\.txt|version)", "destination": "/api/calc?asset=:asset"},
     {"source": "/api/:path*", "destination": "/api/clinical?_clinical_path=:path*"}
   ]
 }

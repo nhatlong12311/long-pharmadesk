@@ -898,7 +898,7 @@ body:has(dialog[open]) {overflow:hidden}
     <h2 id="calc-title">PharmaCalc</h2>
   </div>
   <div class="detail-body">
-    <a class="run" href="/pharmacalc/day-du.html"><span data-en="Open full app (42 MB)">Mở bản đầy đủ (42 MB)</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="run" href="/pharmacalc/day-du.html"><span><span data-en="Open full app">Mở bản đầy đủ</span> (<span class="calc-size">42 MB</span>)</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <p><span data-en="I built PharmaCalc to bring the formulas, clinical scores and drug information that clinical pharmacists use every day together in one free app. You can switch between Vietnamese and English without losing your calculations.">Tôi xây dựng PharmaCalc để tập hợp các công thức, thang điểm và thông tin thuốc mà dược sĩ lâm sàng cần hằng ngày. Ứng dụng miễn phí cho mọi người. Bạn có thể đổi giữa tiếng Việt và tiếng Anh mà vẫn giữ kết quả đang xem.</span></p>
     <h3><span data-en="Drug lookup and calculators">Tra cứu và tính toán</span></h3>
     <p><span data-en="Search by drug name on the home screen. Pin the tools you use most and arrange them in any order. This browser remembers your list.">Bạn có thể tìm thuốc ngay trên trang chủ, ghim các công cụ thường dùng và sắp xếp theo ý mình. Trình duyệt sẽ lưu thứ tự ghim trên thiết bị này.</span></p>
@@ -915,7 +915,7 @@ body:has(dialog[open]) {overflow:hidden}
     <p><span data-en="The verification report compares formulas and units with five ICU handbooks and documents unresolved questions.">Báo cáo đối chiếu với năm sổ tay ICU ghi lại cách kiểm tra công thức, đơn vị và các điểm còn cần làm rõ.</span></p>
     <p class="note"><strong><span data-en="Use simulated cases only. Calculations and machine translations have not been clinically validated. Check the 2021 drug information against current references.">Chỉ dùng ca giả lập. Các phép tính và bản dịch máy chưa được thẩm định lâm sàng. Thư viện dùng tài liệu năm 2021, cần đối chiếu với nguồn hiện hành.</span></strong></p>
     <div class="detail-links">
-      <a href="/pharmacalc/PharmaDesk.html" download="PharmaCalc.html"><span data-en="Download for offline use (42 MB)">Tải bản ngoại tuyến (42 MB)</span></a>
+      <a href="/pharmacalc/PharmaDesk.html" download="PharmaCalc.html"><span><span data-en="Download for offline use">Tải bản ngoại tuyến</span> (<span class="calc-size">42 MB</span>)</span></a>
       <a href="https://github.com/nhatlong12311/PharmaCalc/blob/main/KIEM-TRA-CONG-THUC.md" target="_blank" rel="noopener"><span data-en="Formula review">Đối chiếu công thức</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       <a href="https://github.com/nhatlong12311/PharmaCalc" target="_blank" rel="noopener"><span data-en="Instructions">Hướng dẫn</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
@@ -1048,6 +1048,21 @@ body:has(dialog[open]) {overflow:hidden}
     });
   }
 
+  let checkedSize = false;
+  async function updateCalcSize() {
+    if (checkedSize) return;
+    try {
+      const url = new URL('/pharmacalc/version', calcLinks[0].href);
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const {bytes} = await response.json();
+      if (!Number.isSafeInteger(bytes) || bytes <= 0) return;
+      const size = Math.ceil(bytes / 1000000) + ' MB';
+      for (const label of all('dialog.calc .calc-size')) label.textContent = size;
+      checkedSize = true;
+    } catch { /* Keep the size estimate when offline. */ }
+  }
+
   // Preserve legacy hash links and initialise the personal workspace only on request.
   const cardFor = key => $('.card a[href="#' + key + '"]');
   function route() {
@@ -1068,6 +1083,7 @@ body:has(dialog[open]) {overflow:hidden}
         link.scrollIntoView({block:'center',behavior:'instant'});
       }
       modal.showModal();
+      if (key === 'pharmacalc') updateCalcSize();
       modal.scrollTop = 0;
     }
     if (switching || (key === 'clinical-tools' && !modal)) {

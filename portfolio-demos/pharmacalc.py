@@ -203,7 +203,16 @@ def download(url, attempts=3, timeout=45):
 
 def build(target, source=None, portable=None, *, release=None, live=False):
     target.mkdir(parents=True, exist_ok=True)
-    index, blocks = publish_library(target, portable.read_bytes() if portable else download(PORTABLE_URL))
+    if portable:
+        index, blocks = publish_library(target, portable.read_bytes())
+    else:
+        try:
+            index, blocks = publish_library(target, download(PORTABLE_URL, attempts=2, timeout=25))
+        except (URLError, TimeoutError, ValueError):
+            # The previous deployment contains the identical public blocks.
+            # Verify every digest again and never run scripts from either host.
+            backup = "https://long-pharmadesk.vercel.app/pharmacalc/snapshot/day-du.html"
+            index, blocks = publish_library(target, download(backup))
 
     hashes = release["files"] if release else FILES
     revision = release["revision"] if release else REVISION

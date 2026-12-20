@@ -1,17 +1,17 @@
 """Vercel-only static apps linked by the personal portfolio."""
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
-import json
 import pharmacalc
 
 HERE = Path(__file__).resolve().parent
 
 
-def build(output):
+def build(output, live=False):
     output.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(HERE / "portfolio-long.jpg", output / "portfolio-long.jpg")
     protocol = "de-cuong-vancomycin"
@@ -39,10 +39,13 @@ def build(output):
                    "files": pharmacalc.FILES}
     snapshot = folder / "snapshot"
     snapshot.mkdir(exist_ok=True)
-    for name in (*pharmacalc.FILES, "day-du.html"):
-        shutil.copyfile(folder / name, snapshot / name)
+    if live:
+        # Vercel serves matching static paths before rewrites. Only the small
+        # digest-addressed records stay at the root of /pharmacalc/.
+        for name in (*pharmacalc.FILES, "day-du.html"):
+            (folder / name).replace(snapshot / name)
     (snapshot / "release.json").write_text(json.dumps(release), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    build(Path(sys.argv[1]), live="--live" in sys.argv[2:])

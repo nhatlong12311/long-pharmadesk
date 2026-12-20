@@ -73,7 +73,7 @@ def serve(path=""):
     download = name == "PharmaDesk.html"
     if download:
         name = "day-du.html"
-    if name not in ASSETS:
+    if name not in ASSETS and name != "version":
         abort(404)
     source, assets = current()
     headers = {
@@ -81,6 +81,11 @@ def serve(path=""):
         "Cache-Control": "public, max-age=0, must-revalidate",
         "Vercel-CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=60",
     }
+    if name == "version":
+        full = assets["day-du.html"]
+        length = full.stat().st_size if isinstance(full, Path) else len(full)
+        return Response(json.dumps({"source": source, "bytes": length}),
+                        headers=headers, content_type="application/json")
     if download:
         headers["Content-Disposition"] = 'attachment; filename="PharmaCalc.html"'
     return Response(stream(assets[name]), headers=headers, content_type=TYPES[Path(name).suffix])
