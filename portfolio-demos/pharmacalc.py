@@ -13,15 +13,15 @@ from urllib.error import URLError
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-REVISION = "fb687b536076b65767426a91f34813f74021b93a"
+REVISION = "79dd19baa140aa27b14279805498d55d5219ee78"
 SOURCE = f"https://raw.githubusercontent.com/nhatlong12311/PharmaCalc/{REVISION}/dist/"
 FILES = {
-    "index.html": "989f0bd4aa0d706e276b1a9ff85fbb361f3e06ab32cb239821389ce3c2597f1b",
-    "icon-180.png": "d37e10f26f4e721528b6bfe9d741ce06a84a4920f918f4a8a74f8b39ba8fa9d7",
-    "icon-192.png": "947b22bd0a0c60bc56f832d979fa10372c57f9493befff518af6e4db29d7023f",
-    "icon-512.png": "757d47ad9524611bf15e9b6df3e451b18ed7d9cc9ef691272420e854f6cd3e63",
-    "manifest.webmanifest": "8af7109c175d84ccf6d772d919499c1d08fe75ca8c168856d54088b97193d53b",
-    "sw.js": "16c5c2a7854227367d9fe0dca7eac9252d2724679bb6bc73ee232e6abfe8e42f",
+    "index.html": "a69ea34f301eeedb6318324ec9e6b40fe4c18372061b929fc3aa881b1ec089d7",
+    "icon-180.png": "2623517fb7aea219a9cc6a52ab2f8f9e67a699dc17cffd3f02210e5ad2e8239d",
+    "icon-192.png": "f2c958a7046cd01f0b0e0e997e58196fe943f78a698fde0f6eadaf884fe72278",
+    "icon-512.png": "e52ef52fa7021e32a8ba4d2dfe6259a3eabe98066c5fe1a0c1ab6e8af60890cf",
+    "manifest.webmanifest": "89ce059269b07169788d04bbd7047be8e300bb2eb8f3f96eb6b151f6032f5bed",
+    "sw.js": "bd7cce34cd77dc14efd7129b7cd46484dde804bdc8a3f79fabd1dec35b6eff06",
     "NOTICE.txt": "70e9255c2ef2247d5f7eb62ac9136cc56edb137f3923b34f0b6451a5387402aa",
 }
 
@@ -53,7 +53,7 @@ CATALOG = PUBLIC_LIBRARY["catalog"]["sha256"]
 
 # A portfolio link sets the initial language for this visit only. Direct visits
 # use the app's preference. The app itself handles manual changes and storage.
-HEAD = """<head><script>
+HEAD = """<script>
 if (location.pathname.endsWith("/pharmacalc")) {
   history.replaceState(history.state, "", location.pathname + "/" + location.search + location.hash);
 }
@@ -134,9 +134,6 @@ def integrate(page, index, blocks=None):
     # Change UI copy, including translation keys, but preserve the original
     # PharmaDesk model, file formats, device data and clinical calculations.
     for phrase, count in [
-        ("PharmaDesk ·", 3),  # static title and both runtime titles
-        ('"aria-label":"PharmaDesk"', 1),
-        ('children:["PharmaDesk ",', 1),
         ("dùng PharmaDesk.", 1),
         ("ứng dụng PharmaDesk.", 2),
         ("the PharmaDesk tab or app.", 1),
@@ -150,15 +147,24 @@ def integrate(page, index, blocks=None):
         page = page.replace(phrase, phrase.replace("PharmaDesk", "PharmaCalc"))
     for old, new in [
         (legacy, library),
-        ('children:"Desk"', 'children:"Calc"'),
+        ("On the web, sign in with the same ChatGPT account to sync your pins and order.",
+         "This edition saves your pins and their order in this browser."),
+        ("Trên web, đăng nhập cùng tài khoản ChatGPT để đồng bộ mã công cụ và thứ tự ghim.",
+         "Bản này lưu danh sách và thứ tự ghim trong trình duyệt trên thiết bị của bạn."),
+        ("Đồng bộ tùy chọn", "Đồng bộ tùy chọn trên ChatGPT Sites"),
+        ("Trang web sử dụng ChatGPT Sites để xác thực và dịch vụ lưu trữ của Sites.",
+         "Bản trên portfolio không dùng dịch vụ đăng nhập và đồng bộ của ChatGPT Sites."),
         ("globalThis.localStorage?.getItem(", "portfolioLanguage("),
-        ("<head>", HEAD),
-        ("<body>", "<body>" + BANNER),
     ]:
         if page.count(old) != 1:
             raise ValueError("Check PharmaCalc integration for " + old)
         page = page.replace(old, new)
-    return page
+    # The ICU simulations contain their own HTML documents, including head
+    # and body tags. Insert the portfolio controls in the outer shell only.
+    shell, root, app = page.partition('<div id="app"></div>')
+    if not root or shell.count("<head>") != 1 or shell.count("<body>") != 1:
+        raise ValueError("Check PharmaCalc document shell")
+    return shell.replace("<head>", "<head>" + HEAD).replace("<body>", "<body>" + BANNER) + root + app
 
 
 def download(url):
@@ -197,11 +203,13 @@ def build(target, source=None, portable=None):
     # integrated HTML too, so branding and language updates invalidate it.
     worker = target / "sw.js"
     script = worker.read_text(encoding="utf-8")
-    if script.count(LEGACY_PACK) != 1 or script.count("77aae5bb18e6:") != 1:
+    cache_key = re.compile(r"const cacheName = prefix \+ '[0-9a-f]{12}:' \+ handbookHash;")
+    if script.count(LEGACY_PACK) != 1 or len(cache_key.findall(script)) != 1:
         raise ValueError("Check PharmaCalc service worker")
     revision = sha256((target / "index.html").read_bytes() + worker.read_bytes()
                       + (target / "manifest.webmanifest").read_bytes()).hexdigest()[:12]
-    script = script.replace(LEGACY_PACK, "catalog:" + CATALOG).replace("77aae5bb18e6:", revision + ":")
+    script = script.replace(LEGACY_PACK, "catalog:" + CATALOG)
+    script = cache_key.sub(f"const cacheName = prefix + '{revision}:' + handbookHash;", script)
     worker.write_text(script, encoding="utf-8")
 
 

@@ -12,12 +12,27 @@ const projects = [
   ['/demos/kiem-ke-tt/', 'Kiểm kê hằng ngày', 'pharmacy-schedule'],
 ];
 
+async function openLibrary(page, count) {
+  const stats = page.locator('.library-stats button').first();
+  await stats.getByText(count, {exact:true}).waitFor();
+  await stats.click();
+  await page.waitForSelector('.rx-row');
+  assert((await page.innerText('.rx-intro')).includes(count));
+}
+
 async function checkPharmaCalc(page) {
   await page.waitForSelector('html[lang=en] [data-locale=en][aria-pressed=true]');
   assert.equal(await page.title(), 'PharmaCalc · Drug library and clinical pharmacy tools');
   assert.match(await page.innerText('.pc-intro'), /Not clinically validated/);
   assert.equal(await page.getAttribute('.pc-intro a', 'href'), '/portfolio?lang=en#pharmacalc');
-  assert.match(await page.innerText('.rx-intro'), /1,825/);
+  await page.click('.manage-pins');
+  await page.click('.add-pins');
+  await page.click('.picker-choice[data-pin-toggle="crcl"]');
+  await page.click('.finish-pins');
+  await page.locator('[data-pin-id="crcl"] [data-grab]').press('Home');
+  await page.reload();
+  await page.waitForSelector('.pinned-list [data-pin-id="crcl"]:first-child');
+  await openLibrary(page, '1,825');
   await page.fill('.rx-search input', 'Vancocin');
   await page.locator('.rx-row').filter({hasText:'Vancomycin'}).first().click();
   await page.locator('.mg-quick-tools .mg-all').click();
@@ -31,14 +46,20 @@ async function checkPharmaCalc(page) {
   assert.equal(await page.getAttribute('.oe-composer .oe-ask', 'referrerpolicy'), 'no-referrer');
   await page.keyboard.press('Escape');
   await page.click('[data-locale=vi]');
-  await page.waitForSelector('html[lang=vi] [aria-label="Mở sổ tay ICU"]');
+  const icu = page.locator('html[lang=vi] .lab-dock').getByRole('button', {name:'Sổ tay ICU'});
+  await icu.waitFor();
   assert.equal(await page.title(), 'PharmaCalc · Tra thuốc và công cụ dược lâm sàng');
   assert.match(await page.innerText('.pc-intro'), /Chưa thẩm định lâm sàng/);
-  await page.click('[aria-label="Mở sổ tay ICU"]');
+  await icu.click();
+  await page.waitForSelector('.icu-drawer[open] .shortcut-ibcc');
+  assert.match(await page.innerText('.shortcut-learning'), /86 ca mô phỏng/);
+  assert.match(await page.innerText('.shortcut-pcc'), /PulmCritCare/);
   assert.match(await page.innerText('body'), /Thang điểm lâm sàng/);
   await page.keyboard.press('Escape');
   for (const [tab, result] of [['crcl','54,7'],['tdm','523,7'],['colistin','54,666']]) {
-    await page.click('nav a[href="#' + tab + '"]');
+    await page.click('.lab-plus');
+    await page.locator('.launcher-row').filter({has: page.locator('[data-pin-toggle="' + tab + '"]')}).locator('.pin-link').first().click();
+    await page.waitForSelector('.page-' + tab);
     await page.locator('button').filter({hasText:'Dùng ví dụ'}).first().click();
     await page.locator('button[type="submit"], form button.primary, button.calc-btn').first().click();
     const checkResult = value => document.querySelector('main').innerText.includes(value);
@@ -61,13 +82,11 @@ async function checkLibraryFallback(browser) {
   });
   await page.route('**/pharmacalc/*.json', route => route.abort());
   await page.goto(origin + '/pharmacalc/?lang=vi');
-  await page.waitForSelector('.rx-row');
-  assert.match(await page.innerText('.rx-intro'), /1\.825/);
+  await openLibrary(page, '1.825');
   await page.click('.pc-intro a');
   await page.click('dialog[open][data-project="pharmacalc"] a.run');
   await page.waitForURL(origin + fullApp + '?lang=vi');
-  await page.waitForSelector('.rx-row');
-  assert.match(await page.innerText('.rx-intro'), /1\.825/);
+  await openLibrary(page, '1.825');
   await page.fill('.rx-search input','Vancocin');
   await page.locator('.rx-row').first().click();
   await page.waitForSelector('.mg-quick');
