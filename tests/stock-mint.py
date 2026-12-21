@@ -105,14 +105,15 @@ def check(browser, root):
     session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     page.wait_for_function("y=>scrollY>y+80 && window.swipeFinished", arg=before, timeout=5000)
     expect(modal).to_be_hidden()
-    assert calls == ["stockDay"]
-    assert dates_read == [date]
+    assert calls == ["stockDay", "stockDay"]
+    expect(card.locator(".prior-mobile")).to_have_text("Khớp")
+    assert dates_read == [date, prior]
 
     card.locator(".open-count").tap()
     expect(page.locator("#title")).to_have_text("Kiểm kê thuốc")
     expect(page.locator(".count-identity")).to_contain_text("Thuốc 0")
     expect(page.locator(".count-prior .matched")).to_have_text("Khớp")
-    assert dates_read == [date, prior]  # Load history only when the editor opens.
+    assert dates_read == [date, prior]  # The editor reuses the previous day.
     expect(page.locator("#stockEditor .tt-footer button:visible")).to_have_count(2)
     expect(page.locator(".count-helper")).to_contain_text("Tồn gốc 500")
     preview = page.locator(".count-preview strong")

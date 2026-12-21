@@ -100,6 +100,7 @@ function renderDay(date,data){
   if(data.unchanged || (data.version && revision===data.version && displayedDay===date && closedDay===!!data.closed)){
     showStatus();
     if(notesChanged){renderCards();if(closedDay)renderPrintReport();}
+    else if(catalog.length)refreshPriorLabels(date);
     return;
   }
   const {rows,closed}=data;
@@ -602,8 +603,8 @@ function makeCard(r){
   const icon=unitIcons.get(key(r.unit))||'box';
   const marker=part('span','drug-symbol '+icon);
   marker.append(rowIcon(icon));
-  const identity=part('div','drug-identity');
-  identity.append(name,part('span','unit',r.unit+(codes.length?' · '+codes.join(', '):'')));
+  const identity=part('div','drug-identity drug-label');
+  identity.append(name,part('small','prior-mobile'),part('span','unit',r.unit+(codes.length?' · '+codes.join(', '):'')));
   heading.append(marker,identity);
   if(note)heading.append(part('small','card-note',note));
   if(r.main_known===false || r.incoming>0){
@@ -636,13 +637,15 @@ function makeCard(r){
   const outcome=part('div','outcome');
   outcome.append(badge);
   if(r.report_stale && status==='pending')outcome.append(part('small','stale',warning));
+  outcome.append(part('small','prior-result'));
   line.append(outcome);
 
   const actions=part('div','drug-actions');
   const button=part('button','note-button'+(note?' has-note':''));
   button.type='button';button.title=note||'Ghi chú';
-  button.setAttribute('aria-label','Ghi chú cho '+r.name);
-  button.append(rowIcon('note'));
+  button.setAttribute('aria-label','Ghi chú cho '+r.name+(note?' · '+note:''));
+  button.setAttribute('aria-haspopup','dialog');
+  button.append(rowIcon('note'),part('span','note-content',note||'Ghi chú'));
   button.onclick=()=>openNote(r);
   actions.append(button);
   if(!closedDay){
@@ -677,6 +680,7 @@ function renderCards(){
   if(list.childElementCount)items.append(list);
   el('stockFilters').hidden=!catalog.length;
   updateSummary();
+  if(catalog.length)refreshPriorLabels(displayedDay);
   filterRows();
 }
 el('sortName').onclick=()=>{
@@ -796,38 +800,72 @@ function field(label,type,value=''){
 }
 // Reuse a pending request and keep open days only for one refresh interval.
 let previousDay;
-function previousStock(day){
-  if(previousDay?.day===day && Date.now()<previousDay.expires)return previousDay.promise;
-  const entry={day,expires:Infinity};
+function precedingDate(date){
+  const prior=new Date(date+'T12:00:00Z');
+  prior.setUTCDate(prior.getUTCDate()-1);
+  return prior.toISOString().slice(0,10);
+}
+function previousStock(date){
+  const cached=previousDay?.day===date?previousDay:null;
+  if(cached && Date.now()<cached.expires)return cached.promise;
+  const entry={day:date,expires:Infinity};
   previousDay=entry;
-  entry.promise=api('/api/stockDay',{day}).then(data=>{
-    if(!data.closed)entry.expires=Date.now()+15000;
-    return data;
+  entry.promise=api('/api/stockDay',{day:date,knownVersion:cached?.version}).then(data=>{
+    if(data.unchanged && cached?.rows){
+      entry.rows=cached.rows;
+      entry.version=cached.version;
+      entry.closed=cached.closed;
+    }else{
+      entry.rows=new Map();
+      for(const r of data.rows){
+        const {delta}=countedStock({...r,total_only:usesTotalOnly(r)},date);
+        if(delta==null || r.report_stale)continue;
+        const shortText=delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+fmt(Math.abs(delta));
+        entry.rows.set(String(r.id),{
+          shortText,
+          state:delta===0?'matched':delta>0?'surplus':'shortage',
+          text:delta===0?shortText:shortText+' '+r.unit
+        });
+      }
+      entry.version=data.version;
+      entry.closed=data.closed;
+    }
+    entry.expires=Date.now()+(entry.closed?60000:15000);
+    return entry.rows;
   }).catch(error=>{entry.expires=0;throw error;});
   return entry.promise;
 }
-function previousDate(date){
-  const previous=new Date(date+'T12:00:00Z');
-  previous.setUTCDate(previous.getUTCDate()-1);
-  return previous.toISOString().slice(0,10);
-}
-function previousDelta(row,date){
-  if(!row || row.report_stale)return null;
-  return countedStock({...row,total_only:usesTotalOnly(row)},date).delta;
+async function refreshPriorLabels(date){
+  const prior=precedingDate(date);
+  const request=previousStock(prior);
+  const rows=await request.catch(()=>null);
+  if(displayedDay!==date || day.value!==date || request!==previousDay?.promise)return;
+  const isToday=date===todayVN();
+  for(const card of el('items').children){
+    const label=card.querySelector('.prior-result');
+    const previous=rows?.get(card.dataset.id);
+    const mobile=card.querySelector('.prior-mobile');
+    const shortText=previous?.shortText??'';
+    if(mobile.textContent!==shortText){
+      mobile.textContent=shortText;
+      if(shortText)mobile.setAttribute('aria-label','Hôm trước · '+shortText);
+      else mobile.removeAttribute('aria-label');
+    }
+    const result=previous?.text;
+    const text=!result?'':isToday?'Hôm qua '+result[0].toLowerCase()+result.slice(1):dateVN(prior)+' · '+result;
+    if(label.textContent!==text)label.textContent=text;
+  }
 }
 async function showPrevious(drug,date,line){
-  const day=previousDate(date);
+  const prior=precedingDate(date);
   const badge=part('b','reconciliation pending','Đang tải…');
-  line.title=dateVN(day);
+  line.title=dateVN(prior);
   line.append(part('span','','Chênh lệch hôm trước'),badge);
   try{
-    const data=await previousStock(day);
-    const r=data.rows.find(row=>row.id===drug.id);
-    const delta=previousDelta(r,day);
-    if(delta==null){badge.textContent='Chưa đủ số liệu';return;}
-    const status=delta===0?'matched':delta>0?'surplus':'shortage';
-    badge.className='reconciliation '+status;
-    badge.replaceChildren(rowIcon(status),delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+fmt(Math.abs(delta))+' '+r.unit);
+    const result=(await previousStock(prior)).get(String(drug.id));
+    if(!result){badge.textContent='Chưa đủ số liệu';return;}
+    badge.className='reconciliation '+result.state;
+    badge.replaceChildren(rowIcon(result.state),result.text);
   }catch{badge.textContent='Chưa tải được';}
 }
 async function openNote(r){
