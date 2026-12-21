@@ -56,7 +56,7 @@ gate = gate.replace("<body>", '<body class="tt-gate">').replace(
 )
 assets = (
     "tt-theme.css", "tt-mint.css", "tt-dialog.css", "client.js", "stock.js", "stock-files.js",
-    "art/mark.svg", "art/kit.svg", "art/clip.svg", "art/scale.svg",
+    "art/mark.svg", "art/desk-mark.svg", "art/kit.svg", "art/clip.svg", "art/scale.svg",
     "type/latin.woff2", "type/latin-ext.woff2", "type/vietnamese.woff2", "type/LICENSE.txt",
 )
 for name in assets:

@@ -13,6 +13,7 @@ def check(browser, root):
     closed = False
     rows = []
     calls = []
+    dates_read = []
     errors = []
     for i in range(24):
         rows.append(dict(id=str(i), name=f"Thuốc {i}", code=f"TEST.{i}", unit="Ống",
@@ -41,8 +42,15 @@ def check(browser, root):
             closed = True
         else:
             assert action == "stockDay"
+            dates_read.append(data["payload"]["day"])
         if data["payload"]["day"] == prior:
-            return route.fulfill(json=dict(rows=[dict(rows[0], day=prior)], closed=True))
+            return route.fulfill(json=dict(rows=[
+                dict(rows[0], day=prior),
+                dict(rows[1], day=prior, shelf=10, ending=445),
+                dict(rows[2], day=prior, shelf=10, ending=418),
+                dict(rows[3], day=prior, shelf=10, ending=450),
+                dict(rows[4], day=prior, shelf=10, ending=None),
+            ], closed=True))
         return route.fulfill(json=dict(rows=rows, version="v2" if closed else "v1", closed=closed))
 
     page = browser.new_page(viewport=dict(width=390, height=844), is_mobile=True,
@@ -51,12 +59,29 @@ def check(browser, root):
     page.route("**/*", serve)
     page.add_init_script("sessionStorage.setItem('kiem-ke-tt.ward-session.v1','test')")
     page.goto("https://test.invalid/kiem-ke-tt/index.html?day=" + date)
+    expect(page.locator(".summary > *")).to_have_count(3)
     expect(page.locator("#count")).to_have_text("20")
     expect(page.locator("#todo")).to_have_text("4")
     expect(page.locator("#diff")).to_have_text("1")
     expect(page.locator("#items>div")).to_have_count(len(rows))
+    # Reuse the existing controls on resize, including the selected day.
+    expect(page.locator(".hero #day")).to_have_value(date)
+    page.set_viewport_size(dict(width=1280, height=850))
+    expect(page.locator(".day-head #day")).to_have_value(date)
+    expect(page.locator(".day-head #dayState")).to_have_text("Đang kiểm")
+    expect(page.locator(".day-head #closeDay")).to_be_visible()
+    expect(page.locator(".stock-finder #listTitle")).to_be_visible()
+    expect(page.locator(".summary > *")).to_have_count(3)
+    page.set_viewport_size(dict(width=390, height=844))
+    expect(page.locator(".hero #day")).to_have_value(date)
+    expect(page.locator(".tt-catalog #closeDay")).to_be_visible()
+    expect(page.locator("#items .pending")).to_have_count(4)
+    expect(page.locator("#items .pending .ico").first).to_be_visible()
+    expect(page.locator("#items .mobile-unit").nth(1)).to_be_visible()
+    expect(page.locator("#items .caption").nth(2)).to_have_text("Thực tế")
     page.evaluate("document.fonts.ready")
     card = page.locator("#items>div").first
+    assert card.bounding_box()["height"] < 82
     card.evaluate("row=>row.scrollIntoView({block:'center'})")
     box = card.bounding_box()
     modal = page.locator("#stockEditor")
@@ -81,11 +106,13 @@ def check(browser, root):
     page.wait_for_function("y=>scrollY>y+80 && window.swipeFinished", arg=before, timeout=5000)
     expect(modal).to_be_hidden()
     assert calls == ["stockDay"]
+    assert dates_read == [date]
 
     card.locator(".open-count").tap()
     expect(page.locator("#title")).to_have_text("Kiểm kê thuốc")
     expect(page.locator(".count-identity")).to_contain_text("Thuốc 0")
     expect(page.locator(".count-prior .matched")).to_have_text("Khớp")
+    assert dates_read == [date, prior]  # Load history only when the editor opens.
     expect(page.locator("#stockEditor .tt-footer button:visible")).to_have_count(2)
     expect(page.locator(".count-helper")).to_contain_text("Tồn gốc 500")
     preview = page.locator(".count-preview strong")
@@ -115,6 +142,11 @@ def check(browser, root):
     expect(page.locator("#reportRows tr")).to_have_count(len(rows))
     for i in (1, 2, 3, 4, 5):
         expect(page.locator("#reportRows tr").nth(i).locator("td").nth(1)).to_have_text("0" if i == 5 else "—")
+    page.set_viewport_size(dict(width=1280, height=850))
+    expect(page.locator(".day-head #dayState")).to_have_text("Đã chốt")
+    expect(page.locator(".day-head #excelDay")).to_be_visible()
+    page.set_viewport_size(dict(width=390, height=844))
+    expect(page.locator(".tt-catalog #excelDay")).to_be_visible()
     page.emulate_media(media="print")
     expect(page.locator(".mint-frame")).to_be_hidden()
     expect(page.locator("#printReport")).to_be_visible()

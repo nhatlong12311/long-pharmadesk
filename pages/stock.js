@@ -560,6 +560,8 @@ function updateSummary(){
   el('more').textContent=loaded?more+' thừa':'';
   el('continue').textContent=done===total && total?'Đã kiểm đủ':closedDay?'Xem thuốc':'Kiểm tiếp';
   el('listTitle').textContent=closedDay?'Phiếu đã chốt':'Danh sách thuốc';
+  el('dayState').hidden=!loaded;
+  el('dayState').textContent=closedDay?'Đã chốt':!done?'Chưa kiểm':done===total?'Đã kiểm đủ':'Đang kiểm';
   el('dateText').textContent=(day.value===todayVN()?'Hôm nay, ':'')+dateVN(day.value);
   for(const button of document.querySelectorAll('[data-show]'))button.disabled=!total;
   if(loaded)recentDays.set(displayedDay,done+'/'+total+' đã kiểm'+(closedDay?' · Đã chốt':''));
@@ -574,6 +576,10 @@ function part(tag,style,text){
   return node;
 }
 const fmt=value=>value==null?'—':value.toLocaleString('vi-VN');
+const unitIcons=new Map([
+  ['lo','vial'],['ong','ampoule'],['vien','tablet'],['chai','bottle'],
+  ['bom tiem','syringe'],['tui','bag']
+]);
 function makeCard(r){
   const {shelf,total,delta}=countedStock(r,day.value);
   const status=shelf==null?'pending':delta==null?'waiting':delta===0?'matched':delta<0?'shortage':'surplus';
@@ -593,7 +599,12 @@ function makeCard(r){
     name.onclick=()=>edit(r);
   }
   heading.title=codes.length?'STT '+codes.join(', '):'Chưa có mã STT';
-  heading.append(name,part('span','unit',' · '+r.unit));
+  const icon=unitIcons.get(key(r.unit))||'box';
+  const marker=part('span','drug-symbol '+icon);
+  marker.append(rowIcon(icon));
+  const identity=part('div','drug-identity');
+  identity.append(name,part('span','unit',r.unit+(codes.length?' · '+codes.join(', '):'')));
+  heading.append(marker,identity);
   if(note)heading.append(part('small','card-note',note));
   if(r.main_known===false || r.incoming>0){
     const received=fmt(r.incoming)+' '+r.unit;
@@ -795,17 +806,24 @@ function previousStock(day){
   }).catch(error=>{entry.expires=0;throw error;});
   return entry.promise;
 }
-async function showPrevious(drug,date,line){
+function previousDate(date){
   const previous=new Date(date+'T12:00:00Z');
   previous.setUTCDate(previous.getUTCDate()-1);
-  const day=previous.toISOString().slice(0,10);
+  return previous.toISOString().slice(0,10);
+}
+function previousDelta(row,date){
+  if(!row || row.report_stale)return null;
+  return countedStock({...row,total_only:usesTotalOnly(row)},date).delta;
+}
+async function showPrevious(drug,date,line){
+  const day=previousDate(date);
   const badge=part('b','reconciliation pending','Đang tải…');
   line.title=dateVN(day);
   line.append(part('span','','Chênh lệch hôm trước'),badge);
   try{
     const data=await previousStock(day);
     const r=data.rows.find(row=>row.id===drug.id);
-    const delta=r && countedStock({...r,total_only:usesTotalOnly(r)},day).delta;
+    const delta=previousDelta(r,day);
     if(delta==null){badge.textContent='Chưa đủ số liệu';return;}
     const status=delta===0?'matched':delta>0?'surplus':'shortage';
     badge.className='reconciliation '+status;
@@ -1689,6 +1707,7 @@ function filterRows(){
     button.setAttribute('aria-pressed',String(activeFilter===button.dataset.filter));
   }
   el('columns').hidden=!visible;
+  el('listCount').textContent=lines.length?(visible===lines.length?visible:visible+' / '+lines.length):'';
   el('tail').textContent=visible?visible+' / '+lines.length+' thuốc':'';
   el('noMatches').hidden=!lines.length || !!visible;
   if(!el('noMatches').hidden){
@@ -1717,6 +1736,33 @@ for(const button of filterButtons){
     updateFinder();
   };
 }
+// Keep one date picker and one set of actions across screen sizes.
+const wideDay=matchMedia('(min-width:800px)');
+function positionDayControls(){
+  const frame=el('kiem-ke'), header=frame.querySelector('.day-head');
+  const title=frame.querySelector('h1'), date=day.closest('.date');
+  const actions=el('closeDay').closest('.list-actions');
+  const listTitle=el('listTitle').closest('.list-title');
+  if(wideDay.matches){
+    header.querySelector('.day-info').prepend(title);
+    header.querySelector('.day-meta').prepend(date);
+    frame.querySelector('.stock-finder').prepend(listTitle);
+    header.append(actions);
+  }else{
+    frame.querySelector('.hero').prepend(title);
+    frame.querySelector('.numbers').after(date);
+    actions.prepend(listTitle);
+    frame.querySelector('.tt-catalog').prepend(actions);
+  }
+}
+wideDay.addEventListener('change',positionDayControls);
+positionDayControls();
+
+el('foldNav').onclick=()=>{
+  const folded=el('kiem-ke').classList.toggle('folded');
+  el('foldNav').setAttribute('aria-expanded',String(!folded));
+  el('foldNav').setAttribute('aria-label',folded?'Mở rộng thanh bên':'Thu gọn thanh bên');
+};
 el('countLink').onclick=el('clearFilters').onclick=()=>showList('all');
 el('search').oninput=updateFinder;
 el('search').onkeydown=event=>{
