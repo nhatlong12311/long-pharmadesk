@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=49"></head><body>
+<link rel="stylesheet" href="theme.css?v=50"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -29,7 +29,7 @@
   </section>
   <section class="workspace-card workspace-overview" aria-labelledby="workspaceSummaryTitle">
     <div class="workspace-card-heading"><h2 id="workspaceSummaryTitle">Thông tin đợt</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
-    <div class="workspace-catalog-summary"><span>DM kiểm kê</span><p title="Số dòng thuốc/lô trong danh mục kiểm kê"><strong id="workspaceRows">0</strong> thuốc <span class="workspace-summary-dot">·</span> <span id="workspaceGroups">0</span> khu</p></div>
+    <div class="workspace-catalog-summary"><span>DM kiểm kê</span><p title="Số dòng thuốc/lô trong danh mục kiểm kê"><strong id="workspaceRows">0</strong> thuốc <span class="workspace-summary-dot">·</span> <span id="workspaceGroups">0</span> nhóm</p></div>
     <div class="workspace-last-entry"><div class="workspace-saved-time"><span>Lưu gần nhất</span><time id="workspaceSavedTime">—</time><span id="workspaceSavedDate"></span></div><p id="workspaceSavedPerson" class="workspace-saved-person">Chưa có lượt lưu</p><p id="workspaceSavedDrug" class="workspace-saved-drug"></p></div>
     <div class="workspace-status"><span id="mode" role="status">Cục bộ</span><span class="run-actions"><span id="workspaceRunState">Chưa bắt đầu</span><span id="finalizeControls" class="hidden"><button id="finalizeRun" type="button">Chốt kiểm kê</button></span></span></div>
   </section>
@@ -42,14 +42,14 @@
     <div class="dashboard-center">
       <button type="button" class="secondary" id="manageRuns" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt kiểm kê</button>
       <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
-    <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 khu</small><div id="metricAll" hidden></div></div>
+    <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 nhóm</small><div id="metricAll" hidden></div></div>
     <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
     <div class="overview-metric"><span>Còn lại</span><b id="sLeft">0</b><small id="sLeftNote">0% danh mục</small><div id="metricLeft" hidden></div></div>
     <div class="overview-metric metric-attention"><span>Lệch NXT</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập NXT</small><div id="metricDiff" hidden></div></div>
   </div>
       <section class="orbit-overview" id="dashboardProgress" aria-labelledby="orbitTitle">
         <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm theo tên thuốc…"><button class="secondary" type="submit">Tìm</button></form></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
-        <div class="orbit-actions"><p class="muted" id="areaHelp">Mỗi sheet có thuốc là một nhóm kiểm kê</p><button id="startCatalog" type="button" class="hidden">+ Nhập danh mục</button><button id="openCount" type="button">Tiếp tục kiểm đếm <span aria-hidden="true">→</span></button></div>
+        <div class="orbit-actions"><p class="muted" id="areaHelp">Phân nhóm theo mã dược</p><button id="startCatalog" type="button" class="hidden">+ Nhập danh mục</button><button id="openCount" type="button">Tiếp tục kiểm đếm <span aria-hidden="true">→</span></button></div>
         <div class="orbit-map" id="orbitMap">
           <div class="orbit-guide" aria-hidden="true"></div>
           <div class="progress-ring" id="progressRing" role="progressbar" aria-label="Tiến độ kiểm kê toàn đợt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -61,7 +61,7 @@
       </section>
       <section class="activity-section" aria-labelledby="activityTitle">
         <div class="section-heading"><div><p class="eyebrow">NHỊP KIỂM KÊ</p><h2 id="activityTitle">Cập nhật kiểm đếm</h2></div><span id="activityStatus" class="status-pill" role="status">Lưu trên thiết bị</span></div>
-        <div class="activity-toolbar"><label class="sr-only" for="activityArea">Lọc cập nhật theo nhóm / sheet</label><select id="activityArea"><option value="">Tất cả nhóm</option></select><button id="refreshActivity" class="text-button" type="button">Làm mới</button></div>
+        <div class="activity-toolbar"><label class="sr-only" for="activityArea">Lọc cập nhật theo nhóm thuốc</label><select id="activityArea"><option value="">Tất cả nhóm</option></select><button id="refreshActivity" class="text-button" type="button">Làm mới</button></div>
         <p id="activityNotice" class="muted"></p><div id="activityViewport" class="activity-viewport" tabindex="0" role="region" aria-label="Dòng thời gian kiểm đếm, cuộn ngang để xem các lượt lưu"><ol id="activityTimeline" class="activity-timeline" aria-label="Các lần lưu số đếm, từ cũ đến mới"></ol></div>
         <div class="activity-footer"><p class="activity-footnote">Đã lưu · Mới nhất bên phải</p><div class="activity-scroll-controls"><button id="previousActivity" class="icon-button" type="button" aria-label="Xem các lượt lưu cũ hơn" aria-controls="activityViewport">←</button><button id="nextActivity" class="icon-button" type="button" aria-label="Xem các lượt lưu mới hơn" aria-controls="activityViewport">→</button></div></div>
       </section>
@@ -78,7 +78,7 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Danh sách thuốc cần kiểm kê, chia khu theo từng sheet.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Danh sách thuốc cần kiểm kê, phân nhóm theo mã dược.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -89,11 +89,18 @@
         <button class="secondary" id="mergePacks">Ghép thông tin thuốc và quy cách</button><p id="packInfo" class="muted"></p><button id="downloadPackIssues" class="secondary" disabled>Xuất danh sách quy cách cần rà soát</button>
       </section>
     </div>
-    <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p></div>
+    <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p><div id="setupStockRow" class="stock-option" hidden>
+ <label><input id="setupStock" type="checkbox" role="switch"><span>Hiện tồn máy và chênh lệch<small id="setupStockScope"></small></span></label>
+ <button id="setupStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo NXT</button>
+</div></div>
   </div></details>
 </section>
 <section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
-<input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="count-filters"><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
+<input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="count-filters"><select aria-label="Lọc theo nhóm thuốc" id="groupFilter" hidden><option value="">Tất cả nhóm</option></select><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><div id="countStockRow" class="stock-option" hidden>
+ <label><input id="countStock" type="checkbox" role="switch"><span>Hiện tồn máy và chênh lệch<small id="countStockScope"></small></span></label>
+ <button id="countStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo NXT</button>
+</div>
+<p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p>
 <p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p>
 <div id="quantityInputs" class="grid"></div>
@@ -106,7 +113,7 @@
   Máy tính
  </button>
  <div id="teamTotal" hidden></div>
- <div id="comparison" class="muted"></div>
+ <div id="comparison" class="muted" role="status" aria-atomic="true"></div>
 </div>
 <div class="row count-actions"><button id="confirm" type="button">Xác nhận đã đếm</button><button class="secondary" id="closeCount" type="button">Đóng</button><p class="muted" id="saveState" role="status" aria-live="polite"></p></div>
 <div class="row pack-actions"><small id="packSummary"></small><button id="setPackFactor" class="secondary" type="button">Đổi hộp</button><button id="setBlisterFactor" class="secondary" type="button">Đổi vỉ</button></div>
@@ -159,7 +166,7 @@
 <section id="review" class="tab">
 <div class="card" id="nxtPanel">
  <h2>Đối chiếu nhập–xuất–tồn</h2>
- <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. PharmaCount so cột tồn cuối với tổng đã đếm của cả nhóm. Báo cáo NXT được lưu trên trình duyệt này.</p>
+ <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. PharmaCount so cột tồn cuối với tổng đã đếm của cả nhóm. File NXT được lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
  <div class="nxt-tools">
   <div><label for="nxtFile">File NXT (.xlsx, .xls, .csv)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
   <button id="nxtImport" type="button">Nhập file NXT</button>
@@ -237,8 +244,9 @@
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=2"></script>
-<script src="dashboard.js?v=5"></script>
+<script src="nxt.js?v=3"></script>
+<script src="groups.js?v=1"></script>
+<script src="dashboard.js?v=6"></script>
 <script src="storage.js?v=2"></script>
 <script src="calculator.js?v=2"></script>
 <script src="catalog.js?v=1"></script>
@@ -436,7 +444,7 @@ $('dashboardSearch').onsubmit=event=>{
  event.preventDefault();
  $('quickSearch').value=$('dashboardSearchText').value;
 
- $('shelfFilter').value='';
+ $('shelfFilter').value='';$('groupFilter').value='';
  $('statusFilter').value='';
  show('count',true);
  $('quickSearch').focus();
@@ -449,7 +457,7 @@ const dashboardNumber=value=>Number(value).toLocaleString('vi-VN');
 function openDashboardItem(index,query=''){
  if(!state.items[index])return;
  if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
- $('quickSearch').value=query;$('statusFilter').value='';$('shelfFilter').value='';
+ $('quickSearch').value=query;$('statusFilter').value='';$('shelfFilter').value='';$('groupFilter').value='';
  show('count',true);
  if(!openCountItem(index))return false;
  focusCountQuantity();
@@ -457,8 +465,8 @@ function openDashboardItem(index,query=''){
 }
 function renderShelfChart(groups){
  const key=JSON.stringify(groups);
- $('orbitTitle').textContent=groups.length?groups.length+' khu kiểm kê':'Tiến độ toàn danh mục';
- $('areaHelp').textContent=groups.length?'Chọn khu để mở danh sách thuốc':'Các khu lấy từ sheet trong danh mục';
+ $('orbitTitle').textContent=groups.length?groups.length+' nhóm kiểm kê':'Tiến độ toàn danh mục';
+ $('areaHelp').textContent=groups.length?'Chọn nhóm để mở danh sách thuốc':'Phân nhóm theo mã dược';
  if(key===shelfChartKey)return;
  shelfChartKey=key;
  const container=$('shelfProgress'),focused=document.activeElement?.dataset.group;
@@ -475,13 +483,19 @@ function renderShelfChart(groups){
   button.style.setProperty('--area-row',Math.floor(position/2)+1);
   button.classList.toggle('area-complete',group.done===group.total);
   button.setAttribute('aria-label',group.name+' · '+group.done+'/'+group.total+' dòng đã kiểm. Mở kiểm đếm nhóm này.');
-  button.innerHTML='<span class="area-name">'+safe(group.name)+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+'/'+dashboardNumber(group.total)+'</span>';
+  const [number,title]=group.name.split(' · ');
+  const label=globalThis.pharmaGroups&&title?'<small>'+safe(number)+'</small> '+safe(title):safe(group.name);
+  button.innerHTML='<span class="area-name">'+label+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+'/'+dashboardNumber(group.total)+'</span>';
   button.onclick=()=>{
-   $('quickSearch').value='';$('statusFilter').value='';$('shelfFilter').value='';
+   $('quickSearch').value='';$('statusFilter').value='';$('shelfFilter').value='';$('groupFilter').value='';
    show('count',true);
-   const filter=$('shelfFilter');
-   filter.add(new Option(group.name,'group:'+group.name));
-   filter.value='group:'+group.name;renderResults();
+   if(globalThis.pharmaGroups)$('groupFilter').value=group.name;
+   else {
+    const filter=$('shelfFilter');
+    filter.add(new Option(group.name,'group:'+group.name));
+    filter.value='group:'+group.name;
+   }
+   renderResults();
    if(visibleItemIndices.length)openCountItem(visibleItemIndices[0]);
   };
   container.append(button);
@@ -511,13 +525,13 @@ function renderStats(){
  $('openCount').classList.toggle('hidden',needsCatalog);$('openCount').disabled=!total;
  $('openCount').firstChild.textContent=state.closedAt?'Xem kết quả kiểm kê ':done&&done===total?'Xem lại số đếm ':done?'Tiếp tục kiểm đếm ':'Bắt đầu kiểm đếm ';
  $('sAll').textContent=dashboardNumber(total);$('sDone').textContent=dashboardNumber(done);$('sLeft').textContent=dashboardNumber(left);
- $('sShelfNote').textContent=areas.length+' khu';$('sDoneNote').textContent=percent+'%';
+ $('sShelfNote').textContent=areas.length+' nhóm';$('sDoneNote').textContent=percent+'%';
  $('sLeftNote').textContent=total?'chưa đếm':'chưa nhập';
  $('dashboardRunStatus').textContent=state.closedAt?'Đã chốt đợt':!total?'Chưa bắt đầu':done===total?'Đã kiểm đủ':done?'Đang kiểm kê':'Sẵn sàng';
  $('dashboardRunStatus').dataset.state=state.closedAt||done===total&&total?'complete':'neutral';
  renderShelfChart(areas);
  const areaSelect=$('activityArea'),previous=areaSelect.value;
- const options='<option value="">Tất cả khu</option>'+areas.map(area=>'<option value="'+safe(area.name)+'">'+safe(area.name)+'</option>').join('');
+ const options='<option value="">Tất cả nhóm</option>'+areas.map(area=>'<option value="'+safe(area.name)+'">'+safe(area.name)+'</option>').join('');
  if(areaSelect.innerHTML!==options){areaSelect.innerHTML=options;areaSelect.value=areas.some(area=>area.name===previous)?previous:''}
  if(document.activeElement!==$('sessionName'))$('sessionName').value=state.name;
  $('sessionId').textContent=state.sessionId?'Mã đợt: '+state.sessionId:'Dữ liệu trên thiết bị này';
@@ -775,7 +789,7 @@ function parseRows(rows){
  return rows.map((r,i)=>{
   const read=rowFields(r);
   const name=read(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên']);
-  const code=read(['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']);
+  const code=read(['Mã dược','Mã thuốc','Mã hàng','Mã sản phẩm','Mã'],true,true);
   if(!String(name).trim()&&!String(code).trim())return null;
   const lot=read(['Số lô','Lô','Batch']);
   const expiry=read(['Hạn dùng','HSD','Ngày hết hạn']);
@@ -830,7 +844,7 @@ function importRows(rows){
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+x.name,x.code,x.lot&&'Lô '+x.lot,
-   'tồn '+(x.stock===null?'chưa có':x.stock),x.sourceSheet&&'nhóm '+x.sourceSheet,x.shelf!==x.sourceSheet&&x.shelf,
+   'tồn '+(x.stock===null?'chưa có':x.stock),globalThis.pharmaGroups?.name(x.code),x.sourceSheet&&'sheet '+x.sourceSheet,x.shelf!==x.sourceSheet&&x.shelf,
    box?packLabel(x,'Hộp').toLowerCase()+' ×'+box.factor:'chưa có hệ số hộp'].filter(Boolean).join(' | ');
  }).join('\n');
  if(!confirm('XEM TRƯỚC '+Math.min(items.length,20)+'/'+items.length+' DÒNG\n'+summary+'\n\n'+preview+'\n\n'+(!hasStock?'Danh mục không có tồn máy; KHÔNG tự kết luận chênh lệch.\n':'')+duplicateWarning+'\nKiểm tra mã, lô, tồn và hệ số quy đổi. Tiếp tục nhập?'))return;
@@ -866,7 +880,7 @@ $('importBtn').onclick=async()=>{
    if(header>=0){
     const headers=grid[header],labels=headers.map(label),next=grid[header+1]||[];
     const column=names=>labels.findIndex(value=>names.includes(value));
-    const code=column(codeLabels),name=labels.findIndex(nameLabel);
+    const code=labels.includes('ma duoc')?labels.indexOf('ma duoc'):column(codeLabels),name=labels.findIndex(nameLabel);
     const unit=column(['dvt','don vi tinh','don vi']),lot=column(['so lo','lo','batch']);
     const expiry=column(['han dung','hsd','ngay het han']),shelf=column(['vi tri ke','vi tri','ke','location']);
     const whole=next.findIndex(value=>/(?:^| )chan$/.test(label(value)));
@@ -1279,6 +1293,148 @@ async function loadCountHistory(older=false){
 $('refreshHistory').onclick=()=>loadCountHistory();
 $('olderHistory').onclick=()=>loadCountHistory(true);
 let visibleItemIndices=[];
+// A null setting keeps counts blind. The owner shares only matched closing
+// balances and inventory row IDs, never the original report or unmatched rows.
+let stockWrite=null, stockEpoch=0;
+function canSetStock(run){
+ return run.items.length>0&&!run.closedAt&&(run.source==='local'||
+  !!(user?.id&&!user.is_anonymous&&run.ownerId===user.id));
+}
+function stockGroups(run,report){
+ if(!report)return [];
+ // Reuse the report's code, lot, overlap and unit checks without depending
+ // on whether the shelves have been counted yet.
+ const placeholders=Object.fromEntries(run.items.map(x=>[x.id,{actual:0}]));
+ return inventoryNxt.compare(report.rows,run.items,placeholders)
+  .filter(row=>row.actual!==null&&Number.isFinite(row.amount))
+  .map(row=>({ids:row.matches.map(x=>x.id),amount:row.amount}));
+}
+const stockControls=['countStock','setupStock'];
+function renderStockControls(){
+ const active=Array.isArray(state.countStock);
+ const shared=state.source==='cloud';
+ const missing=active&&!state.countStock.length&&!state.items.some(item=>item.stock!=null);
+ for(const id of stockControls){
+  const field=$(id);
+  $(id+'Row').hidden=!canSetStock(state);
+  field.checked=active;
+  field.disabled=stockWrite===state;
+  $(id+'Scope').textContent=stockWrite===state?'Đang lưu…':shared?'Cho cả nhóm':'';
+  $(id+'Help').hidden=!missing;
+ }
+}
+async function saveStockSetting(run,groups){
+ if(state!==run||stockWrite===run||!canSetStock(run))return;
+ const connection=client,account=user?.id;
+ stockWrite=run;
+ stockEpoch++;
+ renderStockControls();
+ try{
+  if(run.source==='local')await commitLocalState({...run,countStock:groups},run);
+  else{
+   const {data,error}=await cloudRequest(connection.from('inventory_sessions')
+    .update({count_stock:groups}).eq('id',run.sessionId).is('closed_at',null)
+    .select('count_stock').single());
+   if(state!==run||connection!==client||account!==user?.id)return;
+   if(error||!data||Array.isArray(data.count_stock)!==Array.isArray(groups))
+    throw Error('Chưa xác nhận được cài đặt của đợt. Bấm Cập nhật và thử lại.');
+   run.countStock=data.count_stock;
+  }
+ }finally{
+  stockEpoch++;
+  if(stockWrite===run)stockWrite=null;
+  if(state===run){
+   renderStockControls();renderResults();
+   if(state.items[selected])renderCompare();
+  }
+ }
+}
+for(const id of stockControls){
+ $(id).onchange=async event=>{
+  const run=state,enable=event.currentTarget.checked;
+  renderStockControls();
+  if(!canSetStock(run)||stockWrite===run)return;
+  try{
+   const groups=enable?stockGroups(run,readNxt(run)):null;
+   if(enable&&run.source==='cloud'&&!confirm('Hiện tồn máy và chênh lệch cho mọi người trong đợt này, kể cả khách?'+
+     (groups.length?'\nChia sẻ '+groups.length+' số tồn cuối đã ghép từ báo cáo NXT trên máy này. Không gửi file gốc.':'')))return;
+   await saveStockSetting(run,groups);
+  }catch(error){if(state===run)alert(error.message)}
+ };
+ $(id+'Help').onclick=()=>$('openNxtReport').click();
+}
+
+// Resolve a shared NXT group once per snapshot. Never compare a whole-lot
+// target with only one of several shelves or treat an uncounted shelf as zero.
+let stockByItem=new Map();
+function buildStockIndex(run){
+ const map=new Map();
+ const validIds=new Set(run.items.map(item=>item.id));
+ for(const group of run.countStock){
+  if(!Array.isArray(group?.ids)||!group.ids.length||!Number.isFinite(group.amount)
+   ||group.ids.some(id=>!validIds.has(id))||new Set(group.ids).size!==group.ids.length)continue;
+  const row={amount:group.amount,size:group.ids.length,total:0n,missing:0};
+  for(const id of group.ids){
+   const count=run.counts[id];
+   if(Number.isSafeInteger(count?.actual))row.total+=BigInt(count.actual);
+   else row.missing++;
+   map.set(id,row);
+  }
+ }
+ return map;
+}
+function stockComparison(index,preview){
+ const item=state.items[index],saved=latest(index),group=stockByItem.get(item.id);
+ const stock=group?group.amount:item.stock;
+ if(!Number.isFinite(stock))return null;
+ const label=group?'Tồn NXT'+(group.size>1?' · '+group.size+' dòng':''):'Tồn máy';
+ const result={stock:stock.toLocaleString('vi-VN',{maximumFractionDigits:9}),label,
+  text:'Chưa kiểm',tone:'waiting',total:null};
+ const hasSaved=Number.isSafeInteger(saved?.actual);
+ let actual=hasSaved?saved.actual:null;
+ if(preview){
+  if(!preview.valid||draftConflict){
+   result.text=draftConflict?'Cần cập nhật':'Số chưa hợp lệ';
+   return result;
+  }
+  // One latest contribution per person. Editing replaces only mine.
+  const mine=saved?.own?sum(item,saved.own.values):0;
+  actual=state.source==='cloud'?Number(BigInt(actual??0)-BigInt(mine)+BigInt(preview.personal)):preview.personal;
+ }
+ if(!Number.isSafeInteger(actual)){
+  if(actual!==null)result.text='Vượt giới hạn';
+  return result;
+ }
+ if(group&&group.size>1){
+  const missing=group.missing-(hasSaved?0:1);
+  if(missing>0){result.text='Còn '+missing+' dòng chưa kiểm';return result}
+  actual=Number(group.total-BigInt(saved?.actual??0)+BigInt(actual));
+ }
+ if(!Number.isSafeInteger(actual)){result.text='Vượt giới hạn';return result}
+ const delta=Number.isSafeInteger(stock)?BigInt(actual)-BigInt(stock):Number((actual-stock).toFixed(9));
+ result.total=actual;
+ result.tone=!delta?'match':delta>0?'over':'under';
+ result.text=!delta?'Khớp (0)':(delta>0?'Thừa +':'Thiếu ')+delta.toLocaleString('vi-VN',{maximumFractionDigits:9});
+ return result;
+}
+function stockLine(index){
+ const row=stockComparison(index);
+ if(!row)return '<small class="stock-line muted">Chưa có tồn máy</small>';
+ return '<small class="stock-line"><span>'+row.label+' <b>'+row.stock+'</b></span>'+
+  (latest(index)?'<b class="stock-delta '+row.tone+'">'+row.text+'</b>':'')+'</small>';
+}
+function renderLiveComparison(personal,valid){
+ const editing=countDraftEdited&&!draftConfirmed&&!state.closedAt;
+ const row=stockComparison(selected,editing?{personal,valid}:null);
+ if(!row){$('comparison').textContent='Chưa có tồn máy để đối chiếu.';return}
+ const grouped=stockByItem.get(state.items[selected].id)?.size>1;
+ const projected=row.total!==null&&(grouped||(editing&&state.source==='cloud'));
+ $('comparison').innerHTML='<div class="stock-values"><div>'+row.label+'<strong>'+row.stock+'</strong></div>'+
+  '<div>Chênh lệch<strong class="stock-delta '+row.tone+'">'+row.text+'</strong></div></div>'+
+  (projected?'<small>'+(grouped?'Tổng các dòng':'Tổng nhóm')+(editing?' dự tính':'')+
+   ' <b>'+row.total.toLocaleString('vi-VN')+'</b> '+safe(state.items[selected].unit)+'</small>':'');
+}
+
 let countDraftEdited=false;
 function countRunScope(){return JSON.stringify([state.source,state.sessionId||state.localId||'',state.source==='cloud'?user?.id||'':'local']);}
 function readRememberedDraft(){
@@ -1368,10 +1524,11 @@ $('keepCountDraft').onclick=()=>{
  if(lock||draftConflict!=='count')return;
  if(JSON.stringify(draftPack)!==JSON.stringify(state.items[selected].pack)){draftConflict='pack';renderCountConflict();return}
  draftVersion=ownCount(selected)?.version||null;draftConflict=null;pendingCountOperation=null;
- rememberCountDraft();renderCountConflict();updateConfirmButton();
+ rememberCountDraft();renderCountConflict();updateConfirmButton();renderCompare();
  $('saveState').textContent='Đang giữ số bạn nhập. Bấm xác nhận để thay phần số đếm trước của bạn.';
 };
 function renderCountConnection(){
+ renderStockControls();
  const shared=state.source==='cloud',current=countConnection.run===state;
  $('refreshCount').hidden=!shared;
  $('refreshCount').disabled=lock||joiningCloud||(current&&countConnection.phase==='syncing');
@@ -1418,11 +1575,19 @@ let finderScope;
 function renderCount(){
  const scope=countRunScope();
  if(finderScope!==undefined&&finderScope!==scope){
-  for(const id of ['quickSearch','shelfFilter','statusFilter'])$(id).value='';
+  for(const id of ['quickSearch','groupFilter','shelfFilter','statusFilter'])$(id).value='';
   $('results').scrollTop=0;
  }
  finderScope=scope;
  const keepDraft=countDraftEdited&&draftScope===countRunScope()&&state.items[selected]?.id===draftItemId;
+ const groups=$('groupFilter'),currentGroup=groups.value;
+ groups.hidden=!globalThis.pharmaGroups||!state.items.length;
+ if(!groups.hidden){
+  const present=new Set(state.items.map(inventoryDashboard.groupName));
+  groups.innerHTML='<option value="">Tất cả nhóm</option>'+globalThis.pharmaGroups.labels
+   .filter(name=>present.has(name)).map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');
+  groups.value=present.has(currentGroup)?currentGroup:'';
+ }else groups.value='';
  const filter=$('shelfFilter'),old=filter.value;
  const shelves=[...new Set(state.items.map(item=>item.shelf||'Chưa phân kệ'))].sort();
  filter.innerHTML='<option value="">Tất cả kệ</option>'+shelves.map(name=>'<option value="shelf:'+safe(name)+'">'+safe(name)+'</option>').join('');
@@ -1438,9 +1603,11 @@ function renderCount(){
  renderCountConnection();offerDraftRecovery();
 }
 function renderResults(){
+ const live=Array.isArray(state.countStock);
+ if(live)stockByItem=buildStockIndex(state);
  const query=drugNameKey($('quickSearch').value);
  const status=$('statusFilter').value,scope=$('shelfFilter').value;
- const group=scope.startsWith('group:')?scope.slice(6):'',shelf=scope.startsWith('shelf:')?scope.slice(6):'';
+ const group=scope.startsWith('group:')?scope.slice(6):$('groupFilter').value,shelf=scope.startsWith('shelf:')?scope.slice(6):'';
  const ids=[];
  state.items.forEach((item,i)=>{
   if(group&&inventoryDashboard.groupName(item)!==group)return;
@@ -1448,14 +1615,16 @@ function renderResults(){
   const count=latest(i);
   if((status==='pending'&&count)||(status==='done'&&!count))return;
   if(status==='diff'||status==='ok'){
-   if(!count||item.stock==null)return;
-   const diff=(count.actual??sum(item,count.values))!==item.stock;
+   const row=live?stockComparison(i):null;
+   if(!count||(live?row?.total==null:item.stock==null))return;
+   const diff=live?row.tone!=='match':(count.actual??sum(item,count.values))!==item.stock;
    if(diff!==(status==='diff'))return;
   }
   if(query&&!pickerDrug(item).key.includes(query))return;
   ids.push(i);
  });
  visibleItemIndices=ids;
+ $('position').hidden=!ids.includes(selected);
  const filtered=Boolean(query||group||shelf||status);
  $('finderStatus').textContent=!state.items.length?'Đợt kiểm kê chưa có mặt hàng.':
   filtered?(ids.length?'Tìm thấy '+ids.length+' mặt hàng.':'Không tìm thấy thuốc phù hợp.'):'';
@@ -1469,7 +1638,7 @@ function renderResults(){
   return '<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+
     '<span class="picker-title"><b>'+safe(name)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
     (meta?'<small class="muted picker-meta">'+meta+'</small>':'')+
-    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small></button>';
+    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>'+(live?stockLine(i):'')+'</button>';
  }).join('');
  if(markup===pickerMarkup)return;
  $('results').innerHTML=markup;
@@ -1506,7 +1675,7 @@ function pickerDrug(item){
 }
 let pickerMarkup;
 $('resetFinder').onclick=()=>{
- for(const id of ['quickSearch','shelfFilter','statusFilter'])$(id).value='';
+ for(const id of ['quickSearch','groupFilter','shelfFilter','statusFilter'])$(id).value='';
  renderResults();
  $('quickSearch').focus();
 };
@@ -1518,6 +1687,7 @@ $('quickSearch').oninput=applyFinderFilters;
 $('quickSearch').onkeydown=event=>{
  if(event.key==='Enter'&&!event.isComposing)event.currentTarget.blur();
 };
+$('groupFilter').onchange=applyFinderFilters;
 $('shelfFilter').onchange=applyFinderFilters;
 $('statusFilter').onchange=applyFinderFilters;
 let savingDraft=null;
@@ -1643,13 +1813,15 @@ function renderQuantityInputs(item){
 function renderEditor(){
  calculatorField=null;
  const x=state.items[selected];if(!x)return;updateConfirmButton();
- const group=inventoryDashboard.groupName(x);
- $('position').textContent='Nhóm '+group+(x.shelf&&x.shelf!==group?' · '+x.shelf:'')+' · '+(selected+1)+'/'+state.items.length;
+ const location=inventoryDashboard.locationName(x),group=globalThis.pharmaGroups?.name(x.code);
+ const heading=group||'Nhóm '+location+(x.shelf&&x.shelf!==location?' · '+x.shelf:'');
+ $('position').hidden=!visibleItemIndices.includes(selected);
+ $('position').textContent=heading+' · '+(selected+1)+'/'+state.items.length;
  const {ingredient,manufacturer}=drugDisplay(x);
  const details=[ingredient,manufacturer].filter(Boolean).join(' · ');
  $('drugTitle').textContent=drugTitle(x);$('drugManufacturer').textContent=details;$('drugManufacturer').hidden=!details;
- const shelf=x.shelf&&x.shelf!==group?(/^ke\b/.test(normalize(x.shelf).trim())?x.shelf:'Kệ '+x.shelf):'';
- $('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),'Khu '+group,shelf].filter(Boolean).join(' · ');
+ const shelf=x.shelf&&x.shelf!==location?(/^ke\b/.test(normalize(x.shelf).trim())?x.shelf:'Kệ '+x.shelf):'';
+ $('drugMeta').textContent=['Mã '+x.code,lotLabel(x.lot),'HSD '+(x.expiry||'—'),'Khu '+location,shelf,group].filter(Boolean).join(' · ');
  renderQuantityInputs(x);
  const inputs=[...$('quantityInputs').querySelectorAll('[data-n]')];
  inputs.forEach((el,index)=>{
@@ -1682,6 +1854,7 @@ function renderCompare(){
  $('actual').textContent=quantityText;
  $('teamTotal').hidden=!cloud;
  $('teamTotal').textContent=cloud?'Tổng đã ghi của cả nhóm: '+(saved?Number(saved.actual).toLocaleString('vi-VN')+' '+x.unit:'Chưa có số đếm'):'';
+ if(Array.isArray(state.countStock))return renderLiveComparison(personal,valid);
  $('comparison').innerHTML=revealed&&actual!=null
    ? (x.stock===null?'Tồn máy: chưa có dữ liệu đối chiếu':'<div>Tồn trên máy: <b>'+x.stock.toLocaleString('vi-VN')+'</b></div><span class="pill '+(delta?'bad':'ok')+'">'+(delta?'Chênh lệch: '+(delta>0?'+':'')+delta:'Đã khớp')+'</span>')
    : '';
@@ -1894,7 +2067,10 @@ $('confirm').onclick=async()=>{
    if(!snapshotPending&&version&&saved?.version!==version && draftConfirmed)selectItem(selected);
    revealed=draftConfirmed&&!snapshotPending;
    renderCompare();
-   if(snapshotPending)$('teamTotal').textContent='Đang cập nhật tổng của cả nhóm…';
+   if(snapshotPending){
+    $('teamTotal').textContent='Đang cập nhật tổng của cả nhóm…';
+    $('comparison').textContent='';
+   }
    if(draftConfirmed){
     countDraftEdited=false;clearRememberedDraft();
     const destination=run.source==='cloud'?'trên máy chủ':'trên thiết bị';
@@ -2032,8 +2208,8 @@ function openNxtRow(row,origin){
  for(const [i,item] of row.matches.entries()){
   const button=document.createElement('button');
   button.type='button';button.className='item';
-  const group=inventoryDashboard.groupName(item);
-  const detail=[lotLabel(item.lot)||'Chưa có số lô',group,item.shelf!==group&&item.shelf,
+  const location=inventoryDashboard.locationName(item);
+  const detail=[lotLabel(item.lot)||'Chưa có số lô',location,item.shelf!==location&&item.shelf,
    item.expiry&&'HSD '+item.expiry,item.raw?.['Dòng nguồn']&&'Dòng '+item.raw['Dòng nguồn']].filter(Boolean);
   button.innerHTML='<b>'+safe((i+1)+'. '+drugTitle(item))+'</b><span>'+safe(detail.join(' · '))+'</span>';
   button.onclick=()=>{picker.close();openItem(item.id)};
@@ -2103,12 +2279,20 @@ $('nxtImport').onclick=async()=>{
   if(state!==run||user?.is_anonymous)return;
   if(readNxt(run)&&!confirm('Thay báo cáo NXT đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo NXT hiện tại.';return}
   const report={name:file.name,rows,importedAt:new Date().toISOString()};
-  if(run.source==='local')await commitLocalState({...run,localId:run.localId||crypto.randomUUID(),nxtReport:report},run);
+  const updating=Array.isArray(run.countStock)&&canSetStock(run);
+  const groups=updating?stockGroups(run,report):null;
+  if(updating&&run.source==='cloud'&&!confirm('Đang bật đối chiếu khi kiểm. Cập nhật '+groups.length+' số tồn cuối ghép được từ file mới cho cả nhóm?')){
+   status.textContent='Chưa thay báo cáo NXT.';return;
+  }
+  if(run.source==='local')await commitLocalState({...run,localId:run.localId||crypto.randomUUID(),nxtReport:report,countStock:groups},run);
   else{
+   if(updating)await saveStockSetting(run,groups);
+   if(state!==run)return;
    localStorage.setItem(nxtKey(run),JSON.stringify(report));
    run.nxtReport=report;
   }
-  renderStats();
+  if(state!==run)return;
+  renderStockControls();renderResults();renderStats();
   $('nxtFilter').value='all';$('nxtSearch').value='';
   renderNxtReview();
   status.textContent='Đã nhập '+rows.length+' dòng tồn cuối.';
@@ -2183,7 +2367,7 @@ async function exportXlsx(){
   const c=reportCounts[x.id],actual=c?(c.actual??sum(x,c.values)):'',delta=c&&x.stock!==null?actual-x.stock:'';
   const display=drugDisplay(x);
   const base={...x.raw,'Mã kiểm kê':x.id,'Mã thuốc':x.code||'','Tên thuốc':display.name,'Hàm lượng':display.strength,'Nhà sản xuất':display.manufacturer,
-   'Số lô':x.lot||'','Hạn dùng':x.expiry||'','Sheet nguồn':x.sourceSheet||x.raw?.['Sheet nguồn']||'','Khu vực':x.shelf||'','ĐVT':x.unit||'',
+   'Số lô':x.lot||'','Hạn dùng':x.expiry||'','Nhóm thuốc':globalThis.pharmaGroups?.name(x.code)||'','Sheet nguồn':x.sourceSheet||x.raw?.['Sheet nguồn']||'','Khu vực':x.shelf||'','ĐVT':x.unit||'',
    'Tồn máy':x.stock??'','Thực kiểm':actual,'Chênh lệch':delta,
    'Trạng thái':!c?'Chưa kiểm':x.stock===null?'Đã kiểm (chưa có tồn máy)':delta?'Cần kiểm lại':'Khớp',
    'Người kiểm':c?.by||'','Thời gian kiểm':c?.checkedAt||'','Ghi chú':c?.note||''};
@@ -2203,7 +2387,7 @@ async function exportXlsx(){
    const display=item?drugDisplay(item):{};
    return {'Mã lượt đếm':String(r.id),'Mã kiểm kê':r.item_id,'Mã thuốc':item?.code||'',
     'Tên thuốc':display.name||'','Hàm lượng':display.strength||'',
-    'Nhà sản xuất':display.manufacturer||'','Số lô':item?.lot||'','Sheet nguồn':item?.sourceSheet||item?.raw?.['Sheet nguồn']||'','Khu vực':item?.shelf||'',
+    'Nhà sản xuất':display.manufacturer||'','Số lô':item?.lot||'','Nhóm thuốc':item&&globalThis.pharmaGroups?.name(item.code)||'','Sheet nguồn':item?.sourceSheet||item?.raw?.['Sheet nguồn']||'','Khu vực':item?.shelf||'',
     'Người kiểm':r.counter_name||r.users_email||'','Thời gian lưu':r.created_at||'',
     'Số lượng theo quy cách':JSON.stringify(r.recorded_values??r.values),'Tổng thực kiểm':r.recorded_actual??r.actual,'Ghi chú':r.note||''};
   });
@@ -2434,7 +2618,7 @@ async function createCloudRun(forGuestLink=false){
   if(!id)throw Error('Máy chủ chưa trả mã đợt kiểm kê');
   operation.id=id;
   if(!unchanged()||lock||(countDraftEdited&&!draftConfirmed)||recoveredDraft){reportCreated(id);return false}
-  state={...run,name:nameAtStart,items:itemsSnapshot,source:'cloud',sessionId:id,counts:{},ownerId:signedInUserId,closedAt:null};
+  state={...run,name:nameAtStart,items:itemsSnapshot,source:'cloud',sessionId:id,countStock:null,counts:{},ownerId:signedInUserId,closedAt:null};
   if(createCloudRun.pendingOperation===operation)createCloudRun.pendingOperation=null;
   let nxtCopied=true;
   try{
@@ -2511,7 +2695,7 @@ async function joinCloudById(id,automatic=false,stillRequested=()=>true){
   const counts=Object.create(null);
   for(const r of records)counts[r.item_id]=countFromSnapshot(r);
   stopCloudSync();
-  state={name:verified.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:verified.data.owner_id,packEditing:'pack_revision' in verified.data,packRevision:verified.data.pack_revision,closedAt:verified.data.closed_at};
+  state={name:verified.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:verified.data.owner_id,countStock:verified.data.count_stock??null,packEditing:'pack_revision' in verified.data,packRevision:verified.data.pack_revision,closedAt:verified.data.closed_at};
   selected=0;save();renderCount();show('count');startCloudSync();showFinalizeControls();
   setCountConnection('ready',state);
   if(createCloudRun.pendingOperation?.id===id)createCloudRun.pendingOperation=null;
@@ -2669,12 +2853,14 @@ function showFinalizeControls(){
  }
 }
 async function loadCloudSessionStatus(){
+ const stockAtStart=stockEpoch;
  if(!client||!user||state.source!=='cloud'||!state.sessionId)return;
  const run=state,requestClient=client,requestUser=user;
  const {data,error}=await cloudRequest(requestClient.from('inventory_sessions').select('*').eq('id',run.sessionId).maybeSingle());
  if(state!==run||client!==requestClient||user?.id!==requestUser.id)return;
  if(error)throw error;
  if(!data)throw {code:'42501',message:'Quyền xem đợt kiểm đã hết hạn.'};
+ if(stockAtStart===stockEpoch&&stockWrite!==run)run.countStock=data.count_stock??null;
  state.packEditing='pack_revision' in data;
  state.ownerId=data.owner_id;state.closedAt=data.closed_at;
  const changed=data.pack_revision && run.packRevision!==data.pack_revision;
@@ -2711,7 +2897,7 @@ $('finalizeRun').onclick=async()=>{
   if(!isCurrent())return;
   if(error)throw error;
   if(data?.status!=='finalized')throw Error('Máy chủ chưa xác nhận chốt');
-  state.closedAt=data.closed_at;save();showFinalizeControls();renderStats();renderEditor();
+  state.closedAt=data.closed_at;save();showFinalizeControls();renderStockControls();renderStats();renderEditor();
   alert('Đã chốt đợt kiểm kê. Các số đếm hiện được khóa trên máy chủ.');
  }catch(e){
   if(!isCurrent()||handleCloudAccessError(e))return;

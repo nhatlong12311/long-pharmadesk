@@ -30,7 +30,8 @@ const inventoryNxt = (() => {
           if(details.length){output.push(...details);break;}
           continue;
         }
-        const code=row.findIndex(v=>/^(ma|ma duoc|ma thuoc|ma hang|ma vat tu|ma san pham|ma vt|ma vt hh|ma hang hoa|ma duoc pham)$/.test(v));
+        const code=row.includes('ma duoc')?row.indexOf('ma duoc'):
+          row.findIndex(v=>/^(ma|ma thuoc|ma hang|ma vat tu|ma san pham|ma vt|ma vt hh|ma hang hoa|ma duoc pham)$/.test(v));
         if(code<0)continue;
         let stock=row.findIndex(v=>/^(ton cuoi ky|ton cuoi|ton kho cuoi ky|cuoi ky|sl ton cuoi ky|sl ton cuoi|so luong ton cuoi ky|so luong ton cuoi|sl cuoi ky|slck|ton kho|ton hien tai|ton)$/.test(v));
         if(stock<0)continue;

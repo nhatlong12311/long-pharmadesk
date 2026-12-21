@@ -8,7 +8,7 @@ Cập nhật ngày 05/12/2026 cho nhánh `feat/pharmacount-orbit-dashboard`, [PR
 
 Website chỉ chứa giao diện và publishable key. Dữ liệu đợt chung do Supabase Auth/RLS kiểm quyền. Không đưa secret/service-role key vào frontend.
 
-`web/build.py` phát hành `index.html`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture và dependency kiểm thử không được xuất bản cùng website.
+`web/build.py` phát hành `index.html`, `calculator.js`, `catalog.js`, `catalog-data.js`, `groups.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture và dependency kiểm thử không được xuất bản cùng website.
 
 ## Cập nhật Supabase và frontend theo đúng thứ tự
 
@@ -34,6 +34,7 @@ Với database mới, áp dụng các tệp sau theo thứ tự:
 16. `supabase-count-receipt.sql`
 17. `supabase-count-consistency.sql`
 18. `supabase-list-runs.sql`
+19. `supabase-count-stock.sql`
 
 Hàm `pc_list_inventory_runs` trả số dòng đã kiểm và tổng số dòng cho từng đợt người đăng nhập được xem. Nếu máy chủ chưa có hàm, ứng dụng đọc tên và thời điểm tạo đợt từ `inventory_sessions` theo quyền truy cập hiện có. Khi đó danh sách vẫn mở được đợt và sẽ không hiện tiến độ.
 
@@ -41,7 +42,7 @@ Với database đã có, đối chiếu các bản đã áp dụng và chỉ ch�
 
 Sau khi migration hoàn tất, triển khai frontend tương ứng rồi tải lại các tab đang kiểm. API lưu mới gửi cả snapshot quy cách. Tab cũ thiếu snapshot bị yêu cầu tải lại khi tạo lượt mới; gửi lại operation ID đã được chấp nhận vẫn có thể nhận xác nhận cũ. Không bỏ kiểm tra này bằng cách dùng lại API cũ.
 
-**Trạng thái của lượt rà soát hiện tại:** chưa có kết nối quản trị Supabase hoạt động; chưa áp dụng migration mới trên service thật. Không coi kết quả PGlite là bằng chứng cấu hình của Supabase đang chạy đã được cập nhật.
+Trên máy chủ, kiểm tra cột `inventory_sessions.count_stock` và quyền cập nhật của chủ đợt. Giá trị `NULL` giữ chế độ ẩn, mảng rỗng bật đối chiếu bằng tồn máy của danh mục. Mảng có dữ liệu lưu mã dòng và số tồn cuối đã ghép từ NXT.
 
 ## Cấu hình đăng nhập
 
@@ -106,7 +107,7 @@ Bản nháp nằm trong SessionStorage của tab. Có thể khôi phục sau rel
 
 **Lịch sử nhập → Xuất Excel lịch sử** xuất tất cả lượt được phép xem, kể cả nhập lại/điều chỉnh và các trang chưa mở. Xuất không sửa số đếm. Báo cáo cloud lấy dữ liệu được máy chủ xác nhận; báo cáo chưa chốt được ghi là báo cáo tạm.
 
-NXT vẫn là file của trình duyệt đã nhập. Máy khác cần nhập cùng báo cáo nếu muốn xem đối chiếu NXT trên máy đó.
+Báo cáo NXT đầy đủ lưu trong trình duyệt đã nhập. Để đối chiếu trong lúc kiểm, chủ đợt nhập NXT rồi vào **Kiểm** và bật **Hiện tồn máy và chênh lệch** trên cùng thiết bị. Sau khi xác nhận, mọi người trong đợt xem được số tồn đã ghép và chênh lệch. Nhập lại NXT khi đang bật sẽ hỏi chủ đợt trước khi cập nhật các số tồn chung. Khi tắt, ứng dụng xóa các số tồn NXT đã chia sẻ khỏi cài đặt đợt. Giữ file trên thiết bị của chủ đợt để dùng lại.
 
 ## Kiểm tra hai máy bằng dữ liệu giả
 

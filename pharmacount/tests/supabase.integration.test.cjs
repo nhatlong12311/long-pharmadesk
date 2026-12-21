@@ -242,3 +242,28 @@ test('the run picker lists multiple owned runs and only active permissions, excl
   await as(owner, 'delete from inventory_members where session_id=$1 and email=$2', [first,member.email]);
   assert.deepEqual(await runs(member),[]);
 });
+
+test('live comparison is opt-in per session, owner controlled, visible to participants and immutable after closing', async () => {
+  const session = await create(), other = await create();
+  await invite(session);
+  await joinGuest(session);
+  const read = async (user, id=session) => (await as(user,
+    'select count_stock from inventory_sessions where id=$1', [id])).rows[0]?.count_stock;
+  const set = async (user, value) => (await as(user,
+    'update inventory_sessions set count_stock=$2::jsonb where id=$1 returning id',
+    [session, value === null ? null : JSON.stringify(value)])).rows.length;
+  assert.equal(await read(owner), null);
+  const totals = [{ids:['A'],amount:0}];
+  assert.equal(await set(owner, totals), 1);
+  assert.equal(await read(owner, other), null);
+  for (const user of [member, guest]) {
+    assert.deepEqual(await read(user), totals);
+    assert.equal(await set(user, null), 0);
+  }
+  assert.equal(await read(outsider), undefined);
+  await assert.rejects(() => set(owner, {bad:true}), codeIs('23514'));
+  assert.equal(await set(owner, null), 1);
+  assert.equal(await read(guest), null);
+  await as(owner, 'select pc_finalize_session($1)', [session]);
+  await assert.rejects(() => set(owner, []), /Finalized/);
+});

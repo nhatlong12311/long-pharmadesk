@@ -541,6 +541,14 @@ test('NXT reads hospital columns B and M and compares the total across all lots'
  assert.equal(b.reason,'Không tìm thấy mã/lô');
 });
 
+test('NXT and the inventory both prioritize Mã dược over other identifiers',()=>{
+ const nxt=require('../nxt.js');
+ const grid=[['Mã thuốc','Mã dược','Tồn cuối'],['Q139.907','CEFOPT201',42]];
+ const [row]=nxt.read({SheetNames:['Kho'],Sheets:{Kho:{}}},{utils:{sheet_to_json:()=>grid}});
+ assert.equal(row.code,'cefopt201');
+ assert.equal(row.amount,42);
+});
+
 test('NXT uses lot headers and flags duplicate scopes and mismatched units',()=>{
  const nxt=require('../nxt.js');
  const grid=[

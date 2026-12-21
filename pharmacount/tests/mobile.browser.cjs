@@ -14,12 +14,12 @@ const {testDatabase, queryAs} = require('./test-db.cjs');
 const base = path.join(__dirname, '..');
 const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: false};
 const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: false};
-const guests = [0, 1].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const guests = [0, 1, 2].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
-const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/dashboard.js','/storage.js','/nxt.js','/theme.css']);
+const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/dashboard.js','/groups.js','/storage.js','/nxt.js','/theme.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -64,6 +64,12 @@ async function handle(req,res) {
     case '/rest/v1/rpc/pc_join_inventory':
       return send((await query('select pc_join_inventory($1,$2) id',[args.p_token,args.p_name]))[0].id);
     case '/rest/v1/inventory_sessions': {
+      if (req.method==='PATCH') {
+        assert.equal(url.searchParams.get('closed_at'),'is.null');
+        const rows=await query('update inventory_sessions set count_stock=$2::jsonb where id=$1 and closed_at is null returning count_stock',
+          [url.searchParams.get('id').slice(3),args.count_stock===null?null:JSON.stringify(args.count_stock)]);
+        return send(rows[0]);
+      }
       if(!url.searchParams.has('id')){
         const active=url.searchParams.get('closed_at')==='is.null';
         return send(await query('select id,name,created_at,closed_at from inventory_sessions '+
@@ -673,5 +679,101 @@ test('existing counts get shared details on a fresh phone without changing saved
   assert.equal(await p.inputValue('#qty-0'),'2');
   assert.equal(await p.locator('#quantityInputs [data-n]').count(),1);
   assert.equal(await p.textContent('#actual'),'2 viên');
+  await p.close();
+});
+
+test('live stock uses NXT across devices and replaces the counter’s prior amount once',async()=>{
+  const [{id}]=await as(member,"select id from inventory_sessions where name='Kho A'");
+  const [{token}]=await as(member,'select pc_share_inventory($1,true) token',[id]);
+  const a=await phone(375);
+  await emailLogin(a);
+  await chooseRun(a,'Kho A');
+  await a.evaluate(id=>localStorage.setItem('pharmacount-nxt:cloud:'+id, JSON.stringify({
+    name:'local-only.xlsx',rows:[{code:'001',lot:'01',unit:'vien',amount:35},{code:'missing',lot:'',amount:17}]
+  })),id);
+  await a.tap('#results [data-i="0"]');
+  assert.equal(await a.innerText('#comparison'),'');
+  await a.tap('#closeCount');
+  await a.tap('#countStock');
+  await a.locator('#countStock:checked').waitFor();
+  assert.deepEqual((await as(member,'select count_stock from inventory_sessions where id=$1',[id]))[0].count_stock,
+    [{ids:[item.id],amount:35}]);
+  await a.tap('#results [data-i="0"]');
+  await save(a,20);
+  const b=await join(320,token,'Sơn');
+  assert.ok(await b.isHidden('#countStock'));
+  assert.match(await b.innerText('#comparison'),/Thiếu -15/);
+  await b.fill('#qty-0','15');
+  assert.match(await b.innerText('#comparison'),/Khớp \(0\)/);
+  await confirmAndReturn(b);
+  await b.tap('#results [data-i="0"]');
+  await b.fill('#qty-0','17');
+  assert.match(await b.innerText('#comparison'),/Thừa \+2/);
+  assert.match(await b.innerText('#comparison'),/dự tính\s+37/);
+  assert.ok(await b.locator('#editor').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await a.tap('#countStock');
+  await a.locator('#countStock:not(:checked)').waitFor();
+  await b.waitForFunction(()=>document.getElementById('comparison').innerText==='');
+  assert.equal(await b.inputValue('#qty-0'),'17');
+  await a.close();await b.close();
+});
+
+test('local comparison distinguishes missing, zero, uncounted, and incomplete multi-shelf totals',async()=>{
+  const p=await phone(360);
+  const items=[{...item,stock:0},{...item,id:'b',code:'002'},{...item,id:'c',code:'002',shelf:'B'},
+    {...item,id:'d',code:'003'}];
+  const nxtReport={name:'local.xlsx',rows:[{code:'002',lot:'',amount:30,unit:'vien'}]};
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'counts.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{},nxtReport}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#countStock');
+  await p.locator('#countStock:checked').waitFor();
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  assert.ok(await p.isChecked('#countStock'));
+  await p.tap('#results [data-i="0"]');
+  assert.match(await p.innerText('#comparison'),/Chưa kiểm/);
+  await p.fill('#qty-0','0');
+  assert.match(await p.innerText('#comparison'),/Khớp/);
+  await p.fill('#qty-0','-');
+  assert.match(await p.innerText('#comparison'),/Số chưa hợp lệ/);
+  await p.tap('#closeCount');
+  await p.tap('#results [data-i="1"]');
+  await p.fill('#qty-0','20');
+  assert.match(await p.innerText('#comparison'),/Còn 1 dòng chưa kiểm/);
+  await confirmAndReturn(p);
+  await p.tap('#results [data-i="2"]');
+  await p.fill('#qty-0','8');
+  assert.match(await p.innerText('#comparison'),/Thiếu -2/);
+  await p.tap('#closeCount');
+  await p.tap('#results [data-i="3"]');
+  assert.match(await p.innerText('#comparison'),/Chưa có tồn máy/);
+  await p.close();
+});
+
+test('a code group opens from the dashboard and combines with physical shelves on a small phone',async()=>{
+  const p=await phone(320);
+  const items=['MICHRT203','MICHRT203','HUTHAT213','unknown'].map((code,i)=>({
+    ...item,id:'row'+i,code,name:'Dòng '+i,sourceSheet:'Kho thuốc',shelf:i?'B':'A',stock:10
+  }));
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'groups.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  const group='Nhóm 1 · Kháng sinh';
+  await p.tap('.area-orb[data-group="'+group+'"]');
+  await p.tap('#results [data-i="0"]');
+  await p.locator('#editor[open]').waitFor();
+  assert.match(await p.innerText('#drugMeta'),/Khu Kho thuốc.*Kệ A.*Kháng sinh/);
+  await p.tap('#closeCount');
+  assert.equal(await p.inputValue('#groupFilter'),group);
+  assert.equal(await p.locator('#results .item').count(),2);
+  await p.selectOption('#shelfFilter','shelf:B');
+  assert.equal(await p.locator('#results .item').count(),1);
+  assert.equal(await p.locator('#results .item').getAttribute('data-i'),'1');
+  await p.selectOption('#groupFilter','Khác');
+  assert.equal(await p.locator('#results .item').getAttribute('data-i'),'3');
+  assert.ok(await p.locator('#countFinder').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.equal((await p.locator('#countStock').boundingBox()).height,24);
   await p.close();
 });

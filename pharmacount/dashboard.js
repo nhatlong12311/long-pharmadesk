@@ -8,7 +8,10 @@ const inventoryDashboard = (() => {
     || (String(a ?? '') < String(b ?? '') ? -1 : String(a ?? '') > String(b ?? '') ? 1 : 0);
 
   function groupName(item) {
-    // A worksheet is a group even when it contains several physical shelves.
+    return globalThis.pharmaGroups?.name(item?.code) ?? locationName(item);
+  }
+
+  function locationName(item) {
     // Older imports may only retain their shelf, so keep that usable fallback.
     return [item?.sourceSheet, item?.raw?.['Sheet nguồn'], item?.shelf]
       .find(name => typeof name === 'string' && name.trim()) || 'Chưa phân kệ';
@@ -62,7 +65,7 @@ const inventoryDashboard = (() => {
       if (!areas.has(name)) areas.set(name, {name, total: 0, done: 0, compared: 0, diff: 0});
       const hasSheet = [item.sourceSheet, item.raw?.['Sheet nguồn']]
         .some(value => typeof value === 'string' && value.trim());
-      if (hasSheet) {
+      if (!globalThis.pharmaGroups && hasSheet) {
         hasSheetGroups = true;
         // The server may return rows ordered by their string IDs, not workbook order.
         if (Number.isInteger(item.sourceSheetIndex) && item.sourceSheetIndex >= 0 &&
@@ -85,7 +88,10 @@ const inventoryDashboard = (() => {
       }
     }
     const ordered = [...areas.values()];
-    if (!hasSheetGroups) ordered.sort((a, b) => alphabetically(a.name, b.name));
+    if (globalThis.pharmaGroups) {
+      const {labels} = globalThis.pharmaGroups;
+      ordered.sort((a, b) => labels.indexOf(a.name) - labels.indexOf(b.name));
+    } else if (!hasSheetGroups) ordered.sort((a, b) => alphabetically(a.name, b.name));
     else if (sheetOrder.size) ordered.sort((a, b) => {
       const aIndex = sheetOrder.get(a.name), bIndex = sheetOrder.get(b.name);
       if (aIndex === undefined || bIndex === undefined)
@@ -125,7 +131,7 @@ const inventoryDashboard = (() => {
       groups.add(group);
       // Shelf labels can repeat in different worksheet groups.
       if (typeof item.shelf === 'string' && item.shelf.trim() && item.shelf !== 'Chưa phân kệ')
-        shelves.add(JSON.stringify([group, item.shelf]));
+        shelves.add(JSON.stringify([locationName(item), item.shelf]));
       const count = saved(counts, item.id);
       if (!count || typeof count !== 'object') return;
       countedRows++;
@@ -156,7 +162,7 @@ const inventoryDashboard = (() => {
     });
   }
 
-  return {groupName, catalogFiles, summarize, localActivity, workspaceInfo, rankNxt};
+  return {groupName, locationName, catalogFiles, summarize, localActivity, workspaceInfo, rankNxt};
 })();
 
 if (typeof module !== 'undefined') module.exports = inventoryDashboard;

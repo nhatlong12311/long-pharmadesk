@@ -104,6 +104,17 @@ test('inventory upload carries the selected filename through both sheet paths, c
   assert.equal(JSON.stringify([view.grids, view.fallbackRows]), inputBefore);
 });
 
+test('inventory with multiple code columns uses Mã dược for the medicine group', async () => {
+  const view=inventoryHarness();
+  view.context.XLSX.utils.sheet_to_json = () => [
+    ['Mã hàng','Mã thuốc','Mã dược','Tên thuốc','ĐVT'],
+    ['internal','Q139.907','CEFOPT201','Cefoperazone','Lọ']
+  ];
+  await view.elements.importBtn.onclick();
+  assert.equal(view.saves[0].items[0].code,'CEFOPT201');
+  assert.equal(view.saves[0].items[0].raw['Mã thuốc'],'Q139.907');
+});
+
 test('canceling either inventory confirmation preserves both filenames and saved counts', async t => {
   for (const answers of [[false], [true, false]]) await t.test(JSON.stringify(answers), async () => {
     const view = inventoryHarness(answers.slice()), run = view.context.state;

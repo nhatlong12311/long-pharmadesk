@@ -15,7 +15,7 @@ Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng 
 
 ## Dùng danh mục thuốc chung
 
-Mỗi đợt mới chỉ cần nhập **Tệp danh mục** kiểm kê. Mỗi sheet có thuốc là một khu. PharmaCount tự tra thông tin theo mã dược và đối chiếu đơn vị tính. Số lô, hạn dùng, vị trí và tồn kho vẫn lấy từ từng dòng kiểm kê.
+Mỗi đợt mới chỉ cần nhập **Tệp danh mục** kiểm kê. Từng dòng giữ thông tin sheet nguồn và kệ. PharmaCount tự tra thông tin theo mã dược và đối chiếu đơn vị tính. Số lô, hạn dùng, vị trí và tồn kho vẫn lấy từ từng dòng kiểm kê.
 
 Dữ liệu công khai trong `catalog-data.js` chỉ gồm mã dược (B), tên dược (C), tên hoạt chất (E), hàm lượng (F), đơn vị tính (I), quy cách đóng gói (K) và hãng sản xuất (L). Không đưa workbook gốc vào kho mã. Giữ nguyên dấu câu, số 0 đầu và khoảng trắng bên trong mã khi cập nhật danh mục.
 
@@ -27,8 +27,9 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 
 ## Tổng quan và kiểm thuốc trên điện thoại
 
-- Tổng quan nền trắng; vòng giữa thể hiện tiến độ theo dòng thuốc/lô, các vòng nhỏ theo đúng sheet. Số khu thay đổi theo danh mục, số đã kiểm/tổng hiển thị như **7/10**. Không cộng các đơn vị viên, lọ, hộp thành một số lượng chung.
-- Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/khu, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải ưu tiên NXT từ lệch nhiều đến ít theo trị tuyệt đối số lượng.
+- Vòng giữa thể hiện tiến độ của toàn đợt. Chọn một nhóm ở **Tổng quan** hoặc dùng **Tất cả nhóm** trong **Kiểm** để xem các dòng thuộc nhóm đó. Vẫn có thể lọc tiếp theo kệ và trạng thái.
+- PharmaCount tra mã dược theo cột B của Sheet2, lấy số nhóm ở cột O. Nhóm 1 là Kháng sinh, nhóm 2 Tiêu hóa, nhóm 3 Tim mạch, nhóm 4 Dịch và nhóm 5 Tủ lạnh. Các mã còn lại vào **Khác**. Mã trùng lấy dòng đầu, giữ khoảng trắng bên trong mã. Các lô và kệ của một mã vẫn được kiểm riêng.
+- Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/nhóm, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải ưu tiên NXT từ lệch nhiều đến ít theo trị tuyệt đối số lượng.
 - Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
 - Tìm theo tên thuốc tại **Tổng quan**, **Kiểm tại kệ** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Bộ lọc kệ và trạng thái vẫn dùng riêng.
 - Dòng trên hiện tên thuốc và đơn vị tính. Dòng dưới hiện hàm lượng, hãng sản xuất, số lô và hạn dùng nếu có. Hàm lượng đã có trong tên được giữ nguyên và không lặp lại bên dưới.
@@ -87,6 +88,10 @@ Thao tác xuất lịch sử chỉ đọc. Nếu tải một trang lỗi hoặc 
 
 Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách/trạng thái chốt trước và sau khi tải số đếm. Nếu có thay đổi giữa chừng, báo cáo bị hủy để cập nhật và xuất lại; tổng dùng số đã được máy chủ xác nhận.
 
+Trong **Kiểm**, chủ đợt có thể bật **Hiện tồn máy và chênh lệch** cho mọi người trong đợt, kể cả khách. Đợt mới mặc định tắt. Nếu danh mục thiếu tồn máy, chủ đợt vào **Đối chiếu** để nhập báo cáo NXT rồi bật tùy chọn trên cùng thiết bị. Ứng dụng ưu tiên số tồn cuối ghép được, sau đó mới dùng tồn máy của dòng kiểm kê.
+
+Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, cần kiểm đủ các dòng đó để hiện chênh lệch.
+
 NXT so tồn cuối với tổng đã kiểm theo mã/lô và đơn vị. Nếu thiếu lượt kiểm hoặc đơn vị không phù hợp, hiển thị chưa đủ đối chiếu. File không có lô được so với tổng các lô cùng mã sau khi kiểm đủ; không suy diễn tồn thiếu thành 0. Xếp ưu tiên theo số lượng trong đơn vị của từng thuốc, không theo tiền.
 
 Từ **Tổng quan** hoặc **Đối chiếu NXT**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Lưu thành công sẽ tự đưa bạn về màn hình đã mở dòng đó, giữ nguyên từ khóa và bộ lọc. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
@@ -104,9 +109,11 @@ Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**
 
 Kiểm thử trình duyệt dùng Playwright và hai phiên Chromium độc lập để mô phỏng hai khách cùng đợt. Kịch bản kiểm tra cập nhật định kỳ, mất mạng, kết nối lại và gửi lại khi mất phản hồi. Một kịch bản riêng kiểm tra chọn lô/kệ và bộ lọc NXT. SDK Supabase gọi máy chủ cục bộ mô phỏng Auth và PostgREST. Các hàm SQL chạy trên PGlite. Phạm vi này chưa bao gồm điện thoại thật, Supabase trực tuyến hay kết nối Realtime.
 
-`web/build.py` chỉ phát hành chín tệp gồm `index.html`, `calculator.js`, `catalog.js`, `catalog-data.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
+`web/build.py` chỉ phát hành mười tệp gồm `index.html`, `calculator.js`, `catalog.js`, `catalog-data.js`, `groups.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
 
 ## Điều kiện cập nhật bản cloud này
+
+Cài `supabase-count-stock.sql` để chủ đợt có thể bật và tắt đối chiếu khi kiểm chung.
 
 **Phải áp dụng `supabase-count-consistency.sql` sau `supabase-count-receipt.sql` trước khi dùng frontend mới để lưu đợt chung.** Thứ tự đầy đủ và cách kiểm hai máy nằm trong [OPERATIONS.md](OPERATIONS.md). Sau cập nhật, các tab cũ cần tải lại vì lưu mới phải gửi snapshot quy cách.
 
