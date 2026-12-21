@@ -8,7 +8,7 @@ const inventoryDashboard = (() => {
     || (String(a ?? '') < String(b ?? '') ? -1 : String(a ?? '') > String(b ?? '') ? 1 : 0);
 
   function groupName(item) {
-    return globalThis.pharmaGroups?.name(item?.code) ?? locationName(item);
+    return globalThis.pharmaGroups?.forItem(item) ?? locationName(item);
   }
 
   function locationName(item) {
@@ -89,8 +89,7 @@ const inventoryDashboard = (() => {
     }
     const ordered = [...areas.values()];
     if (globalThis.pharmaGroups) {
-      const {labels} = globalThis.pharmaGroups;
-      ordered.sort((a, b) => labels.indexOf(a.name) - labels.indexOf(b.name));
+      ordered.sort((a, b) => globalThis.pharmaGroups.order(a.name, b.name));
     } else if (!hasSheetGroups) ordered.sort((a, b) => alphabetically(a.name, b.name));
     else if (sheetOrder.size) ordered.sort((a, b) => {
       const aIndex = sheetOrder.get(a.name), bIndex = sheetOrder.get(b.name);

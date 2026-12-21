@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=50"></head><body>
+<link rel="stylesheet" href="theme.css?v=51"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -49,7 +49,7 @@
   </div>
       <section class="orbit-overview" id="dashboardProgress" aria-labelledby="orbitTitle">
         <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm theo tên thuốc…"><button class="secondary" type="submit">Tìm</button></form></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
-        <div class="orbit-actions"><p class="muted" id="areaHelp">Phân nhóm theo mã dược</p><button id="startCatalog" type="button" class="hidden">+ Nhập danh mục</button><button id="openCount" type="button">Tiếp tục kiểm đếm <span aria-hidden="true">→</span></button></div>
+        <div class="orbit-actions"><p class="muted" id="areaHelp">Phân nhóm theo file hoặc mã dược</p><button id="startCatalog" type="button" class="hidden">+ Nhập danh mục</button><button id="openCount" type="button">Tiếp tục kiểm đếm <span aria-hidden="true">→</span></button></div>
         <div class="orbit-map" id="orbitMap">
           <div class="orbit-guide" aria-hidden="true"></div>
           <div class="progress-ring" id="progressRing" role="progressbar" aria-label="Tiến độ kiểm kê toàn đợt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -78,7 +78,7 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Danh sách thuốc cần kiểm kê, phân nhóm theo mã dược.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Ưu tiên cột “Phân nhóm” trong file. Nếu ô này trống, PharmaCount sẽ tra theo mã dược.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -96,7 +96,12 @@
   </div></details>
 </section>
 <section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
-<input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"><div class="count-filters"><select aria-label="Lọc theo nhóm thuốc" id="groupFilter" hidden><option value="">Tất cả nhóm</option></select><select aria-label="Lọc theo kệ" id="shelfFilter"><option value="">Tất cả kệ</option></select><select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Tất cả trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select></div><div id="countStockRow" class="stock-option" hidden>
+<div class="count-filters">
+ <input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false">
+ <select aria-label="Lọc theo nhóm thuốc" id="groupFilter"><option value="">Tất cả nhóm</option></select>
+ <select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Mọi trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select>
+</div>
+<div id="countStockRow" class="stock-option" hidden>
  <label><input id="countStock" type="checkbox" role="switch"><span>Hiện tồn máy và chênh lệch<small id="countStockScope"></small></span></label>
  <button id="countStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo NXT</button>
 </div>
@@ -245,8 +250,8 @@
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js?v=3"></script>
-<script src="groups.js?v=1"></script>
-<script src="dashboard.js?v=6"></script>
+<script src="groups.js?v=2"></script>
+<script src="dashboard.js?v=7"></script>
 <script src="storage.js?v=2"></script>
 <script src="calculator.js?v=2"></script>
 <script src="catalog.js?v=1"></script>
@@ -371,7 +376,7 @@ function drugTitle(item){
  const compact=value=>normalize(value).replace(/\s/g,'');
  return [name,compact(strength)&&!compact(name).endsWith(compact(strength))?strength:'',unit].filter(Boolean).join(' · ');
 }
-const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc tại kệ',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
+const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
 function show(id,navigate=false){
  const overview=id==='dashboard';
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.id===id));
@@ -444,7 +449,7 @@ $('dashboardSearch').onsubmit=event=>{
  event.preventDefault();
  $('quickSearch').value=$('dashboardSearchText').value;
 
- $('shelfFilter').value='';$('groupFilter').value='';
+ $('groupFilter').value='';
  $('statusFilter').value='';
  show('count',true);
  $('quickSearch').focus();
@@ -457,7 +462,7 @@ const dashboardNumber=value=>Number(value).toLocaleString('vi-VN');
 function openDashboardItem(index,query=''){
  if(!state.items[index])return;
  if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
- $('quickSearch').value=query;$('statusFilter').value='';$('shelfFilter').value='';$('groupFilter').value='';
+ $('quickSearch').value=query;$('statusFilter').value='';$('groupFilter').value='';
  show('count',true);
  if(!openCountItem(index))return false;
  focusCountQuantity();
@@ -466,7 +471,7 @@ function openDashboardItem(index,query=''){
 function renderShelfChart(groups){
  const key=JSON.stringify(groups);
  $('orbitTitle').textContent=groups.length?groups.length+' nhóm kiểm kê':'Tiến độ toàn danh mục';
- $('areaHelp').textContent=groups.length?'Chọn nhóm để mở danh sách thuốc':'Phân nhóm theo mã dược';
+ $('areaHelp').textContent=groups.length?'Chọn nhóm để mở danh sách thuốc':'Phân nhóm theo file hoặc mã dược';
  if(key===shelfChartKey)return;
  shelfChartKey=key;
  const container=$('shelfProgress'),focused=document.activeElement?.dataset.group;
@@ -487,14 +492,9 @@ function renderShelfChart(groups){
   const label=globalThis.pharmaGroups&&title?'<small>'+safe(number)+'</small> '+safe(title):safe(group.name);
   button.innerHTML='<span class="area-name">'+label+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+'/'+dashboardNumber(group.total)+'</span>';
   button.onclick=()=>{
-   $('quickSearch').value='';$('statusFilter').value='';$('shelfFilter').value='';$('groupFilter').value='';
+   $('quickSearch').value='';$('statusFilter').value='';$('groupFilter').value='';
    show('count',true);
-   if(globalThis.pharmaGroups)$('groupFilter').value=group.name;
-   else {
-    const filter=$('shelfFilter');
-    filter.add(new Option(group.name,'group:'+group.name));
-    filter.value='group:'+group.name;
-   }
+   $('groupFilter').value=group.name;
    renderResults();
    if(visibleItemIndices.length)openCountItem(visibleItemIndices[0]);
   };
@@ -791,6 +791,7 @@ function parseRows(rows){
   const name=read(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên']);
   const code=read(['Mã dược','Mã thuốc','Mã hàng','Mã sản phẩm','Mã'],true,true);
   if(!String(name).trim()&&!String(code).trim())return null;
+  const inventoryGroup=String(read(['Phân nhóm','Nhóm thuốc','Nhóm kiểm kê'],false,true)??'').trim();
   const lot=read(['Số lô','Lô','Batch']);
   const expiry=read(['Hạn dùng','HSD','Ngày hết hạn']);
   const location=String(read(['Vị trí kệ','Vị trí','Kệ','Location'])??'');
@@ -809,6 +810,7 @@ function parseRows(rows){
   return {id:'r'+i+'_'+normalize(code)+'_'+normalize(lot)+'_'+normalize(shelf),
    name:String(name||code),strength:strength===name?'':String(strength||''),
    ...readDrugDetails(read),
+   ...(inventoryGroup?{inventoryGroup}:{}),
    code:String(code??''),lot:String(lot??''),expiry:displayDate(expiry),
    inventoryFileName:typeof r['File danh mục kiểm kê']==='string'?r['File danh mục kiểm kê']:'',
    sourceSheet:typeof r['Sheet nguồn']==='string'?r['Sheet nguồn']:'',
@@ -840,11 +842,12 @@ function importRows(rows){
   ids.add(identity);
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
- const summary=shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.';
+ const assigned=items.filter(item=>item.inventoryGroup).length;
+ const summary=(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+x.name,x.code,x.lot&&'Lô '+x.lot,
-   'tồn '+(x.stock===null?'chưa có':x.stock),globalThis.pharmaGroups?.name(x.code),x.sourceSheet&&'sheet '+x.sourceSheet,x.shelf!==x.sourceSheet&&x.shelf,
+   'tồn '+(x.stock===null?'chưa có':x.stock),globalThis.pharmaGroups?.forItem(x),x.sourceSheet&&'sheet '+x.sourceSheet,x.shelf!==x.sourceSheet&&x.shelf,
    box?packLabel(x,'Hộp').toLowerCase()+' ×'+box.factor:'chưa có hệ số hộp'].filter(Boolean).join(' | ');
  }).join('\n');
  if(!confirm('XEM TRƯỚC '+Math.min(items.length,20)+'/'+items.length+' DÒNG\n'+summary+'\n\n'+preview+'\n\n'+(!hasStock?'Danh mục không có tồn máy; KHÔNG tự kết luận chênh lệch.\n':'')+duplicateWarning+'\nKiểm tra mã, lô, tồn và hệ số quy đổi. Tiếp tục nhập?'))return;
@@ -1575,24 +1578,19 @@ let finderScope;
 function renderCount(){
  const scope=countRunScope();
  if(finderScope!==undefined&&finderScope!==scope){
-  for(const id of ['quickSearch','groupFilter','shelfFilter','statusFilter'])$(id).value='';
+  for(const id of ['quickSearch','groupFilter','statusFilter'])$(id).value='';
   $('results').scrollTop=0;
  }
  finderScope=scope;
  const keepDraft=countDraftEdited&&draftScope===countRunScope()&&state.items[selected]?.id===draftItemId;
  const groups=$('groupFilter'),currentGroup=groups.value;
- groups.hidden=!globalThis.pharmaGroups||!state.items.length;
- if(!groups.hidden){
-  const present=new Set(state.items.map(inventoryDashboard.groupName));
-  groups.innerHTML='<option value="">Tất cả nhóm</option>'+globalThis.pharmaGroups.labels
-   .filter(name=>present.has(name)).map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join('');
-  groups.value=present.has(currentGroup)?currentGroup:'';
- }else groups.value='';
- const filter=$('shelfFilter'),old=filter.value;
- const shelves=[...new Set(state.items.map(item=>item.shelf||'Chưa phân kệ'))].sort();
- filter.innerHTML='<option value="">Tất cả kệ</option>'+shelves.map(name=>'<option value="shelf:'+safe(name)+'">'+safe(name)+'</option>').join('');
- if(old.startsWith('group:')&&state.items.some(item=>inventoryDashboard.groupName(item)===old.slice(6)))filter.add(new Option(old.slice(6),old));
- filter.value=old;
+ const present=new Set(state.items.map(inventoryDashboard.groupName));
+ groups.innerHTML='<option value="">Tất cả nhóm</option>'+[...present].sort(globalThis.pharmaGroups?.order).map(name=>{
+  const label=name.replace(/^Nhóm ([1-5]) · /,'$1. ');
+  return '<option value="'+safe(name)+'">'+safe(label)+'</option>';
+ }).join('');
+ groups.value=present.has(currentGroup)?currentGroup:'';
+ groups.disabled=!present.size;
  renderResults();if(state.items.length){if(keepDraft)renderEditor();else selectItem(Math.min(selected,state.items.length-1));}else{
  $('drugTitle').textContent='Chưa có danh mục';$('drugManufacturer').hidden=true;$('drugManufacturer').textContent='';$('drugMeta').textContent='Hãy nhập Excel ở Tổng quan';
  $('position').textContent='';$('quantityInputs').replaceChildren();
@@ -1606,12 +1604,10 @@ function renderResults(){
  const live=Array.isArray(state.countStock);
  if(live)stockByItem=buildStockIndex(state);
  const query=drugNameKey($('quickSearch').value);
- const status=$('statusFilter').value,scope=$('shelfFilter').value;
- const group=scope.startsWith('group:')?scope.slice(6):$('groupFilter').value,shelf=scope.startsWith('shelf:')?scope.slice(6):'';
+ const status=$('statusFilter').value,group=$('groupFilter').value;
  const ids=[];
  state.items.forEach((item,i)=>{
   if(group&&inventoryDashboard.groupName(item)!==group)return;
-  if(shelf&&(item.shelf||'Chưa phân kệ')!==shelf)return;
   const count=latest(i);
   if((status==='pending'&&count)||(status==='done'&&!count))return;
   if(status==='diff'||status==='ok'){
@@ -1625,7 +1621,7 @@ function renderResults(){
  });
  visibleItemIndices=ids;
  $('position').hidden=!ids.includes(selected);
- const filtered=Boolean(query||group||shelf||status);
+ const filtered=Boolean(query||group||status);
  $('finderStatus').textContent=!state.items.length?'Đợt kiểm kê chưa có mặt hàng.':
   filtered?(ids.length?'Tìm thấy '+ids.length+' mặt hàng.':'Không tìm thấy thuốc phù hợp.'):'';
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
@@ -1675,7 +1671,7 @@ function pickerDrug(item){
 }
 let pickerMarkup;
 $('resetFinder').onclick=()=>{
- for(const id of ['quickSearch','groupFilter','shelfFilter','statusFilter'])$(id).value='';
+ for(const id of ['quickSearch','groupFilter','statusFilter'])$(id).value='';
  renderResults();
  $('quickSearch').focus();
 };
@@ -1688,7 +1684,6 @@ $('quickSearch').onkeydown=event=>{
  if(event.key==='Enter'&&!event.isComposing)event.currentTarget.blur();
 };
 $('groupFilter').onchange=applyFinderFilters;
-$('shelfFilter').onchange=applyFinderFilters;
 $('statusFilter').onchange=applyFinderFilters;
 let savingDraft=null;
 let editorPosition=null, savedNoticeTimer;
@@ -1813,7 +1808,7 @@ function renderQuantityInputs(item){
 function renderEditor(){
  calculatorField=null;
  const x=state.items[selected];if(!x)return;updateConfirmButton();
- const location=inventoryDashboard.locationName(x),group=globalThis.pharmaGroups?.name(x.code);
+ const location=inventoryDashboard.locationName(x),group=globalThis.pharmaGroups?.forItem(x);
  const heading=group||'Nhóm '+location+(x.shelf&&x.shelf!==location?' · '+x.shelf:'');
  $('position').hidden=!visibleItemIndices.includes(selected);
  $('position').textContent=heading+' · '+(selected+1)+'/'+state.items.length;
@@ -2367,7 +2362,7 @@ async function exportXlsx(){
   const c=reportCounts[x.id],actual=c?(c.actual??sum(x,c.values)):'',delta=c&&x.stock!==null?actual-x.stock:'';
   const display=drugDisplay(x);
   const base={...x.raw,'Mã kiểm kê':x.id,'Mã thuốc':x.code||'','Tên thuốc':display.name,'Hàm lượng':display.strength,'Nhà sản xuất':display.manufacturer,
-   'Số lô':x.lot||'','Hạn dùng':x.expiry||'','Nhóm thuốc':globalThis.pharmaGroups?.name(x.code)||'','Sheet nguồn':x.sourceSheet||x.raw?.['Sheet nguồn']||'','Khu vực':x.shelf||'','ĐVT':x.unit||'',
+   'Số lô':x.lot||'','Hạn dùng':x.expiry||'','Nhóm thuốc':globalThis.pharmaGroups?.forItem(x)||'','Sheet nguồn':x.sourceSheet||x.raw?.['Sheet nguồn']||'','Khu vực':x.shelf||'','ĐVT':x.unit||'',
    'Tồn máy':x.stock??'','Thực kiểm':actual,'Chênh lệch':delta,
    'Trạng thái':!c?'Chưa kiểm':x.stock===null?'Đã kiểm (chưa có tồn máy)':delta?'Cần kiểm lại':'Khớp',
    'Người kiểm':c?.by||'','Thời gian kiểm':c?.checkedAt||'','Ghi chú':c?.note||''};
@@ -2387,7 +2382,7 @@ async function exportXlsx(){
    const display=item?drugDisplay(item):{};
    return {'Mã lượt đếm':String(r.id),'Mã kiểm kê':r.item_id,'Mã thuốc':item?.code||'',
     'Tên thuốc':display.name||'','Hàm lượng':display.strength||'',
-    'Nhà sản xuất':display.manufacturer||'','Số lô':item?.lot||'','Nhóm thuốc':item&&globalThis.pharmaGroups?.name(item.code)||'','Sheet nguồn':item?.sourceSheet||item?.raw?.['Sheet nguồn']||'','Khu vực':item?.shelf||'',
+    'Nhà sản xuất':display.manufacturer||'','Số lô':item?.lot||'','Nhóm thuốc':item&&globalThis.pharmaGroups?.forItem(item)||'','Sheet nguồn':item?.sourceSheet||item?.raw?.['Sheet nguồn']||'','Khu vực':item?.shelf||'',
     'Người kiểm':r.counter_name||r.users_email||'','Thời gian lưu':r.created_at||'',
     'Số lượng theo quy cách':JSON.stringify(r.recorded_values??r.values),'Tổng thực kiểm':r.recorded_actual??r.actual,'Ghi chú':r.note||''};
   });

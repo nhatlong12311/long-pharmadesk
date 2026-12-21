@@ -1,6 +1,6 @@
 'use strict';
 
-// Sheet2, columns B and O. First occurrence wins. All other codes default to Khác.
+// Fallback for rows without a file group. Sheet2, columns B and O, first occurrence wins.
 globalThis.pharmaGroups = (() => {
   const labels = ['Nhóm 1 · Kháng sinh', 'Nhóm 2 · Tiêu hóa', 'Nhóm 3 · Tim mạch',
     'Nhóm 4 · Dịch', 'Nhóm 5 · Tủ lạnh', 'Khác'];
@@ -247,5 +247,21 @@ globalThis.pharmaGroups = (() => {
     const number = byCode.get(String(code ?? '').trim().toUpperCase());
     return labels[(number ?? 6) - 1];
   }
-  return {labels, name};
+  // Imported text wins, including explicit "Khác". Older runs retain the source row in raw.
+  const titles = labels.map(label => label.split(' · ').pop().toLowerCase());
+  function forItem(item) {
+    const value = String(item?.inventoryGroup ?? item?.raw?.['Phân nhóm'] ?? '').trim().replace(/\s+/g, ' ');
+    if (!value || /^#(N\/A|REF!|VALUE!)$/i.test(value)) return name(item?.code);
+    const numbered = value.match(/^(?:nh[oó]m\s*)?([1-5])(?:[.,]\d+)?(?:[.\s·_:-]+(.*))?$/i);
+    if (numbered) {
+      const index = Number(numbered[1])-1;
+      if (!numbered[2] || titles[index] === numbered[2].toLowerCase()) return labels[index];
+    }
+    return labels[titles.indexOf(value.toLowerCase())] ?? value;
+  }
+  function order(a,b) {
+    const rank = x => x === 'Khác' ? 6 : labels.includes(x) ? labels.indexOf(x) : 5;
+    return rank(a)-rank(b) || a.localeCompare(b,'vi',{numeric:true});
+  }
+  return {labels, name, forItem, order};
 })();

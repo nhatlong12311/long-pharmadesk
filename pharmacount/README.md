@@ -27,11 +27,12 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 
 ## Tổng quan và kiểm thuốc trên điện thoại
 
-- Vòng giữa thể hiện tiến độ của toàn đợt. Chọn một nhóm ở **Tổng quan** hoặc dùng **Tất cả nhóm** trong **Kiểm** để xem các dòng thuộc nhóm đó. Vẫn có thể lọc tiếp theo kệ và trạng thái.
-- PharmaCount tra mã dược theo cột B của Sheet2, lấy số nhóm ở cột O. Nhóm 1 là Kháng sinh, nhóm 2 Tiêu hóa, nhóm 3 Tim mạch, nhóm 4 Dịch và nhóm 5 Tủ lạnh. Các mã còn lại vào **Khác**. Mã trùng lấy dòng đầu, giữ khoảng trắng bên trong mã. Các lô và kệ của một mã vẫn được kiểm riêng.
+- Vòng giữa thể hiện tiến độ của toàn đợt. Chọn một nhóm ở **Tổng quan** hoặc dùng **Tất cả nhóm** trong **Kiểm** để xem các dòng thuộc nhóm đó. Bên cạnh bộ lọc nhóm, chọn trạng thái để tìm nhanh các dòng chưa kiểm hoặc chênh lệch.
+- Khi nhập danh mục, PharmaCount tìm cột **Phân nhóm** theo tiêu đề, không phụ thuộc vị trí cột. Từng dòng dùng nhóm ghi trong file, kể cả **Khác**. Màn hình xem trước cho biết số dòng đã có nhóm. Kệ và lô vẫn được lưu riêng cho từng dòng.
+- Khi file thiếu cột này hoặc ô nhóm trống, PharmaCount tra mã dược theo cột B của Sheet2, lấy số nhóm ở cột O. Nhóm 1 là Kháng sinh, nhóm 2 Tiêu hóa, nhóm 3 Tim mạch, nhóm 4 Dịch và nhóm 5 Tủ lạnh. Các mã còn lại vào **Khác**. Mã trùng lấy dòng đầu, giữ khoảng trắng bên trong mã. Các lô và kệ của một mã vẫn được kiểm riêng.
 - Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/nhóm, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải ưu tiên NXT từ lệch nhiều đến ít theo trị tuyệt đối số lượng.
 - Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
-- Tìm theo tên thuốc tại **Tổng quan**, **Kiểm tại kệ** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Bộ lọc kệ và trạng thái vẫn dùng riêng.
+- Tìm theo tên thuốc tại **Tổng quan**, **Kiểm thuốc** và **Đối chiếu NXT**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Có thể kết hợp tìm theo tên với nhóm và trạng thái.
 - Dòng trên hiện tên thuốc và đơn vị tính. Dòng dưới hiện hàm lượng, hãng sản xuất, số lô và hạn dùng nếu có. Hàm lượng đã có trong tên được giữ nguyên và không lặp lại bên dưới.
 - Chọn thuốc trong danh sách để mở bảng đếm trên điện thoại hoặc máy tính. Sau khi lưu thành công, bảng tự đóng và danh sách giữ nguyên từ khóa, bộ lọc và vị trí cuộn. Nếu đang lọc **Chưa kiểm**, dòng vừa lưu sẽ biến mất khỏi danh sách.
 - Ô đếm để trống được tính là **0**. Chỉ khi bấm **Xác nhận đã đếm** thì dòng thuốc mới được ghi nhận là đã kiểm.

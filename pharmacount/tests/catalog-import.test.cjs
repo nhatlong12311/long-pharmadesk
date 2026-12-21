@@ -115,6 +115,31 @@ test('inventory with multiple code columns uses Mã dược for the medicine gro
   assert.equal(view.saves[0].items[0].raw['Mã thuốc'],'Q139.907');
 });
 
+test('inventory reads Phân nhóm by header and keeps Chẵn/Lẻ separate from machine stock', async () => {
+  const view = inventoryHarness();
+  view.context.XLSX.utils.sheet_to_json = sheet => sheet.name === 'Nhóm A' ? [
+    ['STT', 'Mã dược', 'Tên thuốc, nồng độ, \nhàm lượng', 'ĐVT ', 'Số lượng', '', 'Phân nhóm'],
+    ['', '', '', '', 'Chẵn', 'Lẻ', ''],
+    [1, '0001', 'Mẫu A', 'Viên', 12, 4, '3. Tim mạch'],
+    [2, '0002', 'Mẫu B', 'Viên', 0, 0, '  ']
+  ] : [
+    ['STT', '  PHÂN \n NHÓM  ', 'Mã dược', 'Tên thuốc', 'ĐVT', 'Số lượng', ''],
+    ['', '', '', '', '', 'Chẵn', 'Lẻ'],
+    [1, ' Khác ', '0001', 'Mẫu A', 'Viên', 3, 1]
+  ];
+  await view.elements.importBtn.onclick();
+  assert.deepEqual(view.alerts, []);
+  const {items} = view.saves[0];
+  assert.deepEqual(items.map(row => [row.code, row.inventoryGroup, row.stock,
+    row.raw['Chẵn file gốc'], row.raw['Lẻ file gốc']]), [
+    ['0001', '3. Tim mạch', null, 12, 4],
+    ['0002', undefined, null, 0, 0],
+    ['0001', 'Khác', null, 3, 1]
+  ]);
+  assert.match(view.prompts[0], /Phân nhóm từ file 2\/3 dòng/);
+  assert.match(view.elements.importInfo.textContent, /Phân nhóm từ file 2\/3 dòng/);
+});
+
 test('canceling either inventory confirmation preserves both filenames and saved counts', async t => {
   for (const answers of [[false], [true, false]]) await t.test(JSON.stringify(answers), async () => {
     const view = inventoryHarness(answers.slice()), run = view.context.state;

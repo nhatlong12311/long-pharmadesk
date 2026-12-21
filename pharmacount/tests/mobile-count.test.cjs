@@ -392,13 +392,13 @@ test('the shelf heading tracks the selected group, shelf and original list posit
 test('the finder keeps filters for the current run and clears them when switching inventories', () => {
   const view = harness();
   view.$('statusFilter').value = 'pending';
-  view.$('shelfFilter').value = 'shelf:B';
+  view.$('groupFilter').value = 'B';
   view.$('quickSearch').value = 'thuoc b';
   view.context.renderCount();
   assert.equal(view.$('results').children.length, 1);
   view.context.state = {...run(), localId: 'local-b'};
   view.context.renderCount();
-  for (const key of ['quickSearch', 'shelfFilter', 'statusFilter']) assert.equal(view.$(key).value, '');
+  for (const key of ['quickSearch', 'groupFilter', 'statusFilter']) assert.equal(view.$(key).value, '');
   assert.equal(view.$('results').children.length, 2);
 });
 

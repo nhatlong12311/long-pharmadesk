@@ -311,7 +311,13 @@ html:has(#editor[open]) { overflow: hidden; }
 #countFinder h2 label { margin: 0; font: inherit; }
 #export.active { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 18px; align-items: start; }
 #review.active { display: grid; gap: 18px; }
-.count-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+#countFinder { container-type: inline-size; }
+.count-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+#quickSearch { grid-column: 1/-1; }
+@container (min-width: 640px) {
+  .count-filters { grid-template-columns: minmax(0,1fr) minmax(180px,24%) minmax(170px,22%); }
+  #quickSearch { grid-column: auto; }
+}
 #results .item {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
@@ -766,7 +772,6 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
   #countFinder h2 { margin: 0; font-size: 1.05rem; }
   #countFinder #position { padding: 4px 8px; font-size: .75rem; }
   #countFinder #position:empty { display: none; }
-  #countFinder .count-filters { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
   #countFinder select { padding-inline: 8px 24px; background-position: right 8px center; text-overflow: ellipsis; }
   #countFinder #finderStatus:not(:empty) { margin-top: 8px; }
   #results .item { min-height: 56px; padding: 9px; row-gap: 2px; }
@@ -819,9 +824,10 @@ button.danger { background: #9d384c; color: white; }
 @media (max-width: 799px) {
   #countFinder #results { max-height: clamp(240px,calc(100dvh - var(--mobile-nav) - 340px),540px); }
 }
-@media (max-width: 340px) {
+@media (max-width: 359px) {
+  #countFinder { padding-inline: 10px; }
   #countFinder .count-filters { gap: 6px; }
-  #countFinder select { padding-inline: 5px 19px; background-position: right 5px center; }
+  #countFinder select { padding-inline: 6px 20px; background-position: right 5px center; letter-spacing: -.025em; }
 }
 
 .manufacturer, #drugManufacturer { margin: 3px 0 8px; color: var(--muted); font-size: .82rem; }
@@ -1061,8 +1067,6 @@ html:has(#runManager[open]) { overflow: hidden; }
 .stock-values + small { display:block; margin-top:5px; color:#ecfff8; font-size:.84rem }
 .stock-values + small b { display:inline; margin:0; font-size:inherit; letter-spacing:normal }
 
-/* Keep the medicine group visible alongside independent physical shelf filters. */
-#countFinder #groupFilter { grid-column: 1/-1; }
 #countFinder #position { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .area-name small { display: block; margin-bottom: 2px; font-weight: 500; color: #53684c; }
 @media (min-width: 800px) {

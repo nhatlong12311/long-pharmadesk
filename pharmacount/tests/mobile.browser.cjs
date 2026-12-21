@@ -518,16 +518,16 @@ test('signed counts and cleared fields save without sign buttons',async()=>{
   await p.close();
 });
 
-test('saving returns to the scrolled shelf even when the pending filter removes the row',async()=>{
+test('saving returns to the scrolled group even when the pending filter removes the row',async()=>{
   const p=await phone(360);
   const items=Array.from({length:60},(_,i)=>({...item,id:'row-'+i,code:'C'+i,name:'Thuốc mẫu '+i,
-    shelf:i%3?'A':'B'}));
+    inventoryGroup:i%3?'4. Dịch':'Khác',shelf:'A'}));
   await p.tap('[data-tab=export]');
   await p.setInputFiles('#restore',{name:'shelf.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
   await p.tap('[data-tab=count]');
   await p.fill('#quickSearch','thuocmau');
-  await p.selectOption('#shelfFilter','shelf:A');
+  await p.selectOption('#groupFilter','Nhóm 4 · Dịch');
   const position=()=>p.locator('#results').evaluate(list=>list.scrollTop);
   for(const [filter,index] of [['',25],['pending',32]]){
     await p.selectOption('#statusFilter',filter);
@@ -538,7 +538,7 @@ test('saving returns to the scrolled shelf even when the pending filter removes 
     await row.tap();
     await save(p,index);
     assert.equal(await p.inputValue('#quickSearch'),'thuocmau');
-    assert.equal(await p.inputValue('#shelfFilter'),'shelf:A');
+    assert.equal(await p.inputValue('#groupFilter'),'Nhóm 4 · Dịch');
     assert.equal(await p.inputValue('#statusFilter'),filter);
     if(filter)assert.equal(await row.count(),0);
     else assert.match(await row.innerText(),/Đã kiểm/);
@@ -752,7 +752,7 @@ test('local comparison distinguishes missing, zero, uncounted, and incomplete mu
   await p.close();
 });
 
-test('a code group opens from the dashboard and combines with physical shelves on a small phone',async()=>{
+test('one group filter beside status works across shelves on a small phone',async()=>{
   const p=await phone(320);
   const items=['MICHRT203','MICHRT203','HUTHAT213','unknown'].map((code,i)=>({
     ...item,id:'row'+i,code,name:'Dòng '+i,sourceSheet:'Kho thuốc',shelf:i?'B':'A',stock:10
@@ -768,9 +768,14 @@ test('a code group opens from the dashboard and combines with physical shelves o
   await p.tap('#closeCount');
   assert.equal(await p.inputValue('#groupFilter'),group);
   assert.equal(await p.locator('#results .item').count(),2);
-  await p.selectOption('#shelfFilter','shelf:B');
-  assert.equal(await p.locator('#results .item').count(),1);
-  assert.equal(await p.locator('#results .item').getAttribute('data-i'),'1');
+  assert.equal(await p.locator('#countFinder select').count(),2);
+  assert.equal(await p.locator('#shelfFilter').count(),0);
+  const [search,groups,status]=await Promise.all(['#quickSearch','#groupFilter','#statusFilter'].map(s=>p.locator(s).boundingBox()));
+  assert.ok(search.y+search.height<=groups.y && groups.y===status.y && groups.x+groups.width<=status.x);
+  assert.equal(await p.locator('#groupFilter option:checked').textContent(),'1. Kháng sinh');
+  await p.selectOption('#statusFilter','done');
+  assert.equal(await p.locator('#results .item').count(),0);
+  await p.selectOption('#statusFilter','pending');
   await p.selectOption('#groupFilter','Khác');
   assert.equal(await p.locator('#results .item').getAttribute('data-i'),'3');
   assert.ok(await p.locator('#countFinder').evaluate(el=>el.scrollWidth<=el.clientWidth));

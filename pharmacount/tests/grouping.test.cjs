@@ -31,3 +31,16 @@ test('progress groups preserve every lot, worksheet and shelf and follow numeric
   assert.equal(info.groupCount, 6);
   assert.deepEqual(items, original);
 });
+
+test('file groups override the code per row and retain unfamiliar labels',()=>{
+ const items=['3. Tim mạch','Khác','', 'Khu riêng'].map((inventoryGroup,i)=>({id:String(i),code:'MICHRT203',inventoryGroup}));
+ assert.deepEqual(dashboard.summarize(items,{}).areas.map(g=>g.name),
+  ['Nhóm 1 · Kháng sinh','Nhóm 3 · Tim mạch','Khu riêng','Khác']);
+});
+
+test('an existing raw group, a custom numbered group, or a missing value respects file precedence',()=>{
+ const code='MICHRT203';
+ assert.equal(dashboard.groupName({code,raw:{'Phân nhóm':'3. Tim mạch'}}),'Nhóm 3 · Tim mạch');
+ assert.equal(dashboard.groupName({code,inventoryGroup:' 2. Nhóm riêng '}),'2. Nhóm riêng');
+ for (const inventoryGroup of ['   ','#N/A']) assert.equal(dashboard.groupName({code,inventoryGroup}),'Nhóm 1 · Kháng sinh');
+});

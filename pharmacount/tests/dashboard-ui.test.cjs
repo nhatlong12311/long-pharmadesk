@@ -48,16 +48,12 @@ function view(items, counts = {}) {
 const item = (id, sourceSheet, shelf = 'Kệ chung') => ({id, sourceSheet, shelf, name: id,
   code: id, stock: null, unit: 'Viên', pack: [{factor: 1}]});
 
-test('count filters distinguish shared shelves across sheets and intersect group with shelf', () => {
+test('one group filter spans multiple physical shelves and intersects with status', () => {
   const context = view([item('a', 'Sheet A'), item('b', 'Sheet A', 'Kệ phụ'),
     item('c', 'Sheet B')], {a: {actual: 0}});
-  context.$('shelfFilter').value = 'group:Sheet A';
+  context.$('groupFilter').value = 'Sheet A';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [0, 1]);
-  context.$('shelfFilter').value = 'shelf:Kệ phụ';
-  context.renderResults();
-  assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
-  context.$('shelfFilter').value = 'group:Sheet A';
   context.$('statusFilter').value = 'pending';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1], 'Saved zero is not pending');
@@ -69,11 +65,10 @@ test('every source group gets a circle and opening a group clears stale filters'
   context.renderShelfChart(inventoryDashboard.summarize(items).areas);
   const buttons = context.$('shelfProgress').children;
   assert.equal(buttons.length, 7);
-  for (const id of ['quickSearch', 'shelfFilter', 'statusFilter']) context.$(id).value = 'stale';
-  context.$('shelfFilter').add = () => {};
+  for (const id of ['quickSearch', 'groupFilter', 'statusFilter']) context.$(id).value = 'stale';
   buttons[5].onclick();
   assert.equal(context.shown, 'count');
-  assert.equal(context.$('shelfFilter').value, 'group:Sheet 5');
+  assert.equal(context.$('groupFilter').value, 'Sheet 5');
   assert.deepEqual(Array.from(context.visibleItemIndices), [5]);
   assert.equal(context.opened, 5);
   for (const id of ['quickSearch', 'statusFilter']) assert.equal(context.$(id).value, '');
@@ -133,9 +128,9 @@ test('the picker separates name and unit from strength, maker, lot and expiry', 
   }
 });
 
-test('name search combines with shelf filters, and the done filter includes saved zero', () => {
+test('name search combines with group filters, and the done filter includes saved zero', () => {
   const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01'};
-  const second = {...first, id: 'b', shelf: 'A-02'};
+  const second = {...first, id: 'b', sourceSheet: 'Nhóm khác', shelf: 'A-02'};
   const context = view([first, second], {b: {actual: 0}});
   context.$('statusFilter').value = 'done';
   context.renderResults();
@@ -147,7 +142,7 @@ test('name search combines with shelf filters, and the done filter includes save
   context.$('quickSearch').value = ' M  ẫ u  ';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [0,1]);
-  context.$('shelfFilter').value = 'shelf:A-02';
+  context.$('groupFilter').value = 'Nhóm khác';
   context.renderResults();
   assert.deepEqual(Array.from(context.visibleItemIndices), [1]);
   assert.equal(context.$('finderStatus').textContent, 'Tìm thấy 1 mặt hàng.');
