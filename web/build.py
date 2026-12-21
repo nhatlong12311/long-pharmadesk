@@ -85,7 +85,7 @@ def copy_pharmacount(output):
 
 def build_tt_ledger(output):
     """Publish the reviewed daily ledger revision into its own Pages directory."""
-    revision = "b4c444c7d0971d59005a7dc6e4a7f2c68b969d65"
+    revision = "b6bbcbffe63e8c078fd56355c43858105d0ef123"
     repository = "https://github.com/nhatlong12311/long-pharmadesk.git"
     with TemporaryDirectory() as checkout:
         git = ["git", "-C", checkout]
