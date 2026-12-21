@@ -226,6 +226,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 .qty b{font-weight:525}
 .qty.real{grid-column:4;font-size:1.105rem}
 .qty.real b{font-weight:710}
+.qty.machine-stock b{font-weight:765;font-size:1.125rem;color:#194e91}
 .row[data-status=pending] :is(.shelf,.real){color:#969ca8}
 .caption,.mobile-unit{display:none}
 .outcome{min-width:0}
@@ -396,7 +397,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
   .drug-actions:has(.drug-more) .note-button{display:none}
   .drug-actions:has(.has-note) .drug-more{color:#6045c2;background:#efeaff;min-height:30px}
   .stock-metrics{
-    grid-area:2/1/3/-1;display:grid;grid-template-columns:1fr 1fr 1.32fr 1fr;
+    grid-area:2/1/3/-1;display:grid;grid-template-columns:repeat(2,minmax(46px,.61fr)) repeat(2,minmax(0,1fr));
     padding:2px 0;background:#f7f8fa;border-radius:11px;margin-right:6px
   }
   .stock-metrics.total-only{grid-template-columns:1.25fr 1fr}
@@ -405,6 +406,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
   .qty b{font-weight:620}
   .qty.real{grid-column:auto;font-size:inherit}
   .qty.real b{font-weight:730}
+  .qty.machine-stock b{font-size:.975rem;font-weight:780}
   .caption{display:block;color:#646b79;font-size:.69rem;font-weight:490;margin-bottom:1px}
   .real .caption{color:var(--accent)}
   .mobile-unit{display:inline;font-size:.73rem;font-weight:500;color:#616980}
@@ -493,7 +495,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
    font-weight:450;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
  }
  .daily-ledger .med{
-   grid-template-columns:minmax(0,2.4fr) repeat(2,minmax(0,.8fr)) repeat(2,minmax(0,.95fr)) minmax(118px,1.45fr) minmax(136px,1.65fr);
+   grid-template-columns:minmax(0,2.4fr) repeat(2,minmax(0,.62fr)) repeat(2,minmax(0,1.13fr)) minmax(118px,1.45fr) minmax(136px,1.65fr);
  }
  .daily-ledger .drug-heading .card-note{display:none}
  .daily-ledger .outcome{padding-block:4px;overflow-wrap:anywhere}
