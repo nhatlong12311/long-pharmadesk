@@ -32,6 +32,7 @@
         <option value="add">Thêm</option>
         <option value="remove" disabled>Xóa</option>
         <option value="sample">Thêm từ mẫu KK</option>
+        <option value="order">Sắp xếp thuốc</option>
         <option value="catalog" id="catalogManager" disabled>Quản lý danh mục</option>
       </select>
       </label>
@@ -150,6 +151,17 @@
     <button class="secondary" id="unpairPrinter" hidden>Ngắt kết nối</button>
     <button id="pairPrinter" hidden>Tạo mã kết nối</button>
   </div>
+</dialog>
+<dialog id="drugOrder" aria-labelledby="orderTitle">
+ <h2 id="orderTitle">Sắp xếp thuốc</h2>
+ <p>Kéo ⠿ hoặc bấm ↑ ↓ để đổi vị trí. Thứ tự chỉ lưu trên trình duyệt này.</p>
+ <ol id="orderList"></ol>
+ <p id="orderError" role="alert"></p>
+ <div class="tt-footer">
+  <button class="secondary" id="orderReset">A–Z</button>
+  <button class="secondary" id="orderCancel">Hủy</button>
+  <button class="primary" id="orderSave">Lưu</button>
+ </div>
 </dialog>
 <dialog id="stockEditor" aria-labelledby="title"><form>
  <div class="editor-heading"><h2 id="title"></h2>

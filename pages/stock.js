@@ -663,11 +663,100 @@ function makeCard(r){
 
 // Sorting only changes the visible list. Preserve the ledger's order for printing and exports.
 let descending=false;
+const orderKey='tt.daily.drug-order.v1';
+function orderedDrugs(){
+  if(descending)return [...catalog].reverse();
+  let ids;
+  try{ids=JSON.parse(localStorage.getItem(orderKey));}catch{return catalog;}
+  if(!Array.isArray(ids) || !ids.length)return catalog;
+  const rank=new Map(ids.map((id,i)=>[id,i]));
+  const index=r=>rank.get(String(r.id))??ids.length;
+  return [...catalog].sort((a,b)=>index(a)-index(b));
+}
+function saveOrder(ids){
+  if(ids.length)localStorage.setItem(orderKey,JSON.stringify(ids));
+  else localStorage.removeItem(orderKey);
+}
+function openOrder(){
+  if(!catalog.length)return;
+  const dialog=el('drugOrder'), list=el('orderList');
+  const original=catalog.map(r=>String(r.id));
+  const names=new Map(catalog.map(r=>[String(r.id),r.name]));
+  let drag=null,frame;
+  function draw(ids){
+    list.replaceChildren();
+    for(const id of ids){
+      const item=part('li','order-item');
+      item.dataset.id=id;
+      item.append(part('span','',names.get(id)));
+      for(const [label,icon,step] of [['Lên','↑',-1],['Xuống','↓',1],['Kéo','⠿',0]]){
+        const button=part('button',step?'step':'grip',icon);
+        button.type='button';
+        button.setAttribute('aria-label',label+' '+names.get(id));
+        if(step)button.onclick=()=>{
+          const other=step<0?item.previousElementSibling:item.nextElementSibling;
+          if(!other)return;
+          if(step<0)other.before(item);else other.after(item);
+          button.focus();item.scrollIntoView({block:'nearest'});
+        };
+        item.append(button);
+      }
+      list.append(item);
+    }
+  }
+  function move(){
+    if(!drag)return;
+    const {item,y}=drag, rect=list.getBoundingClientRect();
+    if(y<rect.top+38)list.scrollTop-=8;
+    if(y>rect.bottom-38)list.scrollTop+=8;
+    const target=document.elementFromPoint(rect.left+24,Math.max(rect.top+3,Math.min(rect.bottom-3,y)))?.closest('li');
+    if(target && target!==item && target.parentNode===list){
+      const box=target.getBoundingClientRect();
+      if(y<box.top+box.height/2)target.before(item);else target.after(item);
+    }
+    frame=requestAnimationFrame(move);
+  }
+  list.onpointerdown=e=>{
+    if(drag || e.button!==0 || !e.target.closest('.grip'))return;
+    const item=e.target.closest('li');
+    list.setPointerCapture(e.pointerId);
+    drag={item,y:e.clientY,id:e.pointerId};
+    item.classList.add('moving');
+    move();
+  };
+  list.onpointermove=e=>{if(drag?.id===e.pointerId)drag.y=e.clientY;};
+  function end(){
+    cancelAnimationFrame(frame);
+    drag?.item.classList.remove('moving');drag=null;
+  }
+  list.onlostpointercapture=end;
+  dialog.onclose=end;
+  el('orderCancel').onclick=()=>dialog.close();
+  el('orderReset').onclick=()=>{draw(original);list.scrollTop=0;};
+  draw(orderedDrugs().map(r=>String(r.id)));
+  el('orderError').textContent='';
+  el('orderSave').onclick=async()=>{
+    const ids=Array.from(list.children,node=>node.dataset.id);
+    const current=new Set(catalog.map(r=>String(r.id)));
+    if(current.size!==ids.length || ids.some(id=>!current.has(id))){
+      el('orderError').textContent='Danh mục đã thay đổi. Hãy mở lại để sắp xếp.';return;
+    }
+    try{
+      await saveOrder(ids.every((id,i)=>id===original[i])?[]:ids);
+      descending=false;
+      el('sortName').setAttribute('aria-pressed','false');
+      el('sortName').title='Đổi thứ tự tên thuốc';
+      renderCards();dialog.close();
+    }catch(error){el('orderError').textContent='Không lưu được thứ tự. '+error.message;}
+  };
+  dialog.showModal();list.scrollTop=0;
+}
+
 const cardStates=new WeakMap();
 function renderCards(){
   const items=el('items'),list=document.createDocumentFragment();
   const previous=Array.from(items.children);
-  const ordered=descending?[...catalog].reverse():catalog;
+  const ordered=orderedDrugs();
   for(const [i,r] of ordered.entries()){
     const state=JSON.stringify([r,closedDay,day.value,cardNotes[r.id]]);
     if(cardStates.get(previous[i])===state)continue;
@@ -685,7 +774,7 @@ function renderCards(){
 }
 el('sortName').onclick=()=>{
   descending=!descending;
-  el('sortName').title=descending?'Xếp từ A đến Z':'Xếp từ Z đến A';
+  el('sortName').title=descending?'Về thứ tự đã lưu':'Xếp từ Z đến A';
   el('sortName').setAttribute('aria-pressed',String(descending));
   renderCards();
 };
@@ -1838,6 +1927,7 @@ function resetEditor(){
 el('manage').onchange=event=>{
   const action=event.target.value;
   event.target.value='';
+  if(action==='order'){openOrder();return;}
   if(action==='catalog'){openCatalogManager();return;}
   if(action==='sample'){openSampleDrugs();return;}
   if(action==='remove'){showRemove();return;}

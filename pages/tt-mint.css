@@ -529,3 +529,18 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  [data-outcome="surplus"] .drug-name::before{background:#7957ca}
  [data-outcome="waiting"] .drug-name::before{background:#c18a21}
 }
+
+.tt-stock #drugOrder{width:min(500px,96vw);max-height:92dvh;padding:16px}
+#drugOrder[open]{display:flex;flex-direction:column;gap:10px}
+#drugOrder :is(h2,p,ol){margin:0}
+#drugOrder p{font-size:.88rem;color:#556862}
+#orderList{overflow:auto;overscroll-behavior:contain;padding:0;list-style:none}
+#drugOrder li{display:flex;align-items:center;padding:4px 0 4px 6px;border-bottom:1px solid #e0e7e3;font-weight:600;font-size:.92rem}
+#drugOrder li span{flex:1;overflow-wrap:anywhere}
+#drugOrder li.moving{background:#d3f2e5;border-radius:10px}
+#drugOrder li button{background:transparent;color:#35534c;min-width:38px;min-height:44px;padding:0;font-size:1.2rem}
+#drugOrder li .grip{touch-action:none;user-select:none;cursor:grab;background:#edf4f1;font-size:1.55rem;width:44px;border-radius:10px}
+#drugOrder .tt-footer{display:flex;gap:6px;padding:8px 0 0;flex-wrap:wrap}
+#drugOrder .tt-footer button{padding:10px 14px;flex:1;min-height:44px}
+#drugOrder #orderError{color:#ae3718}
+#orderError:empty{display:none}
