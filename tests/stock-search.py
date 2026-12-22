@@ -13,16 +13,24 @@ def check(browser, root):
                  day=date, warehouse=10, shelf=2 if i % 2 else None, ending=12,
                  incoming=0, seq=1, total_only=False) for i in range(200)]
     errors = []
+    notes = {'184': 'Ngăn cuối'}
 
     def serve(route):
         url = urlsplit(route.request.url)
         if url.hostname == "test.invalid":
             return route.fulfill(path=root / url.path.lstrip("/"))
         data = route.request.post_data_json
+        payload = data["payload"]
+        requested = payload["day"]
+        if data["action"] in ("noteRead", "noteSave"):
+            assert requested == date and payload["drug"] == "184"
+            if data["action"] == "noteSave":
+                assert payload["previous"] == notes["184"]
+                notes["184"] = payload["note"]
+            return route.fulfill(json={"note": notes["184"]})
         assert data["action"] == "stockDay"
-        requested = data["payload"]["day"]
         if requested == date:
-            return route.fulfill(json=dict(rows=rows, notes={"184": "Ngăn cuối"}, closed=False, version="v1"))
+            return route.fulfill(json=dict(rows=rows, notes=notes, closed=False, version="v1"))
         assert requested == "2026-12-10"
         prior = dict(rows[184], day=requested, shelf=3)
         route.fulfill(json=dict(rows=[prior], closed=True, version="prior"))
@@ -77,6 +85,19 @@ def check(browser, root):
     expect(visible).to_have_attribute("data-id", "184")
     expect(visible.locator(".note-content")).to_have_text("Ngăn cuối")
     expect(visible.locator(".prior-result")).to_contain_text("Thừa 1")
+    # Changing the note invalidates the search match, even after reordering rows.
+    visible.locator(".note-button").click()
+    note = page.locator("#fields textarea")
+    expect(note).to_have_value("Ngăn cuối")
+    note.fill("Kệ bên trái")
+    page.click("#stockEditor .primary")
+    expect(visible).to_have_count(0)
+    search.fill("ke ben trai")
+    expect(visible).to_have_count(1)
+    expect(visible).to_have_attribute("data-id", "184")
+    expect(visible.locator(".prior-result")).to_contain_text("Thừa 1")
+    visible.locator(".open-count").click()
+    expect(page.locator(".count-note")).to_contain_text("Kệ bên trái")
     assert not errors, errors
     page.close()
 
