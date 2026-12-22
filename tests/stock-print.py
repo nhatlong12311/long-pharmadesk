@@ -143,7 +143,9 @@ def check(browser, base):
     status = page.locator("#printStatus")
     manual = page.locator("#printDay")
     expect(page.locator("#closeDay")).to_be_enabled()
-    assert calls == ["stockDay"]
+    # Include the previous day shown alongside the stock list.
+    expect(page.locator('#items [data-id="a"] .prior-mobile')).to_have_text("Khớp")
+    assert calls == ["stockDay", "stockDay"], calls
     test_button, test_status = page.locator("#printTest"), page.locator("#testStatus")
     expect(test_button).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
