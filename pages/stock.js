@@ -960,8 +960,10 @@ async function openNote(r){
   const date=day.value;
   begin('Ghi chú · '+r.name);
   const label=document.createElement('label'),note=document.createElement('textarea');
-  label.className='stock-field';label.textContent='Ghi chú ngày '+date;
-  note.maxLength=2000;note.rows=2;label.append(note);el('fields').append(label);
+  label.className='stock-field';label.textContent=closedDay?'Ghi chú ngày '+date:'Ghi chú từ ngày '+dateVN(date);
+  note.maxLength=2000;note.rows=2;label.append(note);
+  if(!closedDay)label.append(part('small','','Giữ cho các ngày sau. Để trống rồi bấm Ghi để xóa.'));
+  el('fields').append(label);
   note.disabled=true;form.querySelector('.primary').hidden=true;
   save=()=>{throw Error('Chưa tải được ghi chú.');};
   try{
