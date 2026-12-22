@@ -77,7 +77,7 @@ def check(browser, root):
     expect(page.locator(".tt-catalog #closeDay")).to_be_visible()
     expect(page.locator("#items .pending")).to_have_count(4)
     expect(page.locator("#items .pending .ico").first).to_be_visible()
-    expect(page.locator("#items .mobile-unit").nth(1)).to_be_visible()
+    expect(page.locator("#items .mobile-unit")).to_have_count(0)
     expect(page.locator("#items .caption").nth(2)).to_have_text("Thực tế")
     page.evaluate("document.fonts.ready")
     card = page.locator("#items>div").first
@@ -132,6 +132,21 @@ def check(browser, root):
     expect(page.locator(".count-helper")).to_contain_text("Tồn gốc 500")
     preview = page.locator(".count-preview strong")
     expect(preview).to_have_text(["435", "445"])
+    # A phone keyboard may shrink and shift the visible viewport.
+    page.evaluate("""() => {
+      const v=visualViewport;
+      for(const [key,value] of Object.entries({width:295,offsetLeft:82,height:375}))
+        Object.defineProperty(v,key,{value,configurable:true});
+      v.dispatchEvent(new Event('resize'));
+    }""")
+    page.wait_for_timeout(200)
+    for sel in ["#stockEditor", ".count-identity", "#fields input", "#openCalculator", "#stockEditor .primary"]:
+        rect = page.locator(sel).first.bounding_box()
+        assert rect["x"] >= 81 and rect["x"] + rect["width"] <= 378, (sel, rect)
+    page.evaluate("""() => {
+      for(const key of ['width','offsetLeft','height']) delete visualViewport[key];
+      visualViewport.dispatchEvent(new Event('resize'));
+    }""")
     page.locator("#fields input").last.fill("-50")
     expect(preview).to_have_text(["450", "460"])
     page.tap("#openCalculator")

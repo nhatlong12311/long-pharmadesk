@@ -228,7 +228,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 .qty.real b{font-weight:710}
 .qty.machine-stock b{font-weight:765;font-size:1.125rem;color:#194e91}
 .row[data-status=pending] :is(.shelf,.real){color:#969ca8}
-.caption,.mobile-unit{display:none}
+.caption{display:none}
 .outcome{min-width:0}
 .row .reconciliation{display:inline-flex;align-items:center;justify-content:center;gap:4px;max-width:100%;font-size:.795rem;font-weight:575;line-height:1.3;border-radius:40px;padding:5px 10px;overflow-wrap:anywhere}
 .row .reconciliation .ico{width:15px;height:15px;stroke-width:2}
@@ -409,7 +409,6 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
   .qty.machine-stock b{font-size:.975rem;font-weight:780}
   .caption{display:block;color:#646b79;font-size:.69rem;font-weight:490;margin-bottom:1px}
   .real .caption{color:var(--accent)}
-  .mobile-unit{display:inline;font-size:.73rem;font-weight:500;color:#616980}
   .card-note,.stock-receipts{grid-column:1/-1;text-align:left;margin:0}
  .tt-stock.tt-printing #printReport{margin-bottom:110px}
  .tt-printing .mint-frame{padding-bottom:8px}

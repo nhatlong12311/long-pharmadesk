@@ -158,3 +158,26 @@
 .close-warning ul{list-style:none;padding:0;margin:8px 0 0}
 .close-warning li{display:flex;justify-content:space-between;gap:12px;padding-block:6px;border-top:1px solid #efdbc5;overflow-wrap:anywhere}
 .close-warning li b{flex:none;max-width:44%;text-align:right;font-variant-numeric:tabular-nums}
+
+@media screen and (max-width:799px), screen and (pointer:coarse) and (orientation:landscape) and (max-height:599px) {
+  #stockEditor:has(.count-prior) {
+    box-sizing:border-box;
+    width:min(520px,var(--count-width,100vw));
+    min-width:0;
+    left:calc(var(--count-left,0px) + max(0px,(var(--count-width,100vw) - 520px)/2));
+    right:auto;
+    margin-inline:0;
+    overflow-x:hidden;
+    container-type:inline-size;
+  }
+  #stockEditor:has(.count-prior) :is(form,.tt-form-body,#fields,#fields > *,.stock-field input,.tt-footer button){
+    min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;
+  }
+  #stockEditor:has(.count-prior) #fields{grid-template-columns:minmax(0,1fr)}
+  #stockEditor:has(.count-prior) .tt-form-body{overflow-x:hidden}
+  @container (max-width:300px){
+    #stockEditor #fields .count-prior ~ .stock-field{grid-template-columns:minmax(0,1fr);gap:3px}
+    #stockEditor .tt-footer{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    #stockEditor .tt-footer button{white-space:normal;padding-inline:4px}
+  }
+}

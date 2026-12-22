@@ -623,7 +623,6 @@ function makeCard(r){
     if(r.total_only && (style==='shelf'||style==='house'))continue;
     const cell=part('span','qty '+style);
     cell.append(part('small','caption',label+' '),part('b','',fmt(value)));
-    if(style==='real')cell.append(part('span','mobile-unit',' '+r.unit));
     metrics.append(cell);
   }
   line.append(metrics);
@@ -1083,6 +1082,10 @@ function edit(r){
   if(viewport){
     const fit=()=>{
       const covered=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
+      if(viewport.width>0){
+        modal.style.setProperty('--count-width',viewport.width+'px');
+        modal.style.setProperty('--count-left',viewport.offsetLeft+'px');
+      }
       modal.style.setProperty('--count-height',viewport.height+'px');
       modal.style.setProperty('--count-bottom',covered+'px');
     };
@@ -1092,11 +1095,13 @@ function edit(r){
     modal.addEventListener('close',()=>{
       viewport.removeEventListener('resize',fit);
       viewport.removeEventListener('scroll',fit);
+      modal.style.removeProperty('--count-width');
+      modal.style.removeProperty('--count-left');
       modal.style.removeProperty('--count-height');
       modal.style.removeProperty('--count-bottom');
     },{once:true});
   }
-  inputs[0].focus();
+  inputs[0].focus({preventScroll:true});
   inputs[0].select();
   save=async()=>{
     const entry=values();
