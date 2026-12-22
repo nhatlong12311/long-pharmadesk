@@ -752,19 +752,32 @@ function openOrder(){
 }
 
 const cardStates=new WeakMap();
+const batchSize=16;
 function renderCards(){
-  const items=el('items'),list=document.createDocumentFragment();
-  const previous=Array.from(items.children);
+  const items=el('items'),previous=items.querySelectorAll('.row');
   const ordered=orderedDrugs();
+  // Keep the existing DOM when a count, status or note changes.
+  const regroup=previous.length!==ordered.length;
+  if(regroup)items.replaceChildren();
+  const list=document.createDocumentFragment();
+  let parent=list;
   for(const [i,r] of ordered.entries()){
     const state=JSON.stringify([r,closedDay,day.value,cardNotes[r.id]]);
-    if(cardStates.get(previous[i])===state)continue;
-    const line=makeCard(r);
-    cardStates.set(line,state);
-    if(previous[i])previous[i].replaceWith(line);
-    else list.append(line);
+    let line=previous[i];
+    if(cardStates.get(line)!==state){
+      line=makeCard(r);
+      cardStates.set(line,state);
+      if(!regroup)previous[i].replaceWith(line);
+    }
+    if(!regroup)continue;
+    // A few groups cost less to lay out on iOS than a viewport check per row.
+    if(ordered.length>2*batchSize && i%batchSize===0){
+      parent=part('div','stock-batch');
+      parent.style.setProperty('--rows',Math.min(batchSize,ordered.length-i));
+      list.append(parent);
+    }
+    parent.append(line);
   }
-  for(let i=catalog.length;i<previous.length;i++)previous[i].remove();
   if(list.childElementCount)items.append(list);
   el('stockFilters').hidden=!catalog.length;
   updateSummary();
@@ -929,7 +942,7 @@ async function refreshPriorLabels(date){
   const rows=await request.catch(()=>null);
   if(displayedDay!==date || day.value!==date || request!==previousDay?.promise)return;
   const isToday=date===todayVN();
-  for(const card of el('items').children){
+  for(const card of el('items').querySelectorAll('.row')){
     const label=card.querySelector('.prior-result');
     const previous=rows?.get(card.dataset.id);
     const mobile=card.querySelector('.prior-mobile');
@@ -1191,7 +1204,7 @@ form.onsubmit=async e=>{
     modal.close();
     if(result?.notice)savedNotice(result.notice);
     if(result?.drug){
-      const card=Array.from(el('items').children).find(line=>line.dataset.id===String(result.drug));
+      const card=searchRows.find(({line})=>line.dataset.id===String(result.drug))?.line;
       if(card && !card.hidden){
         card.classList.add('just-saved');
         card.addEventListener('animationend',()=>card.classList.remove('just-saved'),{once:true});
@@ -1823,27 +1836,44 @@ function openDrugActions(r){
 }
 let activeFilter='all';
 const filterButtons=el('stockFilters').querySelectorAll('button');
+let searchRows=[], batches=[], hasWaiting=false, finderFrame=0;
 function filterRows(){
+  // Search keys already include the normalized name, codes and note.
+  batches=el('items').querySelectorAll('.stock-batch');
+  searchRows=Array.from(el('items').querySelectorAll('.row'),line=>{
+    const {search,status,outcome}=line.dataset;
+    return {line,search,status,outcome};
+  });
+  hasWaiting=searchRows.some(item=>item.outcome==='waiting');
+  applyFilters();
+}
+function applyFilters(){
+  if(finderFrame)cancelAnimationFrame(finderFrame);
+  finderFrame=0;
   const query=key(el('search').value);
-  const lines=Array.from(el('items').children);
-  const hasWaiting=lines.some(line=>line.dataset.outcome==='waiting');
   if(!hasWaiting && activeFilter==='waiting')activeFilter='all';
   let visible=0;
-  for(const line of lines){
-    const matches=activeFilter==='all' || activeFilter===line.dataset.status ||
-      activeFilter===line.dataset.outcome;
-    const hidden=!matches || !line.dataset.search.includes(query);
+  for(const {line,search,status,outcome} of searchRows){
+    const matches=activeFilter==='all' || activeFilter===status || activeFilter===outcome;
+    const hidden=!matches || !search.includes(query);
     if(line.hidden!==hidden)line.hidden=hidden;
     if(!hidden)visible++;
+  }
+  for(const batch of batches){
+    const empty=!batch.querySelector('.row:not([hidden])');
+    if(batch.hidden!==empty)batch.hidden=empty;
+    // Partial results have variable height. Never leave estimated space for hidden rows.
+    batch.classList.toggle('partial',!empty && !!batch.querySelector('.row[hidden]'));
   }
   for(const button of filterButtons){
     button.hidden=button.dataset.filter==='waiting' && !hasWaiting;
     button.setAttribute('aria-pressed',String(activeFilter===button.dataset.filter));
   }
+  const total=searchRows.length;
   el('columns').hidden=!visible;
-  el('listCount').textContent=lines.length?(visible===lines.length?visible:visible+' / '+lines.length):'';
-  el('tail').textContent=visible?visible+' / '+lines.length+' thuốc':'';
-  el('noMatches').hidden=!lines.length || !!visible;
+  el('listCount').textContent=total?(visible===total?visible:visible+' / '+total):'';
+  el('tail').textContent=visible?visible+' / '+total+' thuốc':'';
+  el('noMatches').hidden=!total || !!visible;
   if(!el('noMatches').hidden){
     el('noResultsText').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
       activeFilter==='pending'?'Đã kiểm hết thuốc trong ngày.':
@@ -1851,11 +1881,13 @@ function filterRows(){
   }
 }
 function updateFinder(){
-  filterRows();
-  const finder=el('search').closest('.stock-finder');
-  if(el('items').getBoundingClientRect().top<finder.getBoundingClientRect().bottom){
-    finder.scrollIntoView({block:'start'});
+  // Check sticky positioning before changing rows to avoid forcing layout.
+  if(window.scrollY>0 && el('noMatches').hidden){
+    const bottom=el('search').closest('.stock-finder').getBoundingClientRect().bottom;
+    const top=el('items').getBoundingClientRect().top;
+    if(top<bottom)window.scrollBy(0,Math.floor(top-bottom-8));
   }
+  applyFilters();
 }
 function showList(filter){
   activeFilter=filter;
@@ -1898,7 +1930,9 @@ el('foldNav').onclick=()=>{
   el('foldNav').setAttribute('aria-label',folded?'Mở rộng thanh bên':'Thu gọn thanh bên');
 };
 el('countLink').onclick=el('clearFilters').onclick=()=>showList('all');
-el('search').oninput=updateFinder;
+el('search').oninput=()=>{
+  if(!finderFrame)finderFrame=requestAnimationFrame(updateFinder);
+};
 el('search').onkeydown=event=>{
   if(event.key==='Enter' && !event.isComposing)event.currentTarget.blur();
 };
