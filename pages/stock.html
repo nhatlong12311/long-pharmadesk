@@ -8,6 +8,9 @@
   <link rel="icon" href="./art/mark.svg">
   <link rel="preload" href="./type/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./type/vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="client.js" defer data-stock-start></script>
+  <link rel="modulepreload" href="stock.js">
+  <script src="../pharmacount/calculator.js?v=2" defer></script>
   <link rel="stylesheet" href="../pharmacount/theme.css">
   <link rel="stylesheet" href="./tt-theme.css">
   <link rel="stylesheet" href="./tt-mint.css">
@@ -220,6 +223,5 @@
     <tbody id="reportRows"></tbody>
   </table>
 </article>
-<script src="../pharmacount/calculator.js?v=2"></script>
-<script src="client.js"></script><script src="stock.js" data-reader="stock-files.js" type="module"></script>
+<script src="stock.js" data-reader="stock-files.js" type="module"></script>
 </body></html>

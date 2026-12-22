@@ -45,8 +45,29 @@
     }
     return data;
   }
+  // The deferred stock page can start its first read before the UI bundle is ready.
+  // Reuse it once, only for the same day and the same active session.
+  let opening;
+  if (document.currentScript?.hasAttribute('data-stock-start') && sessionStorage.getItem(sessionKey)) {
+    const picker = document.getElementById('day');
+    if (picker) {
+      picker.value = gate.searchParams.get('day') || '';
+      const day = picker.value || new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Ho_Chi_Minh'}).format(new Date());
+      const promise = rpc('stockDay', {day, includeNotes: true});
+      promise.catch(() => {}); // load() will handle errors and offer a retry.
+      opening = {day, promise, session: sessionStorage.getItem(sessionKey), started: Date.now()};
+    }
+  }
   async function request(path, payload = {}) {
     const [, , action, date] = path.split('/');
+    if (opening && action === 'stockDay') {
+      const first = opening;
+      opening = null;
+      if (payload.day === first.day && payload.includeNotes && payload.knownVersion == null &&
+          sessionStorage.getItem(sessionKey) === first.session && Date.now() - first.started < 15000) {
+        return first.promise;
+      }
+    }
     if (action === 'day') {
       const data = await rpc(action, {day: date});
       for (const row of data.rows) {

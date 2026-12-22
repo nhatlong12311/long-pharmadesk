@@ -85,12 +85,13 @@ function localStockLabels(){
 }
 // Closed snapshots from before total_only still use the original identifiers.
 const directSamples=sampleDrugs.filter(entry=>entry.totalOnly);
+const directCodes=new Set(directSamples.flatMap(entry=>entry.codes));
+let directNames;
 function usesTotalOnly(row){
   if(row.total_only!=null)return row.total_only;
-  const name=key(row.name).replaceAll(' ','');
-  const codes=stockCodes(row.code);
-  return directSamples.some(entry=>key(entry.name).replaceAll(' ','')===name ||
-    entry.codes.some(code=>codes.includes(code)));
+  directNames??=new Set(directSamples.map(entry=>key(entry.name).replaceAll(' ','')));
+  return directNames.has(key(row.name).replaceAll(' ','')) ||
+    stockCodes(row.code).some(code=>directCodes.has(code));
 }
 const sortDrugs=(a,b)=>alphabet.compare(a.name,b.name)||alphabet.compare(a.code??'',b.code??'');
 function renderDay(date,data){
@@ -175,12 +176,20 @@ function openSampleDrugs(){
     return {notice:'Đã thêm '+items.length+' thuốc'};
   };
 }
+// Print and export use the first matching sample, even for a row with multiple codes.
+const sampleNames=new Map(),sampleCodes=new Map();
 function reportRows(){
-  const ranks=new Map(catalog.map(row=>{
-    const codes=stockCodes(row.code),name=key(row.name);
-    const i=sampleDrugs.findIndex(entry=>codes.some(code=>entry.codes.includes(code))||key(entry.name)===name);
-    return [row.id,i<0?sampleDrugs.length:i];
-  }));
+  if(!sampleNames.size)sampleDrugs.forEach((drug,index)=>{
+    const name=key(drug.name);
+    if(!sampleNames.has(name))sampleNames.set(name,index);
+    for(const code of drug.codes)if(!sampleCodes.has(code))sampleCodes.set(code,index);
+  });
+  const ranks=new Map();
+  for(const row of catalog){
+    let rank=sampleNames.get(key(row.name))??sampleDrugs.length;
+    for(const code of stockCodes(row.code))rank=Math.min(rank,sampleCodes.get(code)??rank);
+    ranks.set(row.id,rank);
+  }
   return [...catalog].sort((a,b)=>ranks.get(a.id)-ranks.get(b.id));
 }
 function reportValues(){
@@ -567,8 +576,10 @@ function updateSummary(){
   for(const button of document.querySelectorAll('[data-show]'))button.disabled=!total;
   if(loaded)recentDays.set(displayedDay,done+'/'+total+' đã kiểm'+(closedDay?' · Đã chốt':''));
 }
+const icons=new Map();
 function rowIcon(kind){
-  return el('rowIcons').content.querySelector('[data-icon="'+kind+'"] svg').cloneNode(true);
+  if(!icons.has(kind))icons.set(kind,el('rowIcons').content.querySelector('[data-icon="'+kind+'"] svg'));
+  return icons.get(kind).cloneNode(true);
 }
 function part(tag,style,text){
   const node=document.createElement(tag);
@@ -576,7 +587,8 @@ function part(tag,style,text){
   if(text!=null)node.textContent=text;
   return node;
 }
-const fmt=value=>value==null?'—':value.toLocaleString('vi-VN');
+const numberFormat=new Intl.NumberFormat('vi-VN');
+const fmt=value=>value==null?'—':typeof value==='number'?numberFormat.format(value):String(value);
 const unitIcons=new Map([
   ['lo','vial'],['ong','ampoule'],['vien','tablet'],['chai','bottle'],
   ['bom tiem','syringe'],['tui','bag']
@@ -752,21 +764,36 @@ function openOrder(){
 }
 
 const cardStates=new WeakMap();
+const pendingLabels=new Set();
+function cardState(row){
+  return JSON.stringify([row,closedDay,day.value,cardNotes[row.id]]);
+}
+function buildCard(row,state){
+  const line=makeCard(row);
+  cardStates.set(line,state);
+  pendingLabels.add(line);
+  return line;
+}
 const batchSize=16;
 function renderCards(){
   const items=el('items'),previous=items.querySelectorAll('.row');
   const ordered=orderedDrugs();
+  // Start the normal prior-day read before creating the list. Labels are applied
+  // after the current synchronous render, even when the read is a cache hit.
+  if(ordered.length)refreshPriorLabels(displayedDay);
   // Keep the existing DOM when a count, status or note changes.
   const regroup=previous.length!==ordered.length;
-  if(regroup)items.replaceChildren();
+  if(regroup){
+    pendingLabels.clear();
+    items.replaceChildren();
+  }
   const list=document.createDocumentFragment();
   let parent=list;
   for(const [i,r] of ordered.entries()){
-    const state=JSON.stringify([r,closedDay,day.value,cardNotes[r.id]]);
+    const state=cardState(r);
     let line=previous[i];
     if(cardStates.get(line)!==state){
-      line=makeCard(r);
-      cardStates.set(line,state);
+      line=buildCard(r,state);
       if(!regroup)previous[i].replaceWith(line);
     }
     if(!regroup)continue;
@@ -781,7 +808,6 @@ function renderCards(){
   if(list.childElementCount)items.append(list);
   el('stockFilters').hidden=!catalog.length;
   updateSummary();
-  if(catalog.length)refreshPriorLabels(displayedDay);
   filterRows();
 }
 el('sortName').onclick=()=>{
@@ -936,13 +962,18 @@ function previousStock(date){
   }).catch(error=>{entry.expires=0;throw error;});
   return entry.promise;
 }
+let priorLabels;
 async function refreshPriorLabels(date){
   const prior=precedingDate(date);
   const request=previousStock(prior);
   const rows=await request.catch(()=>null);
   if(displayedDay!==date || day.value!==date || request!==previousDay?.promise)return;
   const isToday=date===todayVN();
-  for(const card of el('items').querySelectorAll('.row')){
+  // A version hit preserves the Map identity. Only new cards need those labels.
+  const same=priorLabels?.rows===rows && priorLabels?.date===date && priorLabels?.isToday===isToday;
+  const cards=same?pendingLabels:el('items').querySelectorAll('.row');
+  priorLabels={date,rows,isToday};
+  for(const card of cards){
     const label=card.querySelector('.prior-result');
     const previous=rows?.get(card.dataset.id);
     const mobile=card.querySelector('.prior-mobile');
@@ -956,6 +987,7 @@ async function refreshPriorLabels(date){
     const text=!result?'':isToday?'Hôm qua '+result[0].toLowerCase()+result.slice(1):dateVN(prior)+' · '+result;
     if(label.textContent!==text)label.textContent=text;
   }
+  pendingLabels.clear();
 }
 async function showPrevious(drug,date,line){
   const prior=precedingDate(date);
@@ -977,6 +1009,8 @@ async function openNote(r){
   note.maxLength=2000;note.rows=2;label.append(note);
   if(!closedDay)label.append(part('small','','Giữ cho các ngày sau. Để trống rồi bấm Ghi để xóa.'));
   el('fields').append(label);
+  // Show the last synchronized text while retrieving the server value for conflict checks.
+  note.value=cardNotes[r.id]??'';
   note.disabled=true;form.querySelector('.primary').hidden=true;
   save=()=>{throw Error('Chưa tải được ghi chú.');};
   try{
@@ -988,7 +1022,15 @@ async function openNote(r){
       const saved=await write('/api/noteSave',{day:date,drug:r.id,previous:data.note,note:note.value});
       if(displayedDay===date){
         cardNotes[r.id]=saved.note;
-        renderCards();
+        const row=catalog.find(item=>item.id===r.id);
+        const entry=searchRows.find(item=>item.line.dataset.id===String(r.id));
+        if(row && entry){
+          const line=buildCard(row,cardState(row));
+          entry.line.replaceWith(line);
+          Object.assign(entry,searchEntry(line));
+          applyFilters();
+          refreshPriorLabels(date);
+        }
       }
       return {notice:saved.note?.trim()?'Đã lưu ghi chú · '+r.name:'Đã xóa ghi chú · '+r.name};
     };
@@ -1095,21 +1137,31 @@ function edit(r){
   // Some mobile keyboards cover the layout viewport instead of resizing it.
   const viewport=window.visualViewport;
   if(viewport){
-    const fit=()=>{
-      const covered=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
-      if(viewport.width>0){
-        modal.style.setProperty('--count-width',viewport.width+'px');
-        modal.style.setProperty('--count-left',viewport.offsetLeft+'px');
-      }
-      modal.style.setProperty('--count-height',viewport.height+'px');
-      modal.style.setProperty('--count-bottom',covered+'px');
+    let frame;
+    const setSize=(name,pixels)=>{
+      const value=pixels+'px';
+      if(modal.style.getPropertyValue(name)!==value)modal.style.setProperty(name,value);
     };
+    const fit=()=>{
+      frame=null;
+      const {width,height,offsetTop,offsetLeft}=viewport;
+      if(!modal.open||!height)return;
+      const covered=Math.max(0,window.innerHeight-height-offsetTop);
+      if(width>0){
+        setSize('--count-width',width);
+        setSize('--count-left',offsetLeft);
+      }
+      setSize('--count-height',height);
+      setSize('--count-bottom',covered);
+    };
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(fit);};
     fit();
-    viewport.addEventListener('resize',fit);
-    viewport.addEventListener('scroll',fit);
+    viewport.addEventListener('resize',schedule);
+    viewport.addEventListener('scroll',schedule);
     modal.addEventListener('close',()=>{
-      viewport.removeEventListener('resize',fit);
-      viewport.removeEventListener('scroll',fit);
+      if(frame)cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize',schedule);
+      viewport.removeEventListener('scroll',schedule);
       modal.style.removeProperty('--count-width');
       modal.style.removeProperty('--count-left');
       modal.style.removeProperty('--count-height');
@@ -1434,12 +1486,15 @@ function codeSearch(container,choose,manual=false){
     results.replaceChildren();
     const query=key(input.value),exact=sttKey(input.value),words=query.split(' ');
     if(!query&&manual)return;
+    let count=0;
     const preferred=[],others=[];
     for(const item of options){
       if(selected.has(item.code)||!words.every(word=>item.search.includes(word)))continue;
-      const similar=target.length>=3 && item.match.length>=3 && (item.match.includes(target)||target.includes(item.match));
-      const match=query?item.code===exact:similar;
-      (match?preferred:others).push(item);
+      count++;
+      const match=query?item.code===exact:
+        target.length>=3 && item.match.length>=3 && (item.match.includes(target)||target.includes(item.match));
+      const bucket=match?preferred:others;
+      if(bucket.length<12)bucket.push(item);
     }
     const matches=preferred.concat(others);
     for(const {code,label} of matches.slice(0,12)){
@@ -1449,9 +1504,9 @@ function codeSearch(container,choose,manual=false){
       button.onclick=()=>choose(code);
       results.append(button);
     }
-    if(!matches.length || matches.length>12){
+    if(!count || count>12){
       const hint=document.createElement('small');
-      hint.textContent=matches.length?'Có '+matches.length+' mã. Gõ thêm để thu hẹp.':manual?'Chưa thấy mã phù hợp. Dùng Thêm mã nếu đây là mã mới.':'Không có mã phù hợp cùng đơn vị.';
+      hint.textContent=count?'Có '+count+' mã. Gõ thêm để thu hẹp.':manual?'Chưa thấy mã phù hợp. Dùng Thêm mã nếu đây là mã mới.':'Không có mã phù hợp cùng đơn vị.';
       results.append(hint);
     }
   }
@@ -1480,6 +1535,7 @@ function openCatalogManager(){
   const list=document.createElement('div');
   list.className='catalog-editor';
   el('fields').append(hint,list);
+  const modified=new Set();
   const drafts=catalog.map(row=>{
     const box=document.createElement('fieldset');
     const legend=document.createElement('legend');
@@ -1488,21 +1544,30 @@ function openCatalogManager(){
     list.append(box);
     const original={code:row.code||'',drug_name:row.drug_name??row.name,name:row.name};
     const values={...original};
+    const draft={box,row,values,search:null,changed:()=>Object.keys(values).some(k=>values[k]!==original[k])};
     for(const [k,title] of [['code','Mã STT'],['drug_name','Tên thuốc'],['name','Tên hiển thị']]){
       const label=document.createElement('label'),input=document.createElement('input');
       label.textContent=title;
       input.value=original[k];input.maxLength=k==='code'?4096:150;
-      input.oninput=()=>{values[k]=input.value.trim();update();};
+      input.oninput=()=>{
+        values[k]=input.value.trim();
+        draft.search=null;
+        if(draft.changed())modified.add(draft);
+        else modified.delete(draft);
+        const count=modified.size;
+        form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
+      };
       label.append(input);box.append(label);
     }
-    return {box,row,values,changed:()=>Object.keys(values).some(k=>values[k]!==original[k])};
+    return draft;
   });
-  function update(){
-    const count=drafts.filter(d=>d.changed()).length;
-    form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
-  }
   search.oninput=()=>{
-    for(const d of drafts)d.box.hidden=!key(Object.values(d.values).join(' ')).includes(key(search.value));
+    const query=key(search.value);
+    for(const d of drafts){
+      d.search??=key(Object.values(d.values).join(' '));
+      const hidden=!d.search.includes(query);
+      if(d.box.hidden!==hidden)d.box.hidden=hidden;
+    }
   };
   search.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.blur();}};
   save=async()=>{
@@ -1545,14 +1610,21 @@ function openStockSettings(drugId){
     return d.name.trim()!==d.row.name || [...d.codes].join('|')!==stockCodes(d.row.code).join('|') ||
       !!changedCodeNames(d.row,d.codes,directory);
   }
+  const modified=new Set();
   function describe(d,i){
-    picker.options[i].textContent=(changed(d)?'• ':'')+(d.name.trim()||d.row.name)+' · '+d.row.unit+' · '+([...d.codes].join(', ')||'chưa ghép mã');
+    const dirty=changed(d);
+    if(dirty)modified.add(d);
+    else modified.delete(d);
+    picker.options[i].textContent=(dirty?'• ':'')+(d.name.trim()||d.row.name)+' · '+d.row.unit+' · '+([...d.codes].join(', ')||'chưa ghép mã');
+  }
+  function showChanges(){
+    describe(active,picker.selectedIndex);
+    const count=modified.size;
+    form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
   }
   function update(removed){
     if(removed && sttKey(active.query)===removed)active.query='';
-    describe(active,picker.selectedIndex);
-    const count=drafts.filter(changed).length;
-    form.querySelector('.primary').textContent=count?'Ghi ('+count+')':'Ghi';
+    showChanges();
     codeChips(chips,active.codes,directory,update);
     search.show(choices,active.codes,active.name,active.query);
   }
@@ -1568,7 +1640,11 @@ function openStockSettings(drugId){
     }
     active.codes.add(code);active.query='';el('err').textContent='';update();search.input.focus();
   }
-  alias.oninput=()=>{active.name=alias.value;update();};
+  alias.oninput=()=>{
+    // Editing the display name changes neither the attached codes nor search results.
+    active.name=alias.value;
+    showChanges();
+  };
   search.input.addEventListener('input',()=>{active.query=search.input.value;});
   picker.onchange=selectDrug;
   rebuild();drafts.forEach(describe);selectDrug();
@@ -1605,7 +1681,7 @@ function openStockSettings(drugId){
     if(loading)throw Error('Đang đọc danh mục.');
     for(const [i,d] of drafts.entries()){
       const code=sttKey(d.query);
-      if(code && choices.some(item=>item.code===code)){d.codes.add(code);d.query='';}
+      if(code && choices.some(item=>item.code===code)){d.codes.add(code);d.query='';describe(d,i);}
       if(!d.name.trim()||d.query.trim()){
         picker.selectedIndex=i;selectDrug();
         throw Error(!d.name.trim()?'Điền tên hiển thị.':'Chọn mã, bấm Thêm mã hoặc xóa nội dung tìm kiếm cho '+d.name+'.');
@@ -1641,6 +1717,7 @@ function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterName
   summary.className='stt-summary';fields.className='stt-review';
   container.append(summary,fields);
   let names,options,active,directory;
+  const choicesByUnit=new Map();
   const picks=[];
   const chooser=document.createElement('div');
   const search=codeSearch(chooser,code=>{
@@ -1657,9 +1734,13 @@ function reviewStt(container,groups,inventory,receiptsOnly,stockNames,masterName
     active=pick;
     pick.button.textContent='Ẩn tìm mã';
     pick.button.after(chooser);
-    search.show(options.filter(item=>!item.unit||item.unit===pick.unit),pick.selected,pick.drug.name);
+    if(!choicesByUnit.has(pick.unit)){
+      choicesByUnit.set(pick.unit,options.filter(item=>!item.unit||item.unit===pick.unit));
+    }
+    search.show(choicesByUnit.get(pick.unit),pick.selected,pick.drug.name);
   }
   function setNames(lookup){
+    choicesByUnit.clear();
     names=lookup;
     directory=stockDirectory(inventory,stockNames,names);
     options=Array.from(groups.values(),g=>codeChoice(g.code,directory.get(g.code)?.name??'',g.unit));
@@ -1837,13 +1918,14 @@ function openDrugActions(r){
 let activeFilter='all';
 const filterButtons=el('stockFilters').querySelectorAll('button');
 let searchRows=[], batches=[], hasWaiting=false, finderFrame=0;
+function searchEntry(line){
+  const {search,status,outcome}=line.dataset;
+  return {line,search,status,outcome};
+}
 function filterRows(){
   // Search keys already include the normalized name, codes and note.
   batches=el('items').querySelectorAll('.stock-batch');
-  searchRows=Array.from(el('items').querySelectorAll('.row'),line=>{
-    const {search,status,outcome}=line.dataset;
-    return {line,search,status,outcome};
-  });
+  searchRows=Array.from(el('items').querySelectorAll('.row'),searchEntry);
   hasWaiting=searchRows.some(item=>item.outcome==='waiting');
   applyFilters();
 }
