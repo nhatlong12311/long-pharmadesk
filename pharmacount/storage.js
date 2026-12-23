@@ -67,6 +67,10 @@ const inventoryStorage = (() => {
       try { globalThis.inventoryGroupPlan.validate(data.groupPlan); }
       catch { throw fail('Bản sao lưu có phân nhóm không hợp lệ.', 'INVALID_BACKUP'); }
     }
+    if (data.items.some(row => row.roundInside || row.roundBase || row.roundWorker || row.roundShelf)) {
+      try { globalThis.inventoryRoundSession.validate(data.items); }
+      catch { throw fail('Liên kết giữa hai đợt kiểm không hợp lệ.', 'INVALID_BACKUP'); }
+    }
     validateNxt(data.nxtReport);
     return data;
   }

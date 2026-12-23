@@ -23,7 +23,8 @@ const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'0
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
 const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
-  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/theme.css']);
+  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/theme.css',
+  '/rounds.js','/round-session.js','/round-ui.js','/round-ui.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -103,6 +104,14 @@ async function handle(req,res) {
       return send(req.headers.accept.includes('vnd.pgrst.object')?rows[0]:rows);
     }
     case '/rest/v1/inventory_items':
+      if(req.method==='POST'){
+        await query("insert into inventory_items(session_id,id,drug) select session_id,id,drug from jsonb_to_recordset($1::jsonb) as rows(session_id uuid,id text,drug jsonb)",[JSON.stringify(args)]);
+        res.statusCode=201;
+        return res.end();
+      }
+      if(url.searchParams.has('id'))
+        return send(await query('select id from inventory_items where session_id=$1 and id=$2',
+          [url.searchParams.get('session_id').slice(3),url.searchParams.get('id').slice(3)]));
       return send(await query('select id,drug from inventory_items where session_id=$1 order by id',
         [url.searchParams.get('session_id').slice(3)]));
     case '/rest/v1/rpc/pc_inventory_count_snapshot':
@@ -1014,4 +1023,97 @@ test('a device-only group and drug assignment transfer to another phone only aft
   await remote.locator('.cm-chip').filter({hasText:name}).waitFor();
   await second.selectOption('#catScope','edited');
   assert.equal(await remote.count(),1);
+});
+
+// Mock just the XLSX boundary here. Physical rows, auth contexts, count RPCs
+// and the read-after-write checks use the same paths as a real team run.
+async function setupOutside(p) {
+  await p.evaluate(()=>{
+    window.XLSX={
+      read:(_bytes,options)=>{if(String(options.sheets)!=='Sheet2')throw Error('Unexpected roster sheet');return {Sheets:{Sheet2:{}}}},
+      utils:{sheet_to_json:()=>[['STT','Họ và tên','Tham gia kiểm'],[1,'Người A',' x '],[2,'Bỏ qua',''],[3,'Người B','X']]}
+    };
+  });
+  await p.click('#roundOpenOutside');
+  await p.setInputFiles('#roundRoster',{name:'nhan-su.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.locator('#roundConfirm:enabled').waitFor();
+  assert.equal(await p.locator('#roundWorkers input:checked').count(),2);
+  assert.doesNotMatch(await p.innerText('#roundWorkers'),/Bỏ qua/);
+  assert.equal(await p.locator('#roundGroups input:checked').count(),1);
+  await p.locator('#roundGroups input[value="Khác"]').check();
+  assert.equal(await p.locator('#roundGroups input:checked').count(),2);
+  await p.locator('#roundGroups input[value="Khác"]').uncheck();
+  await p.locator('#roundWorkers input').last().uncheck();
+  await p.click('#roundConfirm');
+  await p.locator('#roundDialog').waitFor({state:'hidden'});
+}
+const exampleRounds=()=>[{...item,stock:10,code:'TEST-A',id:'base-A',inventoryGroup:'Kháng sinh 1.1'},
+  {...item,stock:4,code:'TEST-B',id:'base-B',name:'Thuốc riêng',inventoryGroup:'Khác'}];
+test('local Chẵn and Lẻ preserve the first count, distinguish zero, and total only assigned rows after reload',async t=>{
+  const p=await phone(375);t.after(()=>p.close());
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'check.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items:exampleRounds(),counts:{}}))});
+  await p.tap('#roundOpenInside');
+  await p.locator('#roundOpenOutside').waitFor();
+  await p.tap('[data-tab=count]');
+  await p.tap('#results [data-i="0"]');
+  assert.match(await p.innerText('#roundEditor'),/Trong nhà/);
+  await save(p,8);
+  await p.tap('[data-tab=dashboard]');
+  await setupOutside(p);
+  await p.tap('[data-tab=count]');
+  assert.equal(await p.locator('#results .item').count(),1);
+  assert.equal(await p.locator('#roundWorker option').count(),2);
+  await p.selectOption('#roundWorker','Người A');
+  await p.tap('#results .item');
+  assert.match(await p.innerText('#roundEditor'),/Ngoài kệ.*Người A/);
+  await save(p,0);
+  const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')));
+  assert.equal((await snapshot()).counts['pc-le:0'].actual,0);
+  await p.tap('#results .item');
+  await save(p,2);
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  assert.equal(await p.locator('#results .item').count(),1);
+  await p.tap('#roundInside');
+  assert.equal(await p.locator('#results .item').count(),2);
+  const {counts,items}=await snapshot();
+  assert.equal(items.length,3);
+  assert.equal(counts['base-A'].actual,8);
+  assert.equal(counts['pc-le:0'].actual,2);
+  assert.equal(counts['pc-le:0'].history.length,2);
+  const rows=await p.evaluate(()=>{
+    const run=inventoryStorage.validateBackup(JSON.parse(localStorage.getItem('pharmacount-v1')));
+    return inventoryRoundSession.report(run.items,run.counts,item=>item).summary;
+  });
+  assert.equal(rows.length,2);
+  assert.deepEqual(['Trong nhà','Ngoài kệ','Thực kiểm','Chênh lệch'].map(k=>rows[0][k]),[8,2,10,0]);
+  assert.equal(rows[1]['Kiểm lẻ'],'Không áp dụng');
+});
+test('only the owner opens the outside pass and a joined phone sees assignments and a distinct count',async t=>{
+  const catalog=exampleRounds().map(x=>({...x,roundInside:true}));
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Hai đợt',catalog]);
+  await as(owner,'insert into inventory_members(session_id,email) values($1,$2)',[id,member.email]);
+  const a=await phone(390,'?join='+id),b=await phone(390,'?join='+id);
+  t.after(async()=>{await a.close();await b.close()});
+  await emailLogin(a,owner);await emailLogin(b,member);
+  await a.locator('#count.active #roundInside').waitFor();
+  await b.locator('#count.active #roundInside').waitFor();
+  await a.tap('#results [data-i="0"]');await save(a,8);
+  await b.tap('[data-tab=dashboard]');
+  assert.ok(await b.isHidden('#roundOpenOutside'));
+  await a.tap('[data-tab=dashboard]');
+  await setupOutside(a);
+  await b.tap('[data-tab=count]');
+  await b.tap('#refreshCount');
+  await b.locator('#roundOutside[aria-pressed="true"]').waitFor();
+  await b.tap('#results .item');
+  assert.match(await b.innerText('#roundEditor'),/Người A/);
+  await save(b,2);
+  const data=await as(owner,'select item_id,actual from inventory_counts where session_id=$1 order by id',[id]);
+  assert.deepEqual(data.map(row=>[row.item_id,Number(row.actual)]),[['base-A',8],['pc-le:0',2]]);
+  await a.reload();
+  await a.locator('#count.active #roundOutside[aria-pressed="true"]').waitFor();
+  assert.equal(await a.locator('#results .item').count(),1);
 });
