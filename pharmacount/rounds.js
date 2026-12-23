@@ -15,7 +15,7 @@ globalThis.inventoryRounds = (() => {
     return values.map(clean);
   }
 
-  function readRoster(book, XLSX) {
+  function rosterDetails(book, XLSX) {
     const sheet = book?.Sheets?.Sheet2;
     if (!sheet) throw Error('Không tìm thấy Sheet2 trong danh sách người kiểm.');
     const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:'', blankrows:false});
@@ -25,10 +25,17 @@ globalThis.inventoryRounds = (() => {
       if (name < 0 || mark < 0) continue;
       if (headers.lastIndexOf('họ và tên') !== name || headers.lastIndexOf('tham gia kiểm') !== mark)
         throw Error('Sheet2 có cột họ tên hoặc tham gia kiểm bị trùng.');
-      return workers(rows.slice(i+1).filter(r => key(r[mark]) === 'x').map(r => r[name]));
+      const marked = rows.slice(i+1).filter(r => key(r[mark]) === 'x');
+      const names = workers(marked.map(r => r[name]));
+      const column = headers.indexOf('ưu tiên nhóm riêng');
+      const priority = column < 0 ? [] : marked.map((row,i) => ({name:names[i],rank:Number(row[column])}))
+        .filter(person => Number.isSafeInteger(person.rank) && person.rank > 0)
+        .sort((a,b) => a.rank-b.rank).map(person => person.name);
+      return {names,priority};
     }
     throw Error('Sheet2 cần có cột “Họ và tên” và “Tham gia kiểm”.');
   }
+  const readRoster = (book,XLSX) => rosterDetails(book,XLSX).names;
 
   function family(name) {
     const groups = globalThis.pharmaGroups;
@@ -36,8 +43,17 @@ globalThis.inventoryRounds = (() => {
     const index = groups.labels.indexOf(label);
     return index >= 0 && index < 9 ? Math.floor(index/3) : groups.legacy.indexOf(label);
   }
-  const defaults = name => family(name) >= 0;
-  const shelf = name => shelves[family(name)] ?? clean(name);
+  const indoors = name => key(name) === 'khác' || key(name) === 'trong nhà';
+  const special = name => family(name) === 4 || indoors(name);
+  const defaults = name => family(name) >= 0 || indoors(name) || key(name)==='vắc xin';
+  const shelf = name => indoors(name) ? 'Trong nhà' : shelves[family(name)] ?? clean(name);
+  function location(item) {
+    const group = globalThis.pharmaGroups.forItem(item);
+    if (indoors(group) && item.roundShelf==='Trong nhà') return 'Nhóm Khác (Trong nhà)';
+    const index = globalThis.pharmaGroups.labels.indexOf(group);
+    if (index>=0 && index<9 && shelf(group)===item.roundShelf) return 'Kệ '+group.split(' ').at(-1);
+    return item.roundShelf;
+  }
   const rank = label => shelves.includes(label) ? shelves.indexOf(label) : shelves.length;
 
   function checkIds(items) {
@@ -66,11 +82,11 @@ globalThis.inventoryRounds = (() => {
     return shares;
   }
 
-  function allocate(items, selectedGroups, names, display = item => item, mode = 'balanced') {
+  function allocate(items, selectedGroups, names, display = item => item, mode = 'sequential', separate = {}) {
     const ids = checkIds(items), people = workers(names);
     if (!Array.isArray(selectedGroups) || !selectedGroups.length || !selectedGroups.every(text))
       throw Error('Hãy chọn ít nhất một nhóm thuốc để chia việc.');
-    if (!['balanced','shelf','route'].includes(mode) || typeof display !== 'function')
+    if (!['sequential','balanced','shelf','route'].includes(mode) || typeof display !== 'function')
       throw Error('Cách chia việc không hợp lệ.');
     const selected = new Set(selectedGroups), buckets = new Map();
     for (const item of items) {
@@ -78,13 +94,19 @@ globalThis.inventoryRounds = (() => {
       const group = globalThis.pharmaGroups.forItem(item);
       if (!selected.has(group)) continue;
       const place = shelf(group), {name, strength} = display(item);
-      if (!buckets.has(place)) buckets.set(place, []);
-      buckets.get(place).push({item, place, name:clean(name), strength:clean(strength)});
+      // A walk through 1.1, 1.2, … sorts names within each subdivision,
+      // never across a whole physical shelf before cutting the list.
+      const bucket = mode === 'sequential' ? group : place;
+      if (!buckets.has(bucket)) buckets.set(bucket, []);
+      buckets.get(bucket).push({item, place, name:clean(name), strength:clean(strength)});
     }
     if (!buckets.size) throw Error('Không có thuốc trong các nhóm đã chọn.');
-    const lists = [...buckets.keys()].sort((a,b) => rank(a)-rank(b) || globalThis.pharmaGroups.order(a,b))
-      .map(place => buckets.get(place).sort((a,b) => compare(a.name,b.name) || compare(a.strength,b.strength)
-        || compare(clean(a.item.code),clean(b.item.code)) || compare(a.item.id,b.item.id)));
+    const order = mode === 'sequential' ? globalThis.pharmaGroups.order :
+      (a,b) => rank(a)-rank(b) || globalThis.pharmaGroups.order(a,b);
+    const keys = [...buckets.keys()].sort(order);
+    const lists = keys.map(bucket => buckets.get(bucket).sort((a,b) =>
+      compare(a.name,b.name) || compare(a.strength,b.strength) ||
+      compare(clean(a.item.code),clean(b.item.code)) || compare(a.item.id,b.item.id)));
     const result = [];
     function distribute(rows, team, offset = 0) {
       const base = Math.floor(rows.length / team.length), extra = rows.length % team.length;
@@ -100,22 +122,34 @@ globalThis.inventoryRounds = (() => {
       }
       return (offset + extra) % team.length;
     }
+    const dedicated = [], main = [];
+    for (const batch of lists) {
+      if (special(globalThis.pharmaGroups.forItem(batch[0].item))) dedicated.push(...batch);
+      else main.push(batch);
+    }
+    const pair = dedicated.length ? separate.people : [];
+    if (dedicated.length && (!Array.isArray(pair) || pair.length!==2 || pair[0]===pair[1] || !pair.every(name=>people.includes(name))))
+      throw Error('Chọn hai người khác nhau có dấu X cho Tủ lạnh và Trong nhà.');
+    const rest = people.filter(name=>!pair.includes(name));
+    if (main.length && !rest.length)
+      throw Error('Cần thêm người có dấu X để kiểm các kệ còn lại.');
     if (mode === 'balanced') {
       // Continue the remainder cycle across shelves while keeping each person's
       // rows together within a shelf. Both the shelf and total spread are <= 1.
       let offset = 0;
-      for (const rows of lists) offset = distribute(rows, people, offset);
-    } else if (mode === 'route' || people.length < lists.length) {
-      distribute(lists.flat(), people);
-    } else {
-      const total = lists.reduce((sum, rows) => sum + rows.length, 0);
-      const shares = shelfShares(lists, Math.min(total, people.length), total);
+      for (const rows of main) offset = distribute(rows, rest, offset);
+    } else if (main.length && (mode !== 'shelf' || rest.length < main.length)) {
+      distribute(main.flat(), rest);
+    } else if (main.length) {
+      const total = main.reduce((sum, rows) => sum + rows.length, 0);
+      const shares = shelfShares(main, Math.min(total, rest.length), total);
       let start = 0;
-      lists.forEach((rows,i) => {
-        distribute(rows, people.slice(start, start + shares[i]));
+      main.forEach((rows,i) => {
+        distribute(rows, rest.slice(start, start + shares[i]));
         start += shares[i];
       });
     }
+    if (dedicated.length) distribute(dedicated,pair);
     return result;
   }
 
@@ -142,7 +176,7 @@ globalThis.inventoryRounds = (() => {
     if (outsideById.size) throw Error('Không tìm thấy dòng kiểm gốc cho dòng kiểm lẻ.');
     return result;
   }
-  return {readRoster, shelf, defaults, allocate, pairs};
+  return {readRoster, rosterDetails, shelf, defaults, special, indoors, location, allocate, pairs};
 })();
 
 if (typeof module !== 'undefined') module.exports = globalThis.inventoryRounds;

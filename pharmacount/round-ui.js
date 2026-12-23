@@ -72,18 +72,28 @@ globalThis.inventoryRoundUI = (() => {
       <div class="ru-body">
         <div id="roundForm">
           <fieldset><legend>Người kiểm</legend>
-            <p id="roundHelp">Chọn tệp Excel. Chỉ những người đánh dấu X ở Sheet2 được đưa vào danh sách.</p>
+            <p id="roundHelp">Chỉ người có dấu X ở Sheet2 được phân công. Nhiều người vẫn có thể nhập cùng thuốc ở mỗi vị trí.</p>
             <input type="file" accept=".xlsx,.xls,.xlsm" aria-label="Tệp danh sách người kiểm" aria-describedby="roundHelp" id="roundRoster">
             <div id="roundWorkers" class="ru-choices"></div>
           </fieldset>
           <fieldset><legend>Nhóm thuốc ngoài kệ</legend><div id="roundGroups" class="ru-choices"></div></fieldset>
           <label for="roundMethod">Cách phân công</label>
           <select id="roundMethod" aria-describedby="roundMethodHelp">
+            <option value="sequential">Chia nối tiếp 1.1 → 1.2 → … theo A–Z</option>
             <option value="balanced">Chia đều từng kệ</option>
             <option value="shelf">Mỗi người một kệ</option>
             <option value="route">Theo thứ tự kệ và A–Z</option>
           </select>
           <p id="roundMethodHelp"></p>
+          <fieldset id="roundSeparate" hidden>
+            <legend>Tủ lạnh và Trong nhà (Khác)</legend>
+            <p id="roundSeparateInfo"></p>
+            <div class="ru-team">
+              <label>Người thứ nhất<select id="roundSpecialA"></select></label>
+              <label>Người thứ hai<select id="roundSpecialB"></select></label>
+            </div>
+            <p id="roundSeparateLoad" role="status"></p>
+          </fieldset>
         </div>
         <section id="roundPreview" aria-label="Bảng phân công"></section>
       </div>
@@ -97,6 +107,8 @@ globalThis.inventoryRoundUI = (() => {
     document.body.append(dialog);
     const worker = $('roundWorker'), shelf = $('roundShelf'), roster = $('roundRoster');
     const workers = $('roundWorkers'), groups = $('roundGroups'), method = $('roundMethod');
+    const pair = [$('roundSpecialA'),$('roundSpecialB')];
+    let priority = [];
     const preview = $('roundPreview'), status = $('roundStatus'), confirm = $('roundConfirm');
     let scope, marked = false, hasOutside = false, active = 'inside', busy = false, picked = false;
     const filters = new Map();
@@ -234,6 +246,7 @@ globalThis.inventoryRoundUI = (() => {
       const {name,strength,unit} = display(item);
       return [name,strength,unit,item.lot && 'Lô '+item.lot].filter(Boolean).join(' · ');
     }
+    const section = item => rounds.indoors(groupName(item)) ? 'Trong nhà (Khác)' : groupName(item);
     function breakdown(rows, names) {
       const assignments = byWorker(rows), shelves = byShelf(rows);
       const chips = node('div');
@@ -244,7 +257,7 @@ globalThis.inventoryRoundUI = (() => {
       for (const person of names || assignments.keys()) {
         const batch = assignments.get(person) || [];
         const details = node('details'), summary = node('summary');
-        const allocation = [...byShelf(batch)].map(([name,group]) => name+' ('+group.length+')').join(' · ');
+        const allocation = [...split(batch,section)].map(([name,group]) => name+' ('+group.length+')').join(' · ');
         const result = draftItems ? batch.length+' dòng' : 'Đã kiểm '+progress(current(),batch);
         summary.append(node('strong',person+' · '+result),node('small',allocation || 'Chưa được phân dòng thuốc'));
         details.append(summary);
@@ -252,7 +265,7 @@ globalThis.inventoryRoundUI = (() => {
         details.ontoggle = () => {
           if (!details.open || details.children.length > 1) return;
           const list = node('ol');
-          for (const item of batch) list.append(node('li',item.roundShelf+' · '+title(item)));
+          for (const item of batch) list.append(node('li',section(item)+' · '+title(item)));
           details.append(list);
         };
         preview.append(details);
@@ -260,10 +273,39 @@ globalThis.inventoryRoundUI = (() => {
       return names && names.length > assignments.size
         ? summaryText+' · '+(names.length-assignments.size)+' người chưa có việc' : summaryText;
     }
+    function separateTeam(names, selected) {
+      const included = selected.filter(rounds.special);
+      $('roundSeparate').hidden = !included.length;
+      $('roundSeparateLoad').textContent = '';
+      for (const select of pair) options(select,names,'Chọn người kiểm');
+      if (!included.length) return [];
+      if (priority.length) {
+        for (const select of pair) {
+          if (!select.value) select.value = priority.find(name => names.includes(name) && !pair.some(other=>other.value===name)) || '';
+        }
+      }
+      $('roundSeparateInfo').textContent = 'Hai người này chỉ kiểm các nhóm riêng đã chọn ở đợt Lẻ. ' +
+        (priority.length ? 'Tự chọn theo cột Ưu tiên nhóm riêng. Bạn có thể đổi người bên dưới.' :
+          'Chọn hai người trong danh sách có dấu X.');
+      return pair.map(select=>select.value);
+    }
+    function showLoad(rows, team) {
+      if (!team.length) return;
+      const loads = new Map([...byWorker(rows)].map(([name,batch])=>[name,batch.length]));
+      const own = team.map(name=>loads.get(name)||0);
+      const other = [...loads].filter(([name])=>!team.includes(name)).map(([,size])=>size);
+      const range = values => Math.min(...values)===Math.max(...values) ? String(values[0]) :
+        Math.min(...values)+'–'+Math.max(...values);
+      const total = own[0]+own[1];
+      $('roundSeparateLoad').textContent = 'Nhóm riêng có '+total+' thuốc, '+range(own)+' thuốc/người.'+
+        (other.length ? ' Các kệ còn lại có '+(rows.length-total)+' thuốc, '+range(other)+' thuốc/người.' : '');
+    }
     function propose() {
       if (!draftItems) return;
       const names = chosen(workers), selected = chosen(groups);
+      const team = separateTeam(names,selected);
       $('roundMethodHelp').textContent = {
+        sequential:'Xếp A–Z trong từng nhóm, từ 1.1 đến 3.3 rồi đến Dịch. Hết nhóm, lấy tiếp từ nhóm sau cho đủ phần mỗi người.',
         balanced:'Mỗi người nhận một phần thuốc ở từng kệ.',
         shelf:'Nếu số người ít hơn số kệ, một số người sẽ phụ trách nhiều kệ.',
         route:'Chia danh sách thành các đoạn liên tiếp theo kệ và thứ tự tên thuốc.'
@@ -275,7 +317,8 @@ globalThis.inventoryRoundUI = (() => {
       status.textContent = !names.length ? 'Chọn người kiểm từ danh sách Excel.' : !selected.length ? 'Chọn ít nhất một nhóm thuốc.' : '';
       if (status.textContent) return;
       try {
-        const rows = rounds.allocate(draftItems,selected,names,display,method.value);
+        const rows = rounds.allocate(draftItems,selected,names,display,method.value,{people:team});
+        showLoad(rows,team);
         status.textContent = breakdown(rows,names);
         proposal = rows;
         confirm.disabled = !rows.length;
@@ -283,10 +326,13 @@ globalThis.inventoryRoundUI = (() => {
       } catch (error) { status.textContent = error.message; }
     }
     workers.onchange = groups.onchange = method.onchange = propose;
+    for (const select of pair) select.onchange = propose;
 
     roster.onchange = async () => {
       const file = roster.files[0], version = ++fileVersion;
       workers.replaceChildren();
+      priority = [];
+      for (const select of pair) select.replaceChildren();
       propose();
       if (!file) return;
       status.textContent = 'Đang đọc danh sách…';
@@ -295,8 +341,9 @@ globalThis.inventoryRoundUI = (() => {
         const bytes = await file.arrayBuffer();
         if (!dialog.open || version !== fileVersion) return;
         const book = XLSX.read(bytes,{type:'array',sheets:['Sheet2']});
-        const names = rounds.readRoster(book,XLSX);
-        for (const name of names) choice(workers,name,true);
+        const details = rounds.rosterDetails(book,XLSX);
+        priority = details.priority;
+        for (const name of details.names) choice(workers,name,true);
         propose();
       } catch (error) {
         if (version === fileVersion) status.textContent = error.message;
@@ -319,9 +366,9 @@ globalThis.inventoryRoundUI = (() => {
         groups.replaceChildren();
         const batches = split(run.items,groupName);
         for (const name of [...batches.keys()].sort(globalThis.pharmaGroups?.order)) {
-          choice(groups,name,rounds.defaults(name),rounds.shelf(name)+' · '+batches.get(name).length+' dòng');
+          choice(groups,name,rounds.defaults(name),rounds.shelf(name)+' · '+batches.get(name).length+' dòng'+(rounds.special(name)?' · Riêng':''));
         }
-        method.value = 'balanced';
+        method.value = 'sequential';
         propose();
       } else breakdown(assignedRows());
       dialog.showModal();
@@ -337,6 +384,8 @@ globalThis.inventoryRoundUI = (() => {
       fileVersion++;
       roster.value = '';
       workers.replaceChildren();
+      priority = [];
+      for (const select of pair) select.replaceChildren();
       preview.replaceChildren();
       proposal = [];
       draftItems = null;

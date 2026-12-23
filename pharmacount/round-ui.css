@@ -109,6 +109,18 @@ html:has(#roundDialog[open], #roundChoice[open]) { overflow: hidden; }
 #roundDialog fieldset { border: 0; padding: 0; min-width: 0; margin: 0 0 16px; }
 #roundDialog legend, #roundForm > label { padding: 0; margin: 0 0 6px; font-size: .97rem; font-weight: 650; }
 #roundRoster, #roundMethodHelp { margin-top: 6px; }
+#roundDialog #roundSeparate {
+  background: #f1f7f4;
+  border-radius: 14px;
+  padding: 10px 14px 14px;
+  margin: 18px 0 0;
+  border: 1px solid #d3e4da;
+}
+#roundSeparate legend { padding: 0 5px; margin: 0; }
+.ru-team { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%,218px),1fr)); margin-top: 9px; }
+.ru-team label { min-width: 0; margin: 0; }
+.ru-team select { margin-top: 4px; width: 100%; text-overflow: ellipsis; }
+#roundDialog #roundSeparateLoad:not(:empty) { margin-top: 10px; font-weight: 650; color: #20543c; }
 .ru-choices { display: grid; gap: 7px; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); }
 #roundWorkers:not(:empty) { margin-top: 10px; }
 .ru-choices label {

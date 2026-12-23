@@ -18,6 +18,10 @@ Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng 
 - **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách gộp theo tên thuốc, hàm lượng và đơn vị tính, đồng thời dùng tệp này để đối chiếu.
 - **Đợt đang kiểm** — Mở **Đối chiếu**, chọn báo cáo mới của cùng kho rồi bấm **Nhập tồn kho**. Thao tác này giữ nguyên danh mục và số đếm đã lưu. Tránh dùng **Nhập danh mục** trong đợt đang kiểm vì thao tác đó thay danh sách và xóa kết quả cũ trên thiết bị.
 
+Khi nhập danh mục hoặc nhập tồn, PharmaCount đọc tiêu đề các nhóm ở cột A và tra loại dược theo mã ở cột B từ cột N của `phannhom.xlsx`, Sheet2. Trong nhóm điều trị ung thư và điều hòa miễn dịch, ứng dụng loại các mục **Hóa chất**, **Thuốc điều trị đích**, **Thuốc điều trị nội tiết** và **Thuốc khác** trước khi cộng tồn. Tiểu nhóm **Thuốc điều hòa miễn dịch** vẫn được kiểm. Bản xem trước cho biết số dòng đã loại.
+
+**Vắc xin** có nhóm riêng theo mã, tiêu đề nhóm hoặc tên bắt đầu bằng “Vắc xin”, “Vaccin” hay “Vaccine”. Khi có vắc xin, Excel có thêm trang **Vắc xin** để xem riêng các dòng đã có trong **Tổng hợp**. Mỗi thuốc chỉ tính một lần.
+
 Trước khi gộp, PharmaCount tra **hàm lượng** cho từng mã dược ở **cột B** trong danh mục chung và kiểm tra đơn vị tính. Ứng dụng cộng **Tồn cuối ở cột J** khi cùng **tên đầy đủ ở cột D**, **hàm lượng tra được** và **đơn vị tính ở cột E**, kể cả dòng tồn bằng 0. Khi so tên và hàm lượng, ứng dụng bỏ qua khác biệt về chữ hoa, chữ thường và khoảng trắng thừa, giữ nguyên dấu tiếng Việt, dấu câu và ký hiệu. Các mã chưa tra được hàm lượng được giữ riêng theo mã dược. Mã Q ở cột C không ảnh hưởng đến việc gộp.
 
 Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cột B. Ứng dụng chọn mã đầu tiên thuộc nhóm 1–5 theo bảng phân nhóm. Nếu tất cả đều thuộc **Khác**, ứng dụng lấy mã đầu tiên trong báo cáo. Tên hiển thị, hàm lượng và quy cách vẫn được tra theo mã dược và đơn vị tính. Khi không tra được tên, ứng dụng dùng tên ở cột D.
@@ -28,10 +32,14 @@ Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được x�
 
 1. Nhập danh mục một lần. Trong **Tổng quan → Kiểm kê theo vị trí**, chọn **Mở cả hai đợt** để hai nhóm bắt đầu cùng lúc. Nếu muốn phân công Lẻ sau, chọn **Mở đợt Chẵn** trước. Chủ đợt có thể **Mở đợt Lẻ** ngay trong đợt đang kiểm, kể cả khi Chẵn chưa xong.
 2. Khi phân công Lẻ, chọn tệp nhân sự có trang **Sheet2** và hai cột **Họ và tên**, **Tham gia kiểm**. Ứng dụng chỉ lấy người có dấu **x** hoặc **X**. Có thể bỏ chọn thêm người trong bản xem trước.
-3. Đánh dấu nhóm cần kiểm lẻ. Mặc định, **Kệ 1** gồm các nhóm Kháng sinh, **Kệ 2** gồm Tiêu hóa, **Kệ 3** gồm Tim mạch, tiếp theo là **Dịch** và **Tủ lạnh**. Có thể chọn thêm **Khác**, nhóm tự tạo hoặc bỏ từng nhóm. Thuốc ngoài các nhóm đã chọn chỉ tính số **Trong nhà**.
-4. Mặc định **Chia đều từng kệ** giữ chênh lệch tối đa một dòng thuốc giữa hai người ở từng kệ và cả đợt. Để hạn chế di chuyển, có thể chọn **Mỗi người một kệ** hoặc **Theo thứ tự kệ và A–Z**. Bấm vào tên từng người để xem danh sách thuốc. Phân công được cố định khi bạn xác nhận.
+3. Chọn nhóm cần kiểm lẻ. Mặc định, **Kệ 1** gồm các nhóm Kháng sinh, **Kệ 2** gồm Tiêu hóa, **Kệ 3** gồm Tim mạch. **Dịch**, **Tủ lạnh**, **Khác** và **Vắc xin** được chọn nếu có thuốc. Có thể chọn thêm nhóm tự tạo hoặc bỏ từng nhóm. Thuốc ngoài các nhóm đã chọn chỉ tính số **Trong nhà** ở Chẵn.
+4. **Chia nối tiếp** xếp tên A–Z trong từng nhóm từ 1.1 đến 3.3 rồi tới Dịch. Mỗi người nhận một đoạn liên tiếp, chênh nhau tối đa một dòng. Nếu một người cần 30 thuốc và 1.1 còn 25 thuốc, người đó nhận thêm 5 thuốc đầu của 1.2. Bấm vào từng tên để xem trước. Phân công được cố định khi bạn xác nhận.
+   - **Tủ lạnh** và **Trong nhà (Khác)** được gộp để chia riêng cho hai người. Hai người này chỉ nhận phần đó trong đợt Lẻ. Các dòng này vẫn nhập vào **Ngoài kệ** khi đang ở Lẻ.
+   - Có thể điền cột **Ưu tiên nhóm riêng** trong Sheet2. Ứng dụng chọn hai người có dấu X theo thứ tự 1, 2, 3… Người xếp sau thay cho người vắng. Nếu không có cột ưu tiên, chọn hai người trên màn hình. Có thể đổi người trước khi xác nhận.
 5. **Nếu dùng nhiều máy, tạo một đợt chung trước khi đếm** và mời cả đội vào cùng mã. Đợt chung mới nhận danh mục và phân công đã thiết lập. Số đếm cục bộ có trước đó không chuyển sang đợt chung.
 6. Khi cả hai đợt đã mở, mỗi người chọn **Chẵn · Trong nhà** hoặc **Lẻ · Ngoài kệ** khi vào kiểm. Hai nút trên danh sách thuốc cho phép đổi qua lại. Từng đợt giữ từ khóa và bộ lọc riêng trong tab hiện tại. Ở Lẻ, lọc tiếp theo tên người và kệ. **Tổng quan** có các nút **Chọn đợt kiểm**, **Xem phân công** và **Tải phân công Excel**.
+
+Trong đợt chung, nhiều người có thể cùng nhập một thuốc ở mỗi vị trí. Mỗi người dùng tài khoản riêng hoặc tên khách khác nhau và chỉ nhập phần mình kiểm. Nếu A nhập 20 viên và B nhập 50 viên, tổng vị trí là 70. Khi A sửa thành 25, tổng là 75. Lọc theo người được phân công chỉ giúp tìm thuốc.
 
 Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Để các máy khác thấy số tồn đã ghép, chủ đợt bật **Hiện tồn máy và chênh lệch**. Tệp gốc ở lại trình duyệt đã nhập.
 

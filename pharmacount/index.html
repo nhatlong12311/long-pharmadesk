@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=53"><link rel="stylesheet" href="round-ui.css?v=2"></head><body>
+<link rel="stylesheet" href="theme.css?v=53"><link rel="stylesheet" href="round-ui.css?v=3"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -81,7 +81,7 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Ứng dụng tra hàm lượng theo mã dược ở cột B rồi cộng tồn cuối ở cột J khi trùng tên (D), hàm lượng và đơn vị tính (E). Mỗi mục giữ một mã dược. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Ứng dụng tự loại thuốc ung thư và tách riêng nhóm Vắc xin. Sau đó, ứng dụng tra hàm lượng theo mã dược ở cột B rồi cộng tồn cuối ở cột J khi trùng tên (D), hàm lượng và đơn vị tính (E). Mỗi mục giữ một mã dược. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -174,7 +174,7 @@
 <section id="review" class="tab">
 <div class="card" id="nxtPanel">
  <h2>Đối chiếu tồn kho</h2>
- <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. Với TON KHO MAU, PharmaCount tra hàm lượng theo mã dược rồi cộng tồn cuối ở cột J khi trùng tên, hàm lượng và đơn vị tính. Mã chưa tra được hàm lượng sẽ được giữ riêng. Báo cáo lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
+ <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. Với TON KHO MAU, PharmaCount loại thuốc ung thư, tra hàm lượng theo mã dược rồi cộng tồn cuối ở cột J khi trùng tên, hàm lượng và đơn vị tính. Mã chưa tra được hàm lượng sẽ được giữ riêng. Báo cáo lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
  <div class="nxt-tools">
   <div><label for="nxtFile">TON KHO MAU (.xlsx)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
   <button id="nxtImport" type="button">Nhập tồn kho</button>
@@ -295,15 +295,15 @@
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=6"></script>
-<script src="groups.js?v=3"></script>
-<script src="rounds.js?v=1"></script>
+<script src="nxt.js?v=7"></script>
+<script src="groups.js?v=4"></script>
+<script src="rounds.js?v=2"></script>
 <script src="round-session.js?v=2"></script>
-<script src="round-ui.js?v=2"></script>
-<script src="group-plan.js?v=2"></script>
+<script src="round-ui.js?v=3"></script>
+<script src="group-plan.js?v=3"></script>
 <script src="group-codec.js?v=2"></script>
 <script src="group-sync.js?v=1"></script>
-<script src="catalog-manager.js?v=4"></script>
+<script src="catalog-manager.js?v=5"></script>
 <script src="dashboard.js?v=7"></script>
 <script src="storage.js?v=7"></script>
 <script src="calculator.js?v=2"></script>
@@ -312,7 +312,7 @@
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
-if(!globalThis.inventoryRoundUI || !globalThis.inventoryRounds || !globalThis.inventoryRoundSession){
+if(!globalThis.inventoryRoundUI || !globalThis.inventoryRounds?.rosterDetails || !globalThis.inventoryRoundSession || !globalThis.pharmaGroups?.category){
  const warning=document.createElement('p');
  warning.className='card';
  warning.textContent='Chưa tải đủ chức năng kiểm kê hai đợt. Hãy kết nối mạng và tải lại trang để tránh nhập sai vị trí.';
@@ -919,6 +919,10 @@ function importRows(rows,report=null){
  const items=parseRows(rows).map(row=>{
   const item=inventoryStorage.recallPack(localStorage,row);
   const prepared=shared?.prepare(item)??item;
+  if(report && item.inventoryGroup==='Vắc xin'){
+   assigned++;
+   return {...prepared,vaccine:true};
+  }
   if(prepared!==item)matched++;
   if(plan){
    const group=plan.group(prepared);
@@ -943,7 +947,7 @@ function importRows(rows,report=null){
   ids.add(identity);
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
- const summary=(report?stockSummary(report.rows)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm '+(profile?'tài khoản':'trên máy')+' cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
+ const summary=(report?stockSummary(report.rows,report.excluded)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm '+(profile?'tài khoản':'trên máy')+' cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+(report?drugTitle(x):x.name),x.raw?.['Mã Q'],x.code,x.lot&&'Lô '+x.lot,
@@ -961,12 +965,14 @@ function importRows(rows,report=null){
   show('count',true);
  });
 }
-function stockSummary(rows){
+function stockSummary(rows,excluded=0){
  if(rows[0]?.sourceCount===undefined)return rows.length+' dòng tồn cuối.';
  const merged=rows.filter(row=>row.sourceCount>1).length;
  const missing=rows.filter(row=>row.strength==='').length;
  const fields=rows[0].strength===undefined?'tên và ĐVT':'tên, hàm lượng và ĐVT';
- return rows.length+' dòng kiểm kê. '+merged+' mục gộp theo '+fields+'. Tồn cuối lấy từ cột J.'+
+ const vaccines=rows.filter(row=>row.vaccine).length;
+ return rows.length+' dòng kiểm kê. '+(excluded?'Đã loại '+excluded+' dòng thuốc ung thư. ':'')+
+  'Vắc xin có '+vaccines+' mục. '+merged+' mục gộp theo '+fields+'. Tồn cuối lấy từ cột J.'+
   (missing?' '+missing+' mục chưa tra được hàm lượng, giữ riêng theo mã dược.':'');
 }
 $('importBtn').onclick=async()=>{
@@ -984,14 +990,15 @@ $('importBtn').onclick=async()=>{
    if(profile.phase==='conflict')throw Error('Hãy chọn bản phân nhóm trong Quản lý danh mục trước khi nhập.');
   }
   const book=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),rows=[];
-  const sources=inventoryNxt.sheets(book,XLSX),stock=inventoryNxt.tonKho(sources);
+  const stats={},sources=inventoryNxt.sheets(book,XLSX),stock=inventoryNxt.tonKho(sources,stats);
   if(stock){
    const records=stock.map(row=>({
+    ...(row.vaccine?{'Phân nhóm':'Vắc xin'}:{}),
     'Tên theo báo cáo':row.label,'Hàm lượng tra cứu':row.strength??'','Số dòng gộp':row.sourceCount,'Mã dược':row.code.toUpperCase(),'Tên thuốc':row.label,'ĐVT':row.unit,
     'Tồn máy':row.amount,'Sheet nguồn':row.sourceSheet,'Thứ tự sheet':row.sourceSheetIndex,
     'Dòng nguồn':row.sourceRow,'Kệ':row.sourceSheet,'File danh mục kiểm kê':file.name
    }));
-   return await importRows(records,{name:file.name,rows:stock,importedAt:new Date().toISOString()});
+   return await importRows(records,{name:file.name,rows:stock,...(stats.excluded?{excluded:stats.excluded}:{}),importedAt:new Date().toISOString()});
   }
   const label=value=>normalize(value).trim();
   const codeLabels=['ma duoc','ma thuoc','ma hang','ma san pham','ma'];
@@ -1795,7 +1802,7 @@ function renderResults(){
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
  const markup=ids.map(i=>{
   const item=state.items[i],{name,unit,strength,manufacturer}=pickerDrug(item);
-  const details=[item.roundShelf,item.roundWorker,strength,manufacturer].filter(Boolean).join(' · ');
+  const details=[item.roundBase?inventoryRounds.location(item):'',item.roundWorker,strength,manufacturer].filter(Boolean).join(' · ');
   const expiry=String(item.expiry??'').trim();
   const batch=[lotLabel(item.lot),expiry&&'HSD '+expiry].filter(Boolean).join(' · ');
   const meta=[details,batch].filter(Boolean).map(text=>'<span>'+safe(text)+'</span>').join(' · ');
@@ -1985,7 +1992,7 @@ function renderEditor(){
  const marker=$('roundEditor');
  if(marker){
   marker.hidden=!x.roundBase&&!x.roundInside;
-  marker.textContent=x.roundBase?'Lẻ · Ngoài kệ · '+x.roundShelf+' · '+x.roundWorker:x.roundInside?'Chẵn · Trong nhà':'';
+  marker.textContent=x.roundBase?'Lẻ · Ngoài kệ · '+inventoryRounds.location(x)+' · '+x.roundWorker:x.roundInside?'Chẵn · Trong nhà':'';
  }
  const {ingredient,manufacturer}=drugDisplay(x);
  const details=[ingredient,manufacturer].filter(Boolean).join(' · ');
@@ -2503,10 +2510,10 @@ $('nxtImport').onclick=async()=>{
  try{
   if(typeof XLSX==='undefined')throw Error('Chưa tải được thư viện Excel.');
   const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});
-  const rows=inventoryNxt.read(workbook,XLSX);
+  const stats={},rows=inventoryNxt.read(workbook,XLSX,stats);
   if(state!==run||user?.is_anonymous)return;
   if(readNxt(run)&&!confirm('Thay báo cáo tồn kho đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo tồn kho hiện tại.';return}
-  const report={name:file.name,rows,importedAt:new Date().toISOString()};
+  const report={name:file.name,rows,...(stats.excluded?{excluded:stats.excluded}:{}),importedAt:new Date().toISOString()};
   const updating=Array.isArray(run.countStock)&&canSetStock(run);
   const groups=updating?stockGroups(run,report):null;
   if(updating&&run.source==='cloud'&&!confirm('Đang bật đối chiếu khi kiểm. Cập nhật '+groups.length+' số tồn cuối ghép được từ file mới cho cả nhóm?')){
@@ -2523,7 +2530,7 @@ $('nxtImport').onclick=async()=>{
   renderStockControls();renderResults();renderStats();
   $('nxtFilter').value='all';$('nxtSearch').value='';
   if(run.items.some(item=>item.roundInside))renderReview();else renderNxtReview();
-  status.textContent='Đã nhập '+stockSummary(rows);
+  status.textContent='Đã nhập '+stockSummary(rows,stats.excluded);
   if(run.items.some(item=>item.roundInside)&&comparisonSource(run)?.shared)
    status.textContent+=' File đã lưu trên máy này. Đang ưu tiên số tồn do chủ đợt chia sẻ.';
  }catch(e){if(state===run)status.textContent=e.message}
@@ -2624,6 +2631,8 @@ async function exportXlsx(){
  });
  const wb=XLSX.utils.book_new();
  const sheets=[['Tổng hợp',summary],['Chi tiết kiểm',details],['Cần kiểm lại',diff]];
+ const vaccines=summary.filter(row=>row[split?'Phân nhóm':'Nhóm thuốc']==='Vắc xin');
+ if(vaccines.length)sheets.push(['Vắc xin',vaccines]);
  if(rounds?.assignments.length)sheets.push(['Phân công Lẻ',rounds.assignments]);
  for(const [name,rows] of sheets){
   const sheet=XLSX.utils.json_to_sheet(rows.length?rows:[{'Thông báo':'Không có dữ liệu'}]);

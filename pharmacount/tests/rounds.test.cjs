@@ -36,6 +36,15 @@ test('roster reads only marked names from Sheet2 with headers in either order', 
   assert.equal(globalThis.inventoryRounds, rounds);
 });
 
+test('special priorities are read by rank only for people marked X', () => {
+  const Sheet2 = [['Tham gia kiểm','Họ và tên','Ưu tiên nhóm riêng'],
+    ['X','A',3],['','B',1],['x','C','2'],['X','D',1],['X','E','']];
+  const read = () => rounds.rosterDetails({Sheets:{Sheet2}}, {utils:{sheet_to_json:s=>s}});
+  assert.deepEqual(read(),{names:['A','C','D','E'],priority:['D','C','A']});
+  Sheet2[3][0]='';
+  assert.deepEqual(read(),{names:['A','D','E'],priority:['D','A']});
+});
+
 test('missing, unmarked, incomplete and duplicate roster rows fail before allocation', () => {
   const XLSX = {utils:{sheet_to_json:s => s}}, header = ['Họ và tên','Tham gia kiểm'];
   for (const Sheet2 of [null, [], [header], [['Tên','Tham gia kiểm'],['NV 1','x']],
@@ -47,9 +56,11 @@ test('missing, unmarked, incomplete and duplicate roster rows fail before alloca
 
 test('standard subdivisions share shelves, user groups remain separate and optional', () => {
   assert.deepEqual(standard.map(shelf), ['Kệ 1','Kệ 1','Kệ 1','Kệ 2','Kệ 2','Kệ 2',
-    'Kệ 3','Kệ 3','Kệ 3','Dịch','Tủ lạnh']);
+    'Kệ 3','Kệ 3','Kệ 3','Dịch','Tủ lạnh','Trong nhà']);
   assert.deepEqual(legacy.map(shelf), ['Kệ 1','Kệ 2','Kệ 3','Dịch','Tủ lạnh']);
-  for (const label of ['Khác','Phòng số 2','Nhóm 2 · Khu riêng']) {
+  assert.equal(shelf('Khác'),'Trong nhà');
+  assert.equal(defaults('Trong nhà'),true);
+  for (const label of ['Phòng số 2','Nhóm 2 · Khu riêng']) {
     assert.equal(defaults(label),false);
     assert.equal(shelf(label),label);
   }
@@ -65,7 +76,7 @@ test('allocation sorts the display name, strength and code within a shelf across
   ].map(([inventoryGroup,title,dose,code],i) => ({...sample([1])[0],id:'row'+i,
     inventoryGroup,title,dose,code,raw:{source:i}}));
   const before=structuredClone(rows);
-  const out = allocate(rows,[labels[1],labels[4],labels[0]],staff(2),r=>({name:r.title,strength:r.dose}));
+  const out = allocate(rows,[labels[1],labels[4],labels[0]],staff(2),r=>({name:r.title,strength:r.dose}),'balanced');
   assert.deepEqual(rows,before);
   assert.deepEqual(out.map(r=>r.roundBase),['row4','row3','row2','row1','row0']);
   assert.deepEqual(out.map(r=>r.id),['pc-le:0','pc-le:1','pc-le:2','pc-le:3','pc-le:4']);
@@ -78,10 +89,10 @@ test('allocation sorts the display name, strength and code within a shelf across
 });
 
 test('rotating extras bound the load spread globally and on every shelf, including short shelves', () => {
-  for (const sizes of [[146,156,147,59,27],[3,1,2,3,1],[1,0,1,0,1]]) {
+  for (const sizes of [[146,156,147,59],[3,1,2,3],[1,0,1,0]]) {
     const rows = sample(sizes).reverse();
     for (const n of [1,3,7,18]) {
-      const names=staff(n), out=allocate(rows,legacy,names);
+      const names=staff(n), out=allocate(rows,legacy,names,undefined,'balanced');
       assert.equal(out.length,rows.length);
       assert.equal(new Set(out.map(r => r.roundBase)).size,rows.length);
       balanced(out,names);
@@ -95,19 +106,67 @@ test('rotating extras bound the load spread globally and on every shelf, includi
 });
 
 test('route keeps one A–Z block per person and shelf mode prioritizes a single shelf', () => {
-  const items=sample([146,156,147,59,27]), names=staff(18);
+  const items=sample([146,156,147,59]), names=staff(16);
   const route=allocate(items,legacy,names,undefined,'route');
   contiguous(route);
-  assert.deepEqual(loads(route,names),[...Array(13).fill(30),...Array(5).fill(29)]);
+  assert.deepEqual(loads(route,names),[...Array(12).fill(32),...Array(4).fill(31)]);
   const byShelf=allocate(items,legacy,names,undefined,'shelf');
   assert.deepEqual(byShelf.map(r=>r.roundBase),route.map(r=>r.roundBase));
   assert.deepEqual(legacy.map(group=>new Set(byShelf.filter(r=>r.roundShelf===shelf(group))
-    .map(r=>r.roundWorker)).size),[5,5,5,2,1]);
+    .map(r=>r.roundWorker)).size),[4,5,5,2,0]);
   for (const name of names) assert.equal(new Set(byShelf.filter(r=>r.roundWorker===name).map(r=>r.roundShelf)).size,1);
   const fewer=allocate(items,legacy,staff(3),undefined,'shelf');
   contiguous(fewer);
   balanced(fewer,staff(3));
   assert.equal(allocate(sample([1,1]),legacy,names,undefined,'shelf').length,2);
+});
+
+function subdivisions(sizes) {
+  return sizes.flatMap((n,s)=>Array.from({length:n},(_,i)=>({
+    id:s+'_'+i, name:(s===0?'Z':'A')+(n-i), inventoryGroup:labels[s]
+  }))).reverse();
+}
+
+test('default allocation finishes 1.1 before 1.2 and carries 25 + 5 into a single block of 30',()=>{
+  const out=allocate(subdivisions([25,35]),standard,staff(2));
+  assert.deepEqual(loads(out,staff(2)),[30,30]);
+  contiguous(out);
+  assert.deepEqual(out.slice(0,30).map(rounds.location),[...Array(25).fill('Kệ 1.1'),...Array(5).fill('Kệ 1.2')]);
+  assert.deepEqual(out.map(r=>r.name),[...Array.from({length:25},(_,i)=>'Z'+(i+1)),
+    ...Array.from({length:35},(_,i)=>'A'+(i+1))]);
+});
+
+test('cold storage plus Khác go to two dedicated people and each other worker gets a contiguous route',()=>{
+  const items=subdivisions([13,112,21,50,51,55,30,72,45,59,27,86]);
+  const names=staff(18),people=[names[4],names[3]],others=names.filter(name=>!people.includes(name));
+  const out=allocate(items,standard,names,undefined,'sequential',{people});
+  assert.equal(out.length,621);
+  assert.equal(new Set(out.map(r=>r.roundBase)).size,621);
+  contiguous(out);
+  assert.deepEqual(loads(out,others),[...Array(12).fill(32),...Array(4).fill(31)]);
+  assert.deepEqual(loads(out,people),[57,56]);
+  assert.deepEqual(out.slice(0,32).map(rounds.location),[...Array(13).fill('Kệ 1.1'),...Array(19).fill('Kệ 1.2')]);
+  assert.equal(out.filter(r=>r.roundWorker===people[0] && r.roundShelf==='Tủ lạnh').length,27);
+  for(const row of out)assert.equal(people.includes(row.roundWorker),['Tủ lạnh','Trong nhà'].includes(row.roundShelf));
+  assert.equal(rounds.location(out.at(-1)),'Nhóm Khác (Trong nhà)');
+});
+
+test('the dedicated team must be eligible, distinct and kept off vaccines and ordinary shelves in every mode',()=>{
+  const items=[...subdivisions([3]),{id:'cold',inventoryGroup:labels[10]},
+    {id:'other',inventoryGroup:'Khác'},{id:'vac',vaccine:true,inventoryGroup:'Khác'}];
+  const names=staff(4),people=names.slice(0,2),selected=[...standard,'Vắc xin'];
+  assert.equal(defaults('Vắc xin'),true);
+  for(const mode of ['sequential','balanced','shelf','route']){
+    const split=(selection,team,all=names)=>allocate(items,selection,all,undefined,mode,{people:team});
+    for(const bad of [[],[people[0]],[people[0],people[0]],[people[0],'unmarked']])
+      assert.throws(()=>split(selected,bad),/hai người/);
+    assert.throws(()=>split(selected,people,people),/thêm người/);
+    const rows=split(selected,people);
+    assert.deepEqual(rows.filter(r=>people.includes(r.roundWorker)).map(r=>r.roundBase),['cold','other']);
+    assert.equal(rows.find(r=>r.roundBase==='vac').roundShelf,'Vắc xin');
+    assert.equal(split(['Khác'],people,people).length,1);
+    assert.equal(split([labels[0]],[]).length,3);
+  }
 });
 
 test('rejects bad input, second allocations, duplicate ids and generated id collisions', () => {

@@ -80,6 +80,8 @@ Nút **Xem thành viên đã được mời** đọc quyền của đợt đang 
 
 ### Vận hành hai đợt Chẵn và Lẻ
 
+- Xem số dòng ung thư đã loại và số mục vắc xin khi nhập TON KHO MAU. Danh mục đã mở giữ các dòng và số đếm cũ. Chọn **Nhập tồn kho** nếu chỉ cần cập nhật số đối chiếu.
+- Khi chia Lẻ, kiểm tra hai người phụ trách **Tủ lạnh và Trong nhà (Khác)**. Trong Sheet2, điền 1, 2 và các số tiếp theo vào cột **Ưu tiên nhóm riêng** để chọn trước người phụ trách và người thay thế. Chỉ người có dấu X được phân công. Những người còn lại nhận thuốc theo từng đoạn liên tiếp trong cách chia mặc định.
 - Theo [hướng dẫn kiểm hai đợt](README.md#kiểm-chẵn-và-lẻ-trên-cùng-danh-mục), chọn **Mở cả hai đợt** hoặc **Mở đợt Chẵn** trước bước tạo đợt chung và trước khi đếm. Các đợt chung đã tạo theo cách kiểm một lượt vẫn giữ cách kiểm cũ.
 - Nếu bắt đầu bằng Chẵn, chỉ chủ đợt mở thêm Lẻ trên cùng mã đợt. Rà lại người có dấu X và nhóm thuốc trước khi xác nhận. Các máy đang nhập Chẵn giữ nguyên màn hình và nhận thêm lựa chọn Lẻ khi đồng bộ. Nếu mạng gián đoạn lúc xác nhận, bấm **Cập nhật** để kiểm tra trước khi thử lại.
 - Khi đã có cả hai đợt, mỗi người chọn đúng vị trí khi vào bằng tài khoản hoặc liên kết khách. Hai người có thể kiểm cùng thuốc ở hai vị trí khác nhau cùng lúc. Ở cùng một vị trí, hệ thống vẫn cộng phần của từng người, nên tránh để hai người cùng nhập lại một số thuốc đã đếm.
@@ -105,7 +107,7 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 
 | Thông báo/tình huống | Cách xử lý |
 |---|---|
-| Số dòng ít hơn trong TON KHO MAU | Kiểm tra tổng **Tồn cuối** cột J theo tên đầy đủ ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi dòng gộp chỉ hiện một mã dược đại diện từ cột B |
+| Số dòng ít hơn trong TON KHO MAU | Trừ các dòng thuốc ung thư đã loại, sau đó kiểm tra tổng **Tồn cuối** cột J theo tên đầy đủ ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi dòng gộp chỉ hiện một mã dược đại diện từ cột B |
 | Tên hiển thị giống nhau nhưng còn nhiều dòng | So lại tên gốc ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi mã chưa tra được hàm lượng được giữ riêng |
 | Cục bộ · Chỉ lưu trên máy này | Dữ liệu chưa tự liên kết với máy khác. Muốn nhiều máy cùng nhập, mở cùng một đợt đám mây |
 | Chưa xác nhận được / mất mạng / hết thời gian chờ | Giữ bản nhập, kiểm tra kết nối rồi thử lại. Thao tác chưa đổi sẽ dùng cùng operation ID; timeout không có nghĩa máy chủ chắc chắn chưa nhận |

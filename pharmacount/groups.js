@@ -267,8 +267,64 @@ globalThis.pharmaGroups = (() => {
     "SCM /T201", "SCM /T205", "SELADT201", "TOSOLT207", "TOSOLT211", "TRFLET207", "VICTOT203", "VICTOT209", "VINGOT209", "VINGOT211",
     "VINPHT209", "VINPHT211", "WOSULT201",
   ]);
+  // Preserve the stock category (Sheet2 B → N) separately from shelf labels.
+  // A known vaccine stays together even when its old assignment was Khác.
+  const vaccine = 'Vắc xin';
+  const classes = new Map();
+  function bindCategory(label, codes) {
+    for (const code of codes) classes.set(code,label);
+  }
+  bindCategory("THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - HÓA CHẤT", [
+    "ANMG/T211", "ANMG/T213", "ANMG/T215", "ANMG/T217", "BEMG/T209", "BEMG/T211", "BEMG/T213", "BEMG/T221", "BEMG/T223",
+    "BIGEMT203", "BIGT241", "BIGT245", "BILURT203", "BILURT205", "BOCART205", "BOCART207", "BOCART209", "CAMG T207",
+    "CANPAT211", "CANPAT213", "CANPAT215", "CANPAT217", "CAPELT201", "CAPELT203", "CAPHAT203", "CARBOT201", "CERTIT203",
+    "CERTIT205", "CIBIDT203", "CISPLT205", "CISPLT207", "DOBIDT205", "DOBIDT207", "DOCETT209", "DOCETT211", "DOCETT213",
+    "DOINJT203", "DOXORT209", "DOXORT211", "DOXORT213", "DOXORT215", "ELOXAT201", "ELOXAT203", "ENDOXT201", "ENDOXT203",
+    "EPBIDT205", "EPBIDT209", "EPEEDT203", "ETBIDT201", "ETBIDT205", "GEFORT201", "GEFORT203", "GEMCIT203", "GEMGT227",
+    "HOVITT201", "HYTINT203", "HYTINT205", "INTAXT203", "INTAXT205", "IRBIDT205", "IRBIDT207", "IRMG/T203", "IRMG/T205",
+    "IRMG/T207", "IRMG/T209", "LYMG/T203", "METHOT205", "NAMGT233", "NAMGT235", "NAMGT239", "NAMGT241", "NAMGT243",
+    "OXALIT203", "OXALIT205", "OXMG/T207", "OXMG/T209", "PAACTT205", "PACLIT203", "PEMEHT201", "POMGT207", "RINOCT201",
+    "RINOCT203", "TACEET203", "TAXOTT201", "TAXOTT203", "TAXOTT205", "TERIBT203", "TERIBT205", "TSCAPT205", "TSCAPT207",
+    "TSCAPT209", "UFCAPT205", "UFCAPT209", "VIALVT213", "VIALVT215", "VIBIDT203",
+  ]);
+  bindCategory("THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - THUỐC ĐIỀU HÒA MIỄN DỊCH", [
+    "CELLCT203", "CELLCT205", "CELLCT207", "CHAMCT203", "CHAMCT205", "CKDTAT201", "CKDTAT203", "EQMGT203", "EQMGT207",
+    "EQMGT209", "GRAFAT201", "GRAFAT203", "HIKIMT201", "HIKIMT203", "MYMGT211", "MYMGT215", "PRMGT249", "SANDIT203",
+    "SANEOT205", "SANEOT207", "SANEOT213", "SIMG T203", "SIMG T205", "SIMULT203",
+  ]);
+  bindCategory("THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - THUỐC ĐIỀU TRỊ ĐÍCH", [
+    "ABEVMT201", "ABEVMT203", "ABEVMT205", "ABEVMT207", "ABEVMT209", "ABEVMT211", "ABEVMT213", "ALMGT213", "ALVOCT205",
+    "ANMGT213", "ANMGT215", "AVBIOT209", "AVBIOT211", "AVBIOT213", "AVBIOT215", "AVBIOT217", "AVBIOT219", "AVBIOT221",
+    "DIP.RT211", "ERLOVT201", "ERTABT201", "ERTABT203", "GEASTT201", "GLMGT249", "HEMGT253", "HEMGT255", "HEMGT257",
+    "HEMGT259", "HEMGT263", "HEMGT265", "HEMGT271", "HEMGT273", "HEMGT275", "HEMGT277", "HEMGT279", "HEMGT281",
+    "HEMGT283", "HEMGT285", "HEMGT287", "HERTRT221", "HERTRT223", "HERTRT225", "HERTRT227", "HERTRT229", "HERTRT231",
+    "HERTRT233", "HERTRT235", "HERTRT237", "HERTRT239", "IMALOT201", "IMMEST201", "IMTEVT201", "IMTEVT203", "IRESST201",
+    "IRESST203", "MABTHT205", "MVASIT201", "REDDIT205", "REDDIT207", "RIXATT205", "RIXATT207", "RIXATT209", "TARCET201",
+    "VOMGT213",
+  ]);
+  bindCategory("THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - THUỐC ĐIỀU TRỊ NỘI TIẾT", [
+    "ARIMIT203", "AROMAT203", "AROMAT205", "ASSTAT203", "ASSTRT203", "BILUMT201", "CASODT203", "DIP.RT205", "DIP.RT207",
+    "DIP.RT209", "ERANFT205", "ERANFT207", "ERANFT209", "ERANFT211", "EXEMET203", "EXEMET205", "EXFAST203", "FASLOT203",
+    "FIRMAT201", "FIRMAT203", "FUEVET201", "LETROT203", "NOLVAT205", "NOLVAT207", "NOLVAT211", "ONCOTT203", "ONCOTT205",
+    "UMKANT201", "ZOLADT207", "ZOLADT209", "ZOLADT211", "ZOLADT213", "ZOLOTT201", "ZOLOTT203",
+  ]);
+  bindCategory("THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - THUỐC KHÁC", [
+    "IDRONT201",
+  ]);
+  bindCategory("Vaccin", [
+    "ABHAYT203", "ABRYST201", "ADACET201", "ARMCGT201", "AVU PT205", "BEXSET201", "BEXSET203", "BOOSTT205", "FOVEPT203",
+    "GARDAT205", "GARDAT207", "GARDAT209", "GCQUAT203", "HEHBT215", "HEXAXT205", "IMOJET203", "INDIRT203", "INHEXT207",
+    "INTETT205", "INTETT207", "IVVACT205", "IVVACT207", "JEEVT205", "JEEVT207", "MEMUMT205", "MENACT203", "MENQUT201",
+    "MMIIT205", "MVVACT205", "PREVET205", "PREVET207", "PRIORT201", "QDENGT203", "ROTATT203", "ROTAVT205", "SHINGT201",
+    "SHINGT203", "SYNFLT203", "TETRAT213", "TWINRT203", "TWINRT205", "TYVIT205", "VAMENT205", "VARILT203", "VARIVT207",
+    "VATETT205", "VAXINT229", "VAXINT231", "VAXINT233", "VAXINT235", "VAXINT237", "VAXINT239",
+  ]);
+  const codeKey = code => String(code ?? '').trim().toUpperCase();
+  const category = code => classes.get(codeKey(code)) ?? '';
+  const isVaccine = item => item?.vaccine === true || category(item?.code) === 'Vaccin';
   function name(code) {
-    const number = byCode.get(String(code ?? '').trim().toUpperCase());
+    if (category(code) === 'Vaccin') return vaccine;
+    const number = byCode.get(codeKey(code));
     return number ? labels[number-1] : 'Khác';
   }
   // An explicit old family label is still one group. Only an actual subgroup
@@ -276,6 +332,7 @@ globalThis.pharmaGroups = (() => {
   const aliases = new Map(labels.map(label => [label.toLowerCase(),label]));
   titles.forEach((title,i) => aliases.set(title.toLowerCase(),legacy[i]));
   function forItem(item) {
+    if (isVaccine(item)) return vaccine;
     const value = String(item?.inventoryGroup ?? item?.raw?.['Phân nhóm'] ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
     if (!value || /^#(N\/A|REF!|VALUE!)$/i.test(value)) return name(item?.code);
     const numbered = value.match(/^(?:nh[oó]m\s*)?([1-5])(?:[.,](\d+))?(?:[.\s·_:-]+(.*))?$/i);
@@ -290,9 +347,10 @@ globalThis.pharmaGroups = (() => {
   }
   const ranks = new Map(labels.map((label,i) => [label,i]));
   legacy.slice(0,3).forEach((label,i) => ranks.set(label,i*3+2.5));
+  ranks.set(vaccine,labels.length-1.25);
   function order(a,b) {
     const rank = x => ranks.get(x) ?? labels.length-1.5;
     return rank(a)-rank(b) || a.localeCompare(b,'vi',{numeric:true});
   }
-  return {labels, legacy, name, forItem, order};
+  return {labels, legacy, name, forItem, order, vaccine, isVaccine, category};
 })();
