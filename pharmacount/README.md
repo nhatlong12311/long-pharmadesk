@@ -22,6 +22,8 @@ Trước khi gộp, PharmaCount tra **hàm lượng** cho từng mã dược ở
 
 Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cột B. Ứng dụng chọn mã đầu tiên thuộc nhóm 1–5 theo bảng phân nhóm. Nếu tất cả đều thuộc **Khác**, ứng dụng lấy mã đầu tiên trong báo cáo. Tên hiển thị, hàm lượng và quy cách vẫn được tra theo mã dược và đơn vị tính. Khi không tra được tên, ứng dụng dùng tên ở cột D.
 
+Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được xếp A–Z theo tên hiển thị trên toàn kho. Các thuốc cùng tên được xếp theo hàm lượng, sau đó theo mã dược. Khi lọc một nhóm, ứng dụng giữ thứ tự này.
+
 ## Quản lý danh mục và phân nhóm
 
 Mở **Tổng quan → Quản lý danh mục** trên điện thoại hoặc máy tính. Trước khi tạo đợt chung, chủ đợt có thể chỉnh danh mục cục bộ rồi chia sẻ danh sách đã phân nhóm với cả đội.

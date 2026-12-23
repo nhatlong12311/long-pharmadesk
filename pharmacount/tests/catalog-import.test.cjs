@@ -360,8 +360,8 @@ test('stock creates one item per full name, catalog strength and unit, keeping t
   assert.deepEqual(alerts, []);
   const [run] = saves;
   assert.deepEqual(run.items.map(x => [x.raw['Tên theo báo cáo'], x.code, x.unit, x.stock]),
-    [['Mẫu, 3 mg', '00B', 'Viên', 12], ['Mẫu, 6 mg', 'Q123', 'Viên', 0], ['Mẫu, 3 mg', '00D', 'Hộp', 4]]);
-  assert.deepEqual(run.items.map(x => x.raw['Hàm lượng tra cứu']), ['3 mg', '', '3 mg']);
+    [['Mẫu, 3 mg', '00B', 'Viên', 12], ['Mẫu, 3 mg', '00D', 'Hộp', 4], ['Mẫu, 6 mg', 'Q123', 'Viên', 0]]);
+  assert.deepEqual(run.items.map(x => x.raw['Hàm lượng tra cứu']), ['3 mg', '3 mg', '']);
   assert.deepEqual(run.nxtReport.rows.map(row => row.strength), ['3 mg', '', '3 mg']);
   assert.ok(run.items.every(x => !('Mã Q' in x.raw)));
   assert.equal(run.items[0].name, 'Mẫu, 3 mg');

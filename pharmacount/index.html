@@ -784,6 +784,21 @@ $('newLocal').onclick=async()=>{
  }catch(error){alert(error.message)}
 };
 function normalize(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ')}
+// Match the names shown to counters. Keep the original row IDs and source
+// positions so counts, shelf history and workbook references stay attached.
+const compareVi=new Intl.Collator('vi',{numeric:true,sensitivity:'accent'}).compare;
+function stockListOrder(){
+ const profiles=new Map();
+ function profile(item){
+  if(!profiles.has(item))profiles.set(item,drugDisplay(item));
+  return profiles.get(item);
+ }
+ return (a,b)=>{
+  const x=profile(a),y=profile(b);
+  return compareVi(String(x.name).trim(),String(y.name).trim())||
+   compareVi(String(x.strength??'').trim(),String(y.strength??'').trim())||compareVi(a.code,b.code);
+ };
+}
 function field(o,aliases){return rowFields(o)(aliases)}
 function rowFields(row){
  // Normalize each header once per row, including the units in ordinary XLSX headers.
@@ -894,6 +909,7 @@ function importRows(rows,report=null){
   return prepared;
  });
  if(!items.length)throw Error('Không tìm thấy dữ liệu thuốc. Kiểm tra hàng tiêu đề Excel.');
+ if(report)items.sort(stockListOrder());
  const hasStock=items.some(item=>item.stock!==null);
  const invalid=items.filter(x=>x.stock!==null&&(!Number.isSafeInteger(x.stock)||x.stock<0));
  if(invalid.length)throw Error('Có '+invalid.length+' dòng tồn kho âm, thiếu, không hợp lệ hoặc không nguyên. Ví dụ: '+invalid.slice(0,3).map(x=>x.name+' ('+String(x.stock)+')').join(', ')+'. Hãy sửa file trước khi nhập.');
@@ -1703,6 +1719,11 @@ function renderResults(){
   if(query&&!pickerDrug(item).key.includes(query))return;
   ids.push(i);
  });
+ // For earlier inventories sort the view only. The editor uses original indices.
+ if(state.items.some(item=>item.raw?.['Tên theo báo cáo'])){
+  const order=stockListOrder();
+  ids.sort((a,b)=>order(state.items[a],state.items[b]));
+ }
  visibleItemIndices=ids;
  $('position').hidden=!ids.includes(selected);
  const filtered=Boolean(query||group||status);
@@ -2440,6 +2461,7 @@ async function exportXlsx(){
    return alert('Chưa xác nhận được dữ liệu báo cáo; đã hủy xuất Excel: '+e.message);
   }
  }else items=JSON.parse(JSON.stringify(run.items));
+ if(items.some(item=>item.raw?.['Tên theo báo cáo']))items.sort(stockListOrder());
  const summary=[],details=[],diff=[];
  const namesById=new Map(items.map(x=>[x.id,x]));
  items.forEach(x=>{
@@ -3272,6 +3294,8 @@ if(guestToken===null&&globalThis.inventoryCatalogManager){
    const keep=run.items[selected]?.id;
    const ctx=groupSync?.session();
    const candidate=globalThis.inventoryCatalogManager.apply(ctx?{...run,groupPlan:groupSync.planFor(run)}:run,change);
+   if(change.type==='addDrug'&&run.items.some(item=>item.raw?.['Tên theo báo cáo']))
+    candidate.items.sort(stockListOrder());
    if(Array.isArray(run.countStock)&&candidate.items.length!==run.items.length)
     candidate.countStock=stockGroups(candidate,readNxt(run));
    if(ctx){
