@@ -32,8 +32,19 @@ const inventoryNxt = (() => {
 
   // TON KHO MAU prints "Mã dược" over the name in column D.
   // Identify this layout before either generic importer interprets the headings.
-  function tonKho(sources){
+  function stockCategory(section,code,label) {
+    // Use the hospital section even when the drug code is new. For reports
+    // without headings fall back to the catalogue's LOẠI DƯỢC column.
+    const group = section || title(globalThis.pharmaGroups?.category?.(code));
+    if (/\bung thu\b/.test(group) && !/\bthuoc dieu hoa mien dich$/.test(group)) return 'oncology';
+    if (/^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(group) ||
+        /^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(title(label)) ||
+        globalThis.pharmaGroups?.isVaccine?.({code})) return 'vaccine';
+    return '';
+  }
+  function tonKho(sources,stats={}){
     const groups=new Map();
+    stats.excluded=0;
     const classified=code=>globalThis.pharmaGroups && globalThis.pharmaGroups.name(code)!=='Khác';
     let recognized=false;
     for(const {name,index,grid} of sources){
@@ -45,19 +56,29 @@ const inventoryNxt = (() => {
       if(header<0)continue;
       recognized=true;
       if(title(grid[header][9])!=='ton cuoi')throw Error(name+' thiếu cột J (Tồn cuối).');
+      let section='';
       for(let i=header+1;i<grid.length;i++){
         const row=grid[i], serial=quantity(row[0]);
-        if(!Number.isInteger(serial)||serial<1)continue; // titles, section totals and signatures
+        if(!Number.isInteger(serial)||serial<1){
+          if (serial===null && title(row[0]) && !row[1] && !row[3]) {
+            const heading=title(row[0]);
+            section=/\bung thu\b|^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(heading)?heading:'';
+          }
+          continue;
+        }
         const code=key(row[1]),amount=quantity(row[9]);
         const unit=String(row[4]??'').trim(),label=String(row[3]??'').trim();
         const at=name+', dòng '+(i+1);
         if(!code||!unit||!label)throw Error(at+' thiếu mã dược, tên thuốc hoặc ĐVT.');
+        const category=stockCategory(section,code,label);
+        if(category==='oncology'){stats.excluded++;continue}
         if(!Number.isSafeInteger(amount)||amount<0)throw Error(at+' có tồn cuối không hợp lệ ở cột J.');
         const strength=lookupStrength(code,unit);
         const id=stockId(label,unit,strength,code);
         const candidate={code,label,unit,strength,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
         if(!groups.has(id))groups.set(id,{...candidate,codes:[],lot:'',amount:0,sourceCount:0});
         const group=groups.get(id);
+        if(category==='vaccine')group.vaccine=true;
         // Keep the first code in a numbered group, otherwise the first in the report.
         if(!classified(group.code)&&classified(code))Object.assign(group,candidate);
         if(!group.codes.includes(code))group.codes.push(code);
@@ -67,12 +88,12 @@ const inventoryNxt = (() => {
       }
     }
     if(!recognized)return null;
-    if(!groups.size)throw Error('Báo cáo tồn kho không có dòng thuốc.');
+    if(!groups.size)throw Error(stats.excluded?'Không còn thuốc kiểm kê sau khi loại '+stats.excluded+' dòng ung thư.':'Báo cáo tồn kho không có dòng thuốc.');
     return [...groups.values()];
   }
 
-  function read(book,XLSX){
-    const sources=sheets(book,XLSX),stock=tonKho(sources);
+  function read(book,XLSX,stats={}){
+    const sources=sheets(book,XLSX),stock=tonKho(sources,stats);
     if(stock)return stock;
     const output=[];
     for(const source of sources){

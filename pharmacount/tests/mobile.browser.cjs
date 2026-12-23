@@ -1036,13 +1036,17 @@ async function setupOutside(p,button='#roundOpenOutside') {
   });
   await p.click(button);
   await p.setInputFiles('#roundRoster',{name:'nhan-su.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
-  await p.locator('#roundConfirm:enabled').waitFor();
+  await p.locator('#roundSpecialA').waitFor();
+  await p.locator('#roundWorkers input:checked').first().waitFor({state:'attached'});
+  assert.equal(await p.inputValue('#roundMethod'),'sequential');
+  assert.ok(await p.isDisabled('#roundConfirm'));
   assert.equal(await p.locator('#roundWorkers input:checked').count(),2);
   assert.doesNotMatch(await p.innerText('#roundWorkers'),/Bỏ qua/);
-  assert.equal(await p.locator('#roundGroups input:checked').count(),1);
-  await p.locator('#roundGroups input[value="Khác"]').check();
   assert.equal(await p.locator('#roundGroups input:checked').count(),2);
   await p.locator('#roundGroups input[value="Khác"]').uncheck();
+  assert.equal(await p.locator('#roundGroups input:checked').count(),1);
+  assert.ok(await p.isHidden('#roundSeparate'));
+  await p.locator('#roundConfirm:enabled').waitFor();
   await p.locator('#roundWorkers input').last().uncheck();
   await p.click('#roundConfirm');
   await p.locator('#roundDialog').waitFor({state:'hidden'});
@@ -1064,6 +1068,28 @@ async function chooseRound(p,phase){
   await dialog.waitFor({state:'hidden'});
   await p.locator('#count.active #round'+phase+'[aria-pressed="true"]').waitFor();
 }
+test('the roster fills two dedicated positions, replaces an unchecked worker and allows manual changes',async t=>{
+  const p=await phone(390);t.after(()=>p.close());
+  await loadLocalRounds(p);
+  await p.evaluate(()=>{
+    window.XLSX={read:()=>({Sheets:{Sheet2:{}}}),utils:{sheet_to_json:()=>[
+      ['Họ và tên','Tham gia kiểm','Ưu tiên nhóm riêng'],['A','X',3],['B','X',2],['C','X',1],
+      ['D','X',''],['E','',1]
+    ]}};
+  });
+  await p.click('#roundOpenBoth');
+  await p.setInputFiles('#roundRoster',{name:'priority.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.locator('#roundConfirm:enabled').waitFor();
+  const pair=()=>Promise.all(['A','B'].map(k=>p.inputValue('#roundSpecial'+k)));
+  assert.deepEqual(await pair(),['C','B']);
+  await p.locator('#roundWorkers input[value="B"]').uncheck();
+  assert.deepEqual(await pair(),['C','A']);
+  assert.equal(await p.locator('#roundSpecialB option[value="E"]').count(),0);
+  await p.selectOption('#roundSpecialB','D');
+  assert.deepEqual(await pair(),['C','D']);
+  await p.selectOption('#roundSpecialB','C');
+  assert.ok(await p.isDisabled('#roundConfirm'));
+});
 test('both rounds can start together and each keeps its own search, group and status filters',async t=>{
   const p=await phone(320);t.after(()=>p.close());
   await loadLocalRounds(p);
@@ -1234,6 +1260,68 @@ test('two phones keep independent rounds, save concurrently and compare their su
     assert.equal(await row.locator('[data-label="Chênh lệch"]').textContent(),'0');
     assert.equal(await p.locator('#reviewList [data-review]').count(),0);
   }));
+});
+test('two people can each count Amikacin in both rounds and replace only their own contribution',async t=>{
+  const drug={...item,name:'Amikacin',code:'TEST-AMK',inventoryGroup:'Kháng sinh 1.2',stock:82};
+  const outside={...drug,id:'pc-le:0',roundBase:drug.id,roundWorker:owner.email,roundShelf:'Kệ 1',roundSize:1};
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',
+    ['Kiểm Amikacin',[{...drug,roundInside:true},outside]]);
+  await as(owner,'insert into inventory_members(session_id,email) values($1,$2)',[id,member.email]);
+  await as(owner,'update inventory_sessions set count_stock=$2::jsonb where id=$1',
+    [id,[{ids:[drug.id,outside.id],amount:82}]]);
+  const a=await phone(390,'?join='+id),b=await phone(375,'?join='+id);
+  t.after(async()=>{await a.close();await b.close()});
+  await Promise.all([emailLogin(a,owner),emailLogin(b,member)]);
+  const both=action=>Promise.all([a,b].map(action));
+  const openDrug=p=>p.locator('#results .item').filter({hasText:'Amikacin'}).tap();
+  await both(async p=>{
+    await chooseRound(p,'Inside');
+    await openDrug(p);
+  });
+  await Promise.all([save(a,20),save(b,50)]);
+  await both(async p=>{
+    await p.tap('#refreshCount');
+    await openDrug(p);
+    await waitTotal(p,70);
+    assert.equal(await p.inputValue('#qty-0'),p===a?'20':'50');
+    await p.tap('#closeCount');
+    await p.tap('#roundOutside');
+    // The assignment is a filter. Both people can contribute to the same shelf.
+    await p.selectOption('#roundWorker',owner.email);
+    await openDrug(p);
+    assert.equal(await p.inputValue('#qty-0'),'0');
+  });
+  await Promise.all([save(a,5),save(b,7)]);
+  await both(async p=>{
+    await p.tap('#refreshCount');
+    await openDrug(p);
+    await waitTotal(p,12);
+    assert.equal(await p.inputValue('#qty-0'),p===a?'5':'7');
+    assert.match(await p.innerText('#comparison'),/Khớp/);
+    await p.tap('#closeCount');
+    await p.tap('[data-tab=review]');
+    const row=p.locator('#nxtResults tr').filter({hasText:'Amikacin'});
+    assert.match(await row.innerText(),/Chẵn 70.*Lẻ 12/);
+    assert.equal(await row.locator('[data-label="Tồn cuối"]').textContent(),'82');
+    assert.equal(await row.locator('[data-label="Thực kiểm"]').textContent(),'82');
+    assert.equal(await row.locator('[data-label="Chênh lệch"]').textContent(),'0');
+  });
+  await a.tap('[data-tab=count]');
+  await a.tap('#roundInside');
+  await openDrug(a);
+  await save(a,25);
+  await b.tap('[data-tab=count]');
+  await b.tap('#roundInside');
+  await b.tap('#refreshCount');
+  await openDrug(b);
+  await waitTotal(b,75);
+  assert.equal(await b.inputValue('#qty-0'),'50');
+  await b.tap('#closeCount');
+  await b.tap('[data-tab=review]');
+  const row=b.locator('#nxtResults tr').filter({hasText:'Amikacin'});
+  assert.match(await row.innerText(),/Chẵn 75.*Lẻ 12/);
+  assert.equal(await row.locator('[data-label="Thực kiểm"]').textContent(),'87');
+  assert.equal(await row.locator('[data-label="Chênh lệch"]').textContent(),'+5');
 });
 test('a guest chooses a round before counting and can switch without exposing owner controls',async t=>{
   const base=exampleRounds()[0];

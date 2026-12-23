@@ -432,6 +432,38 @@ test('report name and strength snapshots survive changed codes and override late
   assert.deepEqual(Array.from(nxt.compare(rows, older, counts), row => row.delta), [0, 0]);
 });
 
+test('stock and reconciliation skip oncology before merging, but retain the immune subgroup',()=>{
+  const nxt=stockParser(), stats={};
+  const heading='THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - ';
+  const grid=[stockHeader,[heading+'HÓA CHẤT'],stockLine(1,'A','',100),stockLine(2,'B','',200),
+    [heading+'THUỐC ĐIỀU HÒA MIỄN DỊCH'],stockLine(3,'C','',4),
+    [heading+'THUỐC ĐIỀU TRỊ ĐÍCH'],stockLine(4,'E','',11),
+    [heading+'THUỐC ĐIỀU TRỊ NỘI TIẾT'],stockLine(5,'D','',1000),
+    [heading+'THUỐC KHÁC'],stockLine(6,'D','',2000),
+    ['THUỐC ĐƯỜNG TIÊU HÓA - THUỐC KHÁC'],stockLine(7,'F','',5)];
+  const rows=nxt.tonKho([{name:'X',index:0,grid}],stats);
+  assert.equal(stats.excluded,5);
+  assert.deepEqual(plain(rows[0].codes),['c','f']);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].amount,9);
+  const report={};
+  assert.deepEqual(nxt.read({SheetNames:['X'],Sheets:{X:grid}},{utils:{sheet_to_json:s=>s}},report),rows);
+  assert.equal(report.excluded,5);
+  assert.throws(()=>nxt.tonKho([{grid:grid.slice(0,4)}]),/loại 2 dòng ung thư/);
+});
+
+test('stock resolves codes without headings, resets vaccine sections and does not guess from a brand prefix',()=>{
+  require('../groups.js');
+  const nxt=stockParser({pharmaGroups:globalThis.pharmaGroups}), stats={};
+  const grid=[stockHeader,stockLine(1,'CAPHAT203','',11),stockLine(2,'IDRONT201','',23),
+    stockLine(3,'GRAFAT201','',1),stockLine(4,'ADACET201','',2),
+    ['Vắc-xin'],stockLine(5,'NEW','',3),['Thuốc khác'],stockLine(6,'VAHEPT205','',4,'Vaxcel Heparin'),
+    stockLine(7,'UNLISTED','',5,'Vaccin mới')];
+  const rows=nxt.tonKho([{grid}],stats);
+  assert.equal(stats.excluded,2);
+  assert.deepEqual(Array.from(rows,r=>[r.amount,!!r.vaccine]),[[1,false],[2,true],[3,true],[4,false],[5,true]]);
+});
+
 test('ambiguous legacy codes cannot be counted twice', () => {
   const nxt = stockParser();
   const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', '', 3, 'Tên thứ nhất'),

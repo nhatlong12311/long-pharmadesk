@@ -139,7 +139,7 @@ globalThis.inventoryCatalogManager = (() => {
       const notes=[code,unit,item.lot && 'Lô '+item.lot,inRun && item.shelf,recorded && 'Đã kiểm',!inRun && 'Ngoài đợt'];
       const button=row(title,notes.filter(Boolean).join(' · '),group);
       if (readOnly) return;
-      if (code) button('Đổi nhóm',()=>edit('assign',data));
+      if (code && !globalThis.pharmaGroups.isVaccine(item)) button('Đổi nhóm',()=>edit('assign',data));
       if (!inRun) button('Thêm vào đợt',()=>edit('addDrug',data));
       else if (!recorded) button('Xóa',()=>{
         if (confirm('Xóa dòng “'+title+'” ('+code+') khỏi đợt này? Báo cáo tồn kho gốc và phân nhóm theo mã vẫn được giữ.'))
@@ -157,7 +157,7 @@ globalThis.inventoryCatalogManager = (() => {
         if (count) button('Xem thuốc',()=>{
           scope.value='run';filter.value=name;search.value='';switchTab('medicines');
         });
-        if (readOnly || name==='Khác') continue;
+        if (readOnly || name==='Khác' || name===globalThis.pharmaGroups.vaccine) continue;
         button('Đổi tên',()=>edit('rename',{group:name}));
         button('Xóa',()=>{
           if (confirm('Xóa nhóm “'+name+'”? '+count+' dòng trong đợt và các mã thuộc nhóm này sẽ chuyển sang Khác. Số đếm vẫn được giữ.'))
@@ -216,6 +216,7 @@ globalThis.inventoryCatalogManager = (() => {
       $('catGroupName').value=type==='rename'?data.group:'';
       $('catGroup').replaceChildren(...model.labels.map(v=>new Option(v,v)));
       $('catGroup').value=data.group||filter.value||'Khác';
+      if (adding && globalThis.pharmaGroups.isVaccine(data.item)) $('catGroup').disabled=true;
       $('catCode').value=data.code??'';
       $('catCode').readOnly=!!data.code;
       $('catStock').value='';
@@ -234,7 +235,8 @@ globalThis.inventoryCatalogManager = (() => {
       const code=key($('catCode').value);
       const known=globalThis.pharmaCatalog?.find({code});
       if (known || $('catName').readOnly) fillDetails(known);
-      $('catGroup').value=known || assigned.has(code) ? model.info(code) : filter.value||model.info(code);
+      $('catGroup').disabled=globalThis.pharmaGroups.isVaccine({code});
+      $('catGroup').value=known || assigned.has(code) || $('catGroup').disabled ? model.info(code) : filter.value||model.info(code);
     };
 
     function finishEdit() {
