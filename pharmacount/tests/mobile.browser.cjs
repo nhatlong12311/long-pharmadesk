@@ -19,7 +19,8 @@ const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'0
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
-const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/dashboard.js','/groups.js','/storage.js','/nxt.js','/theme.css']);
+const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
+  '/group-plan.js','/groups.js','/storage.js','/nxt.js','/theme.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -781,4 +782,96 @@ test('one group filter beside status works across shelves on a small phone',asyn
   assert.ok(await p.locator('#countFinder').evaluate(el=>el.scrollWidth<=el.clientWidth));
   assert.equal((await p.locator('#countStock').boundingBox()).height,24);
   await p.close();
+});
+
+test('mobile catalog changes survive reload and group deletion preserves the counted medicine',async t=>{
+  const p=await phone(390);
+  t.after(()=>p.close());
+  const counted={...item,code:'TEST-OLD',name:'Thuốc đã kiểm',inventoryGroup:'Nhóm 2 · Tiêu hóa'};
+  const counts={[counted.id]:{actual:8,values:[8],note:'Kệ đầu',by:'An',checkedAt:'2026-01-01T12:00:00Z'}};
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'catalog.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items:[counted],counts}))});
+  await p.tap('#manageCatalog');
+  const manager=p.locator('#catalogManager[open]');
+  const row=text=>manager.locator('.cm-row').filter({hasText:text});
+  const action=(text,label)=>row(text).locator('button').filter({hasText:label}).tap();
+  const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')));
+  const waitGroup=(name,size)=>p.waitForFunction(({name,size})=>{
+    const run=JSON.parse(localStorage.getItem('pharmacount-v1'));
+    return run.items.filter(x=>pharmaGroups.forItem(x)===name).length===size;
+  },{name,size});
+  const group='Kệ riêng',renamed='Kệ trực đêm',added='Thuốc bổ sung';
+  await manager.waitFor();
+  await p.tap('#catGroups');
+  await p.tap('#catAddGroup');
+  await p.fill('#catGroupName',group);
+  await p.tap('#catSave');
+  await row(group).waitFor();
+  await p.tap('#catMedicines');
+  await p.tap('#catAddDrug');
+  await p.fill('#catCode','TEST-NEW');
+  await p.fill('#catName',added);
+  await p.fill('#catUnit','viên');
+  await p.selectOption('#catGroup',group);
+  await p.tap('#catSave');
+  await waitGroup(group,1);
+  const created=(await saved()).items.find(x=>x.code==='TEST-NEW');
+  assert.ok(created?.id && created.id!==counted.id);
+  assert.equal(created.name,added);
+  await p.fill('#catSearch',counted.name);
+  await action(counted.name,'Đổi nhóm');
+  await p.selectOption('#catGroup',group);
+  await p.tap('#catSave');
+  await waitGroup(group,2);
+  await p.tap('#catGroups');
+  await action(group,'Đổi tên');
+  await p.fill('#catGroupName',renamed);
+  await p.tap('#catSave');
+  await waitGroup(renamed,2);
+  await p.tap('#catClose');
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  await p.selectOption('#groupFilter',renamed);
+  assert.equal(await p.locator('#results .item').count(),2);
+  await p.selectOption('#statusFilter','done');
+  assert.equal(await p.locator('#results .item').count(),1);
+  assert.match(await p.innerText('#results'),/Thuốc đã kiểm/);
+  assert.deepEqual((await saved()).counts,counts);
+
+  await p.tap('[data-tab=dashboard]');
+  await p.tap('#manageCatalog');
+  await p.tap('#catGroups');
+  let confirmations=0;
+  p.on('dialog',d=>{if(d.type()==='confirm')confirmations++});
+  await action(renamed,'Xóa');
+  await waitGroup('Khác',2);
+  assert.equal(confirmations,1);
+  assert.deepEqual((await saved()).items.map(x=>x.id).sort(),[counted.id,created.id].sort());
+  await p.tap('#catMedicines');
+  await p.fill('#catSearch',added);
+  await action(added,'Xóa');
+  await waitGroup('Khác',1);
+  assert.equal(confirmations,2);
+  await p.reload();
+  const final=await saved();
+  assert.deepEqual(final.items.map(x=>x.id),[counted.id]);
+  assert.deepEqual(final.counts,counts);
+  await p.tap('[data-tab=count]');
+  await p.selectOption('#groupFilter','Khác');
+  assert.match(await p.innerText('#results'),/Thuốc đã kiểm/);
+  assert.equal(await p.locator('#groupFilter option').filter({hasText:renamed}).count(),0);
+});
+
+test('desktop sidebar opens catalog management on the active local inventory',async t=>{
+  const p=await phone(1440,'',false);
+  t.after(()=>p.close());
+  await p.click('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'desktop.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items:[item],counts:{}}))});
+  await p.locator('#dashboard.active').waitFor();
+  await p.click('#sidebarManageCatalog');
+  await p.locator('#catalogManager[open] .cm-row').filter({hasText:item.name}).first().waitFor();
+  await p.click('#catClose');
+  await p.locator('#catalogManager').waitFor({state:'hidden'});
 });

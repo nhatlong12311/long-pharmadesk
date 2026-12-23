@@ -64,7 +64,8 @@ const inventoryCatalog = (() => {
       }
       return updated;
     }
-    return {find,prepare,size:[...byCode.values()].filter(Boolean).length};
+    const records = [...byCode.values()].filter(Boolean);
+    return {find,prepare,size:records.length,entries:()=>records.values()};
   }
   return {create,parsePack};
 })();
