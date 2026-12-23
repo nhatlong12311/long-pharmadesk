@@ -54,13 +54,14 @@ globalThis.inventoryCatalogManager = (() => {
 
   const searchName = s => text(s).normalize('NFC').toLowerCase().replace(/\s+/g,' ');
 
-  function mount({current,display,save}) {
+  function mount({current,display,save,sync}) {
     const $ = id => document.getElementById(id);
     const dialog = $('catalogManager'), list = $('catList'), form = $('catForm');
     const search = $('catSearch'), filter = $('catFilter'), scope = $('catScope');
     const size = 30;
     let run, snapshot, model, readOnly, tab, page, editing, busy = false;
-    let medicines, available, assigned;
+    let medicines, available, assigned, rules;
+    const plan=()=>readOnly ? null : sync ? sync.planFor(run) : run.groupPlan;
 
     function status(message = '',error = false) {
       $('catStatus').textContent = message;
@@ -70,8 +71,9 @@ globalThis.inventoryCatalogManager = (() => {
     function refresh() {
       snapshot = run.items;
       readOnly = run.source !== 'local' || !!run.closedAt;
-      model = globalThis.inventoryGroupPlan.create(readOnly ? null : run.groupPlan,snapshot);
-      assigned = new Map(readOnly ? [] : run.groupPlan?.assignments);
+      rules=plan();
+      model = globalThis.inventoryGroupPlan.create(rules,snapshot);
+      assigned = new Map(rules?.assignments);
       medicines = snapshot.map(item => entry(item,display(item),true));
       available = null;
       const selected = filter.value;
@@ -80,7 +82,8 @@ globalThis.inventoryCatalogManager = (() => {
       scope.hidden = readOnly;
       $('catInfo').textContent = readOnly
         ? 'Đợt chung chỉ cho xem danh mục. Hãy chỉnh nhóm ở đợt cục bộ trước khi tạo đợt chung mới.'
-        : 'Phân nhóm được lưu trên trình duyệt này và áp dụng khi nhập TON KHO MAU lần sau. Thêm hoặc xóa thuốc chỉ thay đổi đợt này.';
+        : sync?.session() ? 'Phân nhóm theo tài khoản áp dụng khi nhập TON KHO MAU. Thêm hoặc xóa thuốc chỉ thay đổi đợt này.'
+        : 'Đăng nhập để dùng phân nhóm trên máy khác. Hiện các thay đổi được lưu trên trình duyệt này.';
     }
 
     function entry(item,profile,inRun) {
@@ -239,8 +242,9 @@ globalThis.inventoryCatalogManager = (() => {
       $('catBrowse').inert=form.inert=true;
       $('catClose').disabled=true;
       try {
-        if (current()!==run||run.items!==snapshot) throw Error('Danh mục đã thay đổi. Hãy đóng rồi mở lại.');
+        if (current()!==run||run.items!==snapshot||rules!==plan()) throw Error('Danh mục đã thay đổi. Hãy đóng rồi mở lại.');
         await save(run,change);
+        if (!dialog.open || current()!==run) return;
         finishEdit();
         refresh();
         if (change.type==='addDrug') {scope.value='run';filter.value='';search.value=change.code;page=0;}
@@ -268,7 +272,12 @@ globalThis.inventoryCatalogManager = (() => {
     };
     $('catAddDrug').onclick=()=>edit('addDrug');
     $('catAddGroup').onclick=()=>edit('add');
-    $('catCancel').onclick=finishEdit;
+    $('catCancel').onclick=()=>{finishEdit();refresh();render()};
+    dialog.addEventListener('groupsync',()=>{
+      if (!busy && !editing && dialog.open && current()===run && (rules!==plan() || run.items!==snapshot)) {
+        refresh();render();
+      }
+    });
     $('catMedicines').onclick=()=>switchTab('medicines');
     $('catGroups').onclick=()=>switchTab('groups');
     $('catClose').onclick=()=>dialog.close();

@@ -29,7 +29,9 @@ Mở **Tổng quan → Quản lý danh mục** trên điện thoại hoặc máy
 - **Thuốc** cho phép tìm theo tên hoặc mã, lọc theo nhóm và chuyển giữa **Đợt này**, **Tất cả mã** và **Đã chỉnh nhóm**. Chọn **Đổi nhóm** để áp dụng cho các lô và kệ cùng mã. Chọn **Khôi phục nhóm mặc định theo mã** để bỏ phân nhóm đã đặt cho mã đó.
 - Chọn **Thêm thuốc** để nhập một mã mới hoặc chọn **Thêm vào đợt** từ danh mục chung. Nếu chưa biết tồn máy, để trống. Chỉ xóa được dòng chưa kiểm. Việc thêm hoặc xóa dòng chỉ áp dụng cho đợt hiện tại và giữ nguyên báo cáo tồn kho gốc.
 - Trong **Nhóm**, chọn **Thêm nhóm**, **Đổi tên**, **Xem thuốc** hoặc **Xóa**. Xóa một nhóm chuyển các thuốc của nhóm đó sang **Khác** và giữ nguyên kết quả. **Khác** luôn được giữ làm nhóm mặc định.
-- Trình duyệt lưu phân nhóm cho những lần nhập TON KHO MAU tiếp theo. Nếu nhập danh mục có sẵn cột **Phân nhóm**, giá trị ghi rõ trên từng dòng vẫn được ưu tiên. Sao lưu JSON bao gồm cả thiết lập nhóm để phục hồi trên máy khác.
+- **Đăng nhập bằng email** để tự lưu nhóm và phân nhóm theo mã dược vào tài khoản. Trên máy khác, đăng nhập cùng email và mở **Quản lý danh mục**. Khi hiện **Đã đồng bộ**, bạn có thể nhập TON KHO MAU như thường lệ. Không cần chuyển tệp JSON để dùng phân nhóm. Nếu tệp danh mục có sẵn cột **Phân nhóm**, ứng dụng ưu tiên giá trị ghi rõ trên từng dòng.
+- Nếu đã chỉnh nhóm trước khi đăng nhập, trên máy cũ chọn **Lưu nhóm vào tài khoản** một lần khi tài khoản chưa có phân nhóm. Kiểm tra đúng email trước khi xác nhận. Nếu không đăng nhập, thay đổi chỉ lưu trên trình duyệt hiện tại.
+- Nếu mất mạng sau khi đã tải phân nhóm, thay đổi được giữ trên máy và gửi lại khi kết nối trở lại. Khi hai bản khác nhau, đọc thông báo và chọn **Dùng bản tài khoản** hoặc **Giữ bản trên máy**. Đợi hiện **Đã đồng bộ** trước khi chuyển sang máy khác.
 - Với đợt chung đã tạo, danh mục chỉ cho xem. Mọi người dùng các nhóm của đợt đó. Chỉnh sửa cục bộ không thay đổi dữ liệu chung đã lưu.
 
 ## Dùng danh mục thuốc chung

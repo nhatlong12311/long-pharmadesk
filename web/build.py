@@ -79,7 +79,7 @@ def copy_pharmacount(output):
         return
     target = output / "pharmacount"
     target.mkdir(parents=True, exist_ok=True)
-    for filename in ("index.html", "calculator.js", "catalog.js", "catalog-data.js", "catalog-manager.js", "dashboard.js", "group-plan.js", "groups.js", "storage.js", "nxt.js", "pack-worker.js", "theme.css"):
+    for filename in ("index.html", "calculator.js", "catalog.js", "catalog-data.js", "catalog-manager.js", "dashboard.js", "group-codec.js", "group-plan.js", "group-sync.js", "groups.js", "storage.js", "nxt.js", "pack-worker.js", "theme.css"):
         shutil.copyfile(source / filename, target / filename)
 
 

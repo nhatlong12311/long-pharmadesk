@@ -1076,6 +1076,12 @@ html:has(#runManager[open]) { overflow: hidden; }
 }
 
 /* Local catalog editor */
+.group-sync:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; background:#edf7f2; padding:10px 12px; color:#1d664b; font-size:.84rem; line-height:1.4; border-radius:12px }
+.group-sync span { flex:1 1 190px; overflow-wrap:anywhere }
+.group-sync:is([data-state=conflict],[data-state=error]) { background:#fff4df; color:#804516 }
+#catalogManager .group-sync button,#runGroupSetup button { background:white; min-height:36px; padding:7px 10px; font-size:.82rem }
+#runGroupSetup { margin:10px 0 }
+#catalogManager .group-sync { margin-top:-4px }
 #manageCatalog { margin-bottom:12px }
 #sidebarManageCatalog { background:#e1efe9; color:#215b47; border-color:#d1e7dc }
 html:has(#catalogManager[open]) { overflow:hidden }
