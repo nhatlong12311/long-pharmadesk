@@ -1,0 +1,331 @@
+'use strict';
+
+globalThis.inventoryRoundUI = (() => {
+  const outside = item => item.roundBase != null;
+  const counted = (run, item) => Object.hasOwn(run.counts, item.id);
+  const node = (tag, text) => {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    return el;
+  };
+  function split(rows, key) {
+    const map = new Map();
+    for (const item of rows) {
+      const name = key(item);
+      if (!map.has(name)) map.set(name, []);
+      map.get(name).push(item);
+    }
+    return map;
+  }
+  const byShelf = rows => split(rows, item => item.roundShelf);
+  const byWorker = rows => split(rows, item => item.roundWorker);
+  const progress = (run, rows) => rows.filter(row => counted(run, row)).length + '/' + rows.length;
+  const chosen = container => Array.from(container.querySelectorAll('input:checked'), el => el.value);
+
+  function mount({current, display, canManage, onOpenInside, onOpenOutside, onFilter}) {
+    const $ = id => document.getElementById(id);
+    const rounds = globalThis.inventoryRounds, groupName = inventoryDashboard.groupName;
+    const setup = $('roundSetup'), filter = $('roundFilter');
+    setup.innerHTML = `
+      <div class="ru-summary"><h2>Kiểm kê theo vị trí</h2><p id="roundTotals"></p>
+        <p id="roundLocal"></p>
+        <p id="roundNotice" role="alert"></p></div>
+      <button type="button" id="roundOpenInside">Mở đợt Chẵn</button>
+      <button type="button" id="roundOpenOutside" aria-haspopup="dialog" aria-controls="roundDialog">Mở đợt Lẻ</button>
+      <button type="button" id="roundAssignments" aria-haspopup="dialog" aria-controls="roundDialog">Xem phân công</button>
+      <button type="button" id="roundDownload" class="secondary">Tải phân công Excel</button>`;
+    filter.innerHTML = `
+      <div class="ru-toggle" role="group" aria-label="Chọn đợt kiểm kê">
+        <button type="button" id="roundInside">Chẵn · Trong nhà</button>
+        <button type="button" id="roundOutside">Lẻ · Ngoài kệ</button>
+      </div>
+      <div id="roundSelectors">
+        <select id="roundWorker" aria-label="Lọc theo người được phân công"></select>
+        <select id="roundShelf" aria-label="Lọc theo kệ"></select>
+      </div>
+      <span id="roundProgress" role="status"></span>`;
+
+    const dialog = node('dialog');
+    dialog.id = 'roundDialog';
+    dialog.setAttribute('aria-labelledby', 'roundTitle');
+    dialog.innerHTML = `
+      <header><h2 id="roundTitle" tabindex="-1"></h2>
+        <button id="roundClose" type="button" class="secondary">Đóng</button>
+      </header>
+      <div class="ru-body">
+        <div id="roundForm">
+          <fieldset><legend>Người kiểm</legend>
+            <p id="roundHelp">Chọn tệp Excel. Chỉ những người đánh dấu X ở Sheet2 được đưa vào danh sách.</p>
+            <input type="file" accept=".xlsx,.xls,.xlsm" aria-label="Tệp danh sách người kiểm" aria-describedby="roundHelp" id="roundRoster">
+            <div id="roundWorkers" class="ru-choices"></div>
+          </fieldset>
+          <fieldset><legend>Nhóm thuốc ngoài kệ</legend><div id="roundGroups" class="ru-choices"></div></fieldset>
+          <label for="roundMethod">Cách phân công</label>
+          <select id="roundMethod" aria-describedby="roundMethodHelp">
+            <option value="balanced">Chia đều từng kệ</option>
+            <option value="shelf">Mỗi người một kệ</option>
+            <option value="route">Theo thứ tự kệ và A–Z</option>
+          </select>
+          <p id="roundMethodHelp"></p>
+        </div>
+        <section id="roundPreview" aria-label="Bảng phân công"></section>
+      </div>
+      <footer>
+        <div><p id="roundStatus" role="status"></p>
+          <p id="roundWarning">Cả đội sẽ thấy tên người được phân công. Hãy kiểm tra nhóm thuốc và phân công trước khi mở đợt.</p>
+        </div>
+        <button id="roundConfirm" type="button" aria-describedby="roundWarning">Xác nhận mở đợt Lẻ</button>
+        <button id="roundExport" type="button">Tải phân công Excel</button>
+      </footer>`;
+    document.body.append(dialog);
+    const worker = $('roundWorker'), shelf = $('roundShelf'), roster = $('roundRoster');
+    const workers = $('roundWorkers'), groups = $('roundGroups'), method = $('roundMethod');
+    const preview = $('roundPreview'), status = $('roundStatus'), confirm = $('roundConfirm');
+    let scope, marked = false, hasOutside = false, active = 'inside', busy = false;
+    let draftItems = null, proposal = [], fileVersion = 0;
+
+    function includes(item) {
+      if (!marked) return true;
+      if (active === 'inside') return !outside(item);
+      return outside(item) && (!worker.value || item.roundWorker === worker.value)
+        && (!shelf.value || item.roundShelf === shelf.value);
+    }
+
+    // Leave a live select and the user's chosen filters intact across count refreshes.
+    function options(select, names, label) {
+      const value = select.value;
+      if (select.length === names.length+1 && names.every((name,i) => name === select.options[i+1].value)) return;
+      select.replaceChildren(new Option(label,''), ...names.map(name => new Option(name,name)));
+      select.value = names.includes(value) ? value : '';
+    }
+    function render() {
+      const run = current(), items = run.items;
+      const key = run.sessionId || run.localId || run;
+      const outer = items.filter(outside), inner = items.filter(item => !outside(item));
+      const available = outer.length > 0;
+      const enabled = available || inner.some(item => item.roundInside);
+      if (key !== scope || hasOutside !== available || marked !== enabled) {
+        active = available ? 'outside' : 'inside';
+        worker.replaceChildren();
+        shelf.replaceChildren();
+        $('roundNotice').textContent = '';
+      }
+      const manage = items.length && !run.closedAt && canManage();
+      const start = manage && !enabled && run.source === 'local';
+      const extend = manage && enabled && !available;
+      if (dialog.open && (key !== scope || (draftItems ? !extend || draftItems !== items : !available))) {
+        dialog.close();
+        if (!busy && key === scope) $('roundNotice').textContent = 'Đợt kiểm kê đã thay đổi. Vui lòng mở lại bảng phân công.';
+      }
+      scope = key;
+      marked = enabled;
+      hasOutside = available;
+      setup.hidden = !start && !marked;
+      $('roundOpenInside').hidden = !start;
+      $('roundLocal').hidden = run.source !== 'local' || available || !!run.closedAt;
+      $('roundLocal').textContent = marked ? 'Muốn kiểm chung, hãy tạo đợt chung trước khi đếm.'
+        : 'Muốn kiểm chung, hãy mở Chẵn rồi tạo đợt chung trước khi đếm.';
+      $('roundOpenOutside').hidden = !extend;
+      $('roundAssignments').hidden = $('roundDownload').hidden = !available;
+      $('roundTotals').textContent = !marked ? 'Kiểm trong nhà trước, sau đó phân công kiểm ngoài kệ.'
+        : 'Chẵn · Trong nhà ' + progress(run,inner) + (available ? ' | Lẻ · Ngoài kệ ' + progress(run,outer) : '');
+      filter.hidden = !marked;
+      if (!marked) return;
+      $('roundInside').setAttribute('aria-pressed', active === 'inside');
+      $('roundOutside').setAttribute('aria-pressed', active === 'outside');
+      $('roundOutside').disabled = !available;
+      $('roundSelectors').hidden = active !== 'outside';
+      if (available) {
+        options(worker, [...byWorker(outer).keys()], 'Tất cả người kiểm');
+        options(shelf, [...byShelf(outer.filter(row => !worker.value || worker.value === row.roundWorker)).keys()], 'Tất cả kệ');
+      }
+      $('roundProgress').textContent = 'Đã kiểm ' + progress(run, items.filter(includes)) + ' dòng';
+    }
+    function select(item) {
+      active = outside(item) ? 'outside' : 'inside';
+      if (active === 'outside') {
+        if (worker.value !== item.roundWorker) worker.value = '';
+        if (shelf.value !== item.roundShelf) shelf.value = '';
+      }
+      render();
+    }
+    function change() {
+      render();
+      onFilter();
+    }
+    $('roundInside').onclick = () => { active = 'inside'; change(); };
+    $('roundOutside').onclick = () => { active = 'outside'; change(); };
+    worker.onchange = shelf.onchange = change;
+
+    function choice(container, name, checked, note) {
+      const label = node('label'), input = node('input'), copy = node('span',name);
+      input.type = 'checkbox';
+      input.value = name;
+      input.checked = checked;
+      if (note) copy.append(node('small',note));
+      label.append(input,copy);
+      container.append(label);
+    }
+    function title(item) {
+      const {name,strength,unit} = display(item);
+      return [name,strength,unit,item.lot && 'Lô '+item.lot].filter(Boolean).join(' · ');
+    }
+    function breakdown(rows, names) {
+      const assignments = byWorker(rows), shelves = byShelf(rows);
+      const chips = node('div');
+      chips.className = 'ru-shelves';
+      for (const [name, batch] of shelves) chips.append(node('span',name+' · '+batch.length));
+      const summaryText = rows.length+' dòng thuốc · '+assignments.size+' người · '+shelves.size+' kệ';
+      preview.replaceChildren(node('h3',summaryText),chips);
+      for (const person of names || assignments.keys()) {
+        const batch = assignments.get(person) || [];
+        const details = node('details'), summary = node('summary');
+        const allocation = [...byShelf(batch)].map(([name,group]) => name+' ('+group.length+')').join(' · ');
+        const result = draftItems ? batch.length+' dòng' : 'Đã kiểm '+progress(current(),batch);
+        summary.append(node('strong',person+' · '+result),node('small',allocation || 'Chưa được phân dòng thuốc'));
+        details.append(summary);
+        // Large catalogs need only the summary until a person is expanded.
+        details.ontoggle = () => {
+          if (!details.open || details.children.length > 1) return;
+          const list = node('ol');
+          for (const item of batch) list.append(node('li',item.roundShelf+' · '+title(item)));
+          details.append(list);
+        };
+        preview.append(details);
+      }
+      return names && names.length > assignments.size
+        ? summaryText+' · '+(names.length-assignments.size)+' người chưa có việc' : summaryText;
+    }
+    function propose() {
+      if (!draftItems) return;
+      const names = chosen(workers), selected = chosen(groups);
+      $('roundMethodHelp').textContent = {
+        balanced:'Mỗi người nhận một phần thuốc ở từng kệ.',
+        shelf:'Nếu số người ít hơn số kệ, một số người sẽ phụ trách nhiều kệ.',
+        route:'Chia danh sách thành các đoạn liên tiếp theo kệ và thứ tự tên thuốc.'
+      }[method.value];
+      proposal = [];
+      confirm.disabled = true;
+      preview.replaceChildren();
+      status.classList.remove('ru-ready');
+      status.textContent = !names.length ? 'Chọn người kiểm từ danh sách Excel.' : !selected.length ? 'Chọn ít nhất một nhóm thuốc.' : '';
+      if (status.textContent) return;
+      try {
+        const rows = rounds.allocate(draftItems,selected,names,display,method.value);
+        status.textContent = breakdown(rows,names);
+        proposal = rows;
+        confirm.disabled = !rows.length;
+        status.classList.add('ru-ready');
+      } catch (error) { status.textContent = error.message; }
+    }
+    workers.onchange = groups.onchange = method.onchange = propose;
+
+    roster.onchange = async () => {
+      const file = roster.files[0], version = ++fileVersion;
+      workers.replaceChildren();
+      propose();
+      if (!file) return;
+      status.textContent = 'Đang đọc danh sách…';
+      try {
+        if (!globalThis.XLSX) throw Error('Chưa tải được công cụ đọc Excel. Vui lòng tải lại trang.');
+        const bytes = await file.arrayBuffer();
+        if (!dialog.open || version !== fileVersion) return;
+        const book = XLSX.read(bytes,{type:'array',sheets:['Sheet2']});
+        const names = rounds.readRoster(book,XLSX);
+        for (const name of names) choice(workers,name,true);
+        propose();
+      } catch (error) {
+        if (version === fileVersion) status.textContent = error.message;
+      }
+    };
+
+    function open(configure) {
+      const run = current();
+      draftItems = configure ? run.items : null;
+      $('roundTitle').textContent = configure ? 'Mở đợt Lẻ · Ngoài kệ' : 'Phân công đợt Lẻ';
+      $('roundForm').hidden = confirm.hidden = $('roundWarning').hidden = !configure;
+      $('roundExport').hidden = configure;
+      status.classList.remove('ru-ready');
+      status.textContent = '';
+      if (configure) {
+        groups.replaceChildren();
+        const batches = split(run.items,groupName);
+        for (const name of [...batches.keys()].sort(globalThis.pharmaGroups?.order)) {
+          choice(groups,name,rounds.defaults(name),rounds.shelf(name)+' · '+batches.get(name).length+' dòng');
+        }
+        method.value = 'balanced';
+        propose();
+      } else breakdown(assignedRows());
+      dialog.showModal();
+      dialog.querySelector('.ru-body').scrollTop = 0;
+      $('roundTitle').focus();
+    }
+    $('roundOpenOutside').onclick = () => open(true);
+    $('roundAssignments').onclick = () => open(false);
+    $('roundClose').onclick = () => dialog.close();
+    dialog.oncancel = event => { if (busy) event.preventDefault(); };
+    dialog.onclose = () => {
+      if (dialog.open) return;
+      fileVersion++;
+      roster.value = '';
+      workers.replaceChildren();
+      preview.replaceChildren();
+      proposal = [];
+      draftItems = null;
+    };
+
+    $('roundOpenInside').onclick = async () => {
+      const button = $('roundOpenInside');
+      button.disabled = true;
+      $('roundNotice').textContent = '';
+      try { await onOpenInside(); }
+      catch (error) { $('roundNotice').textContent = error.message; }
+      finally { button.disabled = false; render(); }
+    };
+    confirm.onclick = async () => {
+      render();
+      if (busy || !dialog.open || !draftItems || !proposal.length) return;
+      busy = confirm.disabled = $('roundClose').disabled = $('roundForm').inert = true;
+      status.classList.remove('ru-ready');
+      status.textContent = 'Đang mở đợt…';
+      try {
+        const saved = await onOpenOutside(proposal);
+        if (saved !== false) dialog.close();
+        else status.textContent = 'Chưa mở đợt Lẻ. Kiểm tra lại trước khi thử lại.';
+      } catch (error) { status.textContent = error.message; }
+      finally {
+        busy = confirm.disabled = $('roundClose').disabled = $('roundForm').inert = false;
+        render();
+      }
+    };
+
+    // Shared runs can be delivered in lexicographic ID order. Restore the assigned route.
+    const assignedRows = () => current().items.filter(outside).sort((a,b) => a.id.localeCompare(b.id,'vi',{numeric:true}));
+    $('roundDownload').onclick = $('roundExport').onclick = () => {
+      try {
+        if (!globalThis.XLSX) throw Error('Chưa tải được công cụ xuất Excel. Vui lòng tải lại trang.');
+        const book = XLSX.utils.book_new(), run = current(), rows = assignedRows();
+        function append(name, records, widths) {
+          const sheet = XLSX.utils.json_to_sheet(records);
+          sheet['!cols'] = widths.map(wch => ({wch}));
+          sheet['!autofilter'] = {ref:sheet['!ref']};
+          XLSX.utils.book_append_sheet(book,sheet,name);
+        }
+        append('Phân công',rows.map((item,i) => {
+          const {name,strength,unit} = display(item);
+          return {'STT':i+1,'Người kiểm':item.roundWorker,'Kệ':item.roundShelf,'Nhóm thuốc':groupName(item),
+            'Mã dược':item.code,'Tên thuốc':name,'Hàm lượng':strength,'ĐVT':unit,'Lô':item.lot,
+            'Trạng thái':counted(run,item)?'Đã kiểm':'Chưa kiểm'};
+        }),[8,28,18,25,18,48,25,12,18,18]);
+        for (const [label,batches] of [['Người kiểm',byWorker(rows)],['Kệ',byShelf(rows)]]) {
+          append(label,[...batches].map(([name,batch]) => ({[label]:name,'Số dòng':batch.length,
+            'Đã kiểm':batch.filter(item=>counted(run,item)).length})),[32,14,14]);
+        }
+        XLSX.writeFile(book,'PharmaCount_Phan_cong_dot_Le.xlsx');
+      } catch (error) { (dialog.open ? status : $('roundNotice')).textContent = error.message; }
+    };
+    render();
+    return {render, phase:() => active, includes, select};
+  }
+  return {mount};
+})();

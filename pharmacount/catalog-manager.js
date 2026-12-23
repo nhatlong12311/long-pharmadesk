@@ -15,6 +15,8 @@ globalThis.inventoryCatalogManager = (() => {
     if (change.type === 'deleteDrug') {
       const item = run.items.find(row => row.id === change.id);
       if (!item) throw Error('Không tìm thấy dòng thuốc.');
+      if (item.roundBase || run.items.some(row=>row.roundBase===item.id))
+        throw Error('Thuốc đã có trong phân công kiểm lẻ. Hãy giữ dòng này để đối chiếu hai đợt.');
       if (counted(run,item)) throw Error('Thuốc đã kiểm được giữ lại để bảo toàn số đếm.');
       return {...run,items:run.items.filter(row => row.id !== item.id)};
     }
@@ -45,6 +47,7 @@ globalThis.inventoryCatalogManager = (() => {
     const {plan} = model.edit({type:'assign',code,name:change.name});
     const strength = text(change.strength);
     const row = {
+      ...(run.items.some(item=>item.roundInside)?{roundInside:true}:{}),
       id:'manual_'+crypto.randomUUID(),name,code,unit,strength,inventoryGroup:change.name,
       lot:'',expiry:'',shelf:'Thêm thủ công',stock,packText:'',pack:[{name:'Đơn vị lẻ',factor:1}],
       raw:{'Mã dược':code,'Tên thuốc':name,'ĐVT':unit,'Phân nhóm':change.name}
@@ -75,7 +78,7 @@ globalThis.inventoryCatalogManager = (() => {
       rules=plan();
       model = globalThis.inventoryGroupPlan.create(rules,snapshot);
       assigned = new Map(rules?.assignments);
-      medicines = snapshot.map(item => entry(item,display(item),true));
+      medicines = snapshot.filter(item=>!item.roundBase).map(item => entry(item,display(item),true));
       available = null;
       const selected = filter.value;
       filter.replaceChildren(new Option('Tất cả nhóm',''),...model.labels.map(label=>new Option(label,label)));

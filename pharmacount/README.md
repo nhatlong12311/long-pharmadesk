@@ -24,6 +24,17 @@ Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cộ
 
 Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được xếp A–Z theo tên hiển thị trên toàn kho. Các thuốc cùng tên được xếp theo hàm lượng, sau đó theo mã dược. Khi lọc một nhóm, ứng dụng giữ thứ tự này.
 
+## Kiểm Chẵn và Lẻ trên cùng danh mục
+
+1. Nhập danh mục một lần. Trong **Tổng quan → Kiểm kê theo vị trí**, bấm **Mở đợt Chẵn**. Nếu đã nhập số đếm trên máy này, ứng dụng sẽ hỏi trước khi giữ các số đó ở **Trong nhà**.
+2. **Nếu dùng nhiều máy, tạo đợt chung ngay sau khi mở Chẵn, trước khi nhập số đếm.** Đợt chung mới chỉ nhận danh mục. Mời cả đội vào cùng một đợt. Mọi người nhập số đếm ở **Chẵn · Trong nhà**.
+3. Khi chuyển sang kiểm ngoài kệ, chủ đợt bấm **Mở đợt Lẻ** ngay trong đợt đang dùng. Chọn tệp nhân sự có trang **Sheet2** và hai cột **Họ và tên**, **Tham gia kiểm**. Ứng dụng chỉ lấy người có dấu **x** hoặc **X**. Có thể bỏ chọn thêm người trong bản xem trước.
+4. Đánh dấu các nhóm cần kiểm lẻ. Mặc định, **Kệ 1** gồm các nhóm Kháng sinh, **Kệ 2** gồm Tiêu hóa, **Kệ 3** gồm Tim mạch, tiếp theo là **Dịch** và **Tủ lạnh**. Có thể chọn thêm **Khác**, nhóm tự tạo hoặc bỏ từng nhóm. Thuốc ngoài các nhóm đã chọn chỉ tính số **Trong nhà**.
+5. Mặc định **Chia đều từng kệ** giữ chênh lệch tối đa một dòng thuốc giữa hai người ở từng kệ và cả đợt. Để hạn chế di chuyển, có thể chọn **Mỗi người một kệ** hoặc **Theo thứ tự kệ và A–Z**. Bấm vào tên từng người để xem danh sách thuốc. Rà soát kỹ rồi bấm **Xác nhận mở đợt Lẻ**. Phân công được cố định sau bước này.
+6. Trong **Lẻ · Ngoài kệ**, chọn người và kệ để lọc danh sách. Có thể chuyển lại **Chẵn · Trong nhà** để bổ sung số còn thiếu. **Xem phân công** và **Tải phân công Excel** nằm trong **Tổng quan**.
+
+Trong báo cáo Excel, **Tổng hợp** giữ một dòng cho mỗi thuốc trong danh mục. **Thực kiểm** cộng những số đã nhập ở **Trong nhà** và **Ngoài kệ**. Kiểm tra cột **Trạng thái** để biết dòng nào còn thiếu. Ứng dụng chỉ tính **Chênh lệch** khi đã mở đợt Lẻ và có đủ số cần kiểm của dòng đó. Nhập **0** nếu đã kiểm và không có thuốc. Để trống nếu chưa kiểm.
+
 ## Quản lý danh mục và phân nhóm
 
 Mở **Tổng quan → Quản lý danh mục** trên điện thoại hoặc máy tính. Trước khi tạo đợt chung, chủ đợt có thể chỉnh danh mục cục bộ rồi chia sẻ danh sách đã phân nhóm với cả đội.
