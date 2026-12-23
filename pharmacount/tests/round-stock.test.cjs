@@ -1,0 +1,129 @@
+'use strict';
+
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm');
+const inventoryNxt=require('../nxt.js');
+require('../groups.js');
+const inventoryRounds=require('../rounds.js');
+const inventoryRoundSession=require('../round-session.js');
+
+const html=readFileSync(require.resolve('../index.html'),'utf8');
+function section(start,end) {
+  const a=html.indexOf(start), b=html.indexOf(end,a+1);
+  assert.ok(a>=0&&b>a,start);
+  return html.slice(a,b);
+}
+const script=section('function stockGroups(run,report){','const stockControls=')
+  +section('let stockByItem=', 'function stockLine(')
+  +section('function nxtKey(run){','function nxtAction(')
+  +section('async function exportXlsx(){',"$('exportBtn').onclick=exportXlsx;");
+const count=actual=>({actual,values:[actual]});
+const name=code=>'Thuốc '+code;
+const medicine=(code,group=pharmaGroups.labels[0])=>({
+  id:code,code,unit:'Viên',stock:99,roundInside:true,inventoryGroup:group,
+  name:name(code),lot:'',strength:'5 mg',pack:[{name:'Viên',factor:1}]
+});
+const stockRow=(code,amount)=>({code:code.toLowerCase(),codes:[code.toLowerCase()],lot:'',label:name(code),
+  unit:'Viên',strength:'5 mg',amount,sourceCount:1});
+function harness(){
+  const base=[medicine('A'),medicine('B'),medicine('C','Khác')];
+  const extra=inventoryRounds.allocate(base,[pharmaGroups.labels[0]],['NV 01']);
+  const items=inventoryRoundSession.prepare(base,extra);
+  const state={items,source:'local',localId:'local',counts:{A:count(8),B:count(0),C:count(0)},
+    nxtReport:{name:'Mới.xlsx',rows:[stockRow('A',10),stockRow('B',0)]}};
+  const outside=Object.fromEntries(extra.map(x=>[x.roundBase,x.id]));
+  state.counts[outside.A]=count(2);
+  const sheets={};
+  const ctx={state,user:null,client:null,inventoryNxt,inventoryRoundSession,inventoryRounds,
+    latest:i=>state.counts[state.items[i].id],alert:assert.fail,localStorage:{getItem:()=>null},
+    drugDisplay:x=>x,drugNxtName:x=>x.label,XLSX:{utils:{book_new:()=>({}),json_to_sheet:r=>r,
+      book_append_sheet:(_wb,rows,label)=>{sheets[label]=rows}},writeFile(){}}};
+  vm.createContext(ctx);
+  vm.runInContext(script,ctx);
+  const check=index=>vm.runInContext('stockByItem=buildStockIndex(state); stockComparison('+index+')',ctx);
+  return {base,state,outside,sheets,ctx,check};
+}
+
+test('a new closing balance replaces stale catalogue stock in filters and both Excel sheets even with live balances off',async()=>{
+  const {state,outside,sheets,ctx,check}=harness();
+  const original=structuredClone(state);
+  assert.equal(check(0).tone,'match');
+  assert.equal(check(0).total,10);
+  assert.equal(check(1).total,null,'A missing outside count cannot be inferred as zero');
+  assert.equal(check(2),null,'Unmatched rows do not reuse stale stock');
+  await ctx.exportXlsx();
+  assert.deepEqual(state,original);
+  const [a,b,c]=sheets['Tổng hợp'];
+  assert.deepEqual([a['Tồn máy'],a['Thực kiểm'],a['Chênh lệch']],[10,10,0]);
+  assert.deepEqual([b['Tồn máy'],b['Chênh lệch'],b['Trạng thái']],[0,'','Thiếu Ngoài kệ']);
+  assert.deepEqual([c['Tồn máy'],c['Chênh lệch']],['','']);
+  const [first,second]=sheets['Đối chiếu tồn kho'];
+  assert.deepEqual([first['Trong nhà'],first['Ngoài kệ'],first['Thực kiểm'],first['Chênh lệch']],[8,2,10,0]);
+  assert.deepEqual([second['Trong nhà'],second['Ngoài kệ'],second['Thực kiểm'],second['Chênh lệch']],[0,'','','']);
+  assert.equal(sheets['Cần kiểm lại'][0]['Thông báo'],'Không có dữ liệu');
+  state.nxtReport.rows[0].amount=12;
+  state.counts[outside.B]=count(0);
+  await ctx.exportXlsx();
+  assert.equal(check(0).tone,'under');
+  assert.equal(check(1).total,0);
+  assert.equal(sheets['Cần kiểm lại'].length,1);
+  assert.equal(sheets['Cần kiểm lại'][0]['Chênh lệch'],-2);
+  assert.equal(sheets['Đối chiếu tồn kho'][1]['Chênh lệch'],0);
+});
+
+test('a shared stock target set before Lẻ compares the same sum on a second phone without the workbook',()=>{
+  const {base,state,ctx,check}=harness();
+  state.source='cloud';
+  state.countStock=ctx.stockGroups({items:base},state.nxtReport);
+  state.nxtReport=null;
+  const report=ctx.comparisonSource(state);
+  assert.equal(report.shared,true);
+  const [pending]=ctx.compareNxt(report,{items:base},state.counts);
+  assert.deepEqual([pending.inside,pending.outside,pending.actual,pending.delta],[8,null,null,null]);
+  const [a,b]=ctx.compareNxt(report,state,state.counts);
+  assert.deepEqual([a.inside,a.outside,a.actual,a.delta],[8,2,10,0]);
+  assert.deepEqual([b.inside,b.outside,b.actual,b.delta],[0,null,null,null]);
+  assert.equal(check(0).total,10);
+  const summary=inventoryRoundSession.report(state.items,state.counts,x=>x,report.rows).summary;
+  assert.equal(summary[0]['Chênh lệch'],0);
+  assert.equal(summary[2]['Tồn máy'],'');
+  state.countStock=null;
+  assert.equal(ctx.comparisonSource(state),null);
+});
+
+test('one target spanning multiple base rows is compared once and never charged against individual lots',()=>{
+  const {state,outside}=harness();
+  const groups=[{ids:['A','B',outside.A],amount:10}];
+  state.counts[outside.B]=count(0);
+  const [combined]=inventoryRoundSession.sharedRows(state.items,groups,state.counts);
+  assert.equal(combined.matches.length,4);
+  assert.equal(combined.delta,0);
+  const report=inventoryRoundSession.report(state.items,state.counts,x=>x,groups);
+  assert.deepEqual(report.diff,[]);
+  assert.equal(report.summary[0]['Tồn máy'],'');
+  assert.equal(report.summary[1]['Chênh lệch'],'');
+});
+
+test('a newer shared balance supersedes a stale local workbook, including zero and a report with no matches',()=>{
+  const {base,state,ctx,check}=harness();
+  state.source='cloud';
+  const original=structuredClone(state.nxtReport);
+  state.countStock=ctx.stockGroups({items:base},state.nxtReport).reverse();
+  assert.equal(ctx.comparisonSource(state),state.nxtReport,'Equivalent IDs before Lẻ keep the original labels');
+  state.countStock.find(group=>group.ids[0]==='A').amount=0;
+  const source=ctx.comparisonSource(state);
+  assert.equal(source.shared,true);
+  const a=ctx.compareNxt(source,state,state.counts).find(row=>row.code==='A');
+  assert.deepEqual([a.actual,a.amount,a.delta],[10,0,10]);
+  assert.equal(check(0).tone,'over');
+  const report=inventoryRoundSession.report(state.items,state.counts,x=>x,ctx.stockGroups(state,source));
+  assert.equal(report.summary[0]['Tồn máy'],0);
+  assert.equal(report.summary[0]['Chênh lệch'],10);
+  state.countStock=[];
+  assert.equal(ctx.comparisonSource(state).rows.length,0);
+  assert.equal(check(0),null,'An unmatched shared workbook cannot revive the stale target');
+  assert.equal(ctx.stockGroups(state,null)[0].amount,99,'Only a missing workbook defaults to the original catalogue');
+  assert.deepEqual(state.nxtReport,original);
+});

@@ -17,7 +17,7 @@ def replace(source, start, end, content=""):
 
 def demo_markup(page):
     page = page.split('<script src=', 1)[0]
-    page = page.replace('<link rel="stylesheet" href="round-ui.css?v=1">', '')
+    page = page.replace('<link rel="stylesheet" href="round-ui.css?v=2">', '')
     page = page.replace("<title>PharmaCount", """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Demo · PharmaCount""")
     page = page.replace("</head><body>", """<link rel="stylesheet" href="demo.css"></head><body>

@@ -26,12 +26,14 @@ Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được x�
 
 ## Kiểm Chẵn và Lẻ trên cùng danh mục
 
-1. Nhập danh mục một lần. Trong **Tổng quan → Kiểm kê theo vị trí**, bấm **Mở đợt Chẵn**. Nếu đã nhập số đếm trên máy này, ứng dụng sẽ hỏi trước khi giữ các số đó ở **Trong nhà**.
-2. **Nếu dùng nhiều máy, tạo đợt chung ngay sau khi mở Chẵn, trước khi nhập số đếm.** Đợt chung mới chỉ nhận danh mục. Mời cả đội vào cùng một đợt. Mọi người nhập số đếm ở **Chẵn · Trong nhà**.
-3. Khi chuyển sang kiểm ngoài kệ, chủ đợt bấm **Mở đợt Lẻ** ngay trong đợt đang dùng. Chọn tệp nhân sự có trang **Sheet2** và hai cột **Họ và tên**, **Tham gia kiểm**. Ứng dụng chỉ lấy người có dấu **x** hoặc **X**. Có thể bỏ chọn thêm người trong bản xem trước.
-4. Đánh dấu các nhóm cần kiểm lẻ. Mặc định, **Kệ 1** gồm các nhóm Kháng sinh, **Kệ 2** gồm Tiêu hóa, **Kệ 3** gồm Tim mạch, tiếp theo là **Dịch** và **Tủ lạnh**. Có thể chọn thêm **Khác**, nhóm tự tạo hoặc bỏ từng nhóm. Thuốc ngoài các nhóm đã chọn chỉ tính số **Trong nhà**.
-5. Mặc định **Chia đều từng kệ** giữ chênh lệch tối đa một dòng thuốc giữa hai người ở từng kệ và cả đợt. Để hạn chế di chuyển, có thể chọn **Mỗi người một kệ** hoặc **Theo thứ tự kệ và A–Z**. Bấm vào tên từng người để xem danh sách thuốc. Rà soát kỹ rồi bấm **Xác nhận mở đợt Lẻ**. Phân công được cố định sau bước này.
-6. Trong **Lẻ · Ngoài kệ**, chọn người và kệ để lọc danh sách. Có thể chuyển lại **Chẵn · Trong nhà** để bổ sung số còn thiếu. **Xem phân công** và **Tải phân công Excel** nằm trong **Tổng quan**.
+1. Nhập danh mục một lần. Trong **Tổng quan → Kiểm kê theo vị trí**, chọn **Mở cả hai đợt** để hai nhóm bắt đầu cùng lúc. Nếu muốn phân công Lẻ sau, chọn **Mở đợt Chẵn** trước. Chủ đợt có thể **Mở đợt Lẻ** ngay trong đợt đang kiểm, kể cả khi Chẵn chưa xong.
+2. Khi phân công Lẻ, chọn tệp nhân sự có trang **Sheet2** và hai cột **Họ và tên**, **Tham gia kiểm**. Ứng dụng chỉ lấy người có dấu **x** hoặc **X**. Có thể bỏ chọn thêm người trong bản xem trước.
+3. Đánh dấu nhóm cần kiểm lẻ. Mặc định, **Kệ 1** gồm các nhóm Kháng sinh, **Kệ 2** gồm Tiêu hóa, **Kệ 3** gồm Tim mạch, tiếp theo là **Dịch** và **Tủ lạnh**. Có thể chọn thêm **Khác**, nhóm tự tạo hoặc bỏ từng nhóm. Thuốc ngoài các nhóm đã chọn chỉ tính số **Trong nhà**.
+4. Mặc định **Chia đều từng kệ** giữ chênh lệch tối đa một dòng thuốc giữa hai người ở từng kệ và cả đợt. Để hạn chế di chuyển, có thể chọn **Mỗi người một kệ** hoặc **Theo thứ tự kệ và A–Z**. Bấm vào tên từng người để xem danh sách thuốc. Phân công được cố định khi bạn xác nhận.
+5. **Nếu dùng nhiều máy, tạo một đợt chung trước khi đếm** và mời cả đội vào cùng mã. Đợt chung mới nhận danh mục và phân công đã thiết lập. Số đếm cục bộ có trước đó không chuyển sang đợt chung.
+6. Khi cả hai đợt đã mở, mỗi người chọn **Chẵn · Trong nhà** hoặc **Lẻ · Ngoài kệ** khi vào kiểm. Hai nút trên danh sách thuốc cho phép đổi qua lại. Từng đợt giữ từ khóa và bộ lọc riêng trong tab hiện tại. Ở Lẻ, lọc tiếp theo tên người và kệ. **Tổng quan** có các nút **Chọn đợt kiểm**, **Xem phân công** và **Tải phân công Excel**.
+
+Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Để các máy khác thấy số tồn đã ghép, chủ đợt bật **Hiện tồn máy và chênh lệch**. Tệp gốc ở lại trình duyệt đã nhập.
 
 Trong báo cáo Excel, **Tổng hợp** giữ một dòng cho mỗi thuốc trong danh mục. **Thực kiểm** cộng những số đã nhập ở **Trong nhà** và **Ngoài kệ**. Kiểm tra cột **Trạng thái** để biết dòng nào còn thiếu. Ứng dụng chỉ tính **Chênh lệch** khi đã mở đợt Lẻ và có đủ số cần kiểm của dòng đó. Nhập **0** nếu đã kiểm và không có thuốc. Để trống nếu chưa kiểm.
 

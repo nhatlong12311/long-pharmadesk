@@ -49,7 +49,7 @@ globalThis.inventoryRoundSession = (() => {
     return combined;
   }
 
-  function liveGroups(items, groups) {
+  function liveGroups(items, groups, useCatalog=true) {
     const extras=new Map(items.filter(x=>x.roundBase).map(x=>[x.roundBase,x.id]));
     const used=new Set();
     const expanded=groups.map(row=>{
@@ -59,30 +59,81 @@ globalThis.inventoryRoundSession = (() => {
       for (const id of ids) used.add(id);
       return {...row,ids:[...ids]};
     });
-    for(const item of items) {
+    if (useCatalog) for(const item of items) {
       if (!used.has(item.id) && extras.has(item.id) && Number.isFinite(item.stock))
         expanded.push({ids:[item.id,extras.get(item.id)],amount:item.stock});
     }
     return expanded;
   }
 
-  function report(items,counts,display) {
+  // Ignore order and expand IDs saved before Lẻ opened. Comparing just the
+  // amounts is insufficient if two lots have changed groups.
+  function sameBalances(items, first, second) {
+    if (first.length!==second.length) return false;
+    const signatures=groups=>liveGroups(items,groups,false).map(group=>
+      JSON.stringify([group?.amount,Array.isArray(group?.ids)?group.ids.sort():null])).sort();
+    const expected=signatures(first);
+    return signatures(second).every((key,index)=>key===expected[index]);
+  }
+
+  // A report can cover several lots. Never charge its whole balance against
+  // each lot, and never substitute an old catalogue balance for a failed match.
+  function targets(items, groups) {
+    const rows=new Map(items.map(item=>[item.id,item]));
+    const result=new Map();
+    if (groups==null) {
+      for (const item of items) if (!item.roundBase) result.set(item.id,item.stock);
+      return result;
+    }
+    for (const group of groups) {
+      if (!Array.isArray(group?.ids) || !Number.isFinite(group.amount) || group.ids.some(id=>!rows.has(id))) continue;
+      const bases=new Set(group.ids.map(id=>rows.get(id).roundBase||id));
+      for (const id of bases) result.set(id,bases.size===1&&!result.has(id)?group.amount:null);
+    }
+    return result;
+  }
+
+  // A second phone receives only authorised IDs and amounts, not the workbook.
+  // Expand pre-existing links when Lẻ is opened after sharing the balances.
+  function sharedRows(items, groups, counts) {
+    const rows=new Map(items.map(item=>[item.id,item]));
+    const result=[];
+    for (const group of liveGroups(items,groups,false)) {
+      if (!Array.isArray(group?.ids) || !group.ids.length || !Number.isFinite(group.amount)) continue;
+      const matches=group.ids.map(id=>rows.get(id));
+      if (matches.some(item=>!item)) continue;
+      const first=matches[0];
+      const ready=matches.every(item=>Number.isSafeInteger(counts[item.id]?.actual));
+      const actual=ready?matches.reduce((sum,item)=>sum+counts[item.id].actual,0):null;
+      const delta=actual===null?null:Number((actual-group.amount).toFixed(9));
+      result.push({id:first.id,code:first.code||'',label:first.name,
+        lot:matches.every(item=>item.lot===first.lot)?first.lot||'':'',
+        units:new Set([first.unit]),amount:group.amount,matches,actual,delta,
+        reason:!ready?'Chưa kiểm đủ':delta<0?'Thiếu':delta>0?'Thừa':'Khớp'});
+    }
+    return result;
+  }
+
+  function report(items,counts,display,groups=null) {
     validate(items);
     const opened=started(items),summary=[],details=[],diff=[],assignments=[];
-    const rows=globalThis.inventoryRounds.pairs(items,counts);
+    const rows=globalThis.inventoryRounds.pairs(items,counts), balances=targets(items,groups);
     for (const pair of rows) {
       const {item,outside,insideCount:a,outsideCount:b}=pair;
       const profile=display(item);
       const complete=opened && pair.complete;
       const total=complete ? pair.actual : '';
-      const delta=complete && item.stock!=null ? total-item.stock : '';
+      const stock=balances.get(item.id);
+      const delta=complete && stock!=null ? Number((total-stock).toFixed(9)) : '';
       const status=!opened ? 'Chưa mở đợt Lẻ' : !a && outside && !b ? 'Chưa kiểm' :
         !a ? 'Thiếu Trong nhà' : outside && !b ? 'Thiếu Ngoài kệ' :
+        groups && stock===null ? 'Đã kiểm (đối chiếu chung nhiều dòng)' :
+        groups && stock===undefined ? 'Đã kiểm (chưa ghép được tồn cuối)' :
         delta==='' ? 'Đã kiểm (chưa có tồn máy)' : delta ? 'Cần kiểm lại' : 'Khớp';
       const identity={'Mã dược':item.code,'Tên thuốc':profile.name,'Hàm lượng':profile.strength||'',
         'ĐVT':item.unit,'Phân nhóm':globalThis.pharmaGroups.forItem(item),
         'Kệ kiểm lẻ':outside?.roundShelf||'','Phân công kiểm lẻ':outside?.roundWorker||''};
-      const result={...identity,'Tồn máy':item.stock??'','Trong nhà':a?.actual??'','Ngoài kệ':b?.actual??'',
+      const result={...identity,'Tồn máy':stock??'','Trong nhà':a?.actual??'','Ngoài kệ':b?.actual??'',
         'Thực kiểm':pair.partial??'','Chênh lệch':delta,'Trạng thái':status,
         'Kiểm lẻ':!opened?'Chưa phân công':outside?'Có':'Không áp dụng',
         'Người kiểm chẵn':a?.by||'','Người kiểm lẻ':b?.by||'',
@@ -106,6 +157,6 @@ globalThis.inventoryRoundSession = (() => {
     }
     return {summary,details,diff,assignments,completed:opened?rows.filter(row=>row.complete).length:0};
   }
-  return {active,started,label,prepare,validate,liveGroups,report};
+  return {active,started,label,prepare,validate,liveGroups,sameBalances,targets,sharedRows,report};
 })();
 if (typeof module!=='undefined') module.exports=globalThis.inventoryRoundSession;
