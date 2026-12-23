@@ -78,7 +78,7 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU để tạo danh sách theo mã Q (cột C), cộng tồn cuối (cột J) và phân nhóm theo mã dược. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU để tạo danh sách theo tên đầy đủ (cột D) và đơn vị tính (cột E). Mỗi tên giữ một mã dược để phân nhóm và cộng tồn cuối ở cột J. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -171,7 +171,7 @@
 <section id="review" class="tab">
 <div class="card" id="nxtPanel">
  <h2>Đối chiếu tồn kho</h2>
- <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. Với TON KHO MAU, PharmaCount cộng tồn cuối ở cột J theo mã Q ở cột C. Dòng thiếu mã Q được ghép theo mã dược ở cột B. Báo cáo lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
+ <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. Với TON KHO MAU, PharmaCount cộng tồn cuối ở cột J cho các dòng cùng tên thuốc ở cột D và cùng đơn vị tính ở cột E. Mỗi mục giữ một mã dược. Báo cáo lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
  <div class="nxt-tools">
   <div><label for="nxtFile">TON KHO MAU (.xlsx)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
   <button id="nxtImport" type="button">Nhập tồn kho</button>
@@ -249,10 +249,10 @@
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=4"></script>
+<script src="nxt.js?v=5"></script>
 <script src="groups.js?v=2"></script>
 <script src="dashboard.js?v=7"></script>
-<script src="storage.js?v=3"></script>
+<script src="storage.js?v=4"></script>
 <script src="calculator.js?v=2"></script>
 <script src="catalog.js?v=1"></script>
 <script src="catalog-data.js?v=1"></script>
@@ -862,9 +862,9 @@ function importRows(rows,report=null){
  });
 }
 function stockSummary(rows){
- if(rows[0]?.qCode===undefined)return rows.length+' dòng tồn cuối.';
- const missing=rows.filter(row=>!row.qCode).length;
- return (rows.length-missing)+' mã Q'+(missing?' và '+missing+' mã dược thiếu mã Q được giữ riêng':'')+'. Tồn cuối lấy từ cột J.';
+ if(rows[0]?.sourceCount===undefined)return rows.length+' dòng tồn cuối.';
+ const merged=rows.filter(row=>row.sourceCount>1).length;
+ return rows.length+' dòng kiểm kê. Có '+merged+' tên được gộp theo cột D và ĐVT. Tồn cuối lấy từ cột J.';
 }
 $('importBtn').onclick=async()=>{
  try{
@@ -877,7 +877,7 @@ $('importBtn').onclick=async()=>{
   const sources=inventoryNxt.sheets(book,XLSX),stock=inventoryNxt.tonKho(sources);
   if(stock){
    const records=stock.map(row=>({
-    'Mã Q':row.qCode,'Mã dược':row.code.toUpperCase(),'Tên thuốc':row.label,'ĐVT':row.unit,
+    'Tên theo báo cáo':row.label,'Số dòng gộp':row.sourceCount,'Mã dược':row.code.toUpperCase(),'Tên thuốc':row.label,'ĐVT':row.unit,
     'Tồn máy':row.amount,'Sheet nguồn':row.sourceSheet,'Thứ tự sheet':row.sourceSheetIndex,
     'Dòng nguồn':row.sourceRow,'Kệ':row.sourceSheet,'File danh mục kiểm kê':file.name
    }));
@@ -2405,9 +2405,10 @@ async function exportXlsx(){
  try{nxtSource=readNxt(run)}
  catch{return alert('Không đọc được báo cáo tồn kho đã lưu. Hãy nhập lại file TON KHO MAU trước khi xuất Excel.')}
  if(nxtSource){
-  const stock=nxtSource.rows[0]?.qCode!==undefined;
+  const byName=nxtSource.rows[0]?.sourceCount!==undefined;
+  const stock=byName||nxtSource.rows[0]?.qCode!==undefined;
   const compared=compareNxt(nxtSource,{items},reportCounts).map(row=>({
-   [stock?'File tồn kho':'File NXT']:nxtSource.name,...(stock?{'Mã Q':row.qCode}:{}),
+   [stock?'File tồn kho':'File NXT']:nxtSource.name,...(byName?{'Tên theo báo cáo':row.label,'Số dòng gộp':row.sourceCount}:stock?{'Mã Q':row.qCode}:{}),
    'Mã thuốc':row.code.toUpperCase(),'Số lô':row.lot,
    'Tên thuốc':drugNxtName(row),[stock?'Tồn cuối':'Tồn cuối NXT']:row.amount,'Thực kiểm':row.actual??'',
    'Chênh lệch':row.delta??'','Kết quả':row.reason

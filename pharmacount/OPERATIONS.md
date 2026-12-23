@@ -56,11 +56,11 @@ Trong dự án Supabase đang được cấu hình trên trang, kiểm tra:
 
 ## Quy trình cho chủ đợt
 
-Để cập nhật báo cáo của **đợt đang kiểm**, mở **Đối chiếu**, chọn `TON KHO MAU.xlsx` của cùng kho rồi bấm **Nhập tồn kho**. Danh mục và số đếm đã lưu được giữ nguyên.
+Để cập nhật báo cáo của **đợt đang kiểm**, mở **Đối chiếu**, chọn `TON KHO MAU.xlsx` của cùng kho rồi bấm **Nhập tồn kho**. Ứng dụng đối chiếu theo tên thuốc và các mã dược tương ứng, giữ nguyên danh mục và số đếm đã lưu.
 
-Để tạo **đợt mới**, sao lưu JSON trước nếu cần giữ đợt cục bộ cũ.
+Để tạo **đợt mới** với danh sách gộp theo tên, sao lưu JSON trước nếu cần giữ đợt cục bộ cũ. **Nhập danh mục** thay danh sách và xóa số đếm cũ trên thiết bị.
 
-1. Vào **Danh mục kiểm kê → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra số mã Q, số mã dược thiếu mã Q và tồn cuối trong phần xem trước. Ứng dụng tự dùng tệp này để đối chiếu. Nếu dùng danh mục thông thường, kiểm tra từng dòng, kệ, lô và hạn dùng.
+1. Vào **Danh mục kiểm kê → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra số dòng sau khi gộp, mã dược đại diện và tồn cuối trong phần xem trước. Ứng dụng tự dùng tệp này để đối chiếu. Nếu dùng danh mục thông thường, kiểm tra từng dòng, kệ, lô và hạn dùng.
 2. Nếu cần bổ sung thông tin hoặc quy cách, chọn **Danh mục thuốc (.xlsx)** rồi bấm **Ghép thông tin thuốc và quy cách**. Rà soát các mã không khớp và hệ số có nhiều lựa chọn.
 3. Đặt tên đợt, ví dụ **Kiểm kê tháng 12/2026**.
 4. Bấm **Đăng nhập** ở đầu trang, xác thực qua liên kết trong email. Để tạo đợt mới, đóng danh sách chọn đợt rồi vào **Xuất / Đồng bộ** và chọn **Tạo đợt trên đám mây từ danh mục hiện tại**.
@@ -89,8 +89,8 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 
 | Thông báo/tình huống | Cách xử lý |
 |---|---|
-| Số dòng ít hơn trong TON KHO MAU | Kiểm tra tổng **Tồn cuối** ở cột J theo từng mã Q ở cột C. Mỗi mã Q chỉ hiện một mã dược đại diện. Các dòng thiếu mã Q được gộp riêng theo mã dược ở cột B |
-| Báo khác ĐVT khi nhập tồn kho | Kiểm tra cột E của các dòng cùng mã trong tệp nguồn. Xác minh đơn vị và số lượng trước khi nhập lại |
+| Số dòng ít hơn trong TON KHO MAU | Kiểm tra tổng **Tồn cuối** cột J theo tên đầy đủ ở cột D và đơn vị tính ở cột E. Mỗi dòng gộp chỉ hiện một mã dược đại diện từ cột B |
+| Tên hiển thị giống nhau nhưng còn nhiều dòng | So lại tên gốc ở cột D, gồm cả dấu câu, dấu tiếng Việt và hàm lượng. Kiểm tra đơn vị tính ở cột E vì mỗi đơn vị được kiểm riêng |
 | Cục bộ · Chỉ lưu trên máy này | Dữ liệu chưa tự liên kết với máy khác. Muốn nhiều máy cùng nhập, mở cùng một đợt đám mây |
 | Chưa xác nhận được / mất mạng / hết thời gian chờ | Giữ bản nhập, kiểm tra kết nối rồi thử lại. Thao tác chưa đổi sẽ dùng cùng operation ID; timeout không có nghĩa máy chủ chắc chắn chưa nhận |
 | Tạo đợt chưa xác nhận được kết quả | Giữ tab mở để nhận mã đợt trả về muộn. Không tạo lại ngay: marker ngăn tạo trùng hiện chỉ tồn tại trong tab, chưa giữ qua reload |
