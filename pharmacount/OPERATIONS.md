@@ -80,8 +80,9 @@ Nút **Xem thành viên đã được mời** đọc quyền của đợt đang 
 
 ### Vận hành hai đợt Chẵn và Lẻ
 
-- Theo [hướng dẫn kiểm hai đợt](README.md#kiểm-chẵn-và-lẻ-trên-cùng-danh-mục), mở Chẵn trên máy chủ đợt trước bước tạo đợt chung và trước khi đếm. Các đợt chung đã tạo theo cách kiểm một lượt vẫn giữ cách kiểm cũ.
-- Sau lượt Trong nhà, giữ nguyên mã đợt và danh mục. Chỉ chủ đợt mở Lẻ. Rà lại người có dấu X và nhóm thuốc trước khi xác nhận. Các máy đang mở sẽ nhận phân công khi đồng bộ. Nếu mạng gián đoạn lúc xác nhận, bấm **Cập nhật** để kiểm tra trước khi thử lại.
+- Theo [hướng dẫn kiểm hai đợt](README.md#kiểm-chẵn-và-lẻ-trên-cùng-danh-mục), chọn **Mở cả hai đợt** hoặc **Mở đợt Chẵn** trước bước tạo đợt chung và trước khi đếm. Các đợt chung đã tạo theo cách kiểm một lượt vẫn giữ cách kiểm cũ.
+- Nếu bắt đầu bằng Chẵn, chỉ chủ đợt mở thêm Lẻ trên cùng mã đợt. Rà lại người có dấu X và nhóm thuốc trước khi xác nhận. Các máy đang nhập Chẵn giữ nguyên màn hình và nhận thêm lựa chọn Lẻ khi đồng bộ. Nếu mạng gián đoạn lúc xác nhận, bấm **Cập nhật** để kiểm tra trước khi thử lại.
+- Khi đã có cả hai đợt, mỗi người chọn đúng vị trí khi vào bằng tài khoản hoặc liên kết khách. Hai người có thể kiểm cùng thuốc ở hai vị trí khác nhau cùng lúc. Ở cùng một vị trí, hệ thống vẫn cộng phần của từng người, nên tránh để hai người cùng nhập lại một số thuốc đã đếm.
 - Mọi người có quyền truy cập đợt đều thấy tên người được phân công. Bộ lọc theo người và kệ giúp tìm đúng thuốc. Quyền nhập và sửa số đếm vẫn theo quyền của đợt chung. Tệp nhân sự được đọc trên trình duyệt, chỉ tên người được phân công được ghi cùng dòng kiểm lẻ.
 - Giữ đợt chung mở cho đến khi hoàn tất cả Trong nhà và Ngoài kệ. Hai lượt có lịch sử riêng. Chốt một lần sau khi rà soát cả hai lượt.
 - Tính năng này dùng quyền thêm dòng của chủ đợt trên bảng `inventory_items` hiện có. Một lần mở Lẻ ghi toàn bộ dòng được phân công trong cùng một giao dịch. Không cần chạy thêm SQL cho tính năng này.

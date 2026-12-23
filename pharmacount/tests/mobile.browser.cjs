@@ -15,7 +15,7 @@ const base = path.join(__dirname, '..');
 const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: false};
 const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: false};
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
-const guests = [0, 1, 2].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const guests = [0, 1, 2, 3].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const identities = [owner,member,legacy,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
@@ -164,7 +164,7 @@ async function phone(width,params='',mobile=true) {
     const url=route.request().url();
     if(url.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js'))
       return route.fulfill({path:path.join(base,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),contentType:'application/javascript'});
-    // No Excel import in this suite and no external requests.
+    // Excel tests supply synthetic workbooks locally. Never request a CDN.
     if(!url.includes('cdn.sheetjs.com'))errors.push('Unexpected outbound host: '+new URL(url).host);
     return route.fulfill({body:'',contentType:'application/javascript'});
   });
@@ -1027,14 +1027,14 @@ test('a device-only group and drug assignment transfer to another phone only aft
 
 // Mock just the XLSX boundary here. Physical rows, auth contexts, count RPCs
 // and the read-after-write checks use the same paths as a real team run.
-async function setupOutside(p) {
+async function setupOutside(p,button='#roundOpenOutside') {
   await p.evaluate(()=>{
     window.XLSX={
       read:(_bytes,options)=>{if(String(options.sheets)!=='Sheet2')throw Error('Unexpected roster sheet');return {Sheets:{Sheet2:{}}}},
       utils:{sheet_to_json:()=>[['STT','Họ và tên','Tham gia kiểm'],[1,'Người A',' x '],[2,'Bỏ qua',''],[3,'Người B','X']]}
     };
   });
-  await p.click('#roundOpenOutside');
+  await p.click(button);
   await p.setInputFiles('#roundRoster',{name:'nhan-su.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
   await p.locator('#roundConfirm:enabled').waitFor();
   assert.equal(await p.locator('#roundWorkers input:checked').count(),2);
@@ -1049,11 +1049,69 @@ async function setupOutside(p) {
 }
 const exampleRounds=()=>[{...item,stock:10,code:'TEST-A',id:'base-A',inventoryGroup:'Kháng sinh 1.1'},
   {...item,stock:4,code:'TEST-B',id:'base-B',name:'Thuốc riêng',inventoryGroup:'Khác'}];
-test('local Chẵn and Lẻ preserve the first count, distinguish zero, and total only assigned rows after reload',async t=>{
-  const p=await phone(375);t.after(()=>p.close());
+async function loadLocalRounds(p){
   await p.tap('[data-tab=export]');
   await p.setInputFiles('#restore',{name:'check.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({items:exampleRounds(),counts:{}}))});
+}
+async function chooseRound(p,phase){
+  const dialog=p.locator('#roundChoice');
+  await dialog.waitFor();
+  assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.match(await dialog.locator('#chooseInside').innerText(),/Chẵn/);
+  assert.match(await dialog.locator('#chooseOutside').innerText(),/Lẻ/);
+  await p.tap('#choose'+phase);
+  await dialog.waitFor({state:'hidden'});
+  await p.locator('#count.active #round'+phase+'[aria-pressed="true"]').waitFor();
+}
+test('both rounds can start together and each keeps its own search, group and status filters',async t=>{
+  const p=await phone(320);t.after(()=>p.close());
+  await loadLocalRounds(p);
+  await setupOutside(p,'#roundOpenBoth');
+  await p.tap('[data-tab=count]');
+  await chooseRound(p,'Inside');
+  await p.fill('#quickSearch','riêng');
+  await p.selectOption('#groupFilter','Khác');
+  await p.selectOption('#statusFilter','pending');
+  assert.match(await p.innerText('#results'),/Thuốc riêng/);
+  await p.tap('#roundOutside');
+  for(const id of ['quickSearch','groupFilter','statusFilter'])assert.equal(await p.inputValue('#'+id),'');
+  await p.selectOption('#roundWorker','Người A');
+  await p.selectOption('#roundShelf','Kệ 1');
+  await p.fill('#quickSearch','mẫu');
+  await p.tap('#results .item');
+  assert.match(await p.innerText('#roundEditor'),/Ngoài kệ/);
+  await save(p,2);
+  assert.match(await p.innerText('#roundProgress'),/1\/1/);
+  await p.tap('#roundInside');
+  assert.ok(await p.isHidden('#roundWorker'));
+  assert.equal(await p.inputValue('#quickSearch'),'riêng');
+  assert.equal(await p.inputValue('#groupFilter'),'Khác');
+  assert.equal(await p.inputValue('#statusFilter'),'pending');
+  assert.match(await p.innerText('#results'),/Thuốc riêng/);
+  assert.match(await p.innerText('#roundProgress'),/0\/2/);
+  await p.tap('#roundOutside');
+  assert.equal(await p.inputValue('#quickSearch'),'mẫu');
+  assert.equal(await p.inputValue('#roundWorker'),'Người A');
+  assert.equal(await p.inputValue('#roundShelf'),'Kệ 1');
+  await p.tap('#results .item');
+  assert.equal(await p.inputValue('#qty-0'),'2');
+  // Reject leaving an unsaved outside edit. It must never become an inside entry.
+  await p.fill('#qty-0','3');
+  await p.tap('#closeCount');
+  p.removeAllListeners('dialog');
+  p.once('dialog',dialog=>dialog.dismiss());
+  await p.tap('#roundInside');
+  assert.equal(await p.getAttribute('#roundOutside','aria-pressed'),'true');
+  await p.tap('#results .item');
+  assert.equal(await p.inputValue('#qty-0'),'3');
+  await confirmAndReturn(p);
+  await p.tap('#roundInside');
+  assert.match(await p.innerText('#roundProgress'),/0\/2/);
+});
+test('local Chẵn and Lẻ preserve the first count, distinguish zero, and total only assigned rows after reload',async t=>{
+  const p=await phone(375);t.after(()=>p.close());
+  await loadLocalRounds(p);
   await p.tap('#roundOpenInside');
   await p.locator('#roundOpenOutside').waitFor();
   await p.tap('[data-tab=count]');
@@ -1071,10 +1129,29 @@ test('local Chẵn and Lẻ preserve the first count, distinguish zero, and tota
   await save(p,0);
   const snapshot=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')));
   assert.equal((await snapshot()).counts['pc-le:0'].actual,0);
-  await p.tap('#results .item');
-  await save(p,2);
+  await p.tap('#roundInside');
+  await p.tap('[data-tab=review]');
+  await p.tap('#reviewList [data-review]');
+  const choices=p.locator('#nxtChoices button');
+  assert.equal(await choices.count(),2);
+  assert.match(await choices.first().innerText(),/Chẵn.*Trong nhà/);
+  await choices.filter({hasText:/Lẻ.*Ngoài kệ/}).tap();
+  assert.match(await p.innerText('#roundEditor'),/Ngoài kệ/);
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  // A draft always belongs to its original round, even if the user chooses the other one.
+  await p.fill('#qty-0','2');
   await p.reload();
   await p.tap('[data-tab=count]');
+  await chooseRound(p,'Inside');
+  assert.match(await p.innerText('#draftRecoveryText'),/Ngoài kệ/);
+  await p.tap('#restoreDraft');
+  assert.equal(await p.getAttribute('#roundOutside','aria-pressed'),'true');
+  assert.match(await p.innerText('#roundEditor'),/Ngoài kệ/);
+  assert.equal(await p.inputValue('#qty-0'),'2');
+  await confirmAndReturn(p);
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  await chooseRound(p,'Outside');
   assert.equal(await p.locator('#results .item').count(),1);
   await p.tap('#roundInside');
   assert.equal(await p.locator('#results .item').count(),2);
@@ -1091,8 +1168,8 @@ test('local Chẵn and Lẻ preserve the first count, distinguish zero, and tota
   assert.deepEqual(['Trong nhà','Ngoài kệ','Thực kiểm','Chênh lệch'].map(k=>rows[0][k]),[8,2,10,0]);
   assert.equal(rows[1]['Kiểm lẻ'],'Không áp dụng');
 });
-test('only the owner opens the outside pass and a joined phone sees assignments and a distinct count',async t=>{
-  const catalog=exampleRounds().map(x=>({...x,roundInside:true}));
+test('two phones keep independent rounds, save concurrently and compare their sum with the imported stock',async t=>{
+  const catalog=exampleRounds().map(x=>({...x,roundInside:true,stock:99}));
   const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Hai đợt',catalog]);
   await as(owner,'insert into inventory_members(session_id,email) values($1,$2)',[id,member.email]);
   const a=await phone(390,'?join='+id),b=await phone(390,'?join='+id);
@@ -1100,20 +1177,87 @@ test('only the owner opens the outside pass and a joined phone sees assignments 
   await emailLogin(a,owner);await emailLogin(b,member);
   await a.locator('#count.active #roundInside').waitFor();
   await b.locator('#count.active #roundInside').waitFor();
-  await a.tap('#results [data-i="0"]');await save(a,8);
+  // Import a balance that differs from both the original catalogue and column I.
+  await a.evaluate(()=>{
+    window.XLSX={read:()=>({SheetNames:['Kho'],Sheets:{Kho:{}}}),utils:{sheet_to_json:()=>[
+      ['','','STT','Mã dược','ĐVT','','','','Xuất','Tồn cuối'],
+      [1,'TEST-A','Q1','Thuốc mẫu','viên','','','',30,10]
+    ]}};
+  });
+  await a.tap('[data-tab=review]');
+  await a.setInputFiles('#nxtFile',{name:'TON KHO MAU.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await a.tap('#nxtImport');
+  await a.locator('#nxtStatus').filter({hasText:'Đã nhập'}).waitFor();
+  await a.tap('[data-tab=count]');
+  await a.tap('#countStock');
+  await a.locator('#countStock:checked:enabled').waitFor();
+  assert.deepEqual((await as(owner,'select count_stock from inventory_sessions where id=$1',[id]))[0].count_stock,
+    [{ids:['base-A'],amount:10}]);
   await b.tap('[data-tab=dashboard]');
   assert.ok(await b.isHidden('#roundOpenOutside'));
+  await b.tap('[data-tab=count]');
+  await b.fill('#quickSearch','riêng');
+  await b.selectOption('#groupFilter','Khác');
   await a.tap('[data-tab=dashboard]');
   await setupOutside(a);
-  await b.tap('[data-tab=count]');
   await b.tap('#refreshCount');
-  await b.locator('#roundOutside[aria-pressed="true"]').waitFor();
-  await b.tap('#results .item');
-  assert.match(await b.innerText('#roundEditor'),/Người A/);
-  await save(b,2);
-  const data=await as(owner,'select item_id,actual from inventory_counts where session_id=$1 order by id',[id]);
+  await b.locator('#roundOutside:enabled').waitFor();
+  assert.ok(await b.isHidden('#roundChoice'));
+  assert.equal(await b.getAttribute('#roundInside','aria-pressed'),'true');
+  assert.equal(await b.inputValue('#quickSearch'),'riêng');
+  assert.equal(await b.inputValue('#groupFilter'),'Khác');
+  assert.match(await b.innerText('#results'),/Thuốc riêng/);
+  await b.tap('#roundOutside');
+  assert.match(await b.innerText('#results'),/Người A/);
+  await Promise.all([a.reload(),b.reload()]);
+  await Promise.all([chooseRound(a,'Inside'),chooseRound(b,'Outside')]);
+  assert.equal(await a.locator('#results .item').count(),2);
+  assert.equal(await b.locator('#results .item').count(),1);
+  await Promise.all([a.tap('#results [data-i="0"]'),b.tap('#results .item')]);
+  assert.match(await a.innerText('#roundEditor'),/Trong nhà/);
+  assert.match(await b.innerText('#roundEditor'),/Ngoài kệ.*Người A/);
+  await Promise.all([save(a,8),save(b,2)]);
+  const data=await as(owner,'select item_id,actual from inventory_counts where session_id=$1 order by item_id',[id]);
   assert.deepEqual(data.map(row=>[row.item_id,Number(row.actual)]),[['base-A',8],['pc-le:0',2]]);
-  await a.reload();
-  await a.locator('#count.active #roundOutside[aria-pressed="true"]').waitFor();
-  assert.equal(await a.locator('#results .item').count(),1);
+  await Promise.all([a,b].map(async p=>{
+    await p.tap('#refreshCount');
+    await p.locator('#roundTotals').filter({hasText:/1\/2.*1\/1/}).waitFor({state:'attached'});
+    assert.match(await p.innerText('#roundProgress'),p===a?/1\/2/:/1\/1/);
+    await p.locator('#results .item').first().tap();
+    assert.equal(await p.inputValue('#qty-0'),p===a?'8':'2');
+    assert.match(await p.innerText('#comparison'),/Khớp/);
+    await p.tap('#closeCount');
+    await p.tap('[data-tab=review]');
+    const row=p.locator('#nxtResults tr').filter({hasText:'Thuốc mẫu'});
+    assert.equal(await row.locator('[data-label="Tồn cuối"]').textContent(),'10');
+    assert.equal(await row.locator('[data-label="Thực kiểm"]').textContent(),'10');
+    assert.equal(await row.locator('[data-label="Chênh lệch"]').textContent(),'0');
+    assert.equal(await p.locator('#reviewList [data-review]').count(),0);
+  }));
+});
+test('a guest chooses a round before counting and can switch without exposing owner controls',async t=>{
+  const base=exampleRounds()[0];
+  const items=[{...base,roundInside:true},{...base,id:'pc-le:0',roundBase:base.id,
+    roundWorker:'Người A',roundShelf:'Kệ 1',roundSize:1}];
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Kiểm song song',items]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const p=await phone(320,'?guest='+token);t.after(()=>p.close());
+  await p.fill('#guestName','Người A');
+  await p.tap('#guestSubmit');
+  await p.locator('#roundChoice').waitFor();
+  await p.keyboard.press('Escape');
+  await chooseRound(p,'Outside');
+  assert.ok(await p.isHidden('#countStock'));
+  assert.ok(await p.isHidden('[data-tab=review]'));
+  await p.tap('#results .item');
+  assert.match(await p.innerText('#roundEditor'),/Ngoài kệ/);
+  await save(p,2);
+  await p.tap('#roundInside');
+  await p.tap('#results .item');
+  assert.match(await p.innerText('#roundEditor'),/Trong nhà/);
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  await save(p,8);
+  await p.tap('#roundOutside');
+  await p.tap('#results .item');
+  assert.equal(await p.inputValue('#qty-0'),'2');
 });

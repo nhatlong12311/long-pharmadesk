@@ -22,7 +22,7 @@ globalThis.inventoryRoundUI = (() => {
   const progress = (run, rows) => rows.filter(row => counted(run, row)).length + '/' + rows.length;
   const chosen = container => Array.from(container.querySelectorAll('input:checked'), el => el.value);
 
-  function mount({current, display, canManage, onOpenInside, onOpenOutside, onFilter}) {
+  function mount({current, display, canManage, canSwitch, onOpenInside, onOpenOutside, onFilter}) {
     const $ = id => document.getElementById(id);
     const rounds = globalThis.inventoryRounds, groupName = inventoryDashboard.groupName;
     const setup = $('roundSetup'), filter = $('roundFilter');
@@ -31,7 +31,9 @@ globalThis.inventoryRoundUI = (() => {
         <p id="roundLocal"></p>
         <p id="roundNotice" role="alert"></p></div>
       <button type="button" id="roundOpenInside">Mở đợt Chẵn</button>
+      <button type="button" id="roundOpenBoth" aria-haspopup="dialog" aria-controls="roundDialog">Mở cả hai đợt</button>
       <button type="button" id="roundOpenOutside" aria-haspopup="dialog" aria-controls="roundDialog">Mở đợt Lẻ</button>
+      <button type="button" id="roundPick" aria-haspopup="dialog" aria-controls="roundChoice">Chọn đợt kiểm</button>
       <button type="button" id="roundAssignments" aria-haspopup="dialog" aria-controls="roundDialog">Xem phân công</button>
       <button type="button" id="roundDownload" class="secondary">Tải phân công Excel</button>`;
     filter.innerHTML = `
@@ -45,6 +47,21 @@ globalThis.inventoryRoundUI = (() => {
       </div>
       <span id="roundProgress" role="status"></span>`;
 
+    const picker = node('dialog');
+    picker.id = 'roundChoice';
+    picker.setAttribute('aria-labelledby','roundQuestion');
+    picker.innerHTML = `
+      <p id="roundRunName"></p>
+      <h2 id="roundQuestion" tabindex="-1">Bạn đang kiểm đợt nào?</h2>
+      <button type="button" id="chooseInside">
+        <span>Chẵn · Trong nhà</span><small id="choiceInsideProgress"></small>
+      </button>
+      <button type="button" id="chooseOutside">
+        <span>Lẻ · Ngoài kệ</span><small id="choiceOutsideProgress"></small>
+      </button>
+      <p>Bạn có thể đổi đợt ngay trên danh sách thuốc. Lựa chọn chỉ áp dụng trên màn hình này.</p>
+      <button type="button" class="secondary" id="choiceCancel">Quay lại</button>`;
+    document.body.append(picker);
     const dialog = node('dialog');
     dialog.id = 'roundDialog';
     dialog.setAttribute('aria-labelledby', 'roundTitle');
@@ -81,7 +98,8 @@ globalThis.inventoryRoundUI = (() => {
     const worker = $('roundWorker'), shelf = $('roundShelf'), roster = $('roundRoster');
     const workers = $('roundWorkers'), groups = $('roundGroups'), method = $('roundMethod');
     const preview = $('roundPreview'), status = $('roundStatus'), confirm = $('roundConfirm');
-    let scope, marked = false, hasOutside = false, active = 'inside', busy = false;
+    let scope, marked = false, hasOutside = false, active = 'inside', busy = false, picked = false;
+    const filters = new Map();
     let draftItems = null, proposal = [], fileVersion = 0;
 
     function includes(item) {
@@ -104,8 +122,12 @@ globalThis.inventoryRoundUI = (() => {
       const outer = items.filter(outside), inner = items.filter(item => !outside(item));
       const available = outer.length > 0;
       const enabled = available || inner.some(item => item.roundInside);
-      if (key !== scope || hasOutside !== available || marked !== enabled) {
-        active = available ? 'outside' : 'inside';
+      const changed = key !== scope || marked !== enabled || (hasOutside && !available);
+      if (changed) {
+        active = 'inside';
+        picked = !available;
+        filters.clear();
+        if (picker.open) picker.close();
         worker.replaceChildren();
         shelf.replaceChildren();
         $('roundNotice').textContent = '';
@@ -113,7 +135,7 @@ globalThis.inventoryRoundUI = (() => {
       const manage = items.length && !run.closedAt && canManage();
       const start = manage && !enabled && run.source === 'local';
       const extend = manage && enabled && !available;
-      if (dialog.open && (key !== scope || (draftItems ? !extend || draftItems !== items : !available))) {
+      if (dialog.open && (key !== scope || (draftItems ? !(extend || start) || draftItems !== items : !available))) {
         dialog.close();
         if (!busy && key === scope) $('roundNotice').textContent = 'Đợt kiểm kê đã thay đổi. Vui lòng mở lại bảng phân công.';
       }
@@ -121,13 +143,13 @@ globalThis.inventoryRoundUI = (() => {
       marked = enabled;
       hasOutside = available;
       setup.hidden = !start && !marked;
-      $('roundOpenInside').hidden = !start;
+      $('roundOpenInside').hidden = $('roundOpenBoth').hidden = !start;
+      $('roundPick').hidden = !available;
       $('roundLocal').hidden = run.source !== 'local' || available || !!run.closedAt;
-      $('roundLocal').textContent = marked ? 'Muốn kiểm chung, hãy tạo đợt chung trước khi đếm.'
-        : 'Muốn kiểm chung, hãy mở Chẵn rồi tạo đợt chung trước khi đếm.';
+      $('roundLocal').textContent = 'Nếu kiểm nhiều máy, tạo đợt chung sau khi thiết lập và trước khi đếm.';
       $('roundOpenOutside').hidden = !extend;
       $('roundAssignments').hidden = $('roundDownload').hidden = !available;
-      $('roundTotals').textContent = !marked ? 'Kiểm trong nhà trước, sau đó phân công kiểm ngoài kệ.'
+      $('roundTotals').textContent = !marked ? 'Có thể kiểm Chẵn và Lẻ cùng lúc hoặc mở Lẻ sau khi bắt đầu Chẵn.'
         : 'Chẵn · Trong nhà ' + progress(run,inner) + (available ? ' | Lẻ · Ngoài kệ ' + progress(run,outer) : '');
       filter.hidden = !marked;
       if (!marked) return;
@@ -136,26 +158,68 @@ globalThis.inventoryRoundUI = (() => {
       $('roundOutside').disabled = !available;
       $('roundSelectors').hidden = active !== 'outside';
       if (available) {
+        $('roundRunName').textContent = run.name;
+        $('choiceInsideProgress').textContent = 'Đã kiểm ' + progress(run,inner) + ' dòng';
+        $('choiceOutsideProgress').textContent = 'Đã kiểm ' + progress(run,outer) + ' dòng';
         options(worker, [...byWorker(outer).keys()], 'Tất cả người kiểm');
         options(shelf, [...byShelf(outer.filter(row => !worker.value || worker.value === row.roundWorker)).keys()], 'Tất cả kệ');
       }
       $('roundProgress').textContent = 'Đã kiểm ' + progress(run, items.filter(includes)) + ' dòng';
     }
+    // Each tab owns its navigation. Only assignments and counts are shared.
+    function move(next) {
+      picked = true;
+      if (active === next) return;
+      filters.set(active, {search:$('quickSearch').value,group:$('groupFilter').value,
+        status:$('statusFilter').value,top:$('results').scrollTop});
+      active = next;
+    }
     function select(item) {
-      active = outside(item) ? 'outside' : 'inside';
+      if (!marked) return;
+      move(outside(item) ? 'outside' : 'inside');
       if (active === 'outside') {
         if (worker.value !== item.roundWorker) worker.value = '';
         if (shelf.value !== item.roundShelf) shelf.value = '';
       }
       render();
     }
-    function change() {
+    function change(next) {
+      const first = !picked;
+      if (active === next && !first) return;
+      if (!canSwitch()) return;
+      const initial = first ? {search:$('quickSearch').value,group:$('groupFilter').value,
+        status:$('statusFilter').value,top:0} : filters.get(next);
+      move(next);
       render();
-      onFilter();
+      onFilter(initial);
     }
-    $('roundInside').onclick = () => { active = 'inside'; change(); };
-    $('roundOutside').onclick = () => { active = 'outside'; change(); };
-    worker.onchange = shelf.onchange = change;
+    function ask(force = false) {
+      if (!hasOutside || (picked && !force) || picker.open) return;
+      $('choiceCancel').hidden = document.body.classList.contains('guest-mode') && !picked;
+      picker.showModal();
+      $('roundQuestion').focus();
+    }
+    function choose(next) {
+      picker.close();
+      change(next);
+    }
+    $('roundInside').onclick = () => change('inside');
+    $('roundOutside').onclick = () => change('outside');
+    $('chooseInside').onclick = () => choose('inside');
+    $('chooseOutside').onclick = () => choose('outside');
+    picker.oncancel = event => {
+      event.preventDefault();
+      if (!$('choiceCancel').hidden) $('choiceCancel').click();
+    };
+    $('choiceCancel').onclick = () => {
+      picker.close();
+      $('brandHome').click();
+    };
+    $('roundPick').onclick = () => { $('openCount').click(); ask(true); };
+    worker.onchange = shelf.onchange = () => { render(); onFilter(); };
+    function clearAssignmentFilter() {
+      worker.value = shelf.value = '';
+    }
 
     function choice(container, name, checked, note) {
       const label = node('label'), input = node('input'), copy = node('span',name);
@@ -242,7 +306,11 @@ globalThis.inventoryRoundUI = (() => {
     function open(configure) {
       const run = current();
       draftItems = configure ? run.items : null;
-      $('roundTitle').textContent = configure ? 'Mở đợt Lẻ · Ngoài kệ' : 'Phân công đợt Lẻ';
+      $('roundTitle').textContent = configure ? (marked ? 'Mở đợt Lẻ · Ngoài kệ' : 'Mở cả hai đợt · Phân công Lẻ') : 'Phân công đợt Lẻ';
+      confirm.textContent = marked ? 'Xác nhận mở đợt Lẻ' : 'Xác nhận mở cả hai đợt';
+      $('roundWarning').textContent = (!marked && Object.keys(run.counts).length
+        ? 'Số đếm hiện có được giữ ở Trong nhà. ' : '') +
+        'Cả đội sẽ thấy tên người kiểm. Phân công được cố định sau khi mở đợt.';
       $('roundForm').hidden = confirm.hidden = $('roundWarning').hidden = !configure;
       $('roundExport').hidden = configure;
       status.classList.remove('ru-ready');
@@ -260,7 +328,7 @@ globalThis.inventoryRoundUI = (() => {
       dialog.querySelector('.ru-body').scrollTop = 0;
       $('roundTitle').focus();
     }
-    $('roundOpenOutside').onclick = () => open(true);
+    $('roundOpenBoth').onclick = $('roundOpenOutside').onclick = () => open(true);
     $('roundAssignments').onclick = () => open(false);
     $('roundClose').onclick = () => dialog.close();
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
@@ -325,7 +393,7 @@ globalThis.inventoryRoundUI = (() => {
       } catch (error) { (dialog.open ? status : $('roundNotice')).textContent = error.message; }
     };
     render();
-    return {render, phase:() => active, includes, select};
+    return {render, phase:() => active, includes, select, ask, clearAssignmentFilter};
   }
   return {mount};
 })();
