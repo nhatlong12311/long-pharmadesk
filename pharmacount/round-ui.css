@@ -1,3 +1,19 @@
+.dashboard-management {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#dashboard .dashboard-management button {
+  padding: 10px 6px;
+  margin: 0;
+  font-size: .9rem;
+  line-height: 1.3;
+}
+@media (max-width: 799px) {
+  .dashboard-management { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #dashboard .dashboard-management button { font-size: .855rem; padding: 9px 4px; }
+}
 #roundSetup, #roundFilter {
   display: flex;
   flex-wrap: wrap;
@@ -186,3 +202,25 @@ html:has(#roundDialog[open], #roundChoice[open]) { overflow: hidden; }
 #roundDialog .ru-staff-tools :is(input,select) { width: 100%; min-width: 0; text-overflow: ellipsis; }
 #roundDialog .ru-staff-actions button { font-size: .83rem; padding: 8px 11px; min-height: 40px; }
 #roundDialog #roundRemoveWorker { color: #953727; }
+#roundDialog[data-mode=staff] #roundPeople { margin: 0; }
+#roundDialog[data-mode=staff] #roundSeparate { margin: 14px 0; }
+#roundDialog[data-mode=staff] .ru-team { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#roundDialog[data-mode=staff] .ru-team select { font-size: .91rem; }
+@media (max-width: 650px) {
+  #roundDialog[data-mode=staff] .ru-team { grid-template-columns: 1fr; gap: 6px; }
+  #roundDialog[data-mode=staff] .ru-team label {
+    display: grid;
+    grid-template-columns: min(38%,110px) minmax(0,1fr);
+    gap: 6px;
+    align-items: center;
+    font-size: .82rem;
+  }
+  #roundDialog[data-mode=staff] .ru-team select {
+    margin: 0;
+    padding: 8px 23px 8px 9px;
+    background-position: right 7px center;
+  }
+}
+@media (max-width: 374px) {
+  #roundDialog[data-mode=staff] .ru-team label { grid-template-columns: minmax(0,1fr); gap: 3px; }
+}

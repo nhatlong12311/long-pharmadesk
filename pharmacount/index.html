@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=53"><link rel="stylesheet" href="round-ui.css?v=4"></head><body>
+<link rel="stylesheet" href="theme.css?v=53"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -41,8 +41,11 @@
 <section id="dashboard" class="tab active">
   <div class="dashboard-grid">
     <div class="dashboard-center">
-      <button type="button" class="secondary" id="manageRuns" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt kiểm kê</button>
-      <button type="button" class="secondary" id="manageCatalog" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
+      <div class="dashboard-management">
+        <button type="button" class="secondary" id="manageRuns" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt kiểm kê</button>
+        <button type="button" class="secondary" id="manageCatalog" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
+        <button type="button" class="secondary" id="manageRoster" aria-haspopup="dialog" aria-controls="roundDialog">Quản lý nhân sự</button>
+      </div>
       <div id="roundSetup" hidden></div>
       <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
     <div class="overview-metric"><span id="roundMetric">Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 nhóm</small><div id="metricAll" hidden></div></div>
@@ -223,6 +226,7 @@
   <div class="run-tools" id="runTools">
     <button id="runCatalog" type="button" class="secondary">Nhập danh mục</button>
     <button id="runManageCatalog" type="button" class="secondary" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
+    <button id="runManageRoster" type="button" class="secondary" aria-haspopup="dialog" aria-controls="roundDialog">Quản lý nhân sự</button>
     <button id="runSettings" type="button" class="secondary">Thiết lập đợt</button>
   </div>
   <p id="runMessage" role="status"></p>
@@ -300,8 +304,8 @@
 <script src="rounds.js?v=3"></script>
 <script src="round-session.js?v=2"></script>
 <script src="roster-sync.js?v=1"></script>
-<script src="roster-ui.js?v=1"></script>
-<script src="round-ui.js?v=4"></script>
+<script src="roster-ui.js?v=2"></script>
+<script src="round-ui.js?v=5"></script>
 <script src="group-plan.js?v=3"></script>
 <script src="group-codec.js?v=2"></script>
 <script src="group-sync.js?v=1"></script>
@@ -3560,6 +3564,13 @@ roundUI=globalThis.inventoryRoundUI?.mount({
  canSwitch:()=>savingDraft===null&&canLeaveCountDraft(),
  onOpenInside:openInsideRound,onOpenOutside:openOutsideRound
 });
+if(guestToken===null){
+ $('manageRoster').onclick=$('runManageRoster').onclick=()=>{
+  if(user?.is_anonymous)return;
+  if(manager.open)manager.close();
+  roundUI.openRoster();
+ };
+}
 if(guestToken===null&&globalThis.inventoryCatalogManager){
  const open=globalThis.inventoryCatalogManager.mount({
   current:()=>state,display:pickerDrug,sync:groupSync,

@@ -53,7 +53,9 @@ globalThis.inventoryRosterUI = (() => {
     const pair=[$('roundSpecialA'),$('roundSpecialB')],backup=$('roundSpecialBackup');
     const selected=()=>Array.from(workers.querySelectorAll('input:checked'),el=>el.value);
     const checkboxes=()=>Array.from(workers.querySelectorAll('input'));
-    let active=null,priority=[];
+    // An unsigned user may prepare a roster in this tab before importing
+    // medicines. Never persist that draft or carry it to a signed-in account.
+    let active=null,priority=[],temporary=null;
     const valid=s=>s && s===active && s.ctx===(sync?.session()||null) && dialog.open;
 
     function message(text,kind='') {
@@ -142,7 +144,7 @@ globalThis.inventoryRosterUI = (() => {
       const s=active;
       if(!valid(s))return;
       error.textContent='';
-      if(!s.ctx)return;
+      if(!s.ctx){temporary=snapshot();return;}
       s.dirty=true;
       ++s.revision;
       if(s.blocked)return;
@@ -162,15 +164,22 @@ globalThis.inventoryRosterUI = (() => {
       };
     }
     for(const select of [...pair,backup])select.onchange=()=>{
+      const present=selected();
+      if(active?.managing && select!==backup && pair[0].value && pair[0].value===pair[1].value){
+        // Choosing the other person's slot swaps their order in the editor.
+        const previous=priority.filter(name=>present.includes(name));
+        const other=pair.find(input=>input!==select);
+        other.value=previous[pair.indexOf(select)]||'';
+      }
       const people=pair.map(el=>el.value).filter(Boolean);
       if(people.length===2 && people[0]===people[1]){backup.disabled=true;change();return;}
-      if(select!==backup)showBackup(selected(),true);
+      if(select!==backup)showBackup(present,true);
       const top=[...people,backup.value].filter(Boolean);
       // Keep temporarily absent people and any further Excel alternates.
-      const present=selected();
       const tail=priority.filter(name=>present.includes(name)).slice(3);
       const rest=priority.filter(name=>!present.includes(name)||tail.includes(name));
       priority=[...new Set([...top,...rest])];
+      if(active?.managing)team();
       changed();
       change();
     };
@@ -214,7 +223,7 @@ globalThis.inventoryRosterUI = (() => {
         const bytes=await upload.arrayBuffer();
         if(!valid(s))return;
         const book=XLSX.read(bytes,{type:'array',sheets:['Sheet2']});
-        const data=inventoryRounds.rosterDetails(book,XLSX,!!s.ctx);
+        const data=inventoryRounds.rosterDetails(book,XLSX,!!s.ctx || s.managing);
         const roster=globalThis.inventoryRosterSync.validate({...data,selected:data.selected||data.names});
         const old=snapshot();
         if(old && JSON.stringify(old)!==JSON.stringify(roster) &&
@@ -283,15 +292,15 @@ globalThis.inventoryRosterUI = (() => {
       $('roundRosterCount').textContent=add.value=file.value=error.textContent='';
       message('');
     }
-    function open(configure,rows,run) {
+    function open(mode,rows,run) {
       reset();
       const ctx=sync?.session()||null;
-      const s=active={ctx,revision:0};
+      const managing=mode==='staff',view=mode==='view';
+      const s=active={ctx,revision:0,managing};
       const canCopy=ctx && (run.source==='local'||run.ownerId===ctx.id);
-      root.hidden=!configure && !canCopy;
-      edit.hidden=!configure;
-      $('roundBackupLabel').hidden=!ctx;
-      if(!configure) {
+      root.hidden=view && !canCopy;
+      edit.hidden=view;
+      if(view) {
         if(canCopy) {
           copy.hidden=copy.disabled=false;
           copy.onclick=()=>{s.task=copyFromRun(s,rows).finally(()=>{s.task=null;});};
@@ -299,11 +308,14 @@ globalThis.inventoryRosterUI = (() => {
         }
         return;
       }
-      $('roundHelp').textContent=ctx ? 'Tích người tham gia. Lựa chọn và thứ tự ưu tiên sẽ tự lưu.' :
-        'Đăng nhập để lưu nhân sự cho lần sau. Lần này, bạn có thể nhập Excel hoặc thêm tên.';
+      tools.querySelector('summary').textContent=managing ? 'Thêm, xóa hoặc nhập từ Excel' : 'Chỉnh danh sách nhân sự';
+      $('roundHelp').textContent=ctx ?
+        (managing ? 'Lựa chọn tự lưu cho lần phân công tới. Các đợt đã mở giữ nguyên.' :
+          'Tích người tham gia. Lựa chọn và thứ tự ưu tiên sẽ tự lưu.') :
+        'Đăng nhập trước khi chỉnh để lưu theo tài khoản. Danh sách tạm trong thẻ này sẽ mất khi tải lại hoặc đăng nhập.';
       lock(false);
-      tools.open=true;
-      display(null);
+      tools.open=!ctx && !temporary;
+      display(ctx ? null : temporary);
       if(ctx)void load(s);
     }
     async function finish() {
@@ -313,7 +325,7 @@ globalThis.inventoryRosterUI = (() => {
       else if(s.task)await s.task;
       return valid(s) && (!s.dirty || window.confirm('Danh sách nhân sự chưa lưu được vào tài khoản. Vẫn tiếp tục và bỏ thay đổi chưa lưu cho lần sau?'));
     }
-    return {open,reset,finish,reading:()=>active?.importing||active?.loading};
+    return {open,reset,finish,forgetTemporary:()=>{temporary=null;},reading:()=>active?.importing||active?.loading};
   }
   return {mount};
 })();

@@ -28,6 +28,16 @@ Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cộ
 
 Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được xếp A–Z theo tên hiển thị trên toàn kho. Các thuốc cùng tên được xếp theo hàm lượng, sau đó theo mã dược. Khi lọc một nhóm, ứng dụng giữ thứ tự này.
 
+## Quản lý nhân sự trước khi mở đợt
+
+Đăng nhập bằng email, vào **Tổng quan → Quản lý nhân sự** ngay cạnh **Quản lý danh mục**. Bạn có thể chuẩn bị trước khi nhập danh mục thuốc hoặc trong khi một đợt khác đang diễn ra.
+
+1. Mở **Thêm, xóa hoặc nhập từ Excel** để thêm từng người, xóa tên hoặc nhập danh sách lần đầu. Nếu tài khoản đã có danh sách, ứng dụng tự tải lại.
+2. Tích người tham gia. Nếu ai nghỉ, bỏ tích để giữ tên cho lần sau. Trong **Ưu tiên Tủ lạnh và Trong nhà (Khác)**, chọn hai người phụ trách và một người dự phòng nếu cần. Khi bỏ tích một người phụ trách, người dự phòng được chọn thay.
+3. Chọn **Đóng**. Các lựa chọn tự lưu vào tài khoản và được dùng khi **Mở cả hai đợt** hoặc **Mở đợt Lẻ**. Kiểm tra thông báo **Đã lưu** trước khi đổi máy. Phân công và số đếm của các đợt đã mở giữ nguyên.
+
+Nếu chưa đăng nhập, bạn có thể chuẩn bị tạm trong cùng thẻ trình duyệt. Danh sách tạm được xóa khi tải lại trang, đóng thẻ hoặc đăng nhập.
+
 ## Kiểm Chẵn và Lẻ trên cùng danh mục
 
 1. Nhập danh mục một lần. Trong **Tổng quan → Kiểm kê theo vị trí**, chọn **Mở cả hai đợt** để hai nhóm bắt đầu cùng lúc. Nếu muốn phân công Lẻ sau, chọn **Mở đợt Chẵn** trước. Chủ đợt có thể **Mở đợt Lẻ** ngay trong đợt đang kiểm, kể cả khi Chẵn chưa xong.

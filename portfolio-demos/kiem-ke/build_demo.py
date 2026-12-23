@@ -17,7 +17,7 @@ def replace(source, start, end, content=""):
 
 def demo_markup(page):
     page = page.split('<script src=', 1)[0]
-    page = page.replace('<link rel="stylesheet" href="round-ui.css?v=4">', '')
+    page = page.replace('<link rel="stylesheet" href="round-ui.css?v=5">', '')
     page = page.replace("<title>PharmaCount", """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Demo · PharmaCount""")
     page = page.replace("</head><body>", """<link rel="stylesheet" href="demo.css"></head><body>
@@ -29,7 +29,7 @@ def demo_markup(page):
     # Omit all authentication, catalogue import, file upload and sharing controls.
     page = replace(page, '<div class="account-actions">', '</header>')
     page = replace(page, '<section id="guestPanel"', '<section id="dashboard"')
-    page = replace(page, '<button type="button" class="secondary" id="manageRuns"', '<div class="overview-metrics"')
+    page = replace(page, '<div class="dashboard-management">', '<div class="overview-metrics"')
     page = replace(page, '<details id="catalogDetails"', '</section>\n<section id="count"')
     page = replace(page, '<p class="muted">Chọn báo cáo cùng kho', '<p id="nxtSource"',
                    '<p class="muted">Chọn thuốc để kiểm lại. Kết quả được đối chiếu với tồn cuối trong bảng nhập, xuất, tồn mẫu.</p>\n')
