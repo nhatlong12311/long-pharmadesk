@@ -15,7 +15,7 @@ function section(start, end) {
   return script.slice(from, to);
 }
 const numbers = section('const num=v=>', 'const latest=i=>');
-const parserCode = numbers + section('function normalize(s){', 'function importRows(rows){');
+const parserCode = numbers + section('function normalize(s){', 'function importRows(');
 const plain = value => JSON.parse(JSON.stringify(value));
 function freeze(value) {
   if (value && typeof value === 'object') {
@@ -64,7 +64,7 @@ function inventoryHarness(confirmations = [true, true], options = {}) {
     importBtn: {}, importInfo: {textContent: ''}};
   const saves = [], views = [], alerts = [], prompts = [];
   let renders = 0;
-  const context = {state: existingRun(), selected: 1, inventoryStorage: require("../storage.js"), localStorage: {getItem: () => null}, $: id => elements[id],
+  const context = {state: existingRun(), selected: 1, inventoryNxt: require("../nxt.js"), inventoryStorage: require("../storage.js"), localStorage: {getItem: () => null}, $: id => elements[id],
     confirm: message => {prompts.push(message); return confirmations.shift() ?? false;},
     alert: message => alerts.push(message), crypto: {randomUUID: () => 'new-local'},
     newData: () => ({source: 'local', localId: 'new-local', sessionId: null, name: 'Đợt mới', items: [], counts: {}}),
@@ -317,4 +317,100 @@ test('an unclear supplemental pack cannot erase a known conversion', async () =>
   assert.equal(after.packText, before.packText);
   assert.equal(after.catalog.ingredient, 'Hoạt chất thử');
   assert.equal(view.context.packIssues.length, 1);
+});
+
+// The hospital report prints shifted labels. A is the serial, B the drug code,
+// C the Q identifier, D the original name and J the closing balance.
+const stockHeader = ['Mã theo thông tư', 'Tên thuốc, nồng độ, hàm lượng', 'STT', 'Mã dược',
+  'ĐVT ', 'Tồn đầu', 'Nhập', 'Tổng số', 'Xuất', 'Tồn cuối'];
+const stockLine = (id, code, q, balance, unit = 'Viên') =>
+  [id, code, q, 'Tên gốc ' + code, unit, 120, 0, 120, 99, balance];
+
+test('a stock workbook creates one catalog item per Q, keeping two unrelated blank-Q items and zero stock', async () => {
+  const {context, elements, alerts, saves, prompts} = inventoryHarness();
+  const groups = context.pharmaGroups = {
+    name: code => code.toUpperCase() === '00B' ? 'Nhóm 2 · Tiêu hóa' : 'Khác',
+    forItem(item) { return this.name(item.code); }
+  };
+  // Load the parser with the same group lookup as the controller, without replacing Node globals.
+  context.inventoryNxt = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../nxt.js'), 'utf8')
+    + '\ninventoryNxt', {pharmaGroups: groups});
+  context.pharmaCatalog = require('../catalog.js').create([
+    ['00B', 'Mẫu 3 mg', 'Hoạt chất thử', '3 mg', 'Viên', 'Hộp 2 vỉ x 10 viên', 'Hãng thử']]);
+  vm.runInContext(section('function drugDisplay(item){', 'const pageTitles='), context);
+  context.XLSX.utils.sheet_to_json = sheet => sheet.name === 'Nhóm A'
+    ? [['Báo cáo tồn kho'], stockHeader, ['Thuốc thử'], stockLine(1, '00A', 'Q90.1', 5),
+       stockLine(2, 'Q123', '', 0), ['Tổng cộng']]
+    : [stockHeader, stockLine(3, '00B', ' q90.1 ', 7), stockLine(4, '00D', '', 4)];
+  await elements.importBtn.onclick();
+  assert.deepEqual(alerts, []);
+  const [run] = saves;
+  assert.deepEqual(run.items.map(x => [x.raw['Mã Q'], x.code, x.stock]),
+    [['Q90.1', '00B', 12], ['', 'Q123', 0], ['', '00D', 4]]);
+  assert.equal(run.items[0].name, 'Tên gốc 00B');
+  assert.equal(context.drugTitle(run.items[0]), 'Mẫu 3 mg · Viên');
+  assert.deepEqual(run.items[0].pack.map(x => x.factor), [20, 1, 10]);
+  assert.match(prompts[0], /Nhóm 2 · Tiêu hóa/);
+  assert.match(prompts[0], /2 mã dược thiếu mã Q/);
+  assert.deepEqual(run.nxtReport.rows[0].codes, ['00a', '00b']);
+  const counts = Object.fromEntries(run.items.map(item => [item.id, {actual: item.stock}]));
+  const checked = context.inventoryNxt.compare(run.nxtReport.rows, run.items, counts);
+  assert.deepEqual(Array.from(checked, row => row.delta), [0, 0, 0]);
+  assert.equal(context.inventoryStorage.validateBackup(run), run);
+  const stale = plain(run);
+  stale.nxtReport.rows[0].codes = ['00a'];
+  assert.throws(() => context.inventoryStorage.validateBackup(stale), {code: 'INVALID_BACKUP'});
+});
+
+test('replacing a legacy stock report preserves saved counts, history and catalog, and compares all member codes once', async () => {
+  const {context, elements} = inventoryHarness();
+  const run = context.state;
+  run.nxtReport = {name: 'old.xlsx', rows: [{code: '00a', lot: '', amount: 100}]};
+  run.countStock = [];
+  const snapshot = plain(run);
+  Object.assign(elements, {nxtFile: elements.excel, nxtImport: {}, nxtStatus: {}, nxtSearch: {}, nxtFilter: {}});
+  Object.assign(context, {user: null, renderStockControls() {}, renderResults() {}, renderNxtReview() {},
+    commitLocalState: async next => Object.assign(run, next)});
+  vm.runInContext(section('function canSetStock(run){', 'const stockControls=')
+    + section('function nxtKey(run){', 'function nxtAction(')
+    + section("$('nxtImport').onclick=", 'async function exportXlsx()'), context);
+  let balance = '';
+  context.XLSX.utils.sheet_to_json = sheet => sheet.name === 'Nhóm A'
+    ? [stockHeader, stockLine(1, '00A', 'Q90.2', 2), stockLine(2, '00B', 'Q90.2', balance),
+       stockLine(3, '00B', 'Q90.2', 1)] : [];
+  await elements.nxtImport.onclick();
+  assert.match(elements.nxtStatus.textContent, /cột J/);
+  assert.deepEqual(plain(run), snapshot);
+  balance = 4;
+  await elements.nxtImport.onclick();
+  assert.match(elements.nxtStatus.textContent, /Đã nhập 1 mã Q/);
+  assert.deepEqual(plain(run.items), snapshot.items);
+  assert.deepEqual(plain(run.counts), snapshot.counts);
+  assert.deepEqual(plain(run.countStock), [{ids: ['A', 'B'], amount: 7}]);
+  assert.equal(context.compareNxt(run.nxtReport, run, run.counts)[0].reason, 'Chưa kiểm đủ');
+  const [result] = context.compareNxt(run.nxtReport, run, {...run.counts, B: {actual: 7}});
+  assert.deepEqual([result.actual, result.delta, result.reason], [7, 0, 'Khớp']);
+});
+
+test('Q takes precedence over the representative code and ambiguous legacy codes cannot be counted twice', () => {
+  const nxt = require('../nxt.js');
+  const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', 'Q90.3', 3), stockLine(2, 'A', 'Q90.4', 6)]}]);
+  const counts = {x: {actual: 3}, y: {actual: 6}};
+  const ambiguous = nxt.compare(rows, [{id: 'x', code: 'A', unit: 'Viên'}], counts);
+  assert.ok(ambiguous.every(row => row.delta === null && row.matches.length === 0));
+  const items = [{id: 'x', code: 'OLD', unit: 'viên', raw: {'Mã thuốc': 'Q90.3'}},
+    {id: 'y', code: 'A', unit: 'Viên', raw: {'Mã Q': 'Q90.4'}}];
+  assert.deepEqual(nxt.compare(rows, items, counts).map(row => row.delta), [0, 0]);
+  items[1].unit = 'Hộp';
+  assert.equal(nxt.compare(rows, items, counts)[1].reason, 'Đơn vị tính khác nhau');
+});
+
+test('stock import rejects missing J, invalid balances and inconsistent units before creating a catalog', () => {
+  const parse = (...grid) => require('../nxt.js').tonKho([{name: 'Kho', index: 0, grid}]);
+  assert.throws(() => parse(stockHeader.slice(0, 9), stockLine(1, 'A', 'Q90.1', 3)), /cột J/);
+  for (const amount of ['', 'n/a', -1, 0.5]) {
+    assert.throws(() => parse(stockHeader, stockLine(1, 'A', 'Q90.1', amount)), /cột J/);
+  }
+  assert.throws(() => parse(stockHeader, stockLine(1, 'A', 'Q90.1', 1),
+    stockLine(2, 'B', 'Q90.1', 4, 'Hộp')), /ĐVT/);
 });

@@ -42,7 +42,7 @@ Với database đã có, đối chiếu các bản đã áp dụng và chỉ ch�
 
 Sau khi migration hoàn tất, triển khai frontend tương ứng rồi tải lại các tab đang kiểm. API lưu mới gửi cả snapshot quy cách. Tab cũ thiếu snapshot bị yêu cầu tải lại khi tạo lượt mới; gửi lại operation ID đã được chấp nhận vẫn có thể nhận xác nhận cũ. Không bỏ kiểm tra này bằng cách dùng lại API cũ.
 
-Trên máy chủ, kiểm tra cột `inventory_sessions.count_stock` và quyền cập nhật của chủ đợt. Giá trị `NULL` giữ chế độ ẩn, mảng rỗng bật đối chiếu bằng tồn máy của danh mục. Mảng có dữ liệu lưu mã dòng và số tồn cuối đã ghép từ NXT.
+Trên máy chủ, kiểm tra cột `inventory_sessions.count_stock` và quyền cập nhật của chủ đợt. Giá trị `NULL` giữ chế độ ẩn, mảng rỗng bật đối chiếu bằng tồn máy của danh mục. Mảng có dữ liệu lưu mã dòng và số tồn cuối đã ghép từ báo cáo tồn kho.
 
 ## Cấu hình đăng nhập
 
@@ -56,13 +56,17 @@ Trong dự án Supabase đang được cấu hình trên trang, kiểm tra:
 
 ## Quy trình cho chủ đợt
 
-1. Nhập **Danh mục kiểm kê → Tệp danh mục**. Kiểm tra số dòng, thứ tự khu/sheet, mã, lô và hạn dùng trong phần xem trước.
-2. Nhập **Danh mục thuốc → Danh mục thuốc (.xlsx)** để ghép thông tin/quy cách. Rà soát các mã không khớp và hệ số có nhiều lựa chọn.
-3. Đặt tên đợt, ví dụ **Kiểm kê tháng 12/2026**. Sao lưu JSON nếu đang thay một đợt cục bộ cần giữ.
+Để cập nhật báo cáo của **đợt đang kiểm**, mở **Đối chiếu**, chọn `TON KHO MAU.xlsx` của cùng kho rồi bấm **Nhập tồn kho**. Danh mục và số đếm đã lưu được giữ nguyên.
+
+Để tạo **đợt mới**, sao lưu JSON trước nếu cần giữ đợt cục bộ cũ.
+
+1. Vào **Danh mục kiểm kê → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra số mã Q, số mã dược thiếu mã Q và tồn cuối trong phần xem trước. Ứng dụng tự dùng tệp này để đối chiếu. Nếu dùng danh mục thông thường, kiểm tra từng dòng, kệ, lô và hạn dùng.
+2. Nếu cần bổ sung thông tin hoặc quy cách, chọn **Danh mục thuốc (.xlsx)** rồi bấm **Ghép thông tin thuốc và quy cách**. Rà soát các mã không khớp và hệ số có nhiều lựa chọn.
+3. Đặt tên đợt, ví dụ **Kiểm kê tháng 12/2026**.
 4. Bấm **Đăng nhập** ở đầu trang, xác thực qua liên kết trong email. Để tạo đợt mới, đóng danh sách chọn đợt rồi vào **Xuất / Đồng bộ** và chọn **Tạo đợt trên đám mây từ danh mục hiện tại**.
 5. Mời email từng thành viên rồi sao chép link thành viên; hoặc tạo link khách trong mục **Tạo link kiểm kê**.
 6. Kiểm tra hai máy cùng hiển thị **Đám mây** và cùng mã đợt. Không nhập lại Excel độc lập trên từng máy để làm chung.
-7. Theo dõi tiến độ, rà soát NXT và các dòng cần kiểm lại.
+7. Theo dõi tiến độ, đối chiếu tồn kho và rà soát các dòng cần kiểm lại.
 8. Khi tất cả dòng có số đếm, chủ đợt chốt/khóa rồi xuất báo cáo cuối.
 
 Nút **Xem thành viên đã được mời** đọc quyền của đợt đang mở. Chỉ chủ đợt được thu hồi. Khi đổi đợt hoặc đăng xuất giữa lúc yêu cầu đang chạy, giao diện bỏ qua phản hồi cũ; thao tác thu hồi đã gửi luôn gắn với đúng đợt được chọn ban đầu.
@@ -85,6 +89,8 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 
 | Thông báo/tình huống | Cách xử lý |
 |---|---|
+| Số dòng ít hơn trong TON KHO MAU | Kiểm tra tổng **Tồn cuối** ở cột J theo từng mã Q ở cột C. Mỗi mã Q chỉ hiện một mã dược đại diện. Các dòng thiếu mã Q được gộp riêng theo mã dược ở cột B |
+| Báo khác ĐVT khi nhập tồn kho | Kiểm tra cột E của các dòng cùng mã trong tệp nguồn. Xác minh đơn vị và số lượng trước khi nhập lại |
 | Cục bộ · Chỉ lưu trên máy này | Dữ liệu chưa tự liên kết với máy khác. Muốn nhiều máy cùng nhập, mở cùng một đợt đám mây |
 | Chưa xác nhận được / mất mạng / hết thời gian chờ | Giữ bản nhập, kiểm tra kết nối rồi thử lại. Thao tác chưa đổi sẽ dùng cùng operation ID; timeout không có nghĩa máy chủ chắc chắn chưa nhận |
 | Tạo đợt chưa xác nhận được kết quả | Giữ tab mở để nhận mã đợt trả về muộn. Không tạo lại ngay: marker ngăn tạo trùng hiện chỉ tồn tại trong tab, chưa giữ qua reload |
@@ -99,7 +105,7 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 
 ## Sao lưu và phục hồi
 
-**Sao lưu JSON** giữ danh mục, số đếm, lịch sử cục bộ, thông tin nguồn file và NXT đi kèm. **Phục hồi bản sao lưu** kiểm tra cấu trúc/số liệu trước khi thay đợt cục bộ. Phục hồi JSON không tự nhập dữ liệu vào một đợt cloud đang dùng.
+**Sao lưu JSON** giữ danh mục, số đếm, lịch sử cục bộ, thông tin nguồn file và báo cáo tồn kho đi kèm. **Phục hồi bản sao lưu** kiểm tra cấu trúc/số liệu trước khi thay đợt cục bộ. Phục hồi JSON không tự nhập dữ liệu vào một đợt cloud đang dùng.
 
 Ứng dụng giữ một bản **cục bộ trước đó** khi thay đợt hoặc chuyển sang cloud; dùng **Mở lại bản cục bộ trước** để phục hồi bản đó. Đây là một bản dự phòng gần nhất trong cùng trình duyệt, không phải kho lưu nhiều tháng. Xóa dữ liệu trang web có thể xóa cả bản này.
 
@@ -107,7 +113,7 @@ Bản nháp nằm trong SessionStorage của tab. Có thể khôi phục sau rel
 
 **Lịch sử nhập → Xuất Excel lịch sử** xuất tất cả lượt được phép xem, kể cả nhập lại/điều chỉnh và các trang chưa mở. Xuất không sửa số đếm. Báo cáo cloud lấy dữ liệu được máy chủ xác nhận; báo cáo chưa chốt được ghi là báo cáo tạm.
 
-Báo cáo NXT đầy đủ lưu trong trình duyệt đã nhập. Để đối chiếu trong lúc kiểm, chủ đợt nhập NXT rồi vào **Kiểm** và bật **Hiện tồn máy và chênh lệch** trên cùng thiết bị. Sau khi xác nhận, mọi người trong đợt xem được số tồn đã ghép và chênh lệch. Nhập lại NXT khi đang bật sẽ hỏi chủ đợt trước khi cập nhật các số tồn chung. Khi tắt, ứng dụng xóa các số tồn NXT đã chia sẻ khỏi cài đặt đợt. Giữ file trên thiết bị của chủ đợt để dùng lại.
+Báo cáo tồn kho được lưu trong trình duyệt dùng để nhập tệp. Trên cùng thiết bị, chủ đợt vào **Kiểm** và bật **Hiện tồn máy và chênh lệch**. Sau khi xác nhận, mọi người trong đợt xem được số tồn đã ghép và chênh lệch. Khi chủ đợt nhập lại báo cáo trong lúc đang bật tùy chọn này, ứng dụng hỏi trước khi cập nhật số tồn chung. Khi tắt, ứng dụng xóa các số tồn đã chia sẻ khỏi cài đặt đợt. Giữ tệp gốc trên thiết bị của chủ đợt để dùng lại.
 
 ## Kiểm tra hai máy bằng dữ liệu giả
 

@@ -45,7 +45,7 @@
     <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 nhóm</small><div id="metricAll" hidden></div></div>
     <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
     <div class="overview-metric"><span>Còn lại</span><b id="sLeft">0</b><small id="sLeftNote">0% danh mục</small><div id="metricLeft" hidden></div></div>
-    <div class="overview-metric metric-attention"><span>Lệch NXT</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập NXT</small><div id="metricDiff" hidden></div></div>
+    <div class="overview-metric metric-attention"><span>Lệch tồn kho</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập tồn kho</small><div id="metricDiff" hidden></div></div>
   </div>
       <section class="orbit-overview" id="dashboardProgress" aria-labelledby="orbitTitle">
         <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm theo tên thuốc…"><button class="secondary" type="submit">Tìm</button></form></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
@@ -67,18 +67,18 @@
       </section>
     </div>
     <aside class="nxt-sidebar" aria-labelledby="dashboardNxtTitle">
-      <div class="section-heading"><div><p class="eyebrow">NHẬP · XUẤT · TỒN</p><h2 id="dashboardNxtTitle">Ưu tiên đối chiếu</h2></div><span class="nxt-symbol" aria-hidden="true">≠</span></div>
+      <div class="section-heading"><div><p class="eyebrow">TỒN KHO</p><h2 id="dashboardNxtTitle">Ưu tiên đối chiếu</h2></div><span class="nxt-symbol" aria-hidden="true">≠</span></div>
       <p class="nxt-description">Thuốc lệch nhiều nhất hiển thị trước.</p>
       <div class="nxt-segments" role="group" aria-label="Lọc thuốc đối chiếu"><button data-nxt-mode="difference" class="active" aria-pressed="true">Có lệch</button><button data-nxt-mode="shortage" aria-pressed="false">Thiếu</button><button data-nxt-mode="surplus" aria-pressed="false">Thừa</button><button data-nxt-mode="unresolved" aria-pressed="false">Chưa đủ</button></div>
       <p id="nxtRankHint" class="nxt-rank-hint">Theo độ lệch số lượng · lớn đến nhỏ</p>
       <div id="dashboardNxtList" class="nxt-priority-list"></div>
-      <div class="nxt-sidebar-footer"><p id="dashboardNxtSource"></p><button id="openNxtReport" type="button">Mở đối chiếu NXT</button><p id="nxtScopeNote">Tồn cuối NXT được so với tổng đã đếm của cả nhóm.</p></div>
+      <div class="nxt-sidebar-footer"><p id="dashboardNxtSource"></p><button id="openNxtReport" type="button">Mở đối chiếu tồn kho</button><p id="nxtScopeNote">Tồn cuối được so với tổng đã đếm của cả nhóm.</p></div>
     </aside>
   </div>
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Ưu tiên cột “Phân nhóm” trong file. Nếu ô này trống, PharmaCount sẽ tra theo mã dược.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU để tạo danh sách theo mã Q (cột C), cộng tồn cuối (cột J) và phân nhóm theo mã dược. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -91,7 +91,7 @@
     </div>
     <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p><div id="setupStockRow" class="stock-option" hidden>
  <label><input id="setupStock" type="checkbox" role="switch"><span>Hiện tồn máy và chênh lệch<small id="setupStockScope"></small></span></label>
- <button id="setupStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo NXT</button>
+ <button id="setupStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo tồn kho</button>
 </div></div>
   </div></details>
 </section>
@@ -103,7 +103,7 @@
 </div>
 <div id="countStockRow" class="stock-option" hidden>
  <label><input id="countStock" type="checkbox" role="switch"><span>Hiện tồn máy và chênh lệch<small id="countStockScope"></small></span></label>
- <button id="countStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo NXT</button>
+ <button id="countStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo tồn kho</button>
 </div>
 <p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p>
@@ -170,11 +170,11 @@
 </div></section>
 <section id="review" class="tab">
 <div class="card" id="nxtPanel">
- <h2>Đối chiếu nhập–xuất–tồn</h2>
- <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. PharmaCount so cột tồn cuối với tổng đã đếm của cả nhóm. File NXT được lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
+ <h2>Đối chiếu tồn kho</h2>
+ <p class="muted">Chọn TON KHO MAU của cùng kho. PharmaCount cộng tồn cuối ở cột J theo mã Q ở cột C. Dòng thiếu mã Q được ghép theo mã dược ở cột B. Báo cáo lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
  <div class="nxt-tools">
-  <div><label for="nxtFile">File NXT (.xlsx, .xls, .csv)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
-  <button id="nxtImport" type="button">Nhập file NXT</button>
+  <div><label for="nxtFile">TON KHO MAU (.xlsx)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
+  <button id="nxtImport" type="button">Nhập tồn kho</button>
  </div>
  <p id="nxtStatus" class="muted" role="status"></p>
  <p id="nxtSource" class="muted"></p>
@@ -242,17 +242,17 @@
 <nav id="workspaceDock" class="nav function-dock" aria-label="Chức năng kiểm kê">
   <button type="button" data-tab="dashboard" class="active" aria-current="page" aria-label="Tổng quan" title="Tổng quan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="nav-tooltip" aria-hidden="true">Tổng quan</span><span class="nav-label-mobile" aria-hidden="true">Tổng quan</span></button>
   <button type="button" data-tab="count" aria-label="Kiểm thuốc" title="Kiểm thuốc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V2h6v2M8 11l2 2 5-5M9 17h6"/></svg><span class="nav-tooltip" aria-hidden="true">Kiểm thuốc</span><span class="nav-label-mobile" aria-hidden="true">Kiểm</span></button>
-  <button type="button" data-tab="review" aria-label="Đối chiếu NXT" title="Đối chiếu NXT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 3v8M16 13v8"/></svg><span class="nav-tooltip" aria-hidden="true">Đối chiếu NXT</span><span class="nav-label-mobile" aria-hidden="true">Đối chiếu</span></button>
+  <button type="button" data-tab="review" aria-label="Đối chiếu tồn kho" title="Đối chiếu tồn kho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 3v8M16 13v8"/></svg><span class="nav-tooltip" aria-hidden="true">Đối chiếu tồn kho</span><span class="nav-label-mobile" aria-hidden="true">Đối chiếu</span></button>
   <button type="button" data-tab="history" aria-label="Lịch sử nhập" title="Lịch sử nhập"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="nav-tooltip" aria-hidden="true">Lịch sử nhập</span><span class="nav-label-mobile" aria-hidden="true">Lịch sử</span></button>
   <button type="button" data-tab="export" aria-label="Xuất / Đồng bộ" title="Xuất / Đồng bộ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg><span class="nav-tooltip" aria-hidden="true">Xuất / Đồng bộ</span><span class="nav-label-mobile" aria-hidden="true">Xuất</span></button>
   <button id="openCatalog" type="button" aria-label="Nhập danh mục Excel" title="Nhập danh mục Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 14h8M12 10v8"/></svg><span class="nav-tooltip" aria-hidden="true">Nhập danh mục</span></button>
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=3"></script>
+<script src="nxt.js?v=4"></script>
 <script src="groups.js?v=2"></script>
 <script src="dashboard.js?v=7"></script>
-<script src="storage.js?v=2"></script>
+<script src="storage.js?v=3"></script>
 <script src="calculator.js?v=2"></script>
 <script src="catalog.js?v=1"></script>
 <script src="catalog-data.js?v=1"></script>
@@ -546,17 +546,17 @@ function renderDashboardNxt(){
  let source,rows=[];
  try{source=readNxt(state);if(source)rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts))}
  catch{
-  list.innerHTML='<div class="nxt-empty"><h3>Chưa đọc được báo cáo</h3><p>Nhập lại file NXT để tiếp tục đối chiếu.</p></div>';
+  list.innerHTML='<div class="nxt-empty"><h3>Chưa đọc được báo cáo</h3><p>Nhập lại file TON KHO MAU để tiếp tục đối chiếu.</p></div>';
   $('sDiff').textContent='—';
-  $('sDiffNote').textContent='Cần nhập lại NXT';$('dashboardNxtSource').textContent='Không đọc được nguồn NXT.';
+  $('sDiffNote').textContent='Cần nhập lại tồn kho';$('dashboardNxtSource').textContent='Không đọc được nguồn tồn kho.';
   return;
  }
  const differences=rows.filter(row=>Number.isFinite(row.delta)&&row.delta!==0);
  const unresolved=rows.filter(row=>!Number.isFinite(row.delta));
  $('sDiff').textContent=source?dashboardNumber(differences.length):'—';
- $('sDiffNote').textContent=source?(unresolved.length?unresolved.length+' chưa đủ':rows.length+' đối chiếu'):'chưa có NXT';
- $('dashboardNxtSource').textContent=source?'Nguồn: '+source.name:'Chưa có báo cáo NXT cho đợt này.';
- $('openNxtReport').textContent=source?'Mở toàn bộ đối chiếu':'Nhập báo cáo NXT';
+ $('sDiffNote').textContent=source?(unresolved.length?unresolved.length+' chưa đủ':rows.length+' đối chiếu'):'chưa có tồn kho';
+ $('dashboardNxtSource').textContent=source?'Nguồn: '+source.name:'Chưa có báo cáo tồn kho cho đợt này.';
+ $('openNxtReport').textContent=source?'Mở toàn bộ đối chiếu':'Nhập báo cáo tồn kho';
  document.querySelectorAll('[data-nxt-mode]').forEach(button=>{
   const active=button.dataset.nxtMode===dashboardNxtMode;
   button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
@@ -564,7 +564,7 @@ function renderDashboardNxt(){
  });
  $('nxtRankHint').textContent=dashboardNxtMode==='unresolved'?'Cần đủ số đếm và cùng đơn vị để đối chiếu':'Theo độ lệch số lượng · lớn đến nhỏ';
  if(!source){
-  list.innerHTML='<div class="nxt-empty"><span class="nxt-empty-mark" aria-hidden="true">≋</span><h3>Thêm báo cáo NXT</h3><p>Đối chiếu tồn cuối với thực đếm để thấy ngay thuốc cần kiểm tra lại.</p></div>';
+  list.innerHTML='<div class="nxt-empty"><span class="nxt-empty-mark" aria-hidden="true">≋</span><h3>Thêm báo cáo tồn kho</h3><p>Đối chiếu tồn cuối với thực đếm để thấy ngay thuốc cần kiểm tra lại.</p></div>';
   return;
  }
  const shown=(dashboardNxtMode==='unresolved'?unresolved:differences.filter(row=>dashboardNxtMode==='shortage'?row.delta<0:dashboardNxtMode==='surplus'?row.delta>0:true));
@@ -577,7 +577,7 @@ function renderDashboardNxt(){
  list.innerHTML=shown.slice(0,30).map((row,index)=>{
   const unit=row.matches[0]?.unit||[...row.units].join(', ')||'đơn vị';
   const known=Number.isFinite(row.delta),direction=known?(row.delta<0?'shortage':'surplus'):'unresolved';
-  return '<button class="nxt-priority-item '+direction+'" type="button" data-nxt-index="'+index+'" data-nxt-id="'+safe(row.id)+'"><span class="nxt-item-top"><strong>'+safe(drugNxtName(row))+'</strong><span class="delta-badge">'+(known?(row.delta<0?'Thiếu ':'Thừa ')+formatNxt(row.delta,true):'Chưa đủ')+'</span></span><span class="nxt-item-code">'+safe(row.code.toUpperCase()+(row.lot?' · Lô '+row.lot:' · Tất cả lô'))+'</span><span class="nxt-item-values"><span>NXT <b>'+formatNxt(row.amount)+'</b></span><span>Thực đếm <b>'+formatNxt(row.actual)+'</b></span><small>'+safe(unit)+'</small></span>'+(known?'':'<span class="nxt-unresolved-reason">'+safe(row.reason)+'</span>')+'</button>';
+  return '<button class="nxt-priority-item '+direction+'" type="button" data-nxt-index="'+index+'" data-nxt-id="'+safe(row.id)+'"><span class="nxt-item-top"><strong>'+safe(drugNxtName(row))+'</strong><span class="delta-badge">'+(known?(row.delta<0?'Thiếu ':'Thừa ')+formatNxt(row.delta,true):'Chưa đủ')+'</span></span><span class="nxt-item-code">'+safe((row.qCode?row.qCode+' · ':'')+row.code.toUpperCase()+(row.lot?' · Lô '+row.lot:' · Tất cả lô'))+'</span><span class="nxt-item-values"><span>Tồn <b>'+formatNxt(row.amount)+'</b></span><span>Thực đếm <b>'+formatNxt(row.actual)+'</b></span><small>'+safe(unit)+'</small></span>'+(known?'':'<span class="nxt-unresolved-reason">'+safe(row.reason)+'</span>')+'</button>';
  }).join('')+(shown.length>30?'<p class="nxt-more">Đang hiện 30 / '+shown.length+' dòng. Mở toàn bộ đối chiếu để xem tiếp.</p>':'');
  list.querySelectorAll('[data-nxt-index]').forEach(button=>{
   button.onclick=()=>{
@@ -818,7 +818,7 @@ function parseRows(rows){
    shelf,unit:String(unit),stock,packText:String(packText||''),pack:inferBlisterPack(pack,packText,unit),raw:r};
  }).filter(Boolean)
 }
-function importRows(rows){
+function importRows(rows,report=null){
  if(!Array.isArray(rows)||!rows.length)throw Error('Excel không có dữ liệu.');
  const headers=Object.keys(rows[0]);
  const has=aliases=>headers.some(h=>aliases.some(a=>normalize(h)===normalize(a)||normalize(h).includes(normalize(a))));
@@ -843,10 +843,10 @@ function importRows(rows){
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
  const assigned=items.filter(item=>item.inventoryGroup).length;
- const summary=(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
+ const summary=(report?stockSummary(report.rows)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
-  return [(i+1)+'. '+x.name,x.code,x.lot&&'Lô '+x.lot,
+  return [(i+1)+'. '+(report?drugTitle(x):x.name),x.raw?.['Mã Q'],x.code,x.lot&&'Lô '+x.lot,
    'tồn '+(x.stock===null?'chưa có':x.stock),globalThis.pharmaGroups?.forItem(x),x.sourceSheet&&'sheet '+x.sourceSheet,x.shelf!==x.sourceSheet&&x.shelf,
    box?packLabel(x,'Hộp').toLowerCase()+' ×'+box.factor:'chưa có hệ số hộp'].filter(Boolean).join(' | ');
  }).join('\n');
@@ -854,12 +854,17 @@ function importRows(rows){
  if(state.items.length&&!confirm('Thay danh mục hiện tại và xóa kết quả đã nhập trên thiết bị? Hãy sao lưu JSON/Excel trước.'))return;
  if(state.source==='cloud')throw Error('Đang tham gia đợt chung. Hãy ngắt kết nối trước khi thay danh mục.');
  const run=state;
- return commitLocalState({...newData(),name:run.name,items},run).then(()=>{
+ return commitLocalState({...newData(),name:run.name,items,...(report?{nxtReport:report}:{})},run).then(()=>{
   selected=0;renderStats();
   const sheets=new Set(items.map(item=>item.sourceSheet).filter(Boolean));
   $('importInfo').textContent='Đã nhận '+items.length+' dòng'+(sheets.size?' từ '+sheets.size+' sheet':'')+'. '+summary+' '+collisions.length+' dòng trùng trong cùng sheet/mã/lô/kệ cần rà soát.';
   show('count',true);
  });
+}
+function stockSummary(rows){
+ if(rows[0]?.qCode===undefined)return rows.length+' dòng tồn cuối.';
+ const missing=rows.filter(row=>!row.qCode).length;
+ return (rows.length-missing)+' mã Q'+(missing?' và '+missing+' mã dược thiếu mã Q được giữ riêng':'')+'. Tồn cuối lấy từ cột J.';
 }
 $('importBtn').onclick=async()=>{
  try{
@@ -869,12 +874,20 @@ $('importBtn').onclick=async()=>{
   if(!file.name.toLowerCase().endsWith('.xlsx'))throw Error('Hãy sử dụng file .xlsx để tránh lỗi định dạng.');
   if(typeof XLSX==='undefined')throw Error('Không tải được thư viện Excel. Cần kết nối Internet lần đầu.');
   const book=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),rows=[];
+  const sources=inventoryNxt.sheets(book,XLSX),stock=inventoryNxt.tonKho(sources);
+  if(stock){
+   const records=stock.map(row=>({
+    'Mã Q':row.qCode,'Mã dược':row.code.toUpperCase(),'Tên thuốc':row.label,'ĐVT':row.unit,
+    'Tồn máy':row.amount,'Sheet nguồn':row.sourceSheet,'Thứ tự sheet':row.sourceSheetIndex,
+    'Dòng nguồn':row.sourceRow,'Kệ':row.sourceSheet,'File danh mục kiểm kê':file.name
+   }));
+   return await importRows(records,{name:file.name,rows:stock,importedAt:new Date().toISOString()});
+  }
   const label=value=>normalize(value).trim();
   const codeLabels=['ma duoc','ma thuoc','ma hang','ma san pham','ma'];
   const nameLabel=value=>/^(?:ten$|ten (?:thuoc|hang|duoc pham|vat tu|san pham)(?: |$))/.test(value);
   const nonempty=value=>String(value??'').trim()!=='';
-  for(const [sheetIndex,sheetName] of book.SheetNames.entries()){
-   const sheet=book.Sheets[sheetName],grid=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+  for(const {index:sheetIndex,name:sheetName,sheet,grid} of sources){
    const header=grid.findIndex(row=>{
     if(!Array.isArray(row))return false;
     const labels=row.map(label);
@@ -1360,14 +1373,14 @@ for(const id of stockControls){
   try{
    const groups=enable?stockGroups(run,readNxt(run)):null;
    if(enable&&run.source==='cloud'&&!confirm('Hiện tồn máy và chênh lệch cho mọi người trong đợt này, kể cả khách?'+
-     (groups.length?'\nChia sẻ '+groups.length+' số tồn cuối đã ghép từ báo cáo NXT trên máy này. Không gửi file gốc.':'')))return;
+     (groups.length?'\nChia sẻ '+groups.length+' số tồn cuối đã ghép từ báo cáo tồn kho trên máy này. Không gửi file gốc.':'')))return;
    await saveStockSetting(run,groups);
   }catch(error){if(state===run)alert(error.message)}
  };
  $(id+'Help').onclick=()=>$('openNxtReport').click();
 }
 
-// Resolve a shared NXT group once per snapshot. Never compare a whole-lot
+// Resolve a shared stock group once per snapshot. Never compare a whole-lot
 // target with only one of several shelves or treat an uncounted shelf as zero.
 let stockByItem=new Map();
 function buildStockIndex(run){
@@ -1390,7 +1403,7 @@ function stockComparison(index,preview){
  const item=state.items[index],saved=latest(index),group=stockByItem.get(item.id);
  const stock=group?group.amount:item.stock;
  if(!Number.isFinite(stock))return null;
- const label=group?'Tồn NXT'+(group.size>1?' · '+group.size+' dòng':''):'Tồn máy';
+ const label=group?'Tồn cuối'+(group.size>1?' · '+group.size+' dòng':''):'Tồn máy';
  const result={stock:stock.toLocaleString('vi-VN',{maximumFractionDigits:9}),label,
   text:'Chưa kiểm',tone:'waiting',total:null};
  const hasSaved=Number.isSafeInteger(saved?.actual);
@@ -2226,7 +2239,7 @@ function renderNxtReview(){
  const mode=$('nxtFilter').value;
  let source;
  try{source=readNxt(state)}
- catch{sourceLabel.textContent='Chưa đọc được báo cáo NXT trên trình duyệt này.';results.replaceChildren();$('nxtComparison').hidden=true;return}
+ catch{sourceLabel.textContent='Chưa đọc được báo cáo tồn kho trên trình duyệt này.';results.replaceChildren();$('nxtComparison').hidden=true;return}
  $('nxtComparison').hidden=!source;
  sourceLabel.textContent=source?source.name:'';
  if(!source){results.replaceChildren();return}
@@ -2243,7 +2256,7 @@ function renderNxtReview(){
  const focused=document.activeElement?.dataset.nxtId;
  results.innerHTML=shown.length?shown.map((row,index)=>{
   const action=nxtAction(row),title=drugNxtName(row);
-  const meta=row.code.toUpperCase()+' · '+(row.lot?'Lô '+row.lot:'Tất cả lô');
+  const meta=[row.qCode,row.code.toUpperCase(),row.lot?'Lô '+row.lot:'Tất cả lô'].filter(Boolean).join(' · ');
   const identity='<strong>'+safe(title)+'</strong><span class="nxt-meta">'+safe(meta)+'</span>';
   const drug=action?'<button type="button" class="nxt-open" data-nxt-id="'+safe(row.id)+'" aria-haspopup="dialog">'+
    identity+'<span class="nxt-action">'+action+' →</span></button>':identity;
@@ -2265,19 +2278,19 @@ $('nxtSearch').oninput=renderNxtReview;
 $('nxtImport').onclick=async()=>{
  const file=$('nxtFile').files[0],run=state,button=$('nxtImport'),status=$('nxtStatus');
  if(user?.is_anonymous)return;
- if(!file||!run.items.length){status.textContent=file?'Hãy mở đợt kiểm kê trước.':'Chọn file NXT trước.';return}
+ if(!file||!run.items.length){status.textContent=file?'Hãy mở đợt kiểm kê trước.':'Chọn file TON KHO MAU trước.';return}
  button.disabled=true;status.textContent='Đang đọc báo cáo…';
  try{
   if(typeof XLSX==='undefined')throw Error('Chưa tải được thư viện Excel.');
   const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});
   const rows=inventoryNxt.read(workbook,XLSX);
   if(state!==run||user?.is_anonymous)return;
-  if(readNxt(run)&&!confirm('Thay báo cáo NXT đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo NXT hiện tại.';return}
+  if(readNxt(run)&&!confirm('Thay báo cáo tồn kho đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo tồn kho hiện tại.';return}
   const report={name:file.name,rows,importedAt:new Date().toISOString()};
   const updating=Array.isArray(run.countStock)&&canSetStock(run);
   const groups=updating?stockGroups(run,report):null;
   if(updating&&run.source==='cloud'&&!confirm('Đang bật đối chiếu khi kiểm. Cập nhật '+groups.length+' số tồn cuối ghép được từ file mới cho cả nhóm?')){
-   status.textContent='Chưa thay báo cáo NXT.';return;
+   status.textContent='Chưa thay báo cáo tồn kho.';return;
   }
   if(run.source==='local')await commitLocalState({...run,localId:run.localId||crypto.randomUUID(),nxtReport:report,countStock:groups},run);
   else{
@@ -2290,7 +2303,7 @@ $('nxtImport').onclick=async()=>{
   renderStockControls();renderResults();renderStats();
   $('nxtFilter').value='all';$('nxtSearch').value='';
   renderNxtReview();
-  status.textContent='Đã nhập '+rows.length+' dòng tồn cuối.';
+  status.textContent='Đã nhập '+stockSummary(rows);
  }catch(e){if(state===run)status.textContent=e.message}
  finally{button.disabled=false}
 };
@@ -2390,14 +2403,16 @@ async function exportXlsx(){
  }
  let nxtSource;
  try{nxtSource=readNxt(run)}
- catch{return alert('Không đọc được báo cáo NXT đã lưu. Hãy nhập lại file NXT trước khi xuất Excel.')}
+ catch{return alert('Không đọc được báo cáo tồn kho đã lưu. Hãy nhập lại file TON KHO MAU trước khi xuất Excel.')}
  if(nxtSource){
+  const stock=nxtSource.rows[0]?.qCode!==undefined;
   const compared=compareNxt(nxtSource,{items},reportCounts).map(row=>({
-   'File NXT':nxtSource.name,'Mã thuốc':row.code.toUpperCase(),'Số lô':row.lot,
-   'Tên thuốc':drugNxtName(row),'Tồn cuối NXT':row.amount,'Thực kiểm':row.actual??'',
+   [stock?'File tồn kho':'File NXT']:nxtSource.name,...(stock?{'Mã Q':row.qCode}:{}),
+   'Mã thuốc':row.code.toUpperCase(),'Số lô':row.lot,
+   'Tên thuốc':drugNxtName(row),[stock?'Tồn cuối':'Tồn cuối NXT']:row.amount,'Thực kiểm':row.actual??'',
    'Chênh lệch':row.delta??'','Kết quả':row.reason
   }));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(compared),'Đối chiếu NXT');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(compared),stock?'Đối chiếu tồn kho':'Đối chiếu NXT');
  }
  const metadata=[{'Thông tin':'Mã đợt','Giá trị':exportSession||'Cục bộ'},
   {'Thông tin':'Trạng thái đợt','Giá trị':cloud?(closedAt?'ĐÃ CHỐT':'CHƯA CHỐT — BÁO CÁO TẠM'):'BẢN CỤC BỘ'},
@@ -2624,7 +2639,7 @@ async function createCloudRun(forGuestLink=false){
   $('cloudId').value=id;startCloudSync();
   setCountConnection('ready',state);
   resetGuestSharing();
-  $('cloudState').textContent='Đã tạo đợt '+id+' gồm '+state.items.length+' thuốc. Hãy mời thành viên.'+(nxtCopied?'':' Hãy nhập lại báo cáo NXT cho đợt chung.');
+  $('cloudState').textContent='Đã tạo đợt '+id+' gồm '+state.items.length+' thuốc. Hãy mời thành viên.'+(nxtCopied?'':' Hãy nhập lại báo cáo tồn kho cho đợt chung.');
   if(!forGuestLink)alert('Đã tạo đợt '+id+'. Bạn có thể tạo link kiểm kê.');
   return true;
  }catch(e){

@@ -7,7 +7,7 @@ const script=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map
 function slice(a,b){const i=script.indexOf(a),j=script.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,'Missing code section '+a);return script.slice(i,j)}
 const cloudWriteCode=slice('function countFromSnapshot(r){','async function cloudRequest(')+
  slice('async function cloudWrite(','async function fetchCloudRows(');
-function parser(){const code=slice('const num=v=>','const latest=i=>')+'\n'+slice('function normalize(s){','function importRows(rows){');const context={XLSX:{SSF:{parse_date_code:()=>({d:30,m:7,y:2027})}}};vm.createContext(context);vm.runInContext(code+'\nthis.exports={parseRows,sum,integer,countQuantity}',context);return context.exports}
+function parser(){const code=slice('const num=v=>','const latest=i=>')+'\n'+slice('function normalize(s){','function importRows(');const context={XLSX:{SSF:{parse_date_code:()=>({d:30,m:7,y:2027})}}};vm.createContext(context);vm.runInContext(code+'\nthis.exports={parseRows,sum,integer,countQuantity}',context);return context.exports}
 test('app and worker script syntax',()=>{assert.doesNotThrow(()=>new vm.Script(script));assert.doesNotThrow(()=>new vm.Script(worker))});
 test('hospital XLSX keeps separate lots, null stock and readable expiry',()=>{const a=parser().parseRows([{'Mã dược':'A','Tên thuốc':'Thuốc A','Số lô':'L1','Hạn dùng':46598,'Kệ':'A','ĐVT':'Viên'},{'Mã dược':'A','Tên thuốc':'Thuốc A','Số lô':'L2','Hạn dùng':46598,'Kệ':'A','ĐVT':'Viên'}]);assert.equal(a.length,2);assert.notEqual(a[0].id,a[1].id);assert.equal(a[0].stock,null);assert.equal(a[0].expiry,'30/07/2027')});
 test('3 boxes of 100 plus 5 loose units equals 305',()=>{const f=parser();assert.equal(f.sum({pack:[{factor:100},{factor:1}]},[3,5]),305);assert.equal(f.integer('abc'),0)});
@@ -143,7 +143,7 @@ test('actual hospital header with strength is recognized across sheets', async (
   const excelInput={files:[{name:'Dmkk t10.xlsx',arrayBuffer:async()=>new ArrayBuffer(1)}]};
   const elements={excel:excelInput,importBtn:{}};
   const ctx={
-    XLSX:{read:()=>workbook,utils:{sheet_to_json:sheet=>grids[sheet.index]}},
+    inventoryNxt:require("../nxt.js"),XLSX:{read:()=>workbook,utils:{sheet_to_json:sheet=>grids[sheet.index]}},
     $:id=>elements[id]||(elements[id]={}),
     normalize:s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' '),
     importRows:rows=>{imported=rows},
@@ -180,7 +180,7 @@ test('ordinary sheets with drug headers preserve the first row and separate sour
  let imported,alertMessage;
  const ctx={
   state:{source:'local'},$:id=>elements[id],alert:message=>{alertMessage=message},importRows:rows=>{imported=rows},
-  XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>{
+  inventoryNxt:require("../nxt.js"),XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>{
    const rows=records[sheet.name];
    if(options.header!==1)return rows;
    if(!rows.length)return [];
@@ -208,7 +208,7 @@ async function importSyntheticGrids(grids){
  const elements={excel:{files:[{name:'synthetic-count.xlsx',arrayBuffer:async()=>new ArrayBuffer(1)}]},importBtn:{}};
  let imported,alertMessage;
  const ctx={state:{source:'local'},$:id=>elements[id],alert:message=>{alertMessage=message},
-  importRows:rows=>{imported=rows},XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>
+  importRows:rows=>{imported=rows},inventoryNxt:require("../nxt.js"),XLSX:{read:()=>book,utils:{sheet_to_json:(sheet,options)=>
    options.header===1?grids[sheet.name]:[]}}};
  vm.createContext(ctx);
  vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
@@ -298,7 +298,7 @@ test('duplicate import warnings distinguish sheets but still flag repeated rows 
  vm.createContext(ctx);
  vm.runInContext(slice('function normalize(s){','function inferBlisterPack(')+
   slice('function packLabel(', 'function remapQuantities(')+
-  slice('function importRows(rows){',"$('importBtn').onclick="),ctx);
+  slice('function importRows(',"$('importBtn').onclick="),ctx);
  await ctx.importRows(rows);
  assert.equal(ctx.state.items.length,3);
  assert.match(prompts[0],/1 dòng trùng sheet/);
