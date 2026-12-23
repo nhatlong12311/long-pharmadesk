@@ -13,10 +13,58 @@ const inventoryNxt = (() => {
     return /^-?\d+(\.\d+)?$/.test(normalized)&&Number.isFinite(Number(normalized))?Number(normalized):null;
   }
 
+  function sheets(book,XLSX){
+    return book.SheetNames.map((name,index)=>({name,index,sheet:book.Sheets[name],
+      grid:XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:''})}));
+  }
+
+  // TON KHO MAU prints "STT" over Q and "Mã dược" over the name.
+  // Identify this layout before either generic importer interprets the headings.
+  function tonKho(sources){
+    const groups=new Map();
+    const classified=code=>globalThis.pharmaGroups && globalThis.pharmaGroups.name(code)!=='Khác';
+    let recognized=false;
+    for(const {name,index,grid} of sources){
+      const header=grid.findIndex(values=>{
+        const h=values.map(title);
+        return h[2]==='stt'&&h[3]==='ma duoc'&&h[4]==='dvt'&&
+          (h[8]==='xuat'||h[9]==='ton cuoi');
+      });
+      if(header<0)continue;
+      recognized=true;
+      if(title(grid[header][9])!=='ton cuoi')throw Error(name+' thiếu cột J (Tồn cuối).');
+      for(let i=header+1;i<grid.length;i++){
+        const row=grid[i], serial=quantity(row[0]);
+        if(!Number.isInteger(serial)||serial<1)continue; // titles, section totals and signatures
+        const code=key(row[1]),qCode=key(row[2]).toUpperCase(),amount=quantity(row[9]);
+        const unit=String(row[4]??'').trim(),label=String(row[3]??'').trim();
+        const at=name+', dòng '+(i+1);
+        if(!code||!unit||!label)throw Error(at+' thiếu mã dược, tên thuốc hoặc ĐVT.');
+        if(qCode&&!/^Q\d[\w.-]*$/.test(qCode))throw Error(at+' có mã Q không hợp lệ ở cột C.');
+        if(!Number.isSafeInteger(amount)||amount<0)throw Error(at+' có tồn cuối không hợp lệ ở cột J.');
+        const id=qCode?'q:'+qCode:'code:'+code;
+        const candidate={code,label,unit,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
+        if(!groups.has(id))groups.set(id,{...candidate,qCode,codes:[],lot:'',amount:0});
+        const group=groups.get(id);
+        if(title(group.unit)!==title(unit))throw Error(at+' khác ĐVT với dòng trước của '+(qCode||code)+'.');
+        // Keep the first code in a numbered group, otherwise the first in the report.
+        if(!classified(group.code)&&classified(code))Object.assign(group,candidate);
+        if(!group.codes.includes(code))group.codes.push(code);
+        group.amount+=amount;
+        if(!Number.isSafeInteger(group.amount))throw Error(at+' có tổng tồn cuối quá lớn.');
+      }
+    }
+    if(!recognized)return null;
+    if(!groups.size)throw Error('Báo cáo tồn kho không có dòng thuốc.');
+    return [...groups.values()];
+  }
+
   function read(book,XLSX){
+    const sources=sheets(book,XLSX),stock=tonKho(sources);
+    if(stock)return stock;
     const output=[];
-    for(const name of book.SheetNames){
-      const grid=XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',blankrows:false});
+    for(const source of sources){
+      const grid=source.grid.filter(row=>row.some(value=>key(value)));
       for(let index=0;index<Math.min(35,grid.length);index++){
         const row=grid[index].map(title);
         // The hospital export's printed column labels are shifted relative to its detail rows.
@@ -55,41 +103,66 @@ const inventoryNxt = (() => {
       }
     }
     if(output.length)return output;
-    throw Error('Không tìm thấy cột mã dược và số lượng tồn cuối trong file NXT.');
+    throw Error('Không tìm thấy mã dược và số lượng tồn cuối. Hãy chọn báo cáo TON KHO MAU.');
+  }
+
+  function itemQ(item){
+    const raw=item.raw;
+    const q=key(raw?.['Mã Q']??(raw?.['Mã thuốc']||raw?.STT||item.code));
+    return /^q\d[\w.-]*$/.test(q)?q.toUpperCase():'';
   }
 
   function compare(rows,items,counts){
-    const groups=new Map(), byCode=new Map();
+    const groups=new Map(), byCode=new Map(), byQ=new Map(), aliases=new Map();
     for(const item of items){
-      const code=key(item.code);
+      const code=key(item.code), q=itemQ(item);
       if(!byCode.has(code))byCode.set(code,[]);
       byCode.get(code).push(item);
+      if(q){
+        if(!byQ.has(q))byQ.set(q,[]);
+        byQ.get(q).push(item);
+      }
     }
     for(const row of rows){
-      const id=JSON.stringify([row.code,row.lot]);
+      const id=row.qCode?JSON.stringify(['Q',row.qCode]):JSON.stringify([row.code,row.lot]);
       if(!groups.has(id))groups.set(id,{...row,id,amount:0,units:new Set()});
       const group=groups.get(id);
       group.amount+=row.amount;
-      if(row.unit)group.units.add(row.unit);
+      if(row.unit)group.units.add(title(row.unit));
+      for(const code of row.codes??[]){
+        if(!aliases.has(code))aliases.set(code,new Set());
+        aliases.get(code).add(id);
+      }
     }
     const output=[];
     for(const group of groups.values()){
-      const matches=(byCode.get(group.code)??[]).filter(item=>!group.lot||key(item.lot)===group.lot);
+      // Q survives a change of representative. For pre-existing inventories
+      // without Q, each member code can contribute all its lots/shelves once.
+      let ambiguous=false;
+      const matches=group.codes?[...(byQ.get(group.qCode)??[])]:
+        (byCode.get(group.code)??[]).filter(item=>!group.lot||key(item.lot)===group.lot);
+      for(const code of new Set(group.codes)){
+        for(const item of byCode.get(code)??[]){
+          if(itemQ(item))continue;
+          if(aliases.get(code).size>1)ambiguous=true;
+          else matches.push(item);
+        }
+      }
       const overlap=group.lot?groups.has(JSON.stringify([group.code,''])):
         matches.some(item=>key(item.lot)&&groups.has(JSON.stringify([group.code,key(item.lot)])));
       const units=new Set(matches.map(item=>title(item.unit)).filter(Boolean));
       const unitMismatch=group.units.size>1||units.size>1||
         (group.units.size===1&&units.size===1&&![...group.units].every(unit=>units.has(unit)));
-      const ready=matches.length&&!overlap&&!unitMismatch&&matches.every(item=>Number.isFinite(counts[item.id]?.actual));
+      const ready=matches.length&&!ambiguous&&!overlap&&!unitMismatch&&matches.every(item=>Number.isFinite(counts[item.id]?.actual));
       const actual=ready?matches.reduce((total,item)=>total+counts[item.id].actual,0):null;
       const delta=actual===null?null:Number((actual-group.amount).toFixed(9));
-      const reason=overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':
+      const reason=ambiguous?'Mã dược thuộc nhiều mã Q':overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':
         unitMismatch?'Đơn vị tính khác nhau':!ready?'Chưa kiểm đủ':delta<0?'Thiếu':delta>0?'Thừa':'Khớp';
       output.push({...group,matches,actual,delta,reason});
     }
     return output;
   }
-  return {read,compare};
+  return {sheets,tonKho,read,compare};
 })();
 
 if(typeof module!=='undefined')module.exports=inventoryNxt;

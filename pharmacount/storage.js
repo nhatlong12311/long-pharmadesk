@@ -16,8 +16,11 @@ const inventoryStorage = (() => {
     if (!object(report) || typeof report.name !== 'string' || !Array.isArray(report.rows) ||
         report.rows.some(row => !object(row) || typeof row.code !== 'string' || !row.code.trim() ||
           typeof row.lot !== 'string' || !Number.isFinite(row.amount) ||
-          (row.unit != null && typeof row.unit !== 'string')))
-      throw fail('Bản sao lưu có báo cáo NXT không hợp lệ.', 'INVALID_BACKUP');
+          (row.unit != null && typeof row.unit !== 'string') ||
+          ((row.qCode !== undefined || row.codes !== undefined) &&
+            (typeof row.qCode !== 'string' || !Array.isArray(row.codes) || !row.codes.includes(row.code) ||
+             row.codes.some(code => typeof code !== 'string' || !code.trim())))))
+      throw fail('Bản sao lưu có báo cáo tồn kho không hợp lệ.', 'INVALID_BACKUP');
     return report;
   }
 
