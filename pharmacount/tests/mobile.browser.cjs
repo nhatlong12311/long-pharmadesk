@@ -945,7 +945,13 @@ test('account group plans load on a second phone and cannot leak through a share
   await groupRow(second,name).waitFor();
   await second.tap('#catClose');
   await second.tap('#accountButton');
-  await second.tap('#runSignOut');
+  // SIGNED_OUT closes the picker before disconnect() finishes. Wait for
+  // completion before observing dialogs from the next account's login.
+  await Promise.all([
+    second.waitForEvent('dialog',d=>d.type()==='alert' && d.message()==='Đã về chế độ cục bộ.'),
+    second.tap('#runSignOut')
+  ]);
+  await second.waitForFunction(()=>!document.getElementById('disconnect').disabled);
   await second.locator('#runManager').waitFor({state:'hidden'});
   await second.locator('#accountButton').filter({hasText:'Đăng nhập'}).waitFor();
   await openAccountGroups(second,owner);
