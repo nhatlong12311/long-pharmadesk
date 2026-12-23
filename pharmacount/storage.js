@@ -60,6 +60,10 @@ const inventoryStorage = (() => {
         }
       }
     }
+    if (data.groupPlan != null) {
+      try { globalThis.inventoryGroupPlan.validate(data.groupPlan); }
+      catch { throw fail('Bản sao lưu có phân nhóm không hợp lệ.', 'INVALID_BACKUP'); }
+    }
     validateNxt(data.nxtReport);
     return data;
   }

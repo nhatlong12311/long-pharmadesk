@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=51"></head><body>
+<link rel="stylesheet" href="theme.css?v=52"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -25,6 +25,7 @@
   <section class="workspace-card" aria-labelledby="drugCatalogCardTitle">
     <div class="workspace-card-heading"><h2 id="drugCatalogCardTitle">Danh mục thuốc</h2><span class="workspace-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
     <button id="sidebarDrugCatalog" class="workspace-import" type="button" aria-controls="packExcel" aria-describedby="workspaceDrugCatalogFile">Ghép file bổ sung</button>
+    <button id="sidebarManageCatalog" class="workspace-import" type="button" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
     <p id="workspaceDrugCatalogFile" class="workspace-file">Đang tải danh mục chung…</p>
   </section>
   <section class="workspace-card workspace-overview" aria-labelledby="workspaceSummaryTitle">
@@ -41,6 +42,7 @@
   <div class="dashboard-grid">
     <div class="dashboard-center">
       <button type="button" class="secondary" id="manageRuns" aria-haspopup="dialog" aria-controls="runManager">Quản lý đợt kiểm kê</button>
+      <button type="button" class="secondary" id="manageCatalog" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
       <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
     <div class="overview-metric"><span>Tổng</span><b id="sAll">0</b><small id="sShelfNote">0 nhóm</small><div id="metricAll" hidden></div></div>
     <div class="overview-metric"><span>Đã kiểm</span><b id="sDone">0</b><small id="sDoneNote">0% danh mục</small><div id="metricDone" hidden></div></div>
@@ -218,6 +220,7 @@
   </div>
   <div class="run-tools" id="runTools">
     <button id="runCatalog" type="button" class="secondary">Nhập danh mục</button>
+    <button id="runManageCatalog" type="button" class="secondary" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
     <button id="runSettings" type="button" class="secondary">Thiết lập đợt</button>
   </div>
   <p id="runMessage" role="status"></p>
@@ -232,6 +235,40 @@
   <div id="runList"></div>
   <button id="retryRuns" type="button" class="secondary" hidden>Thử lại</button>
   <button id="allRuns" type="button" class="secondary" hidden>Quản lý đợt</button>
+</dialog>
+<dialog id="catalogManager" aria-labelledby="catTitle">
+ <div class="cm-heading"><h2 id="catTitle">Quản lý danh mục</h2><button id="catClose" type="button" class="secondary">Đóng</button></div>
+ <p id="catInfo" class="cm-info"></p>
+ <div id="catBrowse">
+  <div class="cm-bar">
+   <div class="cm-toggle" role="group" aria-label="Nội dung danh mục"><button id="catMedicines" type="button">Thuốc</button><button id="catGroups" type="button">Nhóm</button></div>
+   <button id="catAddDrug" type="button">+ Thêm thuốc</button>
+   <button id="catAddGroup" type="button" hidden>+ Thêm nhóm</button>
+  </div>
+  <div id="catFilters">
+   <input type="search" id="catSearch" placeholder="Tìm tên hoặc mã dược" aria-label="Tìm tên hoặc mã dược" autocomplete="off">
+   <select id="catScope" aria-label="Phạm vi danh mục"><option value="run">Đợt này</option><option value="all">Tất cả mã</option><option value="edited">Đã chỉnh nhóm</option></select>
+   <select id="catFilter" aria-label="Lọc nhóm trong danh mục"></select>
+  </div>
+  <div class="cm-paging"><span id="catTotal"></span><div><button id="catPrev" type="button" class="secondary" aria-label="Trang trước">‹</button><button id="catNext" type="button" class="secondary" aria-label="Trang sau">›</button></div></div>
+  <div id="catList"></div>
+ </div>
+ <form id="catForm" hidden>
+  <h3 id="catFormTitle"></h3>
+  <p id="catContext"></p>
+  <fieldset id="catInputs" hidden>
+   <label>Mã dược<input id="catCode" maxlength="100" autocomplete="off" required></label>
+   <label>Tên thuốc<input id="catName" maxlength="1200" required></label>
+   <label>Đơn vị tính<input id="catUnit" maxlength="48" required></label>
+   <label>Hàm lượng<input id="catStrength" maxlength="1000"></label>
+   <label>Tồn máy<input id="catStock" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" placeholder="Trống nếu chưa rõ"></label>
+  </fieldset>
+  <label id="catSelectLabel">Phân nhóm<select id="catGroup" required></select></label>
+  <label id="catNameLabel">Tên nhóm<input id="catGroupName" maxlength="80" required autocomplete="off"></label>
+  <button id="catReset" type="button" class="secondary" hidden>Khôi phục nhóm mặc định theo mã</button>
+  <div class="cm-actions"><button id="catCancel" type="button" class="secondary">Hủy</button><button id="catSave" type="submit">Lưu</button></div>
+ </form>
+ <p id="catStatus" role="status" aria-live="polite"></p>
 </dialog>
 <dialog id="nxtPicker" class="card" aria-labelledby="nxtPickerTitle" aria-describedby="nxtPickerHint">
  <div class="row space"><h2 id="nxtPickerTitle">Chọn lô và kệ</h2><form method="dialog"><button class="secondary">Đóng</button></form></div>
@@ -251,10 +288,12 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js?v=5"></script>
 <script src="groups.js?v=2"></script>
+<script src="group-plan.js?v=1"></script>
+<script src="catalog-manager.js?v=1"></script>
 <script src="dashboard.js?v=7"></script>
-<script src="storage.js?v=4"></script>
+<script src="storage.js?v=5"></script>
 <script src="calculator.js?v=2"></script>
-<script src="catalog.js?v=1"></script>
+<script src="catalog.js?v=2"></script>
 <script src="catalog-data.js?v=1"></script>
 <script>
 (()=>{'use strict';
@@ -262,7 +301,7 @@ const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const guestToken=new URLSearchParams(location.search).get('guest');
 let guestDisplayName='',guestLinkBusy=false;
-const newData=()=>({name:'Kiểm kê kho Dược',items:[],counts:{},sessionId:null,source:'local',localId:crypto.randomUUID(),ownerId:null,closedAt:null});
+const newData=()=>({name:'Kiểm kê kho Dược',items:[],counts:{},sessionId:null,source:'local',localId:crypto.randomUUID(),ownerId:null,closedAt:null,groupPlan:state?.groupPlan});
 let storedStateText=null,cachedSessionId=null,state;
 try{
  if(guestToken===null)storedStateText=localStorage.getItem(KEY);
@@ -282,7 +321,7 @@ let countConnection={run:null,phase:'idle',at:null};
 let selected=0, draft={}, draftVersion=null, revealed=false, client=null,user=null,lock=false, joiningCloud=false, cloudChannel=null, cloudRefreshTimer=null, cloudRefreshInFlight=null, pendingCountOperation=null, packIssues=[];
 async function persistState(run=state){
  if(guestToken!==null)return;
- const persisted=run.source==='cloud'?{name:run.name,items:[],counts:{},sessionId:run.sessionId,source:'cloud',ownerId:run.ownerId||null,closedAt:run.closedAt||null}:run;
+ const persisted=run.source==='cloud'?{name:run.name,items:[],counts:{},sessionId:run.sessionId,source:'cloud',ownerId:run.ownerId||null,closedAt:run.closedAt||null,groupPlan:run.groupPlan}:run;
  await localPersistence.commit(persisted,{isCurrent:()=>state===run});
 }
 async function commitLocalState(candidate,run=state){
@@ -390,6 +429,7 @@ function show(id,navigate=false){
  document.body.classList.toggle('count-screen',id==='count');
  if(id!=='count'&&$('editor').open)$('editor').close();
  if($('nxtPicker').open)$('nxtPicker').close();
+ if($('catalogManager')?.open)$('catalogManager').close();
  for(const key of ['dashboardTools','dashboardProgress','overviewMetrics'])$(key).classList.toggle('hidden',!overview);
  if(id==='count')renderCount();
  if(id==='review')renderReview();
@@ -488,7 +528,7 @@ function renderShelfChart(groups){
   button.style.setProperty('--area-row',Math.floor(position/2)+1);
   button.classList.toggle('area-complete',group.done===group.total);
   button.setAttribute('aria-label',group.name+' · '+group.done+'/'+group.total+' dòng đã kiểm. Mở kiểm đếm nhóm này.');
-  const [number,title]=group.name.split(' · ');
+  const [number,...rest]=group.name.split(' · '),title=rest.join(' · ');
   const label=globalThis.pharmaGroups&&title?'<small>'+safe(number)+'</small> '+safe(title):safe(group.name);
   button.innerHTML='<span class="area-name">'+label+'</span><span class="area-kicker">Đã kiểm</span><strong>'+group.percent+'<small>%</small></strong><span class="area-count">'+dashboardNumber(group.done)+'/'+dashboardNumber(group.total)+'</span>';
   button.onclick=()=>{
@@ -824,11 +864,20 @@ function importRows(rows,report=null){
  const has=aliases=>headers.some(h=>aliases.some(a=>normalize(h)===normalize(a)||normalize(h).includes(normalize(a))));
  if(!has(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên'])&&!has(['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']))throw Error('Không nhận diện được cột tên/mã thuốc. Hãy kiểm tra hàng tiêu đề.');
  const shared=globalThis.pharmaCatalog;
- let matched=0;
+ const plan=state.groupPlan&&globalThis.inventoryGroupPlan?.create(state.groupPlan,[]);
+ let matched=0,adjusted=0,assigned=0;
  const items=parseRows(rows).map(row=>{
   const item=inventoryStorage.recallPack(localStorage,row);
   const prepared=shared?.prepare(item)??item;
   if(prepared!==item)matched++;
+  if(plan){
+   const group=plan.group(prepared);
+   if(group!==globalThis.pharmaGroups.forItem(prepared)){
+    adjusted++;
+    return {...prepared,inventoryGroup:group,raw:{...prepared.raw,'Phân nhóm':group}};
+   }
+  }
+  if(prepared.inventoryGroup)assigned++;
   return prepared;
  });
  if(!items.length)throw Error('Không tìm thấy dữ liệu thuốc. Kiểm tra hàng tiêu đề Excel.');
@@ -842,8 +891,7 @@ function importRows(rows,report=null){
   ids.add(identity);
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
- const assigned=items.filter(item=>item.inventoryGroup).length;
- const summary=(report?stockSummary(report.rows)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
+ const summary=(report?stockSummary(report.rows)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm trên máy cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+(report?drugTitle(x):x.name),x.raw?.['Mã Q'],x.code,x.lot&&'Lô '+x.lot,
@@ -2442,7 +2490,7 @@ $('restore').onchange=async e=>{
   if(state!==run||lock||joiningCloud)return;
   if(!confirm('Phục hồi sẽ thay thế dữ liệu cục bộ hiện tại?'))return;
   const next={...newData(),name:typeof data.name==='string'&&data.name.trim()?data.name:newData().name,
-   items:data.items,counts:data.counts,nxtReport:data.nxtReport??null};
+   groupPlan:data.groupPlan??run.groupPlan,items:data.items,counts:data.counts,nxtReport:data.nxtReport??null};
   upgradeLocalBlisters(next);
   await commitLocalState(next,run);
   selected=0;renderStats();renderCount();show('dashboard');
@@ -2706,7 +2754,7 @@ async function joinCloudById(id,automatic=false,stillRequested=()=>true){
   const counts=Object.create(null);
   for(const r of records)counts[r.item_id]=countFromSnapshot(r);
   stopCloudSync();
-  state={name:verified.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:verified.data.owner_id,countStock:verified.data.count_stock??null,packEditing:'pack_revision' in verified.data,packRevision:verified.data.pack_revision,closedAt:verified.data.closed_at};
+  state={groupPlan:previousRun.groupPlan,name:verified.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:verified.data.owner_id,countStock:verified.data.count_stock??null,packEditing:'pack_revision' in verified.data,packRevision:verified.data.pack_revision,closedAt:verified.data.closed_at};
   selected=0;save();renderCount();show('count');startCloudSync();showFinalizeControls();
   setCountConnection('ready',state);
   if(createCloudRun.pendingOperation?.id===id)createCloudRun.pendingOperation=null;
@@ -3134,6 +3182,29 @@ if(guestToken!==null){
    if(failedLogin)$('ownerLoginFeedback').textContent='Liên kết đăng nhập đã hết hạn hoặc không hợp lệ. Hãy yêu cầu liên kết mới.';
   }
  }).catch(e=>{$('authState').textContent='Không kết nối được: '+e.message});
+}
+if(guestToken===null&&globalThis.inventoryCatalogManager){
+ const open=globalThis.inventoryCatalogManager.mount({
+  current:()=>state,display:pickerDrug,
+  async save(run,change){
+   if(state!==run||run.source!=='local'||run.closedAt||user?.is_anonymous)
+    throw Error('Chỉ chỉnh danh mục của đợt cục bộ đang mở.');
+   if(lock||joiningCloud||stockWrite||savingDraft!==null||recoveredDraft||(countDraftEdited&&!draftConfirmed))
+    throw Error('Hãy hoàn tất thao tác hoặc bản nhập đang giữ trước khi sửa danh mục.');
+   const keep=run.items[selected]?.id;
+   const candidate=globalThis.inventoryCatalogManager.apply(run,change);
+   if(Array.isArray(run.countStock)&&candidate.items.length!==run.items.length)
+    candidate.countStock=stockGroups(candidate,readNxt(run));
+   await commitLocalState(candidate,run);
+   selected=Math.max(0,state.items.findIndex(item=>item.id===keep));
+   renderStats();renderCount();renderReview();
+  }
+ });
+ $('manageCatalog').onclick=$('sidebarManageCatalog').onclick=$('runManageCatalog').onclick=()=>{
+  if(user?.is_anonymous)return;
+  if(manager.open)manager.close();
+  open();
+ };
 }
 upgradeLocalBlisters(state);
 if(state.source==='local'&&guestToken===null){

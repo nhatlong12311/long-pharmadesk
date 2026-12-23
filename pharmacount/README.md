@@ -22,6 +22,16 @@ PharmaCount cộng **Tồn cuối ở cột J** cho các dòng có cùng **tên 
 
 Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cột B. Ứng dụng chọn mã đầu tiên thuộc nhóm 1–5 theo bảng phân nhóm. Nếu tất cả đều thuộc **Khác**, ứng dụng lấy mã đầu tiên trong báo cáo. Tên hiển thị, hàm lượng và quy cách vẫn được tra theo mã dược và đơn vị tính. Khi không tra được tên, ứng dụng dùng tên ở cột D.
 
+## Quản lý danh mục và phân nhóm
+
+Mở **Tổng quan → Quản lý danh mục** trên điện thoại hoặc máy tính. Trước khi tạo đợt chung, chủ đợt có thể chỉnh danh mục cục bộ rồi chia sẻ danh sách đã phân nhóm với cả đội.
+
+- **Thuốc** cho phép tìm theo tên hoặc mã, lọc theo nhóm và chuyển giữa **Đợt này**, **Tất cả mã** và **Đã chỉnh nhóm**. Chọn **Đổi nhóm** để áp dụng cho các lô và kệ cùng mã. Chọn **Khôi phục nhóm mặc định theo mã** để bỏ phân nhóm đã đặt cho mã đó.
+- Chọn **Thêm thuốc** để nhập một mã mới hoặc chọn **Thêm vào đợt** từ danh mục chung. Nếu chưa biết tồn máy, để trống. Chỉ xóa được dòng chưa kiểm. Việc thêm hoặc xóa dòng chỉ áp dụng cho đợt hiện tại và giữ nguyên báo cáo tồn kho gốc.
+- Trong **Nhóm**, chọn **Thêm nhóm**, **Đổi tên**, **Xem thuốc** hoặc **Xóa**. Xóa một nhóm chuyển các thuốc của nhóm đó sang **Khác** và giữ nguyên kết quả. **Khác** luôn được giữ làm nhóm mặc định.
+- Trình duyệt lưu phân nhóm cho những lần nhập TON KHO MAU tiếp theo. Nếu nhập danh mục có sẵn cột **Phân nhóm**, giá trị ghi rõ trên từng dòng vẫn được ưu tiên. Sao lưu JSON bao gồm cả thiết lập nhóm để phục hồi trên máy khác.
+- Với đợt chung đã tạo, danh mục chỉ cho xem. Mọi người dùng các nhóm của đợt đó. Chỉnh sửa cục bộ không thay đổi dữ liệu chung đã lưu.
+
 ## Dùng danh mục thuốc chung
 
 Với tệp danh mục kiểm kê thông thường, mỗi dòng giữ thông tin sheet nguồn và kệ. PharmaCount tự tra thông tin theo mã dược và đối chiếu đơn vị tính. Số lô, hạn dùng, vị trí và tồn kho vẫn lấy từ từng dòng kiểm kê.
