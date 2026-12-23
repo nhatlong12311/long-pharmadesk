@@ -11,15 +11,24 @@ const inventoryStorage = (() => {
   const total = (pack, values) => Number(pack.reduce((amount, unit, index) =>
     amount + BigInt(unit.factor) * BigInt(values[index]), 0n));
 
+  function validStockGroup(row) {
+    const byName = row.sourceCount !== undefined;
+    if (!byName && row.qCode === undefined && row.codes === undefined) return true;
+    if (!Array.isArray(row.codes) || !row.codes.includes(row.code) ||
+        row.codes.some(code => typeof code !== 'string' || !code.trim())) return false;
+    if (!byName) return typeof row.qCode === 'string';
+    return row.qCode === undefined && Number.isSafeInteger(row.sourceCount) &&
+      row.sourceCount >= row.codes.length && typeof row.label === 'string' && !!row.label.trim() &&
+      typeof row.unit === 'string' && !!row.unit.trim();
+  }
+
   function validateNxt(report) {
     if (report == null) return null;
     if (!object(report) || typeof report.name !== 'string' || !Array.isArray(report.rows) ||
         report.rows.some(row => !object(row) || typeof row.code !== 'string' || !row.code.trim() ||
           typeof row.lot !== 'string' || !Number.isFinite(row.amount) ||
           (row.unit != null && typeof row.unit !== 'string') ||
-          ((row.qCode !== undefined || row.codes !== undefined) &&
-            (typeof row.qCode !== 'string' || !Array.isArray(row.codes) || !row.codes.includes(row.code) ||
-             row.codes.some(code => typeof code !== 'string' || !code.trim())))))
+          !validStockGroup(row)))
       throw fail('Bản sao lưu có báo cáo tồn kho không hợp lệ.', 'INVALID_BACKUP');
     return report;
   }

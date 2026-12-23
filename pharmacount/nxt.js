@@ -18,7 +18,12 @@ const inventoryNxt = (() => {
       grid:XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:''})}));
   }
 
-  // TON KHO MAU prints "STT" over Q and "Mã dược" over the name.
+  // Keep accents, punctuation, doses and country as printed in D. The looser
+  // header/search normalizer would also remove decimal separators and %.
+  const exact=value=>String(value??'').normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+  const stockId=(label,unit)=>JSON.stringify(['name',exact(label),exact(unit)]);
+
+  // TON KHO MAU prints "Mã dược" over the name in column D.
   // Identify this layout before either generic importer interprets the headings.
   function tonKho(sources){
     const groups=new Map();
@@ -36,20 +41,19 @@ const inventoryNxt = (() => {
       for(let i=header+1;i<grid.length;i++){
         const row=grid[i], serial=quantity(row[0]);
         if(!Number.isInteger(serial)||serial<1)continue; // titles, section totals and signatures
-        const code=key(row[1]),qCode=key(row[2]).toUpperCase(),amount=quantity(row[9]);
+        const code=key(row[1]),amount=quantity(row[9]);
         const unit=String(row[4]??'').trim(),label=String(row[3]??'').trim();
         const at=name+', dòng '+(i+1);
         if(!code||!unit||!label)throw Error(at+' thiếu mã dược, tên thuốc hoặc ĐVT.');
-        if(qCode&&!/^Q\d[\w.-]*$/.test(qCode))throw Error(at+' có mã Q không hợp lệ ở cột C.');
         if(!Number.isSafeInteger(amount)||amount<0)throw Error(at+' có tồn cuối không hợp lệ ở cột J.');
-        const id=qCode?'q:'+qCode:'code:'+code;
+        const id=stockId(label,unit);
         const candidate={code,label,unit,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
-        if(!groups.has(id))groups.set(id,{...candidate,qCode,codes:[],lot:'',amount:0});
+        if(!groups.has(id))groups.set(id,{...candidate,codes:[],lot:'',amount:0,sourceCount:0});
         const group=groups.get(id);
-        if(title(group.unit)!==title(unit))throw Error(at+' khác ĐVT với dòng trước của '+(qCode||code)+'.');
         // Keep the first code in a numbered group, otherwise the first in the report.
         if(!classified(group.code)&&classified(code))Object.assign(group,candidate);
         if(!group.codes.includes(code))group.codes.push(code);
+        group.sourceCount++;
         group.amount+=amount;
         if(!Number.isSafeInteger(group.amount))throw Error(at+' có tổng tồn cuối quá lớn.');
       }
@@ -106,6 +110,7 @@ const inventoryNxt = (() => {
     throw Error('Không tìm thấy mã dược và số lượng tồn cuối. Hãy chọn báo cáo TON KHO MAU.');
   }
 
+  // Only used to reopen reports saved before grouping switched to names.
   function itemQ(item){
     const raw=item.raw;
     const q=key(raw?.['Mã Q']??(raw?.['Mã thuốc']||raw?.STT||item.code));
@@ -114,17 +119,10 @@ const inventoryNxt = (() => {
 
   function compare(rows,items,counts){
     const groups=new Map(), byCode=new Map(), byQ=new Map(), aliases=new Map();
-    for(const item of items){
-      const code=key(item.code), q=itemQ(item);
-      if(!byCode.has(code))byCode.set(code,[]);
-      byCode.get(code).push(item);
-      if(q){
-        if(!byQ.has(q))byQ.set(q,[]);
-        byQ.get(q).push(item);
-      }
-    }
+    const byName=rows[0]?.sourceCount!==undefined;
     for(const row of rows){
-      const id=row.qCode?JSON.stringify(['Q',row.qCode]):JSON.stringify([row.code,row.lot]);
+      const id=byName?stockId(row.label,row.unit):
+        row.qCode?JSON.stringify(['Q',row.qCode]):JSON.stringify([row.code,row.lot]);
       if(!groups.has(id))groups.set(id,{...row,id,amount:0,units:new Set()});
       const group=groups.get(id);
       group.amount+=row.amount;
@@ -134,16 +132,38 @@ const inventoryNxt = (() => {
         aliases.get(code).add(id);
       }
     }
+    const names=new Map();
+    for(const item of items){
+      const code=key(item.code);
+      if(byName){
+        // The original name remains stable even when the catalogue display name
+        // or representative changes. Legacy lists can still match a member code.
+        const source=item.raw?.['Tên theo báo cáo'];
+        const id=stockId(source||item.name,item.unit);
+        if(groups.has(id)){
+          if(!names.has(id))names.set(id,[]);
+          names.get(id).push(item);
+          continue;
+        }
+        if(source)continue;
+      }else{
+        const q=itemQ(item);
+        if(q){
+          if(!byQ.has(q))byQ.set(q,[]);
+          byQ.get(q).push(item);
+        }
+      }
+      if(!byCode.has(code))byCode.set(code,[]);
+      byCode.get(code).push(item);
+    }
     const output=[];
     for(const group of groups.values()){
-      // Q survives a change of representative. For pre-existing inventories
-      // without Q, each member code can contribute all its lots/shelves once.
       let ambiguous=false;
-      const matches=group.codes?[...(byQ.get(group.qCode)??[])]:
+      const matches=byName?(names.get(group.id)??[]):group.codes?[...(byQ.get(group.qCode)??[])]:
         (byCode.get(group.code)??[]).filter(item=>!group.lot||key(item.lot)===group.lot);
       for(const code of new Set(group.codes)){
         for(const item of byCode.get(code)??[]){
-          if(itemQ(item))continue;
+          if(!byName&&itemQ(item))continue;
           if(aliases.get(code).size>1)ambiguous=true;
           else matches.push(item);
         }
@@ -156,7 +176,8 @@ const inventoryNxt = (() => {
       const ready=matches.length&&!ambiguous&&!overlap&&!unitMismatch&&matches.every(item=>Number.isFinite(counts[item.id]?.actual));
       const actual=ready?matches.reduce((total,item)=>total+counts[item.id].actual,0):null;
       const delta=actual===null?null:Number((actual-group.amount).toFixed(9));
-      const reason=ambiguous?'Mã dược thuộc nhiều mã Q':overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':
+      const reason=ambiguous?(byName?'Mã dược thuộc nhiều tên hoặc đơn vị':'Mã dược thuộc nhiều mã Q'):
+        overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':
         unitMismatch?'Đơn vị tính khác nhau':!ready?'Chưa kiểm đủ':delta<0?'Thiếu':delta>0?'Thừa':'Khớp';
       output.push({...group,matches,actual,delta,reason});
     }
