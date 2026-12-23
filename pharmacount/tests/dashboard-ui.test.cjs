@@ -110,6 +110,25 @@ test('workspace latest save uses the audit person when a team snapshot has the s
   assert.equal(context.$('workspaceSavedDrug').textContent, 'Shared drug');
 });
 
+test('the total stock list sorts display names across groups and numeric strengths without moving stored counts', () => {
+  const rows = [['Z','Zeta','1 mg','B'],['V','Alfa','25 mg','A'],['X','Alfa','5 mg','B'],
+    ['T','Đỏ','1 mg','B'],['R','Dược','1 mg','A']].map(([code,name,strength,group])=>({
+      ...item(code,group),name,strength,raw:{'Tên theo báo cáo':'Tên gốc '+code}
+    }));
+  const context = view(rows,{X:{actual:2}});
+  const visible=()=>Array.from(context.visibleItemIndices,index=>rows[index].code);
+  context.renderResults();
+  assert.deepEqual(visible(),['X','V','R','T','Z']);
+  assert.deepEqual(rows.map(row=>row.code),['Z','V','X','T','R']);
+  context.$('groupFilter').value='B';
+  context.renderResults();
+  assert.deepEqual(visible(),['X','T','Z']);
+  context.$('statusFilter').value='done';
+  context.renderResults();
+  assert.deepEqual(visible(),['X']);
+  assert.match(context.$('results').innerHTML,/data-i="2"/);
+});
+
 test('the picker separates name and unit from strength, maker, lot and expiry', () => {
   const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01', strength: '500 mg',
     ingredient: 'Dược chất', manufacturer: 'Hãng thử', expiry: '12/2028'};

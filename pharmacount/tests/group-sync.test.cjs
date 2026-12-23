@@ -112,5 +112,19 @@ test('local item projection keeps explicit file groups, count keys and source na
   assert.equal(next[0].id,'r1');
   assert.equal(next[0].raw['Tên theo báo cáo'],'Mẫu, 5 mg');
   assert.equal(next[1],explicit);
-  assert.equal(globalThis.pharmaGroups.forItem(project(next,null,false)[0]),'Nhóm 1 · Kháng sinh');
+  assert.equal(globalThis.pharmaGroups.forItem(project(next,null,false)[0]),'Kháng sinh 1.3');
+});
+
+test('reading an old account plan keeps the revision stable until a user edits it',async()=>{
+  const server=service();
+  server.revision=7;
+  server.plan={builtin:[...globalThis.pharmaGroups.legacy],custom:['Kệ B'],assignments:[['A','Kệ B']]};
+  const sync=await device(server);
+  const model=plans.create(sync.planFor({}));
+  assert.equal(model.info('MICHRT203'),'Kháng sinh 1.3');
+  assert.equal(server.writes,0);
+  await sync.save(sync.session(),model.edit({type:'rename',from:'Kệ B',name:'Quầy'}).plan);
+  assert.equal(server.revision,8);
+  assert.equal(server.plan.builtin.length,11);
+  assert.equal(plans.create((await device(server)).planFor({})).info('A'),'Quầy');
 });

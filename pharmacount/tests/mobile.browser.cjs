@@ -784,7 +784,7 @@ test('one group filter beside status works across shelves on a small phone',asyn
   await p.tap('[data-tab=export]');
   await p.setInputFiles('#restore',{name:'groups.json',mimeType:'application/json',
     buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
-  const group='Nhóm 1 · Kháng sinh';
+  const group='Kháng sinh 1.3';
   await p.tap('.area-orb[data-group="'+group+'"]');
   await p.tap('#results [data-i="0"]');
   await p.locator('#editor[open]').waitFor();
@@ -796,7 +796,7 @@ test('one group filter beside status works across shelves on a small phone',asyn
   assert.equal(await p.locator('#shelfFilter').count(),0);
   const [search,groups,status]=await Promise.all(['#quickSearch','#groupFilter','#statusFilter'].map(s=>p.locator(s).boundingBox()));
   assert.ok(search.y+search.height<=groups.y && groups.y===status.y && groups.x+groups.width<=status.x);
-  assert.equal(await p.locator('#groupFilter option:checked').textContent(),'1. Kháng sinh');
+  assert.equal(await p.locator('#groupFilter option:checked').textContent(),'Kháng sinh 1.3');
   await p.selectOption('#statusFilter','done');
   assert.equal(await p.locator('#results .item').count(),0);
   await p.selectOption('#statusFilter','pending');

@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 require('../groups.js');
 const api = require('../group-plan.js');
 const {create, validate} = api;
-const {labels, forItem} = globalThis.pharmaGroups;
-const [antibiotics, digestion, cardiac] = labels;
+const {labels, legacy, forItem} = globalThis.pharmaGroups;
+const antibiotics = labels[2], digestion = labels[4], cardiac = labels[6];
 const reload = state => create(JSON.parse(JSON.stringify(state.plan)), state.items);
 
 test('uses the existing groups for codes and explicit file groups, including prior raw rows', () => {
@@ -16,9 +16,43 @@ test('uses the existing groups for codes and explicit file groups, including pri
   assert.deepEqual(model.labels, [...labels.slice(0, -1), 'Tủ 2', 'Tủ 10', 'Khác']);
   assert.equal(model.info('  michrt203 '), antibiotics);
   assert.equal(model.info('unknown'), 'Khác');
-  assert.equal(model.group({code:'MICHRT203', inventoryGroup:'2.1'}), digestion);
+  assert.equal(model.group({code:'MICHRT203', inventoryGroup:'2.1'}), 'Tiêu hóa 2.1');
   assert.equal(model.group({code:'MICHRT203', raw:{'Phân nhóm':'Khác'}}), 'Khác');
   assert.equal(model.group({code:'MICHRT203', inventoryGroup:'#N/A'}), antibiotics);
+});
+
+test('five-slot backups split unchanged families without losing explicit assignments or existing rows', () => {
+  const old = {builtin:[...legacy], custom:['Kệ A'], assignments:[['A',legacy[0]],['B','Kệ A'],['C','Khác']]};
+  const before = structuredClone(old);
+  assert.equal(validate(old), old);
+  const model = create(old);
+  assert.equal(model.info('DIMGT241'), 'Kháng sinh 1.1');
+  assert.equal(model.info('MICHRT203'), antibiotics);
+  assert.equal(model.group({code:'MICHRT203',raw:{'Phân nhóm':legacy[0]}}), legacy[0]);
+  const state = model.edit({type:'add',name:'Tủ D'});
+  assert.deepEqual(state.plan.builtin, labels.slice(0,-1));
+  assert.deepEqual(state.plan.assignments, old.assignments);
+  assert.equal(reload(state).info('A'), legacy[0]);
+  assert.equal(reload(state).info('B'), 'Kệ A');
+  assert.equal(reload(state).info('C'), 'Khác');
+  assert.deepEqual(old, before);
+});
+
+test('retired and renamed families span all their new slots and remain editable as one group', () => {
+  const old = {builtin:['Tủ A',null,legacy[2],legacy[3],'Kho lạnh'], custom:[], assignments:[['X','Tủ A']]};
+  const model = create(old);
+  assert.equal(model.labels.filter(name=>name==='Tủ A').length, 1);
+  for (const code of ['STREST207','DUPHAT215','ELPEST201']) assert.equal(model.info(code), 'Khác');
+  assert.equal(model.info('HUTHAT213'), 'Kho lạnh');
+  assert.equal(model.info('NUCATT215'), legacy[3]);
+  const renamed = model.edit({type:'rename',from:'Tủ A',name:'Tủ 1'});
+  const removed = reload(renamed).edit({type:'remove',from:'Tủ 1'});
+  for (const code of ['DIMGT241','A.AMIT201','MICHRT203','X']) {
+    assert.equal(model.info(code),'Tủ A');
+    assert.equal(reload(renamed).info(code),'Tủ 1');
+    assert.equal(reload(removed).info(code),'Khác');
+  }
+  assert.equal(reload(removed).info('KACLOT215'), cardiac);
 });
 
 test('assign and reset change all lots of one code, preserve unrelated fields and never mutate old data', () => {
@@ -52,7 +86,7 @@ test('assign and reset change all lots of one code, preserve unrelated fields an
 });
 
 test('renaming and retiring a builtin affects existing rows, assigned codes and later imports', () => {
-  const rows = [{code:'MICHRT203'}, {code:'B', inventoryGroup:'1.1'}, {code:'DUPHAT215'}];
+  const rows = [{code:'MICHRT203'}, {code:'B', inventoryGroup:'1.3'}, {code:'DUPHAT215'}];
   let state = create(null, rows).edit({type:'assign', code:'DUPHAT215', name:antibiotics});
   state = reload(state).edit({type:'rename', from:antibiotics, name:'Tủ xanh'});
   assert.deepEqual(state.items.map(forItem), ['Tủ xanh', 'Tủ xanh', 'Tủ xanh']);
@@ -64,6 +98,7 @@ test('renaming and retiring a builtin affects existing rows, assigned codes and 
   const next = create(state.plan, [{code:'MICHRT203'}]);
   assert.ok(!next.labels.includes('Tủ xanh') && !next.labels.includes(antibiotics));
   assert.equal(next.info('VAEC T201'), 'Khác');
+  assert.equal(next.info('DIMGT241'), 'Kháng sinh 1.1');
   assert.equal(next.info('DUPHAT215'), 'Khác');
   assert.equal(reload(next.edit({type:'reset', code:'DUPHAT215'})).info('DUPHAT215'), digestion);
   assert.equal(globalThis.pharmaGroups.name('MICHRT203'), antibiotics);

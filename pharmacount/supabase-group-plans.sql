@@ -60,7 +60,7 @@ begin
     raise exception 'Invalid group plan or revision' using errcode = '22023';
   end if;
   -- A retired builtin is null. Each assignment is a [drug code, group] pair.
-  if jsonb_array_length(p_plan->'builtin') <> 5
+  if jsonb_array_length(p_plan->'builtin') not in (5,11)
      or exists (select from jsonb_array_elements(p_plan->'builtin') b
                 where jsonb_typeof(b) not in ('string','null'))
      or exists (select from jsonb_array_elements(p_plan->'custom') c

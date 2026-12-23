@@ -1,19 +1,20 @@
 'use strict';
 
-// Small, versioned representation for account preferences. "1:" is JSON,
-// "1z" is the same UTF-8 JSON compressed with gzip and encoded as base64.
+// The first character fixes the built-in label indexes (1 = five families,
+// 2 = eleven subgroups). ":" is JSON, "z" is gzip JSON encoded as base64.
 globalThis.inventoryGroupCodec = (() => {
   const limit = 2600, maxJSON = 256 * 1024;
-  const defaults = () => globalThis.pharmaGroups.labels.filter(name => name !== 'Khác');
+  const defaults = version => version === '1'
+    ? [...globalThis.pharmaGroups.legacy] : globalThis.pharmaGroups.labels.slice(0,-1);
   const tooLarge = () => Object.assign(
     Error('Phân nhóm vượt dung lượng đồng bộ của tài khoản. Cần bật bảng lưu phân nhóm trên máy chủ.'),
     {code:'GROUP_PLAN_TOO_LARGE'});
   const invalid = () => Error('Dữ liệu phân nhóm của tài khoản không hợp lệ.');
 
-  function pack(plan) {
+  function pack(plan, version) {
     globalThis.inventoryGroupPlan.validate(plan);
     if (plan == null) return null;
-    const original = defaults();
+    const original = defaults(version);
     // A zero keeps the original slot, null retires it. Omit trailing defaults.
     const changes = plan.builtin.map((name, i) => name === original[i] ? 0 : name);
     while (changes.at(-1) === 0) changes.pop();
@@ -23,11 +24,11 @@ globalThis.inventoryGroupCodec = (() => {
     return [changes, plan.custom, plan.assignments.flatMap(([code, name]) => [code, indexes.get(name)])];
   }
 
-  function unpack(data) {
+  function unpack(data, version) {
     if (data === null) return null;
     if (!Array.isArray(data) || data.length !== 3 || !data.every(Array.isArray)) throw invalid();
     const [changes, custom, pairs] = data;
-    const builtin = defaults();
+    const builtin = defaults(version);
     if (changes.length > builtin.length || pairs.length % 2) throw invalid();
     changes.forEach((name, i) => { if (name !== 0) builtin[i] = name; });
     const labels = ['Khác', ...builtin, ...custom], assignments = [];
@@ -41,17 +42,18 @@ globalThis.inventoryGroupCodec = (() => {
   }
 
   async function encode(plan) {
-    const json = JSON.stringify(pack(plan));
+    const version = plan?.builtin?.length === globalThis.pharmaGroups.legacy.length ? '1' : '2';
+    const json = JSON.stringify(pack(plan, version));
     const bytes = new TextEncoder().encode(json);
     if (bytes.length > maxJSON) throw tooLarge();
     if (bytes.length >= 96 && typeof CompressionStream === 'function' && typeof DecompressionStream === 'function') {
       const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
       const zipped = new Uint8Array(await new Response(stream).arrayBuffer());
       const length = 4 * Math.ceil(zipped.length / 3);
-      if (length < bytes.length && length + 2 <= limit) return '1z' + btoa(String.fromCharCode(...zipped));
+      if (length < bytes.length && length + 2 <= limit) return version + 'z' + btoa(String.fromCharCode(...zipped));
     }
     if (bytes.length + 2 > limit) throw tooLarge();
-    return '1:' + json;
+    return version + ':' + json;
   }
 
   async function inflate(payload) {
@@ -75,13 +77,14 @@ globalThis.inventoryGroupCodec = (() => {
 
   async function decode(text) {
     if (typeof text !== 'string' || text.length > limit || new TextEncoder().encode(text).length > limit ||
-        !(text.startsWith('1:') || text.startsWith('1z'))) throw invalid();
-    if (text.startsWith('1z') && typeof DecompressionStream !== 'function')
+        !/^[12][:z]/.test(text)) throw invalid();
+    const zipped = text[1] === 'z';
+    if (zipped && typeof DecompressionStream !== 'function')
       throw Error('Cần cập nhật trình duyệt để đọc dữ liệu phân nhóm đã nén.');
     try {
       const payload = text.slice(2);
-      const json = text.startsWith('1z') ? await inflate(payload) : payload;
-      return globalThis.inventoryGroupPlan.validate(unpack(JSON.parse(json)));
+      const json = zipped ? await inflate(payload) : payload;
+      return globalThis.inventoryGroupPlan.validate(unpack(JSON.parse(json), text[0]));
     } catch {
       throw invalid();
     }
