@@ -15,7 +15,7 @@ globalThis.inventoryRounds = (() => {
     return values.map(clean);
   }
 
-  function rosterDetails(book, XLSX) {
+  function rosterDetails(book, XLSX, includeInactive=false) {
     const sheet = book?.Sheets?.Sheet2;
     if (!sheet) throw Error('Không tìm thấy Sheet2 trong danh sách người kiểm.');
     const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:'', blankrows:false});
@@ -25,17 +25,31 @@ globalThis.inventoryRounds = (() => {
       if (name < 0 || mark < 0) continue;
       if (headers.lastIndexOf('họ và tên') !== name || headers.lastIndexOf('tham gia kiểm') !== mark)
         throw Error('Sheet2 có cột họ tên hoặc tham gia kiểm bị trùng.');
-      const marked = rows.slice(i+1).filter(r => key(r[mark]) === 'x');
-      const names = workers(marked.map(r => r[name]));
+      const marked = row => key(row[mark]) === 'x';
+      const entries = rows.slice(i+1).filter(row=>marked(row) || (includeInactive && text(row[name])));
+      const names = workers(entries.map(r => r[name]));
       const column = headers.indexOf('ưu tiên nhóm riêng');
-      const priority = column < 0 ? [] : marked.map((row,i) => ({name:names[i],rank:Number(row[column])}))
+      const priority = column < 0 ? [] : entries.map((row,i) => ({name:names[i],rank:Number(row[column])}))
         .filter(person => Number.isSafeInteger(person.rank) && person.rank > 0)
         .sort((a,b) => a.rank-b.rank).map(person => person.name);
-      return {names,priority};
+      return includeInactive ? {names,selected:names.filter((_,i)=>marked(entries[i])),priority} : {names,priority};
     }
     throw Error('Sheet2 cần có cột “Họ và tên” và “Tham gia kiểm”.');
   }
   const readRoster = (book,XLSX) => rosterDetails(book,XLSX).names;
+
+  // A saved assignment contains only the workers who actually received rows.
+  function rosterFromAssignments(rows) {
+    const names=workers([...new Set(rows.map(row=>row.roundWorker))]);
+    const separate=new Set(), regular=new Set();
+    for (const row of rows) {
+      const specialShelf=['Tủ lạnh','Trong nhà'].includes(row.roundShelf);
+      (specialShelf ? separate : regular).add(clean(row.roundWorker));
+    }
+    // Older shelf-based assignments did not necessarily have a dedicated pair.
+    const pair=names.filter(name=>separate.has(name) && !regular.has(name));
+    return {names,selected:[...names],priority:pair.length===2 ? pair : []};
+  }
 
   function family(name) {
     const groups = globalThis.pharmaGroups;
@@ -176,7 +190,7 @@ globalThis.inventoryRounds = (() => {
     if (outsideById.size) throw Error('Không tìm thấy dòng kiểm gốc cho dòng kiểm lẻ.');
     return result;
   }
-  return {readRoster, rosterDetails, shelf, defaults, special, indoors, location, allocate, pairs};
+  return {readRoster, rosterDetails, rosterFromAssignments, shelf, defaults, special, indoors, location, allocate, pairs};
 })();
 
 if (typeof module !== 'undefined') module.exports = globalThis.inventoryRounds;

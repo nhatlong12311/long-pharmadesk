@@ -45,6 +45,23 @@ test('special priorities are read by rank only for people marked X', () => {
   assert.deepEqual(read(),{names:['A','D','E'],priority:['D','A']});
 });
 
+test('an account keeps unchecked people including their priority without assigning them',()=>{
+  const Sheet2=[['Họ và tên','Tham gia kiểm','Ưu tiên nhóm riêng'],[' A ','',1],['B','x',2],['C','X',3],['','']];
+  const read=()=>rounds.rosterDetails({Sheets:{Sheet2}},{utils:{sheet_to_json:s=>s}},true);
+  assert.deepEqual(read(),{names:['A','B','C'],selected:['B','C'],priority:['A','B','C']});
+  Sheet2[2][1]=Sheet2[3][1]='';
+  assert.deepEqual(read().selected,[]);
+  Sheet2.push([' b ','']);
+  assert.throws(read,/trùng/);
+});
+
+test('a roster can be recovered from just the assigned names without copying drug records',()=>{
+  const rows=['A','A','B','C','C'].map((roundWorker,i)=>({roundWorker,code:'ignored',
+    roundShelf:['Kệ 1','Kệ 2','Tủ lạnh','Tủ lạnh','Trong nhà'][i]}));
+  assert.deepEqual(rounds.rosterFromAssignments(rows),{names:['A','B','C'],selected:['A','B','C'],priority:['B','C']});
+  assert.deepEqual(rounds.rosterFromAssignments([...rows,{roundWorker:'B',roundShelf:'Kệ 1'}]).priority,[]);
+});
+
 test('missing, unmarked, incomplete and duplicate roster rows fail before allocation', () => {
   const XLSX = {utils:{sheet_to_json:s => s}}, header = ['Họ và tên','Tham gia kiểm'];
   for (const Sheet2 of [null, [], [header], [['Tên','Tham gia kiểm'],['NV 1','x']],
