@@ -37,6 +37,8 @@ Với database mới, áp dụng các tệp sau theo thứ tự:
 19. `supabase-count-stock.sql`
 20. `supabase-group-plans.sql`
 
+Nếu máy chủ đã cài bản phân nhóm cũ, chạy lại tệp 20 để nhận cả cấu hình 5 nhóm cũ và 11 nhóm mới. Ứng dụng đọc được cấu hình tài khoản cũ. Khi người dùng sửa nhóm, ứng dụng lưu cấu hình theo các nhóm nhỏ và giữ các mã đã gán riêng.
+
 Phân nhóm cá nhân dùng `pc_read_group_plan` và `pc_save_group_plan`. Mỗi tài khoản email đã xác thực có một dòng riêng và chỉ lưu tên nhóm, các nhóm đã xóa, mã dược cùng nhóm được chọn. Quyền đọc phụ thuộc vào chủ tài khoản. Ghi theo phiên bản giúp phát hiện hai thiết bị sửa cùng lúc. Khách không có quyền đọc hoặc ghi. Danh mục của đợt chung đã tạo được giữ nguyên.
 
 Khi máy chủ chưa có hàm đọc (PGRST202), ứng dụng đồng bộ cấu hình nhỏ qua trường `pharmacount_groups_v1` của hồ sơ đăng nhập. Ứng dụng giới hạn dữ liệu đã mã hóa theo định dạng lưu trữ ở 2.600 byte vì thông tin này có thể đi cùng mã truy cập. Chỉ dùng cho phân nhóm, không điền thông tin người bệnh vào tên nhóm. Chế độ này kiểm tra thay đổi trước và sau khi ghi, nhưng hai lần ghi đồng thời vẫn có thể trùng nhau. Khi vượt giới hạn, ứng dụng giữ bản chờ trên máy và báo lỗi. Áp dụng migration 20 để dùng bảng riêng. Lần đồng bộ kế tiếp tự chuyển cấu hình hiện có sang bảng nếu tài khoản chưa có dòng dữ liệu.
@@ -63,7 +65,7 @@ Trong dự án Supabase đang được cấu hình trên trang, kiểm tra:
 
 Để cập nhật báo cáo của **đợt đang kiểm**, mở **Đối chiếu**, chọn `TON KHO MAU.xlsx` của cùng kho rồi bấm **Nhập tồn kho**. Ứng dụng đối chiếu theo tên thuốc và các mã dược tương ứng, giữ nguyên danh mục và số đếm đã lưu.
 
-Để tạo **đợt mới** với danh sách gộp theo tên, sao lưu JSON trước nếu cần giữ đợt cục bộ cũ. **Nhập danh mục** thay danh sách và xóa số đếm cũ trên thiết bị.
+Để tạo **đợt mới** với danh sách gộp theo tên, hàm lượng và đơn vị tính, sao lưu JSON trước nếu cần giữ đợt cục bộ cũ. **Nhập danh mục** thay danh sách và xóa số đếm cũ trên thiết bị.
 
 1. Vào **Danh mục kiểm kê → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra số dòng sau khi gộp, mã dược đại diện và tồn cuối trong phần xem trước. Ứng dụng tự dùng tệp này để đối chiếu. Nếu dùng danh mục thông thường, kiểm tra từng dòng, kệ, lô và hạn dùng.
 2. Nếu cần bổ sung thông tin hoặc quy cách, chọn **Danh mục thuốc (.xlsx)** rồi bấm **Ghép thông tin thuốc và quy cách**. Rà soát các mã không khớp và hệ số có nhiều lựa chọn.
@@ -94,8 +96,8 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 
 | Thông báo/tình huống | Cách xử lý |
 |---|---|
-| Số dòng ít hơn trong TON KHO MAU | Kiểm tra tổng **Tồn cuối** cột J theo tên đầy đủ ở cột D và đơn vị tính ở cột E. Mỗi dòng gộp chỉ hiện một mã dược đại diện từ cột B |
-| Tên hiển thị giống nhau nhưng còn nhiều dòng | So lại tên gốc ở cột D, gồm cả dấu câu, dấu tiếng Việt và hàm lượng. Kiểm tra đơn vị tính ở cột E vì mỗi đơn vị được kiểm riêng |
+| Số dòng ít hơn trong TON KHO MAU | Kiểm tra tổng **Tồn cuối** cột J theo tên đầy đủ ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi dòng gộp chỉ hiện một mã dược đại diện từ cột B |
+| Tên hiển thị giống nhau nhưng còn nhiều dòng | So lại tên gốc ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi mã chưa tra được hàm lượng được giữ riêng |
 | Cục bộ · Chỉ lưu trên máy này | Dữ liệu chưa tự liên kết với máy khác. Muốn nhiều máy cùng nhập, mở cùng một đợt đám mây |
 | Chưa xác nhận được / mất mạng / hết thời gian chờ | Giữ bản nhập, kiểm tra kết nối rồi thử lại. Thao tác chưa đổi sẽ dùng cùng operation ID; timeout không có nghĩa máy chủ chắc chắn chưa nhận |
 | Tạo đợt chưa xác nhận được kết quả | Giữ tab mở để nhận mã đợt trả về muộn. Không tạo lại ngay: marker ngăn tạo trùng hiện chỉ tồn tại trong tab, chưa giữ qua reload |

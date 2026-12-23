@@ -12,7 +12,7 @@ const alice = account('a@example.test'), bob = account('b@example.test');
 const guest = {...account(''), is_anonymous: true};
 const pending = {...account('pending@example.test'), email_verified: false};
 const empty = {revision: 0, plan: null};
-const first = groups.create().edit({type: 'remove', from: 'Nhóm 3 · Tim mạch'}).plan;
+const first = groups.create().edit({type: 'remove', from: 'Tim mạch 3.2'}).plan;
 const second = groups.create(first).edit({type: 'add', name: 'Kệ A'}).plan;
 const assigned = groups.create(second).edit({type: 'assign', code: '0001', name: 'Kệ A'}).plan;
 let db;
@@ -68,4 +68,14 @@ test('malformed requests leave the last valid revision untouched', async () => {
     await assert.rejects(save(bob, old.revision, plan), {code: '22023'});
   }
   assert.deepEqual(await read(bob), old);
+});
+
+test('a five-slot account plan is still accepted and can be edited into eleven slots', async () => {
+  const {revision} = await read(bob);
+  const plan = {builtin:[...globalThis.pharmaGroups.legacy],custom:['Tủ A'],assignments:[['A','Tủ A']]};
+  assert.deepEqual(await save(bob, revision, plan), {revision:revision+1, plan});
+  const updated = groups.create((await read(bob)).plan).edit({type:'add',name:'Kệ B'}).plan;
+  assert.equal(updated.builtin.length, 11);
+  assert.deepEqual(updated.assignments, plan.assignments);
+  assert.deepEqual(await save(bob, revision+1, updated), {revision:revision+2, plan:updated});
 });

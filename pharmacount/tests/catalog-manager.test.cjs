@@ -57,3 +57,11 @@ test('rejects edits on shared or closed runs and creation of duplicate merged st
   assert.equal(deleted.nxtReport,run.nxtReport);
   assert.equal(run.items.length,1);
 });
+
+test('same stock label can be added at a distinct strength without accepting a duplicate code',()=>{
+  const row={code:'a',codes:['a','b'],label:add.drugName,unit:'viên',strength:'2 mg',amount:12,sourceCount:2};
+  const run={...start,items:[{id:'1',code:'A'}],nxtReport:{rows:[row]}};
+  assert.equal(apply(run,add).items[1].strength,'1 mg');
+  assert.throws(()=>apply(run,{...add,code:'B'}),/đã được gộp/);
+  assert.throws(()=>apply(run,{...add,code:'C',strength:'2 MG'}),/đã được gộp/);
+});

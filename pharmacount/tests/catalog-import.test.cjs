@@ -326,17 +326,31 @@ const stockHeader = ['Mã theo thông tư', 'Tên thuốc, nồng độ, hàm l�
 const stockLine = (id, code, q, balance, label = 'Tên gốc', unit = 'Viên') =>
   [id, code, q, label, unit, 120, 0, 120, 99, balance];
 
-test('stock creates one item per full name and unit, retaining the mapped code, catalog display and zero stock', async () => {
+// Use the real code + unit lookup in both the report parser and controller.
+// The ingredients and catalog names never determine a stock grouping.
+function stockParser(context = {}) {
+  context.pharmaCatalog = require('../catalog.js').create([
+    ['00A', 'Mẫu A', 'Hoạt chất thử', '3 mg', 'Viên'],
+    ['00B', 'Mẫu 3 mg', 'Hoạt chất thử', '3 mg', 'Viên', 'Hộp 2 vỉ x 10 viên', 'Hãng thử'],
+    ['00D', 'Mẫu D', 'Hoạt chất thử', '3 mg', 'Hộp'],
+    ...['A','B','C','D'].map(code => [code, 'Mẫu ' + code, '', '5 mg', 'Viên']),
+    ['E', 'Mẫu E', '', '10 mg', 'Viên'],
+    ['F', 'Mẫu F', '', '5   MG', 'Viên'],
+    ['BLANK', 'Mẫu không hàm lượng', '', '', 'Viên'],
+    ['OTHER', 'Mẫu khác đơn vị', '', '5 mg', 'Lọ']
+  ]);
+  context.inventoryNxt = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../nxt.js'), 'utf8')
+    + '\ninventoryNxt', {pharmaGroups: context.pharmaGroups, pharmaCatalog: context.pharmaCatalog});
+  return context.inventoryNxt;
+}
+
+test('stock creates one item per full name, catalog strength and unit, keeping the mapped code and zero stock', async () => {
   const {context, elements, alerts, saves, prompts} = inventoryHarness();
-  const groups = context.pharmaGroups = {
+  context.pharmaGroups = {
     name: code => code.toUpperCase() === '00B' ? 'Nhóm 2 · Tiêu hóa' : 'Khác',
     forItem(item) { return this.name(item.code); }
   };
-  // Load the parser with the same group lookup as the controller, without replacing Node globals.
-  context.inventoryNxt = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../nxt.js'), 'utf8')
-    + '\ninventoryNxt', {pharmaGroups: groups});
-  context.pharmaCatalog = require('../catalog.js').create([
-    ['00B', 'Mẫu 3 mg', 'Hoạt chất thử', '3 mg', 'Viên', 'Hộp 2 vỉ x 10 viên', 'Hãng thử']]);
+  stockParser(context);
   vm.runInContext(section('function drugDisplay(item){', 'const pageTitles='), context);
   context.XLSX.utils.sheet_to_json = sheet => sheet.name === 'Nhóm A'
     ? [['Báo cáo tồn kho'], stockHeader, ['Thuốc thử'], stockLine(1, '00A', 'Q90.1', 5, 'Mẫu, 3 mg'),
@@ -347,6 +361,8 @@ test('stock creates one item per full name and unit, retaining the mapped code, 
   const [run] = saves;
   assert.deepEqual(run.items.map(x => [x.raw['Tên theo báo cáo'], x.code, x.unit, x.stock]),
     [['Mẫu, 3 mg', '00B', 'Viên', 12], ['Mẫu, 6 mg', 'Q123', 'Viên', 0], ['Mẫu, 3 mg', '00D', 'Hộp', 4]]);
+  assert.deepEqual(run.items.map(x => x.raw['Hàm lượng tra cứu']), ['3 mg', '', '3 mg']);
+  assert.deepEqual(run.nxtReport.rows.map(row => row.strength), ['3 mg', '', '3 mg']);
   assert.ok(run.items.every(x => !('Mã Q' in x.raw)));
   assert.equal(run.items[0].name, 'Mẫu, 3 mg');
   assert.equal(context.drugTitle(run.items[0]), 'Mẫu 3 mg · Viên');
@@ -367,6 +383,7 @@ test('stock creates one item per full name and unit, retaining the mapped code, 
 
 test('replacing a legacy stock report preserves saved counts, history and catalog, and compares all member codes once', async () => {
   const {context, elements} = inventoryHarness();
+  stockParser(context);
   const run = context.state;
   run.nxtReport = {name: 'old.xlsx', rows: [{code: '00a', lot: '', amount: 100}]};
   run.countStock = [];
@@ -397,26 +414,81 @@ test('replacing a legacy stock report preserves saved counts, history and catalo
   assert.deepEqual([result.actual, result.delta, result.reason], [7, 0, 'Khớp']);
 });
 
-test('report name and unit survive changed codes while ambiguous legacy codes cannot be counted twice', () => {
-  const nxt = require('../nxt.js');
-  const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', 'Q90.3', 3, 'Mẫu, 2 mg'),
-    stockLine(2, 'A', 'Q90.3', 6, 'Mẫu, 5 mg')]}]);
+test('report name and strength snapshots survive changed codes and override later display changes', () => {
+  const nxt = stockParser();
+  const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', 'Q90.3', 3),
+    stockLine(2, 'E', 'Q90.3', 6)]}]);
   assert.equal(rows.length, 2);
+  assert.deepEqual(Array.from(rows, row => row.strength), ['5 mg', '10 mg']);
   const counts = {x: {actual: 3}, y: {actual: 6}};
-  const ambiguous = nxt.compare(rows, [{id: 'x', code: 'A', unit: 'Viên'}], counts);
-  assert.ok(ambiguous.every(row => row.delta === null && row.matches.length === 0));
-  const items = [{id: 'x', code: 'OLD', unit: 'viên', raw: {'Tên theo báo cáo': 'MẪU,   2 mg'}},
-    {id: 'y', code: 'A', unit: 'Viên', raw: {'Tên theo báo cáo': 'Mẫu, 5 mg'}}];
-  assert.deepEqual(nxt.compare(rows, items, counts).map(row => row.delta), [0, 0]);
+  const items = [{id: 'x', code: 'OLD', unit: 'viên', name: 'Tên hiển thị', catalog: {strength:'10 mg'},
+      raw: {'Tên theo báo cáo': 'TÊN   GỐC', 'Hàm lượng tra cứu': '5 MG'}},
+    {id: 'y', code: 'OTHER-OLD', unit: 'Viên', raw: {'Tên theo báo cáo': 'Tên gốc', 'Hàm lượng tra cứu': '10 mg'}}];
+  assert.deepEqual(Array.from(nxt.compare(rows, items, counts), row => row.delta), [0, 0]);
   items[1].unit = 'Hộp';
   assert.equal(nxt.compare(rows, items, counts)[1].delta, null);
+  const older = [{id:'x', code:'OLD', name:'Tên gốc', unit:'Viên', catalog:{strength:'5 mg'}},
+    {id:'y', code:'OTHER-OLD', name:'Tên gốc', unit:'Viên', strength:'10 mg'}];
+  assert.deepEqual(Array.from(nxt.compare(rows, older, counts), row => row.delta), [0, 0]);
+});
+
+test('ambiguous legacy codes cannot be counted twice', () => {
+  const nxt = stockParser();
+  const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', '', 3, 'Tên thứ nhất'),
+    stockLine(2, 'A', '', 6, 'Tên thứ hai')]}]);
+  const ambiguous = nxt.compare(rows, [{id:'x', code:'A', unit:'Viên'}], {x:{actual:3}});
+  assert.equal(ambiguous.length, 2);
+  assert.ok(ambiguous.every(row => row.delta === null && row.matches.length === 0));
 });
 
 test('name grouping preserves accents and punctuation and ignores the contents of C', () => {
-  const rows = require('../nxt.js').tonKho([{grid: [stockHeader,
+  const rows = stockParser().tonKho([{grid: [stockHeader,
     stockLine(1, 'B', '', 1, 'Mẫu, 5 mg'), stockLine(2, 'A', 123, 4, 'mẫu,   5 mg'),
-    stockLine(3, 'C', 'Q90.1', 2, 'Mau, 5 mg'), stockLine(4, 'D', 'Q90.1', 3, 'Mẫu 5 mg')]}]);
-  assert.deepEqual(rows.map(row => [row.code, row.amount]), [['b', 5], ['c', 2], ['d', 3]]);
+    stockLine(3, 'C', 'Q90.1', 2, 'Mau, 5 mg'), stockLine(4, 'D', 'Q90.1', 3, 'Mẫu 5 mg'),
+    stockLine(5, 'F', 'Q90.2', 7, 'MẪU, 5 mg')]}]);
+  assert.deepEqual(Array.from(rows, row => [row.code, row.amount]), [['b', 12], ['c', 2], ['d', 3]]);
+  assert.deepEqual(plain(rows[0].codes), ['b', 'a', 'f']);
+  assert.equal(rows[0].sourceCount, 3);
+});
+
+test('unresolved strengths stay separate by drug code even when D and E match a known strength', () => {
+  const nxt = stockParser();
+  const rows = nxt.tonKho([{grid: [stockHeader, ...['A','UNKNOWN','BLANK','OTHER','unknown'].map(
+    (code,i) => stockLine(i+1, code, '', i+1, 'Mẫu, 5 mg'))]}]);
+  assert.deepEqual(Array.from(rows, row => [row.code, row.strength, row.amount]),
+    [['a', '5 mg', 1], ['unknown', '', 7], ['blank', '', 3], ['other', '', 4]]);
+  const items = rows.map(row => ({id:row.code, code:row.code, unit:row.unit, name:row.label,
+    raw:{'Tên theo báo cáo':row.label, 'Hàm lượng tra cứu':row.strength}}));
+  const counts = Object.fromEntries(rows.map(row => [row.code,{actual:row.amount}]));
+  assert.deepEqual(Array.from(nxt.compare(rows, items, counts), row => row.delta), [0, 0, 0, 0]);
+  items[1].code='UNRELATED';
+  assert.equal(nxt.compare(rows, items, counts)[1].delta,null);
+});
+
+test('saved name-only reports without a strength still match their original name and unit', () => {
+  const report = {name:'old.xlsx',rows:[{code:'a',codes:['a','e'],sourceCount:2,lot:'',
+    label:'Tên gốc',unit:'Viên',amount:7}]};
+  const items = [{id:'x',code:'OLD',unit:'Viên',catalog:{strength:'5 mg'},raw:{'Tên theo báo cáo':'Tên gốc'}}];
+  assert.equal(require('../storage.js').validateNxt(report), report);
+  assert.equal(stockParser().compare(report.rows, items, {x:{actual:7}})[0].delta, 0);
+});
+
+test('new strength splits cannot reuse an old combined count or a conflicting dosage matched by code', () => {
+  const nxt = stockParser();
+  const rows = nxt.tonKho([{grid:[stockHeader,stockLine(1,'A','',3),stockLine(2,'E','',4)]}]);
+  const items = [{id:'s',code:'A',unit:'Viên',raw:{'Tên theo báo cáo':'Tên gốc','Số dòng gộp':2}}];
+  const counts = {s:{actual:7}};
+  const checks = nxt.compare(rows,items,counts);
+  assert.ok(checks.every(row=>row.actual===null && row.delta===null && /kiểm riêng/.test(row.reason)));
+  const changed = [{id:'s',code:'A',name:'Tên hiển thị',unit:'Viên',strength:'10 mg'}];
+  assert.ok(nxt.compare(rows,changed,counts).every(row=>row.actual===null));
+  const storage = require('../storage.js');
+  for (const strength of [null,5,{},undefined]) {
+    const invalid = {name:'x',rows:[rows[0],{...rows[1],strength}]};
+    assert.throws(()=>storage.validateNxt(invalid),{code:'INVALID_BACKUP'});
+  }
+  assert.throws(()=>storage.validateNxt({name:'x',rows:[{...rows[0],strength:'',codes:['a','e'],sourceCount:2}]}),
+    {code:'INVALID_BACKUP'});
 });
 
 test('saved Q-based reports remain readable and match older inventories by Q', () => {
@@ -429,7 +501,8 @@ test('saved Q-based reports remain readable and match older inventories by Q', (
 });
 
 test('stock import rejects missing J and invalid balances before creating a catalog', () => {
-  const parse = (...grid) => require('../nxt.js').tonKho([{name: 'Kho', index: 0, grid}]);
+  const nxt = stockParser();
+  const parse = (...grid) => nxt.tonKho([{name: 'Kho', index: 0, grid}]);
   assert.throws(() => parse(stockHeader.slice(0, 9), stockLine(1, 'A', 'Q90.1', 3)), /cột J/);
   for (const amount of ['', 'n/a', -1, 0.5]) {
     assert.throws(() => parse(stockHeader, stockLine(1, 'A', 'Q90.1', amount)), /cột J/);

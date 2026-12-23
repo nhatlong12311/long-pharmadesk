@@ -15,8 +15,19 @@ test('default labels are implicit and no group settings round-trip as null', asy
   assert.equal(codec, globalThis.inventoryGroupCodec);
   assert.equal(await decode(await encode(null)), null);
   const text = await encode(base());
+  assert.equal(text.slice(0, 2), '2:');
   assert.ok(Buffer.byteLength(text) < 20);
   assert.deepEqual(await decode(text), base());
+});
+
+test('version one keeps the five original family and custom label indexes on old accounts', async () => {
+  const payload = '[[],["Kệ A"],["A",1,"B",6]]';
+  const old = {builtin:[...globalThis.pharmaGroups.legacy], custom:['Kệ A'],
+    assignments:[['A','Nhóm 1 · Kháng sinh'],['B','Kệ A']]};
+  assert.deepEqual(await decode(compressed(payload)), old);
+  assert.deepEqual(await decode('1:' + payload), old);
+  assert.equal(await encode(old), '1:' + payload);
+  assert.deepEqual((await decode('2:' + payload)).assignments, [['A','Kháng sinh 1.1'],['B','Tiêu hóa 2.3']]);
 });
 
 test('renamed and retired slots, explicit Khác and custom labels preserve exact codes and order', async () => {
@@ -37,7 +48,7 @@ test('a large plan uses gzip when this saves bytes and needs no drug catalog', a
   const plan = {...base(), custom:['Nhóm điều trị']};
   for (let i = 0; i < 850; i++) plan.assignments.push(['D' + String(i).padStart(8, '0'), plan.custom[0]]);
   const text = await encode(plan);
-  assert.equal(text.slice(0, 2), '1z');
+  assert.equal(text.slice(0, 2), '2z');
   assert.ok(Buffer.byteLength(text) <= 2600);
   assert.deepEqual(await decode(text), plan);
 });
@@ -66,7 +77,7 @@ test('a catalog-sized plan that remains too large after compression is rejected 
 
 test('invalid plans, unknown versions, damaged gzip and unbounded expansion are refused', async () => {
   await assert.rejects(encode({...base(), assignments:[['A','unknown']]}), /không hợp lệ/);
-  for (const text of [undefined, null, {}, '', '2:[[],[],[]]', '1:[]', '1:[1,2,3]', '1:[[],[],["A"]]',
+  for (const text of [undefined, null, {}, '', '3:[[],[],[]]', '1:[]', '1:[1,2,3]', '1:[[],[],["A"]]',
     '1:[[null],[],["X",1]]', '1:[[],[],["X",-1]]', '1:[[],[],["X","1"]]', '1:[[],[],["X",99]]',
     '1:[[],[],["A",1,"A",2]]', '1:[[],["Khác"],[]]', '1z!', '1zAAAA',
     compressed('not json'), compressed(' '.repeat(300000) + 'null')]) {

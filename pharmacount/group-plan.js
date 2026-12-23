@@ -1,6 +1,6 @@
 'use strict';
 
-// Builtin slots follow groups.js (groups 1–5). A null slot stays retired on
+// Builtin slots follow groups.js. A null slot stays retired on
 // later imports. Keep code assignments as pairs so every drug code is data.
 globalThis.inventoryGroupPlan = (() => {
   const other = 'Khác';
@@ -12,6 +12,26 @@ globalThis.inventoryGroupPlan = (() => {
     builtin: globalThis.pharmaGroups.labels.filter(name => name !== other),
     custom: [], assignments: []
   });
+  const canonical = name => globalThis.pharmaGroups.forItem({inventoryGroup:name});
+
+  // Interpret five-slot plans without rewriting a saved backup or a pending
+  // sync revision. An unchanged family splits. A rename or deletion applies
+  // to every child slot. Explicit assignments to an old family keep its name.
+  function expand(plan) {
+    const legacy = globalThis.pharmaGroups.legacy;
+    if (plan.builtin.length !== legacy.length) return plan;
+    const builtin = defaults().builtin;
+    plan.builtin.forEach((name, i) => {
+      if (name === legacy[i]) return;
+      const start = i < 3 ? i*3 : i+6;
+      builtin.fill(name === null ? null : canonical(name), start, start+(i < 3 ? 3 : 1));
+    });
+    const assignments = plan.assignments.map(([code,name]) => [code,canonical(name)]);
+    const custom = new Set(plan.custom.map(canonical));
+    for (const [,name] of assignments) custom.add(name);
+    for (const name of [...builtin,other]) custom.delete(name);
+    return {builtin,custom:[...custom],assignments};
+  }
 
   function validate(plan) {
     if (plan == null) return plan;
@@ -19,13 +39,17 @@ globalThis.inventoryGroupPlan = (() => {
     const {builtin, custom, assignments} = plan;
     if (typeof plan !== 'object' || Array.isArray(plan) || Object.keys(plan).length !== 3 ||
         !['builtin', 'custom', 'assignments'].every(field => Object.hasOwn(plan, field)) ||
-        !Array.isArray(builtin) || builtin.length !== defaults().builtin.length ||
+        !Array.isArray(builtin) || ![globalThis.pharmaGroups.legacy.length,defaults().builtin.length].includes(builtin.length) ||
         !Array.isArray(custom) || !Array.isArray(assignments)) invalid();
+    const legacy = builtin.length === globalThis.pharmaGroups.legacy.length;
     const names = new Set([other]), keys = new Set([key(other)]);
     for (const [index, name] of [...builtin, ...custom].entries()) {
       if (index < builtin.length && name === null) continue;
-      if (typeof name !== 'string' || name !== clean(name) || missing(name) || keys.has(key(name)) ||
-          globalThis.pharmaGroups.forItem({inventoryGroup:name}) !== name) invalid();
+      // Expanded renamed families share a label across multiple slots.
+      const shared = !legacy && index < builtin.length && name !== other && names.has(name);
+      if (typeof name !== 'string' || name !== clean(name) || missing(name) ||
+          (keys.has(key(name)) && !shared) ||
+          (canonical(name) !== name && !(legacy && key(canonical(name)) === key(name)))) invalid();
       names.add(name);
       keys.add(key(name));
     }
@@ -40,7 +64,7 @@ globalThis.inventoryGroupPlan = (() => {
   }
 
   function create(plan, items = []) {
-    const source = validate(plan) ?? defaults();
+    const source = expand(validate(plan) ?? defaults());
     const groups = globalThis.pharmaGroups;
     const assignments = new Map(source.assignments);
     const available = new Map();
@@ -83,9 +107,11 @@ globalThis.inventoryGroupPlan = (() => {
         const current = existing(from);
         if (current === other) throw Error('Không thể đổi tên hoặc xóa nhóm Khác.');
         target = type === 'rename' ? newName(name) : other;
-        const index = builtin.indexOf(current);
-        if (index >= 0) builtin[index] = target === other ? null : target;
-        else {
+        if (builtin.includes(current)) {
+          for (const [i,label] of builtin.entries()) {
+            if (label === current) builtin[i] = target === other ? null : target;
+          }
+        } else {
           custom.delete(current);
           if (target !== other) custom.add(target);
         }

@@ -34,7 +34,8 @@ globalThis.inventoryCatalogManager = (() => {
     const combined = run.nxtReport?.rows?.find(row => row.sourceCount &&
       row.codes.some(member => active.has(key(member))) &&
       (row.codes.some(member => key(member) === code) ||
-       (searchName(row.label) === searchName(name) && searchName(row.unit) === searchName(unit))));
+       (searchName(row.label) === searchName(name) && searchName(row.unit) === searchName(unit) &&
+        (row.strength === undefined || (row.strength && searchName(row.strength) === searchName(change.strength))))));
     if (combined)
       throw Error('Thuốc đã được gộp vào mã '+key(combined.code)+' trong báo cáo tồn kho.');
     const known = globalThis.pharmaCatalog?.find({code});

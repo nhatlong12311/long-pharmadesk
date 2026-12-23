@@ -21,7 +21,14 @@ const inventoryNxt = (() => {
   // Keep accents, punctuation, doses and country as printed in D. The looser
   // header/search normalizer would also remove decimal separators and %.
   const exact=value=>String(value??'').normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
-  const stockId=(label,unit)=>JSON.stringify(['name',exact(label),exact(unit)]);
+  const stockId=(label,unit,strength,code)=>{
+    const parts=['name',exact(label),exact(unit)];
+    // Missing property = saved name-only report. Empty string = failed lookup:
+    // never equate two different unverified medicines.
+    if(strength!==undefined)parts.push(exact(strength)||null,exact(strength)?null:key(code));
+    return JSON.stringify(parts);
+  };
+  const lookupStrength=(code,unit)=>String(globalThis.pharmaCatalog?.find({code,unit})?.strength??'').trim();
 
   // TON KHO MAU prints "Mã dược" over the name in column D.
   // Identify this layout before either generic importer interprets the headings.
@@ -46,8 +53,9 @@ const inventoryNxt = (() => {
         const at=name+', dòng '+(i+1);
         if(!code||!unit||!label)throw Error(at+' thiếu mã dược, tên thuốc hoặc ĐVT.');
         if(!Number.isSafeInteger(amount)||amount<0)throw Error(at+' có tồn cuối không hợp lệ ở cột J.');
-        const id=stockId(label,unit);
-        const candidate={code,label,unit,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
+        const strength=lookupStrength(code,unit);
+        const id=stockId(label,unit,strength,code);
+        const candidate={code,label,unit,strength,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
         if(!groups.has(id))groups.set(id,{...candidate,codes:[],lot:'',amount:0,sourceCount:0});
         const group=groups.get(id);
         // Keep the first code in a numbered group, otherwise the first in the report.
@@ -120,9 +128,16 @@ const inventoryNxt = (() => {
   function compare(rows,items,counts){
     const groups=new Map(), byCode=new Map(), byQ=new Map(), aliases=new Map();
     const byName=rows[0]?.sourceCount!==undefined;
+    const byStrength=byName&&rows[0].strength!==undefined;
+    const variants=new Map(), disputed=new Set();
     for(const row of rows){
-      const id=byName?stockId(row.label,row.unit):
+      const id=byName?stockId(row.label,row.unit,row.strength,row.code):
         row.qCode?JSON.stringify(['Q',row.qCode]):JSON.stringify([row.code,row.lot]);
+      if(byStrength){
+        const name=stockId(row.label,row.unit);
+        if(!variants.has(name))variants.set(name,new Set());
+        variants.get(name).add(id);
+      }
       if(!groups.has(id))groups.set(id,{...row,id,amount:0,units:new Set()});
       const group=groups.get(id);
       group.amount+=row.amount;
@@ -139,13 +154,27 @@ const inventoryNxt = (() => {
         // The original name remains stable even when the catalogue display name
         // or representative changes. Legacy lists can still match a member code.
         const source=item.raw?.['Tên theo báo cáo'];
-        const id=stockId(source||item.name,item.unit);
+        const saved=item.raw?.['Hàm lượng tra cứu'];
+        const strength=byStrength?(saved??(item.strength||item.catalog?.strength||lookupStrength(code,item.unit))):undefined;
+        if(byStrength&&source&&saved===undefined&&item.raw['Số dòng gộp']>1){
+          // A previous combined count cannot be apportioned to new strengths.
+          const split=variants.get(stockId(source,item.unit));
+          if(split?.size>1){
+            for(const id of split)disputed.add(id);
+            continue;
+          }
+        }
+        const id=stockId(source||item.name,item.unit,strength,code);
         if(groups.has(id)){
           if(!names.has(id))names.set(id,[]);
           names.get(id).push(item);
           continue;
         }
         if(source)continue;
+        if(byStrength&&aliases.get(code)?.size===1){
+          const candidate=groups.get([...aliases.get(code)][0]);
+          if((strength||saved!==undefined)&&exact(candidate.strength)!==exact(strength))continue;
+        }
       }else{
         const q=itemQ(item);
         if(q){
@@ -158,7 +187,7 @@ const inventoryNxt = (() => {
     }
     const output=[];
     for(const group of groups.values()){
-      let ambiguous=false;
+      let ambiguous=disputed.has(group.id);
       const matches=byName?(names.get(group.id)??[]):group.codes?[...(byQ.get(group.qCode)??[])]:
         (byCode.get(group.code)??[]).filter(item=>!group.lot||key(item.lot)===group.lot);
       for(const code of new Set(group.codes)){
@@ -176,7 +205,8 @@ const inventoryNxt = (() => {
       const ready=matches.length&&!ambiguous&&!overlap&&!unitMismatch&&matches.every(item=>Number.isFinite(counts[item.id]?.actual));
       const actual=ready?matches.reduce((total,item)=>total+counts[item.id].actual,0):null;
       const delta=actual===null?null:Number((actual-group.amount).toFixed(9));
-      const reason=ambiguous?(byName?'Mã dược thuộc nhiều tên hoặc đơn vị':'Mã dược thuộc nhiều mã Q'):
+      const reason=disputed.has(group.id)?'Số đếm cũ đã gộp nhiều hàm lượng, cần kiểm riêng':
+        ambiguous?(byName?'Mã dược thuộc nhiều tên hoặc đơn vị':'Mã dược thuộc nhiều mã Q'):
         overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':
         unitMismatch?'Đơn vị tính khác nhau':!ready?'Chưa kiểm đủ':delta<0?'Thiếu':delta>0?'Thừa':'Khớp';
       output.push({...group,matches,actual,delta,reason});

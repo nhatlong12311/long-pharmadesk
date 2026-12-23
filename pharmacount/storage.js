@@ -17,6 +17,8 @@ const inventoryStorage = (() => {
     if (!Array.isArray(row.codes) || !row.codes.includes(row.code) ||
         row.codes.some(code => typeof code !== 'string' || !code.trim())) return false;
     if (!byName) return typeof row.qCode === 'string';
+    if (row.strength !== undefined && (typeof row.strength !== 'string' ||
+        (!row.strength.trim() && row.codes.length !== 1))) return false;
     return row.qCode === undefined && Number.isSafeInteger(row.sourceCount) &&
       row.sourceCount >= row.codes.length && typeof row.label === 'string' && !!row.label.trim() &&
       typeof row.unit === 'string' && !!row.unit.trim();
@@ -28,6 +30,7 @@ const inventoryStorage = (() => {
         report.rows.some(row => !object(row) || typeof row.code !== 'string' || !row.code.trim() ||
           typeof row.lot !== 'string' || !Number.isFinite(row.amount) ||
           (row.unit != null && typeof row.unit !== 'string') ||
+          (row.strength !== undefined) !== (report.rows[0].strength !== undefined) ||
           !validStockGroup(row)))
       throw fail('Bản sao lưu có báo cáo tồn kho không hợp lệ.', 'INVALID_BACKUP');
     return report;

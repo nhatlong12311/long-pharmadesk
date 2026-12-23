@@ -15,10 +15,10 @@ Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng 
 
 ## Nhập TON KHO MAU
 
-- **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách gộp theo tên thuốc và đơn vị tính, đồng thời dùng tệp này để đối chiếu.
+- **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách gộp theo tên thuốc, hàm lượng và đơn vị tính, đồng thời dùng tệp này để đối chiếu.
 - **Đợt đang kiểm** — Mở **Đối chiếu**, chọn báo cáo mới của cùng kho rồi bấm **Nhập tồn kho**. Thao tác này giữ nguyên danh mục và số đếm đã lưu. Tránh dùng **Nhập danh mục** trong đợt đang kiểm vì thao tác đó thay danh sách và xóa kết quả cũ trên thiết bị.
 
-PharmaCount cộng **Tồn cuối ở cột J** cho các dòng có cùng **tên đầy đủ ở cột D** và **đơn vị tính ở cột E**, kể cả dòng có tồn bằng 0. Khi so tên, ứng dụng bỏ qua khác biệt về chữ hoa, chữ thường và khoảng trắng thừa, giữ nguyên dấu tiếng Việt, dấu câu và hàm lượng. Cùng tên nhưng khác đơn vị tính sẽ thành các dòng riêng. Mã Q ở cột C không ảnh hưởng đến việc gộp.
+Trước khi gộp, PharmaCount tra **hàm lượng** cho từng mã dược ở **cột B** trong danh mục chung và kiểm tra đơn vị tính. Ứng dụng cộng **Tồn cuối ở cột J** khi cùng **tên đầy đủ ở cột D**, **hàm lượng tra được** và **đơn vị tính ở cột E**, kể cả dòng tồn bằng 0. Khi so tên và hàm lượng, ứng dụng bỏ qua khác biệt về chữ hoa, chữ thường và khoảng trắng thừa, giữ nguyên dấu tiếng Việt, dấu câu và ký hiệu. Các mã chưa tra được hàm lượng được giữ riêng theo mã dược. Mã Q ở cột C không ảnh hưởng đến việc gộp.
 
 Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cột B. Ứng dụng chọn mã đầu tiên thuộc nhóm 1–5 theo bảng phân nhóm. Nếu tất cả đều thuộc **Khác**, ứng dụng lấy mã đầu tiên trong báo cáo. Tên hiển thị, hàm lượng và quy cách vẫn được tra theo mã dược và đơn vị tính. Khi không tra được tên, ứng dụng dùng tên ở cột D.
 
@@ -50,7 +50,7 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 
 - Vòng giữa thể hiện tiến độ của toàn đợt. Chọn một nhóm ở **Tổng quan** hoặc dùng **Tất cả nhóm** trong **Kiểm** để xem các dòng thuộc nhóm đó. Bên cạnh bộ lọc nhóm, chọn trạng thái để tìm nhanh các dòng chưa kiểm hoặc chênh lệch.
 - Khi nhập danh mục, PharmaCount tìm cột **Phân nhóm** theo tiêu đề, không phụ thuộc vị trí cột. Từng dòng dùng nhóm ghi trong file, kể cả **Khác**. Màn hình xem trước cho biết số dòng đã có nhóm. Kệ và lô vẫn được lưu riêng cho từng dòng.
-- Khi file thiếu cột này hoặc ô nhóm trống, PharmaCount tra mã dược theo cột B của Sheet2, lấy số nhóm ở cột O. Nhóm 1 là Kháng sinh, nhóm 2 Tiêu hóa, nhóm 3 Tim mạch, nhóm 4 Dịch và nhóm 5 Tủ lạnh. Các mã còn lại vào **Khác**. Mã trùng lấy dòng đầu, giữ khoảng trắng bên trong mã. Các lô và kệ của một mã vẫn được kiểm riêng.
+- Khi ô nhóm trống hoặc tệp thiếu cột **Phân nhóm**, PharmaCount dùng bảng mặc định lấy từ `phannhom.xlsx`, Sheet2, cột B và O. Các nhóm gồm **Kháng sinh 1.1, 1.2, 1.3**, **Tiêu hóa 2.1, 2.2, 2.3**, **Tim mạch 3.1, 3.2, 3.3**, **4. Dịch**, **5. Tủ lạnh** và **Khác**. Mã trùng lấy dòng đầu, giữ khoảng trắng bên trong mã. Các lô và kệ của một mã vẫn được kiểm riêng. Nhóm cá nhân đã chỉnh được ưu tiên so với bảng mặc định.
 - Cột trái chứa tên đợt, hai nguồn danh mục, số thuốc/nhóm, lần lưu gần nhất và nguồn Cục bộ/Đám mây. Cột phải xếp các thuốc có chênh lệch tồn kho lớn nhất lên đầu.
 - Timeline ngang thể hiện các lượt **đã lưu thành công**: người kiểm → tên thuốc → số lượng/đơn vị. Tối đa 20 lượt hiển thị; cloud lọc trong 50 lượt gần nhất.
 - Tìm theo tên thuốc tại **Tổng quan**, **Kiểm thuốc** và **Đối chiếu tồn kho**. Có thể gõ liền hoặc cách chữ, có dấu hoặc không dấu. Ví dụ, gõ `nuoccat` để tìm “Nước cất”. Có thể kết hợp tìm theo tên với nhóm và trạng thái.
@@ -114,7 +114,7 @@ Trong **Kiểm**, chủ đợt có thể bật **Hiện tồn máy và chênh l�
 
 Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, cần kiểm đủ các dòng đó để hiện chênh lệch.
 
-Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và đã kiểm đủ.
+Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn, hàm lượng đã tra và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và đã kiểm đủ.
 
 Từ **Tổng quan** hoặc **Đối chiếu tồn kho**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Lưu thành công sẽ tự đưa bạn về màn hình đã mở dòng đó, giữ nguyên từ khóa và bộ lọc. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
 
