@@ -14,13 +14,16 @@ const {testDatabase, queryAs} = require('./test-db.cjs');
 const base = path.join(__dirname, '..');
 const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: false};
 const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: false};
+const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
 const guests = [0, 1, 2].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const identities = [owner,member,legacy,...guests];
+const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
 const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
-  '/group-plan.js','/groups.js','/storage.js','/nxt.js','/theme.css']);
+  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/theme.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -44,18 +47,38 @@ async function handle(req,res) {
     return send({access_token:guest.sub,token_type:'bearer',refresh_token:randomUUID(),
       expires_in:3600,user:{id:guest.sub,is_anonymous:true,role:'authenticated'}});
   }
-  const user = [member,...guests].find(g=>req.headers.authorization==='Bearer '+g.sub);
+  const user = identities.find(g=>req.headers.authorization==='Bearer '+g.sub);
   if (!user) { res.statusCode=401; return send({message:'Test identity required'}); }
   let body='';
   for await (const part of req) body+=part;
   const args = JSON.parse(body||'{}');
   const query = (sql,params) => as(user,sql,params);
+  // This test account uses an installation without the plan migration.
+  if(user===legacy && ['/rest/v1/rpc/pc_read_group_plan','/rest/v1/rpc/pc_save_group_plan'].includes(route)){
+    res.statusCode=404;
+    return send({code:'PGRST202',message:'Could not find the function public.'+route.split('/').pop()});
+  }
   switch (route) {
-    case '/auth/v1/user':
-      return send({id:user.sub,email:user.email,is_anonymous:user.is_anonymous,role:'authenticated'});
+    case '/auth/v1/user': {
+      if(req.method==='PUT'){
+        const next={...metadata.get(user.sub)};
+        for(const [key,value] of Object.entries(args.data)) {
+          if(value===null)delete next[key];
+          else next[key]=value;
+        }
+        metadata.set(user.sub,next);
+      }
+      return send({id:user.sub,email:user.email,is_anonymous:user.is_anonymous,role:'authenticated',
+        user_metadata:metadata.get(user.sub)??{}});
+    }
     case '/auth/v1/logout':
       res.statusCode=204;
       return res.end();
+    case '/rest/v1/rpc/pc_read_group_plan':
+      return send((await query('select pc_read_group_plan() result'))[0].result);
+    case '/rest/v1/rpc/pc_save_group_plan':
+      return send((await query('select pc_save_group_plan($1::int,$2::jsonb) result',
+        [args.p_expected,JSON.stringify(args.p_plan)]))[0].result);
     case '/rest/v1/rpc/pc_list_inventory_runs':
       return send(await query('select * from pc_list_inventory_runs()'));
     case '/rest/v1/rpc/pc_count_history':
@@ -97,7 +120,7 @@ async function handle(req,res) {
 }
 
 test.before(async()=>{
-  db=await testDatabase([owner,member,...guests]);
+  db=await testDatabase(identities);
   const create=async(user,name)=>(await as(user,'select pc_create_session($1,$2::jsonb) id',
     [name,[{...item,name:'Thuốc '+name}]]))[0].id;
   await create(member,'Kho A');
@@ -174,7 +197,7 @@ async function waitTotal(p,amount){
   await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
 }
 
-async function emailLogin(p){
+async function emailLogin(p,identity=member){
   assert.match(await p.innerText('#accountButton'),/Đăng nhập/);
   const box=await p.locator('#accountButton').boundingBox(), viewport=p.viewportSize();
   assert.ok(box && box.x>=0 && box.x+box.width<=viewport.width && box.y>=0 && box.y+box.height<=viewport.height);
@@ -184,15 +207,15 @@ async function emailLogin(p){
   }
   await p.locator('#runManager #ownerLoginForm').waitFor();
   assert.equal(await p.locator('#runList .run-entry').count(),0);
-  await p.fill('#email',member.email);
+  await p.fill('#email',identity.email);
   const [request]=await Promise.all([p.waitForRequest(origin+'/auth/v1/otp*'),p.click('#login')]);
-  assert.equal(request.postDataJSON().email,member.email);
+  assert.equal(request.postDataJSON().email,identity.email);
   await p.locator('#ownerLoginFeedback').filter({hasText:'Đã gửi'}).waitFor();
   // Simulate following the email link. The real SDK processes its fragment
   // and persists this synthetic session. No email or external service is used.
   const redirect=new URL(new URL(request.url()).searchParams.get('redirect_to'));
   assert.equal(redirect.origin,origin);
-  redirect.hash=new URLSearchParams({access_token:member.sub,refresh_token:randomUUID(),
+  redirect.hash=new URLSearchParams({access_token:identity.sub,refresh_token:randomUUID(),
     token_type:'bearer',expires_in:3600,type:'magiclink'}).toString();
   await p.goto('about:blank');
   await p.goto(redirect.href);
@@ -874,4 +897,115 @@ test('desktop sidebar opens catalog management on the active local inventory',as
   await p.locator('#catalogManager[open] .cm-row').filter({hasText:item.name}).first().waitFor();
   await p.click('#catClose');
   await p.locator('#catalogManager').waitFor({state:'hidden'});
+});
+
+const groupRow=(p,name)=>p.locator('#catalogManager[open] .cm-row').filter({hasText:name});
+const synced=p=>p.locator('#catSyncStatus').filter({hasText:'Đã đồng bộ'}).waitFor();
+async function openAccountGroups(p,identity){
+  const prompts=[];
+  const onDialog=d=>prompts.push(d.message());
+  p.on('dialog',onDialog);
+  try{
+    await emailLogin(p,identity);
+    await p.locator('#runManager[open] #runEmail').filter({hasText:identity.email}).waitFor();
+    if(await p.isVisible('#runManageCatalog'))await p.tap('#runManageCatalog');
+    else{
+      await p.tap('#runManager .run-heading button');
+      await p.tap('#manageCatalog');
+    }
+    await synced(p);
+    await p.tap('#catGroups');
+    await groupRow(p,'Khác').waitFor();
+    assert.deepEqual(prompts,[],'Logging in with an empty device should not ask to replace a plan');
+  }finally{p.off('dialog',onDialog)}
+}
+async function addSyncedGroup(p,name,path,method='POST'){
+  await p.tap('#catAddGroup');
+  await p.fill('#catGroupName',name);
+  const [response]=await Promise.all([
+    p.waitForResponse(r=>new URL(r.url()).pathname===path && r.request().method()===method),
+    p.tap('#catSave')
+  ]);
+  assert.ok(response.ok());
+  await groupRow(p,name).waitFor();
+  await synced(p);
+}
+
+test('account group plans load on a second phone and cannot leak through a shared device on logout',async t=>{
+  const first=await phone(390),second=await phone(360);
+  t.after(()=>Promise.all([first.close(),second.close()]));
+  const name='Nhóm trực liên máy';
+  await openAccountGroups(first,member);
+  await addSyncedGroup(first,name,'/rest/v1/rpc/pc_save_group_plan');
+  const read=async account=>(await as(account,'select pc_read_group_plan() result'))[0].result;
+  const original=await read(member);
+  assert.ok(original.revision>0);
+  assert.ok(original.plan.custom.includes(name));
+  await openAccountGroups(second,member);
+  await groupRow(second,name).waitFor();
+  await second.tap('#catClose');
+  await second.tap('#accountButton');
+  await second.tap('#runSignOut');
+  await second.locator('#runManager').waitFor({state:'hidden'});
+  await second.locator('#accountButton').filter({hasText:'Đăng nhập'}).waitFor();
+  await openAccountGroups(second,owner);
+  assert.equal(await groupRow(second,name).count(),0);
+  assert.equal((await read(owner)).plan,null);
+  assert.deepEqual(await read(member),original);
+});
+
+test('account group plans use Auth metadata across phones when the plan RPCs are unavailable',async t=>{
+  const first=await phone(390),second=await phone(375);
+  t.after(()=>Promise.all([first.close(),second.close()]));
+  const name='Nhóm dự phòng';
+  await openAccountGroups(first,legacy);
+  await addSyncedGroup(first,name,'/auth/v1/user','PUT');
+  assert.equal(metadata.get(legacy.sub).language,'vi');
+  await openAccountGroups(second,legacy);
+  await groupRow(second,name).waitFor();
+  assert.equal((await as(legacy,'select pc_read_group_plan() result'))[0].result.plan,null);
+});
+
+test('a device-only group and drug assignment transfer to another phone only after explicit account save',async t=>{
+  const first=await phone(390),second=await phone(360);
+  t.after(()=>Promise.all([first.close(),second.close()]));
+  const name='Tủ trực riêng',code='DUPHAT215';
+  const read=async()=>(await as(owner,'select pc_read_group_plan() result'))[0].result;
+  const openDrug=async p=>{
+    await p.tap('#catMedicines');
+    await p.selectOption('#catScope','all');
+    await p.fill('#catSearch',code);
+    return groupRow(p,code);
+  };
+  await first.tap('#manageCatalog');
+  await first.tap('#catGroups');
+  await first.tap('#catAddGroup');
+  await first.fill('#catGroupName',name);
+  await first.tap('#catSave');
+  await groupRow(first,name).waitFor();
+  const row=await openDrug(first);
+  await row.locator('button').filter({hasText:'Đổi nhóm'}).tap();
+  await first.selectOption('#catGroup',name);
+  await first.tap('#catSave');
+  await row.locator('.cm-chip').filter({hasText:name}).waitFor();
+  await first.tap('#catClose');
+  await emailLogin(first,owner);
+  await first.locator('#runSaveGroups').waitFor();
+  assert.equal((await read()).plan,null);
+  const [confirmation,response]=await Promise.all([
+    first.waitForEvent('dialog'),
+    first.waitForResponse(origin+'/rest/v1/rpc/pc_save_group_plan*'),
+    first.tap('#runSaveGroups')
+  ]);
+  assert.equal(confirmation.type(),'confirm');
+  assert.ok(confirmation.message().includes(owner.email));
+  assert.ok(response.ok());
+  await first.locator('#runSaveGroups').waitFor({state:'hidden'});
+  assert.deepEqual((await read()).plan.assignments,[[code,name]]);
+  await openAccountGroups(second,owner);
+  await groupRow(second,name).waitFor();
+  const remote=await openDrug(second);
+  await remote.locator('.cm-chip').filter({hasText:name}).waitFor();
+  await second.selectOption('#catScope','edited');
+  assert.equal(await remote.count(),1);
 });

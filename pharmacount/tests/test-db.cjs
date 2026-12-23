@@ -10,7 +10,8 @@ const migrations = ['supabase.sql', 'supabase-count-rpc.sql', 'supabase-latest-c
   'supabase-rpc-permissions.sql', 'supabase-guest-links.sql', 'supabase-per-person-counts.sql',
   'supabase-signed-counts.sql', 'supabase-live-pack.sql', 'supabase-blister.sql', 'supabase-infer-blisters.sql',
   'supabase-session-pack.sql', 'supabase-count-history.sql', 'supabase-count-receipt.sql',
-  'supabase-count-consistency.sql', 'supabase-list-runs.sql', 'supabase-count-stock.sql'];
+  'supabase-count-consistency.sql', 'supabase-list-runs.sql', 'supabase-count-stock.sql',
+  'supabase-group-plans.sql'];
 
 // Same migrations and simulated Auth claims for the SQL suite and mobile browsers.
 async function testDatabase(users) {
@@ -19,7 +20,7 @@ async function testDatabase(users) {
     create role anon nologin;
     create role authenticated nologin;
     create schema auth;
-    create table auth.users(id uuid primary key);
+    create table auth.users(id uuid primary key, is_anonymous boolean not null, email_confirmed_at timestamptz);
     create function auth.jwt() returns jsonb language sql stable as
       $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as
@@ -29,7 +30,8 @@ async function testDatabase(users) {
     alter default privileges in schema public grant all on sequences to anon, authenticated;
   `);
   for (const user of users)
-    await db.query('insert into auth.users(id) values($1)', [user.sub]);
+    await db.query('insert into auth.users(id,is_anonymous,email_confirmed_at) values($1,$2,case when $3 then now() end)',
+      [user.sub, !!user.is_anonymous, !!user.email && !user.is_anonymous && user.email_verified !== false]);
   for (const migration of migrations)
     await db.exec(fs.readFileSync(path.join(base, migration), 'utf8'));
   return db;

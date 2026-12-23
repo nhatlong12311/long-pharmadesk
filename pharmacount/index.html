@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=52"></head><body>
+<link rel="stylesheet" href="theme.css?v=53"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -218,6 +218,7 @@
     <span id="runEmail"></span>
     <button type="button" id="runSignOut" class="secondary">Đăng xuất</button>
   </div>
+  <div id="runGroupSetup" class="group-sync" hidden><span>Máy này có phân nhóm đã chỉnh trước khi đăng nhập.</span><button id="runSaveGroups" class="secondary" type="button">Lưu nhóm vào tài khoản</button></div>
   <div class="run-tools" id="runTools">
     <button id="runCatalog" type="button" class="secondary">Nhập danh mục</button>
     <button id="runManageCatalog" type="button" class="secondary" aria-haspopup="dialog" aria-controls="catalogManager">Quản lý danh mục</button>
@@ -239,6 +240,13 @@
 <dialog id="catalogManager" aria-labelledby="catTitle">
  <div class="cm-heading"><h2 id="catTitle">Quản lý danh mục</h2><button id="catClose" type="button" class="secondary">Đóng</button></div>
  <p id="catInfo" class="cm-info"></p>
+ <div id="catSync" class="group-sync" hidden>
+  <span id="catSyncStatus" role="status"></span>
+  <button type="button" id="catSyncRetry" class="secondary" hidden>Thử lại</button>
+  <button type="button" id="catUseDevice" class="secondary" hidden>Lưu nhóm từ máy</button>
+  <button type="button" id="catUseRemote" class="secondary" hidden>Dùng bản tài khoản</button>
+  <button type="button" id="catKeepMine" class="secondary" hidden>Giữ bản trên máy</button>
+ </div>
  <div id="catBrowse">
   <div class="cm-bar">
    <div class="cm-toggle" role="group" aria-label="Nội dung danh mục"><button id="catMedicines" type="button">Thuốc</button><button id="catGroups" type="button">Nhóm</button></div>
@@ -289,7 +297,9 @@
 <script src="nxt.js?v=5"></script>
 <script src="groups.js?v=2"></script>
 <script src="group-plan.js?v=1"></script>
-<script src="catalog-manager.js?v=1"></script>
+<script src="group-codec.js?v=1"></script>
+<script src="group-sync.js?v=1"></script>
+<script src="catalog-manager.js?v=2"></script>
 <script src="dashboard.js?v=7"></script>
 <script src="storage.js?v=5"></script>
 <script src="calculator.js?v=2"></script>
@@ -324,13 +334,13 @@ async function persistState(run=state){
  const persisted=run.source==='cloud'?{name:run.name,items:[],counts:{},sessionId:run.sessionId,source:'cloud',ownerId:run.ownerId||null,closedAt:run.closedAt||null,groupPlan:run.groupPlan}:run;
  await localPersistence.commit(persisted,{isCurrent:()=>state===run});
 }
-async function commitLocalState(candidate,run=state){
+async function commitLocalState(candidate,run=state,canCommit=()=>true){
  if(candidate.source!=='local')throw Error('Chỉ lưu bản cục bộ bằng thao tác này.');
  if(guestToken!==null)throw Error('Phiên khách chỉ lưu số đếm trong đợt chung.');
  const source=run.source,localId=run.localId,sessionId=run.sessionId;
  const sameItems=candidate.items===run.items,sameCounts=candidate.counts===run.counts;
  return localPersistence.commit(candidate,{
-  isCurrent:()=>state===run&&run.source===source&&run.localId===localId&&run.sessionId===sessionId,
+  isCurrent:()=>state===run&&run.source===source&&run.localId===localId&&run.sessionId===sessionId&&canCommit(),
   onCommit:committed=>{
    if(!sameItems){
     try{inventoryStorage.rememberPacks(localStorage,committed.items.length?committed.items:run.items)}
@@ -864,7 +874,9 @@ function importRows(rows,report=null){
  const has=aliases=>headers.some(h=>aliases.some(a=>normalize(h)===normalize(a)||normalize(h).includes(normalize(a))));
  if(!has(['Tên thuốc','Tên hàng','Tên dược phẩm','Tên vật tư','Tên sản phẩm','Tên'])&&!has(['Mã thuốc','Mã hàng','Mã dược','Mã sản phẩm','Mã']))throw Error('Không nhận diện được cột tên/mã thuốc. Hãy kiểm tra hàng tiêu đề.');
  const shared=globalThis.pharmaCatalog;
- const plan=state.groupPlan&&globalThis.inventoryGroupPlan?.create(state.groupPlan,[]);
+ const profile=typeof groupSync!=='undefined' && groupSync?.session();
+ const rules=profile ? groupSync.planFor(state) : state.groupPlan;
+ const plan=rules&&globalThis.inventoryGroupPlan?.create(rules,[]);
  let matched=0,adjusted=0,assigned=0;
  const items=parseRows(rows).map(row=>{
   const item=inventoryStorage.recallPack(localStorage,row);
@@ -874,7 +886,8 @@ function importRows(rows,report=null){
    const group=plan.group(prepared);
    if(group!==globalThis.pharmaGroups.forItem(prepared)){
     adjusted++;
-    return {...prepared,inventoryGroup:group,raw:{...prepared.raw,'Phân nhóm':group}};
+    return {...prepared,...(profile?{deviceGroup:prepared.inventoryGroup||null}:{}),
+      inventoryGroup:group,raw:{...prepared.raw,'Phân nhóm':group}};
    }
   }
   if(prepared.inventoryGroup)assigned++;
@@ -891,7 +904,7 @@ function importRows(rows,report=null){
   ids.add(identity);
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
- const summary=(report?stockSummary(report.rows)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm trên máy cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
+ const summary=(report?stockSummary(report.rows)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm '+(profile?'tài khoản':'trên máy')+' cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+(report?drugTitle(x):x.name),x.raw?.['Mã Q'],x.code,x.lot&&'Lô '+x.lot,
@@ -921,6 +934,13 @@ $('importBtn').onclick=async()=>{
   if(!file)throw Error('Chọn file Excel trước.');
   if(!file.name.toLowerCase().endsWith('.xlsx'))throw Error('Hãy sử dụng file .xlsx để tránh lỗi định dạng.');
   if(typeof XLSX==='undefined')throw Error('Không tải được thư viện Excel. Cần kết nối Internet lần đầu.');
+  if(typeof groupSync!=='undefined' && groupSync?.session()){
+   const profile=groupSync.session();
+   await groupSync.refresh();
+   if(profile!==groupSync.session())throw Error('Tài khoản đã thay đổi. Hãy chọn lại tệp.');
+   if(!profile.record)throw Error('Chưa tải được phân nhóm tài khoản. Hãy kết nối mạng và thử lại.');
+   if(profile.phase==='conflict')throw Error('Hãy chọn bản phân nhóm trong Quản lý danh mục trước khi nhập.');
+  }
   const book=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false}),rows=[];
   const sources=inventoryNxt.sheets(book,XLSX),stock=inventoryNxt.tonKho(sources);
   if(stock){
@@ -2478,6 +2498,8 @@ function download(name,contents,type){const a=document.createElement('a'),url=UR
 $('backupBtn').onclick=()=>{
  try{
   const backup={...state,backupVersion:2,nxtReport:readNxt(state)};
+  if(typeof groupSync!=='undefined' && groupSync?.session())backup.groupPlan=groupSync.planFor(state);
+  backup.items=backup.items.map(({deviceGroup,...item})=>item);
   download('pharmacount-backup.json',JSON.stringify(backup,null,2),'application/json');
  }catch(error){alert('Chưa tạo được bản sao lưu đầy đủ: '+error.message)}
 };
@@ -2566,6 +2588,10 @@ function authUi(){
  if(activeAccount!==account){
   if(activeAccount&&$('runManager').open)$('runManager').close();
   activeAccount=account;
+  if(typeof groupSync!=='undefined' && groupSync){
+   if($('catalogManager').open)$('catalogManager').close();
+   groupSync.account(client,user,$('sbUrl').value.trim());
+  }
   $('email').value='';$('ownerLoginFeedback').textContent='';
   if(account){
    // INITIAL_SESSION, SIGNED_IN and getUser may all return the same account.
@@ -2646,7 +2672,7 @@ async function createCloudRun(forGuestLink=false){
  if(!confirm(previousMessage+question+state.items.length+' dòng?'+localCounts))return false;
  const run=state,requestClient=client,signedInUserId=user.id;
  const source=run.source,sessionId=run.sessionId,localId=run.localId,nameAtStart=run.name,itemsAtStart=run.items;
- const itemsText=JSON.stringify(run.items),itemsSnapshot=JSON.parse(itemsText),countsText=JSON.stringify(run.counts);
+ const itemsText=JSON.stringify(run.items),itemsSnapshot=JSON.parse(itemsText).map(({deviceGroup,...row})=>row),countsText=JSON.stringify(run.counts);
  const sameContext=()=>state===run&&client===requestClient&&user?.id===signedInUserId&&run.source===source&&run.sessionId===sessionId&&run.localId===localId;
  const unchanged=()=>sameContext()&&run.name===nameAtStart&&run.items===itemsAtStart&&JSON.stringify(run.items)===itemsText&&JSON.stringify(run.counts)===countsText;
  const operation={project,userId:signedInUserId,id:null,timedOut:false};
@@ -3167,6 +3193,55 @@ async function startAccountSession(){
  }
  if(!lock&&!joiningCloud&&!$('editor').open&&!$('nxtPicker').open)void openRunManager(true);
 }
+const groupSync=guestToken===null && globalThis.inventoryGroupSync?.create({
+ storage:localStorage,request:cloudRequest,notify:showGroupSync
+});
+function showGroupSync(ctx){
+ const phase=ctx?.phase,conflict=phase==='conflict',pending=ctx?.record?.dirty;
+ const offer=phase==='synced' && !ctx.record?.plan && !!state.groupPlan;
+ $('runGroupSetup').hidden=!offer;
+ $('catSync').hidden=!ctx;
+ $('catSyncRetry').hidden=phase!=='error';
+ $('catUseDevice').hidden=!offer;
+ $('catKeepMine').hidden=$('catUseRemote').hidden=!conflict;
+ $('catSync').dataset.state=phase||'';
+ const feedback={
+  loading:pending?'Đang lưu phân nhóm…':'Đang tải phân nhóm…',
+  pending:'Đang chờ đồng bộ phân nhóm…',
+  synced:'Đã đồng bộ với '+(ctx?.email||'tài khoản')+(offer?'. Máy có phân nhóm cũ chưa lưu vào tài khoản.':''),
+  conflict:'Phân nhóm trên máy và tài khoản đều đã thay đổi. Chọn bản cần giữ.',
+  error:ctx?.message||(pending?'Đã lưu trên máy. Sẽ đồng bộ khi có mạng.':'Chưa kết nối được để tải phân nhóm.' )
+ };
+ $('catSyncStatus').textContent=feedback[phase]||'';
+ if(!ctx || ctx.record && (phase==='synced'||phase==='error'||phase==='loading')){
+  if(state.source==='local'&&!lock&&!joiningCloud&&!recoveredDraft&&(!countDraftEdited||draftConfirmed)){
+   const items=globalThis.inventoryGroupSync.project(state.items,ctx?.record?.plan,!!ctx);
+   if(items!==state.items){
+    state.items=items;
+    renderStats();renderCount();renderReview();
+   }
+  }
+  if($('catalogManager').open)$('catalogManager').dispatchEvent(new Event('groupsync'));
+ }
+}
+if(groupSync){
+ if(state.source==='local')state.items=globalThis.inventoryGroupSync.project(state.items,null,false);
+ $('catSyncRetry').onclick=()=>groupSync.refresh();
+ $('catUseDevice').onclick=$('runSaveGroups').onclick=async()=>{
+  const ctx=groupSync.session();
+  if(!ctx||!state.groupPlan||ctx.record?.plan)return;
+  if(!confirm('Lưu tên nhóm và phân nhóm theo mã dược trên máy này vào tài khoản '+ctx.email+'?'))return;
+  try{await groupSync.save(ctx,state.groupPlan)}
+  catch(error){alert(error.message)}
+ };
+ $('catUseRemote').onclick=()=>{
+  if(confirm('Thay phân nhóm chưa đồng bộ trên máy bằng bản của tài khoản?'))void groupSync.refresh('remote');
+ };
+ $('catKeepMine').onclick=()=>{
+  if(confirm('Thay phân nhóm trên tài khoản bằng bản trên máy này?'))void groupSync.refresh('local');
+ };
+ window.addEventListener('online',()=>void groupSync.refresh());
+}
 if(guestToken!==null){
  document.body.classList.add('guest-mode');
  $('guestPanel').classList.remove('hidden');
@@ -3185,17 +3260,36 @@ if(guestToken!==null){
 }
 if(guestToken===null&&globalThis.inventoryCatalogManager){
  const open=globalThis.inventoryCatalogManager.mount({
-  current:()=>state,display:pickerDrug,
+  current:()=>state,display:pickerDrug,sync:groupSync,
   async save(run,change){
    if(state!==run||run.source!=='local'||run.closedAt||user?.is_anonymous)
     throw Error('Chỉ chỉnh danh mục của đợt cục bộ đang mở.');
    if(lock||joiningCloud||stockWrite||savingDraft!==null||recoveredDraft||(countDraftEdited&&!draftConfirmed))
     throw Error('Hãy hoàn tất thao tác hoặc bản nhập đang giữ trước khi sửa danh mục.');
    const keep=run.items[selected]?.id;
-   const candidate=globalThis.inventoryCatalogManager.apply(run,change);
+   const ctx=groupSync?.session();
+   const candidate=globalThis.inventoryCatalogManager.apply(ctx?{...run,groupPlan:groupSync.planFor(run)}:run,change);
    if(Array.isArray(run.countStock)&&candidate.items.length!==run.items.length)
     candidate.countStock=stockGroups(candidate,readNxt(run));
-   await commitLocalState(candidate,run);
+   if(ctx){
+    const next=candidate.groupPlan;
+    candidate.groupPlan=run.groupPlan;
+    const previous=new Map(run.items.map(row=>[row.id,row]));
+    const mappings=next && new Map(next.assignments);
+    const defaults=next && globalThis.inventoryGroupPlan.create(next);
+    candidate.items=candidate.items.map(row=>{
+     const old=previous.get(row.id);
+     if(next && old!==row && row.code && defaults.info(row.code)!==row.inventoryGroup)
+      mappings.set(row.code.trim().toUpperCase(),row.inventoryGroup);
+     if(old===row || Object.hasOwn(row,'deviceGroup'))return row;
+     return {...row,deviceGroup:old?.inventoryGroup||old?.raw?.['Phân nhóm']||null};
+    });
+    if(next && change.type!=='deleteDrug')next.assignments=[...mappings];
+    const commit=()=>commitLocalState(candidate,run,()=>ctx===groupSync.session());
+    if(change.type==='deleteDrug')await commit();
+    else await groupSync.save(ctx,next,commit);
+   }else await commitLocalState(candidate,run);
+   if(state!==run)return;
    selected=Math.max(0,state.items.findIndex(item=>item.id===keep));
    renderStats();renderCount();renderReview();
   }
@@ -3204,6 +3298,7 @@ if(guestToken===null&&globalThis.inventoryCatalogManager){
   if(user?.is_anonymous)return;
   if(manager.open)manager.close();
   open();
+  if(groupSync?.session())void groupSync.refresh();
  };
 }
 upgradeLocalBlisters(state);

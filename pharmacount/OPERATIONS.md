@@ -35,6 +35,11 @@ Với database mới, áp dụng các tệp sau theo thứ tự:
 17. `supabase-count-consistency.sql`
 18. `supabase-list-runs.sql`
 19. `supabase-count-stock.sql`
+20. `supabase-group-plans.sql`
+
+Phân nhóm cá nhân dùng `pc_read_group_plan` và `pc_save_group_plan`. Mỗi tài khoản email đã xác thực có một dòng riêng và chỉ lưu tên nhóm, các nhóm đã xóa, mã dược cùng nhóm được chọn. Quyền đọc phụ thuộc vào chủ tài khoản. Ghi theo phiên bản giúp phát hiện hai thiết bị sửa cùng lúc. Khách không có quyền đọc hoặc ghi. Danh mục của đợt chung đã tạo được giữ nguyên.
+
+Khi máy chủ chưa có hàm đọc (PGRST202), ứng dụng đồng bộ cấu hình nhỏ qua trường `pharmacount_groups_v1` của hồ sơ đăng nhập. Ứng dụng giới hạn dữ liệu đã mã hóa theo định dạng lưu trữ ở 2.600 byte vì thông tin này có thể đi cùng mã truy cập. Chỉ dùng cho phân nhóm, không điền thông tin người bệnh vào tên nhóm. Chế độ này kiểm tra thay đổi trước và sau khi ghi, nhưng hai lần ghi đồng thời vẫn có thể trùng nhau. Khi vượt giới hạn, ứng dụng giữ bản chờ trên máy và báo lỗi. Áp dụng migration 20 để dùng bảng riêng. Lần đồng bộ kế tiếp tự chuyển cấu hình hiện có sang bảng nếu tài khoản chưa có dòng dữ liệu.
 
 Hàm `pc_list_inventory_runs` trả số dòng đã kiểm và tổng số dòng cho từng đợt người đăng nhập được xem. Nếu máy chủ chưa có hàm, ứng dụng đọc tên và thời điểm tạo đợt từ `inventory_sessions` theo quyền truy cập hiện có. Khi đó danh sách vẫn mở được đợt và sẽ không hiện tiến độ.
 
