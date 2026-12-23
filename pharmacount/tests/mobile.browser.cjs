@@ -15,8 +15,9 @@ const base = path.join(__dirname, '..');
 const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: false};
 const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: false};
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
+const planner = {sub: randomUUID(), email: 'planner@example.test', is_anonymous: false};
 const guests = [0, 1, 2, 3].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
-const identities = [owner,member,legacy,...guests];
+const identities = [owner,member,legacy,planner,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
@@ -24,7 +25,7 @@ const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
 const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
   '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/theme.css',
-  '/rounds.js','/round-session.js','/round-ui.js','/round-ui.css']);
+  '/rounds.js','/roster-sync.js','/roster-ui.js','/round-session.js','/round-ui.js','/round-ui.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
 async function handle(req,res) {
@@ -1035,13 +1036,15 @@ async function setupOutside(p,button='#roundOpenOutside') {
     };
   });
   await p.click(button);
-  await p.setInputFiles('#roundRoster',{name:'nhan-su.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.setInputFiles('#roundRoster:enabled',{name:'nhan-su.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
   await p.locator('#roundSpecialA').waitFor();
   await p.locator('#roundWorkers input:checked').first().waitFor({state:'attached'});
   assert.equal(await p.inputValue('#roundMethod'),'sequential');
   assert.ok(await p.isDisabled('#roundConfirm'));
   assert.equal(await p.locator('#roundWorkers input:checked').count(),2);
-  assert.doesNotMatch(await p.innerText('#roundWorkers'),/Bỏ qua/);
+  if((await p.innerText('#accountButton')).includes('Chọn đợt'))
+    assert.equal(await p.isChecked('#roundWorkers input[value="Bỏ qua"]'),false);
+  else assert.doesNotMatch(await p.innerText('#roundWorkers'),/Bỏ qua/);
   assert.equal(await p.locator('#roundGroups input:checked').count(),2);
   await p.locator('#roundGroups input[value="Khác"]').uncheck();
   assert.equal(await p.locator('#roundGroups input:checked').count(),1);
@@ -1089,6 +1092,142 @@ test('the roster fills two dedicated positions, replaces an unchecked worker and
   assert.deepEqual(await pair(),['C','D']);
   await p.selectOption('#roundSpecialB','C');
   assert.ok(await p.isDisabled('#roundConfirm'));
+});
+
+async function newRosterDialog(p,identity) {
+  await emailLogin(p,identity);
+  await p.locator('#runManager[open] #runEmail').filter({hasText:identity.email}).waitFor();
+  await p.tap('#runManager .run-heading button');
+  await loadLocalRounds(p);
+  await p.tap('#roundOpenBoth');
+  await p.locator('#roundRoster:enabled').waitFor({state:'attached'});
+}
+async function saveRosterEdit(p,edit){
+  const [write]=await Promise.all([
+    p.waitForResponse(r=>new URL(r.url()).pathname==='/auth/v1/user' &&
+      r.request().method()==='PUT' && Object.hasOwn(r.request().postDataJSON().data,'pharmacount_roster_v1')),
+    edit()
+  ]);
+  assert.ok(write.ok());
+  await p.locator('#roundRosterStatus').filter({hasText:'Đã lưu'}).waitFor();
+}
+test('staff, participation and priority are restored on a fresh phone and isolated on account change',async t=>{
+  const a=await phone(390),b=await phone(320);
+  t.after(()=>Promise.all([a.close(),b.close()]));
+  const pair=p=>Promise.all(['A','B'].map(k=>p.inputValue('#roundSpecial'+k)));
+  const checked=(p,name)=>p.isChecked('#roundWorkers input[value="'+name+'"]');
+  const settings=structuredClone(metadata.get(legacy.sub));
+  await newRosterDialog(a,legacy);
+  await a.evaluate(()=>{
+    window.XLSX={read:()=>({Sheets:{Sheet2:{}}}),utils:{sheet_to_json:()=>[
+      ['Họ và tên','Tham gia kiểm','Ưu tiên nhóm riêng','Nội dung khác'],
+      ['Người A','X',1,'private-column'],['Người B','x',2],['Người C','X',3],
+      ['Người D','X',''],['Người E','','']
+    ]}};
+  });
+  await saveRosterEdit(a,()=>a.setInputFiles('#roundRoster',{name:'roster.xlsx',
+    mimeType:'application/octet-stream',buffer:Buffer.from('test')}));
+  assert.deepEqual(await pair(a),['Người A','Người B']);
+  assert.equal(await checked(a,'Người E'),false);
+  assert.equal(await a.inputValue('#roundSpecialBackup'),'Người C');
+  await saveRosterEdit(a,()=>a.locator('#roundWorkers input[value="Người B"]').uncheck());
+  assert.deepEqual(await pair(a),['Người A','Người C']);
+  await saveRosterEdit(a,()=>a.locator('#roundWorkers input[value="Người B"]').check());
+  assert.deepEqual(await pair(a),['Người A','Người B']);
+  await saveRosterEdit(a,()=>a.locator('#roundWorkers input[value="Người B"]').uncheck());
+  await saveRosterEdit(a,()=>a.selectOption('#roundSpecialB','Người D'));
+  if(await a.isHidden('#roundRosterName'))await a.tap('#roundRosterTools summary');
+  await a.fill('#roundRosterName','Người F');
+  await saveRosterEdit(a,()=>a.tap('#roundAddWorker'));
+  await saveRosterEdit(a,()=>a.selectOption('#roundSpecialBackup','Người F'));
+  const {pharmacount_roster_v1:packed,...rest}=metadata.get(legacy.sub);
+  assert.ok(packed);
+  assert.doesNotMatch(JSON.stringify(packed),/private-column/);
+  assert.deepEqual(rest,settings);
+  await a.tap('#roundConfirm');
+  await a.locator('#roundDialog').waitFor({state:'hidden'});
+  const snapshot=()=>a.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')));
+  const initial=await snapshot();
+  assert.doesNotMatch(JSON.stringify(initial),/Người [BE]|pharmacount_roster_v1/);
+
+  await newRosterDialog(b,legacy);
+  await b.locator('#roundWorkers input[value="Người F"]').waitFor({state:'attached'});
+  assert.equal(await b.inputValue('#roundRoster'),'');
+  assert.equal(await b.locator('#roundWorkers input').count(),6);
+  assert.equal(await checked(b,'Người B'),false);
+  assert.equal(await checked(b,'Người E'),false);
+  assert.deepEqual(await pair(b),['Người A','Người D']);
+  assert.equal(await b.inputValue('#roundSpecialBackup'),'Người F');
+  assert.ok(await b.locator('#roundDialog .ru-body').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await saveRosterEdit(b,()=>b.locator('#roundWorkers input[value="Người E"]').check());
+  await saveRosterEdit(b,()=>b.selectOption('#roundSpecialA','Người E'));
+  assert.deepEqual(await pair(b),['Người E','Người D']);
+  assert.equal(await b.inputValue('#roundSpecialBackup'),'Người F');
+  if(await b.isHidden('#roundRosterRemoveName'))await b.tap('#roundRosterTools summary');
+  await b.selectOption('#roundRosterRemoveName','Người B');
+  await saveRosterEdit(b,()=>b.tap('#roundRemoveWorker'));
+  await b.tap('#roundClose');
+  await b.locator('#roundDialog').waitFor({state:'hidden'});
+  await b.tap('#roundOpenBoth');
+  await b.locator('#roundWorkers input[value="Người E"]').waitFor({state:'attached'});
+  assert.equal(await b.locator('#roundWorkers input[value="Người B"]').count(),0);
+  assert.deepEqual(await pair(b),['Người E','Người D']);
+  assert.equal(await b.inputValue('#roundSpecialBackup'),'Người F');
+  assert.deepEqual((await snapshot()).items,initial.items,'future roster edits never alter an opened round');
+  await b.tap('#roundClose');
+  await b.tap('#accountButton');
+  await Promise.all([
+    b.waitForEvent('dialog',d=>d.type()==='alert' && d.message()==='Đã về chế độ cục bộ.'),
+    b.tap('#runSignOut')
+  ]);
+  await b.waitForFunction(()=>!document.getElementById('disconnect').disabled);
+  await newRosterDialog(b,member);
+  assert.equal(await b.locator('#roundWorkers input').count(),0);
+  assert.doesNotMatch(await b.innerText('#roundDialog'),/Người [A-F]\b/);
+  assert.equal(metadata.get(member.sub)?.pharmacount_roster_v1,undefined);
+});
+
+test('the owner can reuse an existing Lẻ assignment as a personal roster without Excel',async t=>{
+  const cold={...item,id:'base-C',inventoryGroup:'Tủ lạnh',code:'TEST-C',name:'Thuốc lạnh'};
+  const base=[...exampleRounds(),cold].map(row=>({...row,roundInside:true}));
+  const extras=base.map(({roundInside,...row},i)=>({...row,id:'pc-le:'+i,roundBase:row.id,
+    roundWorker:['Người X','Người Y','Người Z'][i],roundShelf:['Kệ 1','Trong nhà','Tủ lạnh'][i],roundSize:3}));
+  const [{id}]=await as(planner,'select pc_create_session($1,$2::jsonb) id',['Đợt có phân công',[...base,...extras]]);
+  await as(planner,'insert into inventory_members(session_id,email) values($1,$2)',[id,member.email]);
+  const ownerPhone=await phone(390,'?join='+id),viewer=await phone(375,'?join='+id),fresh=await phone(375);
+  t.after(()=>Promise.all([ownerPhone.close(),viewer.close(),fresh.close()]));
+  await Promise.all([emailLogin(ownerPhone,planner),emailLogin(viewer,member)]);
+  for(const p of [ownerPhone,viewer]){
+    await chooseRound(p,'Inside');
+    await p.tap('[data-tab=dashboard]');
+    await p.tap('#roundAssignments');
+    await p.locator('#roundPreview').filter({hasText:'Người X'}).waitFor();
+  }
+  assert.ok(await viewer.isHidden('#roundRosterCopy'));
+  await saveRosterEdit(ownerPhone,()=>ownerPhone.tap('#roundRosterCopy'));
+  assert.equal(metadata.get(member.sub)?.pharmacount_roster_v1,undefined);
+  await newRosterDialog(fresh,planner);
+  await fresh.locator('#roundWorkers input[value="Người X"]').waitFor({state:'attached'});
+  assert.equal(await fresh.locator('#roundWorkers input:checked').count(),3);
+  assert.equal(await fresh.inputValue('#roundSpecialA'),'Người Y');
+  assert.equal(await fresh.inputValue('#roundSpecialB'),'Người Z');
+});
+
+test('a stale staff list warns before overwriting another phone and can reload the account version',async t=>{
+  const a=await phone(390),b=await phone(360);
+  t.after(()=>Promise.all([a.close(),b.close()]));
+  await Promise.all([newRosterDialog(a,member),newRosterDialog(b,member)]);
+  await a.fill('#roundRosterName','Người trực');
+  await saveRosterEdit(a,()=>a.tap('#roundAddWorker'));
+  const saved=structuredClone(metadata.get(member.sub));
+  await b.fill('#roundRosterName','Người thay');
+  await b.tap('#roundAddWorker');
+  await b.locator('#roundRosterStatus').filter({hasText:'thay đổi trên máy khác'}).waitFor();
+  assert.deepEqual(metadata.get(member.sub),saved);
+  await b.tap('#roundRosterReload');
+  await b.locator('#roundWorkers input[value="Người trực"]').waitFor({state:'attached'});
+  assert.equal(await b.locator('#roundWorkers input[value="Người thay"]').count(),0);
+  assert.deepEqual(metadata.get(member.sub),saved);
 });
 test('both rounds can start together and each keeps its own search, group and status filters',async t=>{
   const p=await phone(320);t.after(()=>p.close());
@@ -1348,4 +1487,6 @@ test('a guest chooses a round before counting and can switch without exposing ow
   await p.tap('#roundOutside');
   await p.tap('#results .item');
   assert.equal(await p.inputValue('#qty-0'),'2');
+  assert.ok(await p.isHidden('#roundAssignments'));
+  assert.ok(guests.every(g=>metadata.get(g.sub)?.pharmacount_roster_v1===undefined));
 });

@@ -167,3 +167,22 @@ html:has(#roundDialog[open], #roundChoice[open]) { overflow: hidden; }
 @media (max-height: 480px) {
   #roundDialog .ru-body { flex-shrink: 0; overflow: visible; }
 }
+
+#roundPeople { margin: 0 0 18px; }
+.ru-people-heading, .ru-staff-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ru-people-heading { justify-content: space-between; }
+#roundPeopleTitle { margin: 0; font-size: 1rem; }
+#roundRosterCount:not(:empty) { padding: 4px 9px; background: #e5f3ec; color: #15563a; border-radius: 12px; font-size: .8rem; font-weight: 650; }
+#roundRosterStatus:not(:empty), #roundRosterError:not(:empty) { margin: 6px 0; }
+#roundDialog #roundRosterStatus[data-kind=saved] { color: #1b6246; font-weight: 600; }
+#roundDialog #roundRosterStatus:is([data-kind=offline],[data-kind=conflict],[data-kind=failed],[data-kind=error]), #roundDialog #roundRosterError { color: #913925; }
+#roundPeople .ru-staff-actions[hidden], #roundStaffEdit[hidden], #roundBackupLabel[hidden] { display: none; }
+#roundDialog #roundStaffEdit { margin: 0; }
+#roundRosterTools { background: #f6f8f7; border-radius: 12px; margin: 10px 0; border: 1px solid var(--line); }
+#roundRosterTools summary { cursor: pointer; font-weight: 650; font-size: .9rem; padding: 12px; color: #1e553f; }
+.ru-staff-tools { padding: 0 12px 12px; }
+#roundDialog .ru-staff-tools label { margin: 0; font-weight: 600; font-size: .85rem; }
+.ru-staff-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin: 5px 0 14px; }
+#roundDialog .ru-staff-tools :is(input,select) { width: 100%; min-width: 0; text-overflow: ellipsis; }
+#roundDialog .ru-staff-actions button { font-size: .83rem; padding: 8px 11px; min-height: 40px; }
+#roundDialog #roundRemoveWorker { color: #953727; }

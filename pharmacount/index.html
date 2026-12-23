@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=53"><link rel="stylesheet" href="round-ui.css?v=3"></head><body>
+<link rel="stylesheet" href="theme.css?v=53"><link rel="stylesheet" href="round-ui.css?v=4"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -297,9 +297,11 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js?v=7"></script>
 <script src="groups.js?v=4"></script>
-<script src="rounds.js?v=2"></script>
+<script src="rounds.js?v=3"></script>
 <script src="round-session.js?v=2"></script>
-<script src="round-ui.js?v=3"></script>
+<script src="roster-sync.js?v=1"></script>
+<script src="roster-ui.js?v=1"></script>
+<script src="round-ui.js?v=4"></script>
 <script src="group-plan.js?v=3"></script>
 <script src="group-codec.js?v=2"></script>
 <script src="group-sync.js?v=1"></script>
@@ -312,7 +314,7 @@
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
-if(!globalThis.inventoryRoundUI || !globalThis.inventoryRounds?.rosterDetails || !globalThis.inventoryRoundSession || !globalThis.pharmaGroups?.category){
+if(!globalThis.inventoryRoundUI || !globalThis.inventoryRosterSync || !globalThis.inventoryRosterUI || !globalThis.inventoryRounds?.rosterFromAssignments || !globalThis.inventoryRoundSession || !globalThis.pharmaGroups?.category){
  const warning=document.createElement('p');
  warning.className='card';
  warning.textContent='Chưa tải đủ chức năng kiểm kê hai đợt. Hãy kết nối mạng và tải lại trang để tránh nhập sai vị trí.';
@@ -2773,6 +2775,10 @@ function authUi(){
  if(activeAccount!==account){
   if(activeAccount&&$('runManager').open)$('runManager').close();
   activeAccount=account;
+  if(typeof rosterSync!=='undefined' && rosterSync){
+   rosterSync.account(client,user,$('sbUrl').value.trim());
+   roundUI?.resetAccount();
+  }
   if(typeof groupSync!=='undefined' && groupSync){
    if($('catalogManager').open)$('catalogManager').close();
    groupSync.account(client,user,$('sbUrl').value.trim());
@@ -3411,6 +3417,7 @@ async function startAccountSession(){
  }
  if(!lock&&!joiningCloud&&!$('editor').open&&!$('nxtPicker').open)void openRunManager(true);
 }
+const rosterSync=guestToken===null ? globalThis.inventoryRosterSync.create({request:cloudRequest}) : null;
 const groupSync=guestToken===null && globalThis.inventoryGroupSync?.create({
  storage:localStorage,request:cloudRequest,notify:showGroupSync
 });
@@ -3548,6 +3555,7 @@ async function openOutsideRound(outside){
  return true;
 }
 roundUI=globalThis.inventoryRoundUI?.mount({
+ rosterSync,
  current:()=>state,display:drugDisplay,canManage:canManageRounds,onFilter:refreshRoundView,
  canSwitch:()=>savingDraft===null&&canLeaveCountDraft(),
  onOpenInside:openInsideRound,onOpenOutside:openOutsideRound

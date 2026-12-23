@@ -22,7 +22,7 @@ globalThis.inventoryRoundUI = (() => {
   const progress = (run, rows) => rows.filter(row => counted(run, row)).length + '/' + rows.length;
   const chosen = container => Array.from(container.querySelectorAll('input:checked'), el => el.value);
 
-  function mount({current, display, canManage, canSwitch, onOpenInside, onOpenOutside, onFilter}) {
+  function mount({current, rosterSync, display, canManage, canSwitch, onOpenInside, onOpenOutside, onFilter}) {
     const $ = id => document.getElementById(id);
     const rounds = globalThis.inventoryRounds, groupName = inventoryDashboard.groupName;
     const setup = $('roundSetup'), filter = $('roundFilter');
@@ -70,12 +70,8 @@ globalThis.inventoryRoundUI = (() => {
         <button id="roundClose" type="button" class="secondary">Đóng</button>
       </header>
       <div class="ru-body">
+        <section id="roundPeople" aria-labelledby="roundPeopleTitle"></section>
         <div id="roundForm">
-          <fieldset><legend>Người kiểm</legend>
-            <p id="roundHelp">Chỉ người có dấu X ở Sheet2 được phân công. Nhiều người vẫn có thể nhập cùng thuốc ở mỗi vị trí.</p>
-            <input type="file" accept=".xlsx,.xls,.xlsm" aria-label="Tệp danh sách người kiểm" aria-describedby="roundHelp" id="roundRoster">
-            <div id="roundWorkers" class="ru-choices"></div>
-          </fieldset>
           <fieldset><legend>Nhóm thuốc ngoài kệ</legend><div id="roundGroups" class="ru-choices"></div></fieldset>
           <label for="roundMethod">Cách phân công</label>
           <select id="roundMethod" aria-describedby="roundMethodHelp">
@@ -91,6 +87,7 @@ globalThis.inventoryRoundUI = (() => {
             <div class="ru-team">
               <label>Người thứ nhất<select id="roundSpecialA"></select></label>
               <label>Người thứ hai<select id="roundSpecialB"></select></label>
+              <label id="roundBackupLabel">Dự phòng<select id="roundSpecialBackup"></select></label>
             </div>
             <p id="roundSeparateLoad" role="status"></p>
           </fieldset>
@@ -105,14 +102,14 @@ globalThis.inventoryRoundUI = (() => {
         <button id="roundExport" type="button">Tải phân công Excel</button>
       </footer>`;
     document.body.append(dialog);
-    const worker = $('roundWorker'), shelf = $('roundShelf'), roster = $('roundRoster');
+    const worker = $('roundWorker'), shelf = $('roundShelf');
+    const staff = globalThis.inventoryRosterUI.mount({sync:rosterSync,choice,options,change:propose});
     const workers = $('roundWorkers'), groups = $('roundGroups'), method = $('roundMethod');
     const pair = [$('roundSpecialA'),$('roundSpecialB')];
-    let priority = [];
     const preview = $('roundPreview'), status = $('roundStatus'), confirm = $('roundConfirm');
     let scope, marked = false, hasOutside = false, active = 'inside', busy = false, picked = false;
     const filters = new Map();
-    let draftItems = null, proposal = [], fileVersion = 0;
+    let draftItems = null, proposal = [];
 
     function includes(item) {
       if (!marked) return true;
@@ -273,20 +270,13 @@ globalThis.inventoryRoundUI = (() => {
       return names && names.length > assignments.size
         ? summaryText+' · '+(names.length-assignments.size)+' người chưa có việc' : summaryText;
     }
-    function separateTeam(names, selected) {
+    function separateTeam(selected) {
       const included = selected.filter(rounds.special);
       $('roundSeparate').hidden = !included.length;
       $('roundSeparateLoad').textContent = '';
-      for (const select of pair) options(select,names,'Chọn người kiểm');
       if (!included.length) return [];
-      if (priority.length) {
-        for (const select of pair) {
-          if (!select.value) select.value = priority.find(name => names.includes(name) && !pair.some(other=>other.value===name)) || '';
-        }
-      }
-      $('roundSeparateInfo').textContent = 'Hai người này chỉ kiểm các nhóm riêng đã chọn ở đợt Lẻ. ' +
-        (priority.length ? 'Tự chọn theo cột Ưu tiên nhóm riêng. Bạn có thể đổi người bên dưới.' :
-          'Chọn hai người trong danh sách có dấu X.');
+      $('roundSeparateInfo').textContent = 'Chọn hai người tham gia chỉ kiểm nhóm riêng ở đợt Lẻ. ' +
+        (rosterSync?.session() ? 'Người dự phòng thay khi một trong hai người nghỉ.' : 'Có thể đổi người trước khi xác nhận.');
       return pair.map(select=>select.value);
     }
     function showLoad(rows, team) {
@@ -303,7 +293,7 @@ globalThis.inventoryRoundUI = (() => {
     function propose() {
       if (!draftItems) return;
       const names = chosen(workers), selected = chosen(groups);
-      const team = separateTeam(names,selected);
+      const team = separateTeam(selected);
       $('roundMethodHelp').textContent = {
         sequential:'Xếp A–Z trong từng nhóm, từ 1.1 đến 3.3 rồi đến Dịch. Hết nhóm, lấy tiếp từ nhóm sau cho đủ phần mỗi người.',
         balanced:'Mỗi người nhận một phần thuốc ở từng kệ.',
@@ -314,7 +304,7 @@ globalThis.inventoryRoundUI = (() => {
       confirm.disabled = true;
       preview.replaceChildren();
       status.classList.remove('ru-ready');
-      status.textContent = !names.length ? 'Chọn người kiểm từ danh sách Excel.' : !selected.length ? 'Chọn ít nhất một nhóm thuốc.' : '';
+      status.textContent = staff.reading() ? 'Đang đọc danh sách…' : !names.length ? 'Chọn người tham gia kiểm.' : !selected.length ? 'Chọn ít nhất một nhóm thuốc.' : '';
       if (status.textContent) return;
       try {
         const rows = rounds.allocate(draftItems,selected,names,display,method.value,{people:team});
@@ -325,30 +315,7 @@ globalThis.inventoryRoundUI = (() => {
         status.classList.add('ru-ready');
       } catch (error) { status.textContent = error.message; }
     }
-    workers.onchange = groups.onchange = method.onchange = propose;
-    for (const select of pair) select.onchange = propose;
-
-    roster.onchange = async () => {
-      const file = roster.files[0], version = ++fileVersion;
-      workers.replaceChildren();
-      priority = [];
-      for (const select of pair) select.replaceChildren();
-      propose();
-      if (!file) return;
-      status.textContent = 'Đang đọc danh sách…';
-      try {
-        if (!globalThis.XLSX) throw Error('Chưa tải được công cụ đọc Excel. Vui lòng tải lại trang.');
-        const bytes = await file.arrayBuffer();
-        if (!dialog.open || version !== fileVersion) return;
-        const book = XLSX.read(bytes,{type:'array',sheets:['Sheet2']});
-        const details = rounds.rosterDetails(book,XLSX);
-        priority = details.priority;
-        for (const name of details.names) choice(workers,name,true);
-        propose();
-      } catch (error) {
-        if (version === fileVersion) status.textContent = error.message;
-      }
-    };
+    groups.onchange = method.onchange = propose;
 
     function open(configure) {
       const run = current();
@@ -369,27 +336,39 @@ globalThis.inventoryRoundUI = (() => {
           choice(groups,name,rounds.defaults(name),rounds.shelf(name)+' · '+batches.get(name).length+' dòng'+(rounds.special(name)?' · Riêng':''));
         }
         method.value = 'sequential';
-        propose();
-      } else breakdown(assignedRows());
+      }
+      const rows=configure ? [] : assignedRows();
       dialog.showModal();
+      staff.open(configure,rows,run);
+      if (!configure) breakdown(rows);
       dialog.querySelector('.ru-body').scrollTop = 0;
       $('roundTitle').focus();
     }
     $('roundOpenBoth').onclick = $('roundOpenOutside').onclick = () => open(true);
     $('roundAssignments').onclick = () => open(false);
-    $('roundClose').onclick = () => dialog.close();
-    dialog.oncancel = event => { if (busy) event.preventDefault(); };
-    dialog.onclose = () => {
-      if (dialog.open) return;
-      fileVersion++;
-      roster.value = '';
-      workers.replaceChildren();
-      priority = [];
-      for (const select of pair) select.replaceChildren();
+    function pending(value) {
+      busy = $('roundClose').disabled = $('roundPeople').inert = $('roundForm').inert = value;
+      confirm.disabled = value || !proposal.length;
+    }
+    async function close() {
+      if(busy)return;
+      pending(true);
+      try { if(await staff.finish())dialog.close(); }
+      finally {pending(false);}
+    }
+    $('roundClose').onclick = close;
+    dialog.oncancel = event => { event.preventDefault(); void close(); };
+    function clear() {
+      staff.reset();
       preview.replaceChildren();
       proposal = [];
       draftItems = null;
-    };
+    }
+    function resetAccount() {
+      if(dialog.open)dialog.close();
+      clear();
+    }
+    dialog.onclose = () => {if(!dialog.open)clear();};
 
     $('roundOpenInside').onclick = async () => {
       const button = $('roundOpenInside');
@@ -402,16 +381,20 @@ globalThis.inventoryRoundUI = (() => {
     confirm.onclick = async () => {
       render();
       if (busy || !dialog.open || !draftItems || !proposal.length) return;
-      busy = confirm.disabled = $('roundClose').disabled = $('roundForm').inert = true;
+      pending(true);
       status.classList.remove('ru-ready');
       status.textContent = 'Đang mở đợt…';
       try {
+        if(!await staff.finish() || !dialog.open || !draftItems || !proposal.length) {
+          if(dialog.open)propose();
+          return;
+        }
         const saved = await onOpenOutside(proposal);
         if (saved !== false) dialog.close();
         else status.textContent = 'Chưa mở đợt Lẻ. Kiểm tra lại trước khi thử lại.';
       } catch (error) { status.textContent = error.message; }
       finally {
-        busy = confirm.disabled = $('roundClose').disabled = $('roundForm').inert = false;
+        pending(false);
         render();
       }
     };
@@ -442,7 +425,7 @@ globalThis.inventoryRoundUI = (() => {
       } catch (error) { (dialog.open ? status : $('roundNotice')).textContent = error.message; }
     };
     render();
-    return {render, phase:() => active, includes, select, ask, clearAssignmentFilter};
+    return {render, resetAccount, phase:() => active, includes, select, ask, clearAssignmentFilter};
   }
   return {mount};
 })();
