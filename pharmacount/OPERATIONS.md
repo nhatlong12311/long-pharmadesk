@@ -80,6 +80,7 @@ Nút **Xem thành viên đã được mời** đọc quyền của đợt đang 
 
 ### Vận hành hai đợt Chẵn và Lẻ
 
+- Đăng nhập rồi vào **Tổng quan → Quản lý nhân sự** để chuẩn bị người tham gia và ưu tiên trước khi nhập danh mục. Màn hình này dùng chung danh sách tài khoản với bước phân công Lẻ. Thao tác ở đây không mở đợt hoặc sửa phân công cũ. Khách tham gia bằng liên kết không được truy cập mục này.
 - Xem số dòng ung thư đã loại và số mục vắc xin khi nhập TON KHO MAU. Danh mục đã mở giữ các dòng và số đếm cũ. Chọn **Nhập tồn kho** nếu chỉ cần cập nhật số đối chiếu.
 - Khi chia Lẻ, kiểm tra danh sách người tham gia, hai người phụ trách **Tủ lạnh và Trong nhà (Khác)** và người dự phòng. Chủ đợt có thể lấy danh sách từ phân công cũ, nhập Sheet2 một lần hoặc thêm tên thủ công. Chỉ những người được tích trên màn hình mới nhận thuốc.
 - Theo [hướng dẫn kiểm hai đợt](README.md#kiểm-chẵn-và-lẻ-trên-cùng-danh-mục), chọn **Mở cả hai đợt** hoặc **Mở đợt Chẵn** trước bước tạo đợt chung và trước khi đếm. Các đợt chung đã tạo theo cách kiểm một lượt vẫn giữ cách kiểm cũ.

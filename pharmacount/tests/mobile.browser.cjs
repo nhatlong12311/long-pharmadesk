@@ -16,8 +16,9 @@ const owner = {sub: randomUUID(), email: 'owner@example.test', is_anonymous: fal
 const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: false};
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
 const planner = {sub: randomUUID(), email: 'planner@example.test', is_anonymous: false};
+const organizer = {sub: randomUUID(), email: 'organizer@example.test', is_anonymous: false};
 const guests = [0, 1, 2, 3].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
-const identities = [owner,member,legacy,planner,...guests];
+const identities = [owner,member,legacy,planner,organizer,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
@@ -1111,6 +1112,91 @@ async function saveRosterEdit(p,edit){
   assert.ok(write.ok());
   await p.locator('#roundRosterStatus').filter({hasText:'Đã lưu'}).waitFor();
 }
+async function dashboardStaff(p) {
+  const button=p.locator('#dashboard #manageRoster');
+  assert.match(await button.innerText(),/Quản lý nhân sự/);
+  await button.click();
+  await p.locator('#roundDialog[open][data-mode="staff"]').waitFor();
+  assert.equal(await p.innerText('#roundTitle'),'Quản lý nhân sự');
+  await p.locator('#roundRoster:enabled').waitFor({state:'attached'});
+  for(const id of ['roundConfirm','roundGroups','roundMethod','roundExport','roundPreview'])
+    assert.ok(await p.isHidden('#'+id),id+' should not appear in staff management');
+  assert.ok(await p.locator('#roundDialog .ru-body').evaluate(el=>el.scrollWidth<=el.clientWidth));
+}
+async function addWorker(p,name) {
+  if(await p.isHidden('#roundRosterName'))await p.click('#roundRosterTools summary');
+  await p.fill('#roundRosterName',name);
+  await p.click('#roundAddWorker');
+  await p.locator('#roundWorkers input[value="'+name+'"]').waitFor({state:'attached'});
+}
+test('desktop staff management can prepare a temporary roster before loading any inventory',async t=>{
+  const p=await phone(1280,'',false);
+  t.after(()=>p.close());
+  assert.ok(await p.isHidden('#roundSetup'));
+  await dashboardStaff(p);
+  await addWorker(p,'Người tạm');
+  await p.keyboard.press('Escape');
+  await p.locator('#roundDialog').waitFor({state:'hidden'});
+  await dashboardStaff(p);
+  assert.ok(await p.isChecked('#roundWorkers input[value="Người tạm"]'));
+  await p.click('#roundClose');
+  assert.ok(await p.isHidden('#roundSetup'));
+  assert.doesNotMatch(await p.evaluate(()=>localStorage.getItem('pharmacount-v1')||''),/Người tạm/);
+});
+test('dashboard staff edits before import supply both rounds on a second phone and never rewrite the opened run',async t=>{
+  const a=await phone(320),b=await phone(390);
+  t.after(()=>Promise.all([a.close(),b.close()]));
+  const priorities=p=>Promise.all(['A','B','Backup'].map(k=>p.inputValue('#roundSpecial'+k)));
+  await emailLogin(a,organizer);
+  await a.locator('#runManager[open] #runEmail').filter({hasText:organizer.email}).waitFor();
+  await a.tap('#runManager .run-heading button');
+  assert.ok(await a.isHidden('#roundSetup'));
+  await dashboardStaff(a);
+  for(const name of ['NV 1','NV 2','NV 3','NV 4','NV 5'])await addWorker(a,name);
+  if(await a.isHidden('#roundRosterRemoveName'))await a.tap('#roundRosterTools summary');
+  await a.selectOption('#roundRosterRemoveName','NV 5');
+  await a.tap('#roundRemoveWorker');
+  await a.locator('#roundWorkers input[value="NV 4"]').uncheck();
+  await a.selectOption('#roundSpecialA','NV 2');
+  await a.selectOption('#roundSpecialB','NV 1');
+  await a.selectOption('#roundSpecialBackup','NV 3');
+  await a.selectOption('#roundSpecialA','NV 1');
+  assert.deepEqual(await priorities(a),['NV 1','NV 2','NV 3']);
+  await a.selectOption('#roundSpecialA','NV 2');
+  assert.deepEqual(await priorities(a),['NV 2','NV 1','NV 3']);
+  // Closing immediately must flush the last edit, even during the debounce window.
+  await a.tap('#roundClose');
+  await a.locator('#roundDialog').waitFor({state:'hidden'});
+  assert.ok(await a.isHidden('#roundSetup'));
+  assert.ok(metadata.get(organizer.sub)?.pharmacount_roster_v1);
+  await newRosterDialog(b,organizer);
+  assert.equal(await b.inputValue('#roundRoster'),'');
+  assert.equal(await b.locator('#roundWorkers input').count(),4);
+  assert.equal(await b.locator('#roundWorkers input:checked').count(),3);
+  assert.equal(await b.isChecked('#roundWorkers input[value="NV 4"]'),false);
+  assert.deepEqual(await priorities(b),['NV 2','NV 1','NV 3']);
+  await b.tap('#roundConfirm');
+  await b.locator('#roundDialog').waitFor({state:'hidden'});
+  await b.tap('[data-tab=count]');
+  await chooseRound(b,'Outside');
+  await b.locator('#results .item').first().tap();
+  await save(b,7);
+  await b.tap('[data-tab=dashboard]');
+  const snapshot=()=>b.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')));
+  const original=await snapshot();
+  assert.deepEqual(original.items.filter(row=>row.roundBase).map(row=>row.roundWorker),['NV 3','NV 2']);
+  assert.equal(original.counts['pc-le:0'].actual,7);
+  await dashboardStaff(b);
+  await b.locator('#roundWorkers input[value="NV 2"]').uncheck();
+  await b.tap('#roundClose');
+  await b.locator('#roundDialog').waitFor({state:'hidden'});
+  const after=await snapshot();
+  assert.deepEqual(after.items,original.items);
+  assert.deepEqual(after.counts,original.counts);
+  await dashboardStaff(a);
+  assert.equal(await a.isChecked('#roundWorkers input[value="NV 2"]'),false);
+  assert.deepEqual(await priorities(a),['NV 1','NV 3','']);
+});
 test('staff, participation and priority are restored on a fresh phone and isolated on account change',async t=>{
   const a=await phone(390),b=await phone(320);
   t.after(()=>Promise.all([a.close(),b.close()]));
@@ -1488,5 +1574,6 @@ test('a guest chooses a round before counting and can switch without exposing ow
   await p.tap('#results .item');
   assert.equal(await p.inputValue('#qty-0'),'2');
   assert.ok(await p.isHidden('#roundAssignments'));
+  assert.ok(await p.isHidden('#manageRoster'));
   assert.ok(guests.every(g=>metadata.get(g.sub)?.pharmacount_roster_v1===undefined));
 });

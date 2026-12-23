@@ -82,7 +82,7 @@ globalThis.inventoryRoundUI = (() => {
           </select>
           <p id="roundMethodHelp"></p>
           <fieldset id="roundSeparate" hidden>
-            <legend>Tủ lạnh và Trong nhà (Khác)</legend>
+            <legend>Ưu tiên Tủ lạnh và Trong nhà (Khác)</legend>
             <p id="roundSeparateInfo"></p>
             <div class="ru-team">
               <label>Người thứ nhất<select id="roundSpecialA"></select></label>
@@ -144,7 +144,8 @@ globalThis.inventoryRoundUI = (() => {
       const manage = items.length && !run.closedAt && canManage();
       const start = manage && !enabled && run.source === 'local';
       const extend = manage && enabled && !available;
-      if (dialog.open && (key !== scope || (draftItems ? !(extend || start) || draftItems !== items : !available))) {
+      if (dialog.open && dialog.dataset.mode!=='staff' &&
+          (key !== scope || (draftItems ? !(extend || start) || draftItems !== items : !available))) {
         dialog.close();
         if (!busy && key === scope) $('roundNotice').textContent = 'Đợt kiểm kê đã thay đổi. Vui lòng mở lại bảng phân công.';
       }
@@ -317,16 +318,30 @@ globalThis.inventoryRoundUI = (() => {
     }
     groups.onchange = method.onchange = propose;
 
-    function open(configure) {
+    function open(mode) {
+      if(dialog.open || busy)return;
+      dialog.dataset.mode=mode;
+      const configure=mode==='setup', managing=mode==='staff';
       const run = current();
       draftItems = configure ? run.items : null;
-      $('roundTitle').textContent = configure ? (marked ? 'Mở đợt Lẻ · Ngoài kệ' : 'Mở cả hai đợt · Phân công Lẻ') : 'Phân công đợt Lẻ';
+      const setupTitle=marked ? 'Mở đợt Lẻ · Ngoài kệ' : 'Mở cả hai đợt · Phân công Lẻ';
+      $('roundTitle').textContent = managing ? 'Quản lý nhân sự' : configure ? setupTitle : 'Phân công đợt Lẻ';
       confirm.textContent = marked ? 'Xác nhận mở đợt Lẻ' : 'Xác nhận mở cả hai đợt';
       $('roundWarning').textContent = (!marked && Object.keys(run.counts).length
         ? 'Số đếm hiện có được giữ ở Trong nhà. ' : '') +
         'Cả đội sẽ thấy tên người kiểm. Phân công được cố định sau khi mở đợt.';
       $('roundForm').hidden = confirm.hidden = $('roundWarning').hidden = !configure;
-      $('roundExport').hidden = configure;
+      $('roundExport').hidden = mode!=='view';
+      preview.hidden=dialog.querySelector('footer').hidden=managing;
+      // The standalone editor uses the same priority fields, independent of
+      // selected medicine groups or the presence of an inventory.
+      const separate=$('roundSeparate');
+      if(managing){
+        $('roundBulk').before(separate);
+        separate.hidden=false;
+        $('roundSeparateInfo').textContent='Chọn hai người phụ trách. Người dự phòng thay khi một người nghỉ.';
+        $('roundSeparateLoad').textContent='';
+      } else $('roundForm').append(separate);
       status.classList.remove('ru-ready');
       status.textContent = '';
       if (configure) {
@@ -337,15 +352,15 @@ globalThis.inventoryRoundUI = (() => {
         }
         method.value = 'sequential';
       }
-      const rows=configure ? [] : assignedRows();
+      const rows=mode==='view' ? assignedRows() : [];
       dialog.showModal();
-      staff.open(configure,rows,run);
-      if (!configure) breakdown(rows);
+      staff.open(mode,rows,run);
+      if (mode==='view') breakdown(rows);
       dialog.querySelector('.ru-body').scrollTop = 0;
       $('roundTitle').focus();
     }
-    $('roundOpenBoth').onclick = $('roundOpenOutside').onclick = () => open(true);
-    $('roundAssignments').onclick = () => open(false);
+    $('roundOpenBoth').onclick = $('roundOpenOutside').onclick = () => open('setup');
+    $('roundAssignments').onclick = () => open('view');
     function pending(value) {
       busy = $('roundClose').disabled = $('roundPeople').inert = $('roundForm').inert = value;
       confirm.disabled = value || !proposal.length;
@@ -366,6 +381,7 @@ globalThis.inventoryRoundUI = (() => {
     }
     function resetAccount() {
       if(dialog.open)dialog.close();
+      staff.forgetTemporary();
       clear();
     }
     dialog.onclose = () => {if(!dialog.open)clear();};
@@ -425,7 +441,7 @@ globalThis.inventoryRoundUI = (() => {
       } catch (error) { (dialog.open ? status : $('roundNotice')).textContent = error.message; }
     };
     render();
-    return {render, resetAccount, phase:() => active, includes, select, ask, clearAssignmentFilter};
+    return {render, resetAccount, openRoster:()=>open('staff'), phase:() => active, includes, select, ask, clearAssignmentFilter};
   }
   return {mount};
 })();
