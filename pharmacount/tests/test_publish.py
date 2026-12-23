@@ -9,6 +9,16 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class PharmaCountPublishTest(unittest.TestCase):
+    def test_portfolio_demo_still_removes_stock_upload(self):
+        spec = importlib.util.spec_from_file_location("stocktake_demo", ROOT / "portfolio-demos" / "kiem-ke" / "build_demo.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as tmp:
+            module.build(Path(tmp))
+            html = (Path(tmp) / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn('id="nxtFile"', html)
+            self.assertIn('id="nxtResults"', html)
+
     def test_publish_static_app_without_migrations_or_private_docs(self):
         spec = importlib.util.spec_from_file_location("pharmadesk_build", ROOT / "web" / "build.py")
         module = importlib.util.module_from_spec(spec)
