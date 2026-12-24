@@ -3,6 +3,7 @@
 // One physical count ID per location. The base row owns the stock target and
 // stays the only catalogue entry in the summary, regardless of who counted.
 globalThis.inventoryRoundSession = (() => {
+  const nxt = typeof module==='undefined' ? inventoryNxt : require('./nxt.js');
   const active = items => items.some(row => row.roundInside || row.roundBase);
   const started = items => items.some(row => row.roundBase);
   const label = row => row?.roundBase ? 'Lẻ · Ngoài kệ' : row?.roundInside ? 'Chẵn · Trong nhà' : '';
@@ -97,19 +98,26 @@ globalThis.inventoryRoundSession = (() => {
   // Expand pre-existing links when Lẻ is opened after sharing the balances.
   function sharedRows(items, groups, counts) {
     const rows=new Map(items.map(item=>[item.id,item]));
+    const expanded=liveGroups(items,groups,false), pending=active(items)&&!started(items);
+    const used=new Set(),overlap=new Set();
+    for (const group of expanded) {
+      if (!Array.isArray(group?.ids)) continue;
+      for (const id of group.ids) {
+        if (used.has(id)) overlap.add(id);
+        used.add(id);
+      }
+    }
     const result=[];
-    for (const group of liveGroups(items,groups,false)) {
+    for (const group of expanded) {
       if (!Array.isArray(group?.ids) || !group.ids.length || !Number.isFinite(group.amount)) continue;
       const matches=group.ids.map(id=>rows.get(id));
       if (matches.some(item=>!item)) continue;
       const first=matches[0];
-      const ready=matches.every(item=>Number.isSafeInteger(counts[item.id]?.actual));
-      const actual=ready?matches.reduce((sum,item)=>sum+counts[item.id].actual,0):null;
-      const delta=actual===null?null:Number((actual-group.amount).toFixed(9));
+      const problem=group.ids.some(id=>overlap.has(id))?'Dòng kiểm thuộc nhiều nhóm tồn':'';
       result.push({id:first.id,code:first.code||'',label:first.name,
         lot:matches.every(item=>item.lot===first.lot)?first.lot||'':'',
-        units:new Set([first.unit]),amount:group.amount,matches,actual,delta,
-        reason:!ready?'Chưa kiểm đủ':delta<0?'Thiếu':delta>0?'Thừa':'Khớp'});
+        units:new Set([first.unit]),amount:group.amount,matches,
+        ...nxt.compareCounts(matches,counts,group.amount,pending,problem)});
     }
     return result;
   }
@@ -121,10 +129,9 @@ globalThis.inventoryRoundSession = (() => {
     for (const pair of rows) {
       const {item,outside,insideCount:a,outsideCount:b}=pair;
       const profile=display(item);
-      const complete=opened && pair.complete;
-      const total=complete ? pair.actual : '';
+      const provisional=pair.actual!==null && !pair.complete;
       const stock=balances.get(item.id);
-      const delta=complete && stock!=null ? Number((total-stock).toFixed(9)) : '';
+      const delta=pair.actual!==null && stock!=null ? Number((pair.actual-stock).toFixed(9)) : '';
       const status=!opened ? 'Chưa mở đợt Lẻ' : !a && outside && !b ? 'Chưa kiểm' :
         !a ? 'Thiếu Trong nhà' : outside && !b ? 'Thiếu Ngoài kệ' :
         groups && stock===null ? 'Đã kiểm (đối chiếu chung nhiều dòng)' :
@@ -134,7 +141,7 @@ globalThis.inventoryRoundSession = (() => {
         'ĐVT':item.unit,'Phân nhóm':globalThis.pharmaGroups.forItem(item),
         'Kệ kiểm lẻ':outside?.roundShelf||'','Phân công kiểm lẻ':outside?.roundWorker||''};
       const result={...identity,'Tồn máy':stock??'','Trong nhà':a?.actual??'','Ngoài kệ':b?.actual??'',
-        'Thực kiểm':pair.partial??'','Chênh lệch':delta,'Trạng thái':status,
+        'Thực kiểm':pair.actual??'','Chênh lệch':delta,'Trạng thái':provisional?'Tạm tính · '+status:status,
         'Kiểm lẻ':!opened?'Chưa phân công':outside?'Có':'Không áp dụng',
         'Người kiểm chẵn':a?.by||'','Người kiểm lẻ':b?.by||'',
         'Ghi chú chẵn':a?.note||'','Ghi chú lẻ':b?.note||'',
@@ -155,7 +162,7 @@ globalThis.inventoryRoundSession = (() => {
           ...Object.fromEntries(entry.pack.map((p,i)=>[p.name+' (x'+p.factor+')',count.values[i]]))});
       }
     }
-    return {summary,details,diff,assignments,completed:opened?rows.filter(row=>row.complete).length:0};
+    return {summary,details,diff,assignments,completed:rows.filter(row=>row.complete).length};
   }
   return {active,started,label,prepare,validate,liveGroups,sameBalances,targets,sharedRows,report};
 })();

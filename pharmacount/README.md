@@ -28,6 +28,18 @@ Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cộ
 
 Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được xếp A–Z theo tên hiển thị trên toàn kho. Các thuốc cùng tên được xếp theo hàm lượng, sau đó theo mã dược. Khi lọc một nhóm, ứng dụng giữ thứ tự này.
 
+## Tra chênh lệch hôm trước
+
+1. Chủ đợt mở đúng đợt đang kiểm, vào **Đối chiếu → Chênh lệch hôm trước**, chọn tệp Excel hoặc CSV cùng kho và bấm **Nhập báo cáo hôm trước**. Ứng dụng nhận các cột **Mã dược**, **Tên thuốc, Vật tư, Hoá chất** và **Lệch**. Cũng có thể dùng **Tên thuốc** và **Chênh lệch**. Nếu thiếu cột chênh lệch, cần có **Thực kiểm** và **Tồn máy** hoặc **Tồn cuối**.
+2. Gõ tên thuốc có dấu hoặc không dấu, hoặc nhập mã dược để tra trực tiếp trong tệp. Có thể tra trước khi nhập danh mục. Với báo cáo PharmaCount, ứng dụng đọc riêng trang **Tổng hợp** để tránh đếm lặp các trang chi tiết.
+3. Trong **Kiểm**, tìm thuốc và mở bảng đếm để xem số lệch hôm trước. Bật **Hiện tồn máy và chênh lệch** để xem thêm mức thay đổi ngay từ lần đếm đầu tiên hôm nay. Ví dụ, hôm trước thiếu 3 và hôm nay thừa 2 thì mức thay đổi là +5. Khi đang gõ, số dự tính chưa được lưu.
+
+Ứng dụng ưu tiên mã dược. Khi không tìm thấy mã, chỉ ghép theo tên đầy đủ nếu xác định được một thuốc phù hợp. Các dòng khó phân biệt theo hàm lượng, đơn vị hoặc lô vẫn tra được trong tệp. Nếu cùng mã và cùng tên có nhiều lô phân biệt, một dòng kiểm tổng sẽ hiện tổng số lệch của các lô khi có đủ số liệu. Khi kiểm theo lô, từng lô được đối chiếu riêng. Ô trống là chưa có số liệu. Số 0 là đã khớp.
+
+Trong đợt chung, chủ đợt chỉ cần nhập một lần cho mỗi đợt, kể cả đợt đang kiểm. Thành viên và khách mở cùng link sẽ thấy số lệch ngay trong **Kiểm**, kể cả khi ẩn tồn máy. Điện thoại đang mở sẽ tự đồng bộ hoặc có thể bấm **Cập nhật**. Sau khi nâng cấp, hãy lưu số đang gõ rồi tải lại trang một lần. Chỉ chủ đợt được **Thay báo cáo hôm trước** và **Gỡ báo cáo** khi đợt còn mở. Các thao tác này giữ nguyên tồn máy, số đếm và lịch sử.
+
+Ứng dụng chia sẻ tên tệp, tên trang tính, mã, tên thuốc, hàm lượng, đơn vị, lô và số lệch của các dòng đã đọc, kể cả dòng chưa ghép. Tệp gốc ở lại thiết bị. Nếu nhập trước khi tạo đợt chung, báo cáo được chia sẻ khi chủ đợt xác nhận tạo đợt. Đợt cục bộ lưu riêng trên trình duyệt. Bản sao lưu JSON giữ dữ liệu tham chiếu. Excel xuất ra có thêm cột chênh lệch hôm trước và mức thay đổi theo số tồn của từng trang báo cáo.
+
 ## Quản lý nhân sự trước khi mở đợt
 
 Đăng nhập bằng email, vào **Tổng quan → Quản lý nhân sự** ngay cạnh **Quản lý danh mục**. Bạn có thể chuẩn bị trước khi nhập danh mục thuốc hoặc trong khi một đợt khác đang diễn ra.
@@ -56,7 +68,7 @@ Trong đợt chung, nhiều người có thể cùng nhập một thuốc ở m�
 
 Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Để các máy khác thấy số tồn đã ghép, chủ đợt bật **Hiện tồn máy và chênh lệch**. Tệp gốc ở lại trình duyệt đã nhập.
 
-Trong báo cáo Excel, **Tổng hợp** giữ một dòng cho mỗi thuốc trong danh mục. **Thực kiểm** cộng những số đã nhập ở **Trong nhà** và **Ngoài kệ**. Kiểm tra cột **Trạng thái** để biết dòng nào còn thiếu. Ứng dụng chỉ tính **Chênh lệch** khi đã mở đợt Lẻ và có đủ số cần kiểm của dòng đó. Nhập **0** nếu đã kiểm và không có thuốc. Để trống nếu chưa kiểm.
+Trong báo cáo Excel, **Tổng hợp** giữ một dòng cho mỗi thuốc trong danh mục. **Thực kiểm** cộng những số đã nhập ở **Trong nhà** và **Ngoài kệ**. Kiểm tra cột **Trạng thái** để biết dòng nào còn thiếu. Ứng dụng tính **Chênh lệch** ngay từ vị trí đầu tiên có số đếm, kể cả trước khi mở đợt Lẻ. Nhãn **Tạm tính** cho biết còn vị trí chưa kiểm hoặc chưa phân công Lẻ. Nhập **0** nếu đã kiểm và không có thuốc. Để trống nếu chưa kiểm.
 
 ## Quản lý danh mục và phân nhóm
 
@@ -148,9 +160,9 @@ Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách
 
 Trong **Kiểm**, chủ đợt có thể bật **Hiện tồn máy và chênh lệch** cho mọi người trong đợt, kể cả khách. Đợt mới mặc định tắt. Nếu danh mục thiếu tồn máy, chủ đợt vào **Đối chiếu** để nhập báo cáo tồn kho rồi bật tùy chọn trên cùng thiết bị. Ứng dụng ưu tiên số tồn cuối ghép được, sau đó mới dùng tồn máy của dòng kiểm kê.
 
-Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, cần kiểm đủ các dòng đó để hiện chênh lệch.
+Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, kết quả tạm tính bằng tổng đã kiểm trừ số tồn cuối và tự cập nhật khi có thêm số đếm.
 
-Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn, hàm lượng đã tra và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và đã kiểm đủ.
+Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn, hàm lượng đã tra và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và có ít nhất một số đếm.
 
 Từ **Tổng quan** hoặc **Đối chiếu tồn kho**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Lưu thành công sẽ tự đưa bạn về màn hình đã mở dòng đó, giữ nguyên từ khóa và bộ lọc. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
 
@@ -167,11 +179,11 @@ Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**
 
 Kiểm thử trình duyệt dùng Playwright và hai phiên Chromium độc lập để mô phỏng hai khách cùng đợt. Kịch bản kiểm tra cập nhật định kỳ, mất mạng, kết nối lại và gửi lại khi mất phản hồi. Một kịch bản riêng kiểm tra chọn lô/kệ và bộ lọc đối chiếu tồn kho. SDK Supabase gọi máy chủ cục bộ mô phỏng Auth và PostgREST. Các hàm SQL chạy trên PGlite. Phạm vi này chưa bao gồm điện thoại thật, Supabase trực tuyến hay kết nối Realtime.
 
-`web/build.py` chỉ phát hành mười tệp gồm `index.html`, `calculator.js`, `catalog.js`, `catalog-data.js`, `groups.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
+`web/build.py` chỉ phát hành các tệp giao diện và mã chạy trong trình duyệt được liệt kê ở `copy_pharmacount`, gồm `previous.js` để tra báo cáo hôm trước. SQL, dữ liệu kiểm thử, node_modules và tài liệu không được đưa vào bản web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
 
 ## Điều kiện cập nhật bản cloud này
 
-Cài `supabase-count-stock.sql` để chủ đợt có thể bật và tắt đối chiếu khi kiểm chung.
+Cài `supabase-count-stock.sql` để chủ đợt có thể bật và tắt đối chiếu khi kiểm chung. Áp dụng thêm `supabase-previous-report.sql` để chia sẻ báo cáo hôm trước.
 
 **Phải áp dụng `supabase-count-consistency.sql` sau `supabase-count-receipt.sql` trước khi dùng frontend mới để lưu đợt chung.** Thứ tự đầy đủ và cách kiểm hai máy nằm trong [OPERATIONS.md](OPERATIONS.md). Sau cập nhật, các tab cũ cần tải lại vì lưu mới phải gửi snapshot quy cách.
 

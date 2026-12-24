@@ -72,6 +72,8 @@ const inventoryStorage = (() => {
       catch { throw fail('Liên kết giữa hai đợt kiểm không hợp lệ.', 'INVALID_BACKUP'); }
     }
     validateNxt(data.nxtReport);
+    if (data.previousReport != null && !globalThis.inventoryPrevious?.valid(data.previousReport))
+      throw fail('Bản sao lưu có báo cáo hôm trước không hợp lệ.', 'INVALID_BACKUP');
     return data;
   }
 

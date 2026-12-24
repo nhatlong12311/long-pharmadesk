@@ -195,11 +195,11 @@ test('rejects bad input, second allocations, duplicate ids and generated id coll
   assert.throws(()=>allocate(rows,legacy,names,undefined,'unsupported'));
 });
 
-test('partial results never finalize a two-round total early, zero and signed counts are valid', () => {
+test('saved subtotals are immediately available without finalizing progress, including zero and signed counts', () => {
   const [a,b] = sample([1,1]), [x] = allocate([a,b],[legacy[0]],staff(1));
   const rows = [x,a,b], counts = {[x.id]:{actual:0},[b.id]:{actual:7}};
   assert.deepEqual(pairs(rows,counts),[
-    {item:a,outside:x,insideCount:null,outsideCount:counts[x.id],partial:0,actual:null,complete:false},
+    {item:a,outside:x,insideCount:null,outsideCount:counts[x.id],partial:0,actual:0,complete:false},
     {item:b,outside:null,insideCount:counts[b.id],outsideCount:null,partial:7,actual:7,complete:true}
   ]);
   counts[a.id]={actual:4};
@@ -209,8 +209,11 @@ test('partial results never finalize a two-round total early, zero and signed co
   assert.equal(complete.partial,3);
   assert.equal(complete.complete,true);
   assert.equal(complete.insideCount,counts[a.id]);
-  assert.equal(pairs(rows,{[a.id]:{actual:4}})[0].actual,null);
+  assert.equal(pairs(rows,{[a.id]:{actual:4}})[0].actual,4);
   assert.equal(pairs(rows,{[a.id]:{actual:4}})[0].partial,4);
+  const [pending]=pairs([a],{[a.id]:{actual:4}});
+  assert.equal(pending.actual,4);
+  assert.equal(pending.complete,false);
   assert.ok(pairs(rows).every(r=>!r.complete && r.partial===null && r.actual===null));
   assert.throws(()=>pairs(rows,{[a.id]:{actual:Number.MAX_SAFE_INTEGER},[x.id]:{actual:1}}));
 });

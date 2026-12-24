@@ -17,7 +17,7 @@ const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: f
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
 const planner = {sub: randomUUID(), email: 'planner@example.test', is_anonymous: false};
 const organizer = {sub: randomUUID(), email: 'organizer@example.test', is_anonymous: false};
-const guests = [0, 1, 2, 3].map(() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const guests = Array.from({length:6},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const identities = [owner,member,legacy,planner,organizer,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
@@ -25,7 +25,7 @@ const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'0
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
 const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
-  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/theme.css',
+  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/previous.js','/theme.css',
   '/rounds.js','/roster-sync.js','/roster-ui.js','/round-session.js','/round-ui.js','/round-ui.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
@@ -90,9 +90,26 @@ async function handle(req,res) {
       return send((await query('select pc_share_inventory($1,$2) token',[args.p_session,args.p_enabled]))[0].token);
     case '/rest/v1/rpc/pc_join_inventory':
       return send((await query('select pc_join_inventory($1,$2) id',[args.p_token,args.p_name]))[0].id);
+    case '/rest/v1/rpc/pc_create_session_with_previous':
+      return send((await query('select pc_create_session_with_previous($1,$2::jsonb,$3::jsonb) result',
+        [args.p_name,JSON.stringify(args.p_items),JSON.stringify(args.p_report)]))[0].result);
     case '/rest/v1/inventory_sessions': {
       if (req.method==='PATCH') {
         assert.equal(url.searchParams.get('closed_at'),'is.null');
+        if(Object.hasOwn(args,'previous_report')){
+          const expected=url.searchParams.get('previous_revision');
+          assert.match(expected,/^(?:is\.null|eq\.[0-9a-f-]{36})$/i);
+          assert.equal(url.searchParams.get('select'),'previous_revision');
+          const rows=await query('update inventory_sessions set previous_report=$2::jsonb where id=$1 and closed_at is null '+
+            'and previous_revision is not distinct from $3::uuid returning previous_revision',
+            [url.searchParams.get('id').slice(3),args.previous_report===null?null:JSON.stringify(args.previous_report),
+              expected==='is.null'?null:expected.slice(3)]);
+          if(!rows.length){
+            res.statusCode=406;
+            return send({code:'PGRST116',message:'No matching run'});
+          }
+          return send(rows[0]);
+        }
         const rows=await query('update inventory_sessions set count_stock=$2::jsonb where id=$1 and closed_at is null returning count_stock',
           [url.searchParams.get('id').slice(3),args.count_stock===null?null:JSON.stringify(args.count_stock)]);
         return send(rows[0]);
@@ -103,6 +120,11 @@ async function handle(req,res) {
           (active?'where closed_at is null ':'')+'order by created_at desc'));
       }
       const rows = await query('select * from inventory_sessions where id=$1',[url.searchParams.get('id').slice(3)]);
+      const columns=url.searchParams.get('select')||'*';
+      if(columns!=='*'){
+        const keys=new Set(columns.split(','));
+        for(const row of rows)for(const key of Object.keys(row))if(!keys.has(key))delete row[key];
+      }
       return send(req.headers.accept.includes('vnd.pgrst.object')?rows[0]:rows);
     }
     case '/rest/v1/inventory_items':
@@ -665,6 +687,153 @@ test('mobile drug rows fit two lines, recover legacy details and show full text 
   await p.close();
 });
 
+test('previous-day search and count editor show the saved discrepancy without changing today’s stock or counts',async t=>{
+  const p=await phone(360);
+  t.after(()=>p.close());
+  const items=[{...item,stock:8},{...item,id:'002-b',code:'002',name:'Nước cất',stock:20}];
+  const counts={[item.id]:{actual:10,values:[10]}};
+  const saved=()=>p.evaluate(()=>{
+    const {items,counts,countStock}=JSON.parse(localStorage.getItem('pharmacount-v1'));
+    return {items,counts,countStock};
+  });
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'today.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#countStock');
+  await p.locator('#countStock:checked:enabled').waitFor();
+  const before=await saved();
+  await p.evaluate(()=>{
+    window.XLSX={read:()=>({SheetNames:['Tổng hợp'],Sheets:{'Tổng hợp':{}}}),utils:{sheet_to_json:()=>[
+      ['STT','Mã dược','Tên thuốc, Vật tư, Hoá chất','Lệch'],[1,'','Nước cất',0],[2,'001','Thuốc mẫu',-3]
+    ]}};
+  });
+  await p.tap('[data-tab=review]');
+  await p.setInputFiles('#previousFile',{name:'yesterday.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.tap('#previousImport');
+  await p.fill('#previousSearch','thuoc mau');
+  const results=await p.innerText('#previousResults');
+  assert.match(results,/Thuốc mẫu/);
+  assert.match(results,/-3/);
+  assert.doesNotMatch(results,/Nước cất/);
+  assert.deepEqual(await saved(),before);
+
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  await p.fill('#quickSearch','nuoc cat');
+  assert.match(await p.innerText('#results .previous-line'),/Khớp|\b0\b/);
+  assert.match(await p.innerText('#results .previous-line'),/Ghép theo tên/);
+  await p.fill('#quickSearch','thuoc mau');
+  const row=p.locator('#results .item');
+  assert.equal(await row.count(),1);
+  assert.match(await row.locator('.previous-line').innerText(),/Hôm trước.*Thiếu -3/s);
+  assert.match(await row.locator('.previous-line').innerText(),/Thay đổi \+5/);
+  assert.match(await row.locator('.stock-line').innerText(),/Thừa \+2/);
+  await row.tap();
+  assert.match(await p.innerText('#editor .previous-line'),/Hôm trước.*Thiếu -3/s);
+  assert.match(await p.innerText('#comparison'),/Thừa \+2/);
+  assert.equal(await p.inputValue('#qty-0'),'10');
+  await p.fill('#qty-0','7');
+  assert.match(await p.innerText('#editor .previous-line'),/Thay đổi dự tính \+2/);
+  await p.tap('#closeCount');
+  await p.tap('[data-tab=review]');
+  await p.tap('#previousClear');
+  await p.locator('#previousSearch').waitFor({state:'hidden'});
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  assert.equal(await p.locator('#results .previous-line:visible').count(),0);
+  assert.deepEqual(await saved(),before);
+});
+
+async function importPrevious(p){
+  await p.evaluate(()=>{
+    window.XLSX={read:()=>({SheetNames:['Kho'],Sheets:{Kho:{}}}),utils:{sheet_to_json:()=>[
+      ['Mã dược','Tên thuốc','Lệch'],['001','Mẫu tham chiếu',11],['099','Thuốc ngoài danh mục',0]
+    ]}};
+  });
+  await p.tap('[data-tab=review]');
+  await p.setInputFiles('#previousFile',{name:'reference.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.tap('#previousImport');
+  await p.locator('#previousResults').filter({hasText:'Thừa +11'}).waitFor();
+}
+
+test('one owner upload updates member and guest phones in that run without replacing a draft',async t=>{
+  const [{id}]=await as(owner,"select id from inventory_sessions where name='Kho B'");
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const a=await phone(390),b=await phone(375),guest=await join(360,token,'Minh');
+  t.after(()=>Promise.all([a.close(),b.close(),guest.close()]));
+  await Promise.all([emailLogin(a,owner),emailLogin(b,member)]);
+  await Promise.all([chooseRun(a,'Kho B'),chooseRun(b,'Kho B')]);
+  await b.tap('[data-tab=review]');
+  assert.ok(await b.isHidden('#previousUpload'));
+  await b.tap('[data-tab=count]');
+  await guest.fill('#qty-0','7');
+  assert.ok(await guest.isHidden('[data-tab=review]'));
+  assert.ok(await guest.isHidden('#editor .previous-line'));
+
+  await importPrevious(a);
+  await b.tap('#refreshCount');
+  const memberLine=b.locator('#count.active #results .previous-line');
+  const guestLine=guest.locator('#editor .previous-line');
+  await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+  await guestLine.filter({hasText:'Thừa +11'}).waitFor(); // Guest polling, editor still open.
+  assert.equal(await guest.inputValue('#qty-0'),'7');
+  for(const p of [a,b]){
+    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).previousReport),undefined);
+  }
+  await b.reload();
+  await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+  await b.fill('#quickSearch','mau tham chieu');
+  assert.match(await b.innerText('#results'),/Thuốc Kho B/);
+  await b.tap('[data-tab=review]');
+  assert.ok(await b.isHidden('#previousUpload'));
+  assert.ok(await b.isHidden('#previousClear'));
+  await b.fill('#previousSearch','ngoai danh muc');
+  assert.match(await b.innerText('#previousResults'),/Thuốc ngoài danh mục/);
+  assert.doesNotMatch(await b.innerText('#previousResults'),/Mẫu tham chiếu/);
+
+  await b.tap('#accountButton');
+  await chooseRun(b,'Kho A');
+  assert.equal(await memberLine.count(),0);
+  await b.tap('[data-tab=review]');
+  assert.ok(await b.isHidden('#previousLookup'));
+  await b.tap('#accountButton');
+  await chooseRun(b,'Kho B');
+  await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+
+  await a.tap('#previousClear');
+  await a.locator('#previousLookup').waitFor({state:'hidden'});
+  await b.tap('#refreshCount');
+  await memberLine.waitFor({state:'hidden'});
+  await guestLine.waitFor({state:'hidden'});
+  assert.equal(await guest.inputValue('#qty-0'),'7');
+  assert.equal((await as(owner,'select * from pc_count_history($1,null)',[id])).length,0);
+  assert.equal((await as(owner,'select previous_report from inventory_sessions where id=$1',[id]))[0].previous_report,null);
+});
+
+test('a local reference is included when creating a shared run from the guest-link button',async t=>{
+  const p=await phone(390);
+  t.after(()=>p.close());
+  await emailLogin(p,owner);
+  await p.tap('#runManager .run-heading button');
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'local.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items:[item],counts:{}}))});
+  await importPrevious(p);
+  await p.tap('[data-tab=export]');
+  const [request]=await Promise.all([
+    p.waitForRequest(origin+'/rest/v1/rpc/pc_create_session_with_previous*'),p.tap('#copyGuestLink')
+  ]);
+  const {p_items,p_report}=request.postDataJSON();
+  assert.equal(p_items.length,1);
+  assert.equal(p_report.rows.length,2);
+  await p.locator('#guestJoinLink').waitFor();
+  const token=new URL(await p.inputValue('#guestJoinLink')).searchParams.get('guest');
+  const guest=await join(360,token,'Mai');
+  t.after(()=>guest.close());
+  assert.match(await guest.innerText('#editor .previous-line'),/Thừa \+11/);
+});
+
 test('NXT reopens the exact lot, handles multiple shelves, and preserves review filters',async()=>{
   const p=await phone(360);
   const items=[item,{...item,id:'001-b',shelf:'B'}, {...item,id:'001-c',lot:'02',shelf:'C'},
@@ -815,7 +984,7 @@ test('local comparison distinguishes missing, zero, uncounted, and incomplete mu
   await p.tap('#closeCount');
   await p.tap('#results [data-i="1"]');
   await p.fill('#qty-0','20');
-  assert.match(await p.innerText('#comparison'),/Còn 1 dòng chưa kiểm/);
+  assert.match(await p.innerText('#comparison'),/Tạm tính.*Thiếu -10/s);
   await confirmAndReturn(p);
   await p.tap('#results [data-i="2"]');
   await p.fill('#qty-0','8');
@@ -1548,6 +1717,7 @@ test('two people can each count Amikacin in both rounds and replace only their o
     await openDrug(p);
     await waitTotal(p,70);
     assert.equal(await p.inputValue('#qty-0'),p===a?'20':'50');
+    assert.match(await p.innerText('#comparison'),/Tạm tính.*Thiếu -12/s);
     await p.tap('#closeCount');
     await p.tap('#roundOutside');
     // The assignment is a filter. Both people can contribute to the same shelf.

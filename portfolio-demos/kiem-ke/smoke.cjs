@@ -36,10 +36,11 @@ async function exercise(browser, width) {
   await page.click('[data-tab="dashboard"]');
   await page.click('#openCount');
   await page.selectOption('#statusFilter', 'pending');
-  await page.selectOption('#shelfFilter', 'shelf:Kệ A');
+  await page.selectOption('#groupFilter', 'Kháng sinh');
   assert.equal(await page.locator('#results button').count(), 1);
   await page.click('#results button');
   await page.fill('#qty-0','3');
+  await page.click('#qty-1');
   await page.click('#openCalculator');
   for (const key of ['2','*','3']) await page.click('[data-calc="' + key + '"]');
   await page.click('#applyCalculator');

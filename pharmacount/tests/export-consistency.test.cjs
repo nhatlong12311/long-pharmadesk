@@ -222,3 +222,14 @@ test('local export requires no cloud revision query and preserves its count hist
   assert.equal(h.auditReads, 0);
   assert.deepEqual(h.state, before);
 });
+
+test('a reference changed during export cancels the workbook instead of mixing versions',async()=>{
+  const h=runtime({sessions:[
+    {data:{pack_revision:'pack-a',closed_at:null,previous_revision:null}},
+    {data:{pack_revision:'pack-a',closed_at:null,previous_revision:'new-reference'}}
+  ]});
+  await h.context.exportXlsx();
+  assert.equal(h.auditReads,1);
+  assert.equal(h.outputs.length,0);
+  assert.match(h.alerts[0],/Báo cáo hôm trước vừa thay đổi/);
+});
