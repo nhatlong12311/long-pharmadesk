@@ -1059,11 +1059,23 @@ html:has(#runManager[open]) { overflow: hidden; }
 .stock-delta.over { background:#eee7fc; color:#573397 }
 .stock-delta.match { background:#dff5e8; color:#146043 }
 .previous-line {
- grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px;
+ grid-column:1/-1; display:grid; gap:4px; min-width:0;
  font-size:.81rem; font-weight:500; line-height:1.5; color:#516459;
  font-variant-numeric:tabular-nums; margin-top:5px; overflow-wrap:anywhere;
 }
-#previousEditor { grid-column:1/-1 }
+.day-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; max-width:26rem; container:days / inline-size }
+.day-side { display:flex; align-items:center; flex-wrap:wrap; gap:3px 6px; min-width:0; font-size:inherit }
+@container days (max-width: 345px) {
+ .day-side { flex-direction:column; align-items:flex-start; justify-content:space-between }
+}
+.day-side .stock-delta { max-width:100%; width:fit-content; overflow-wrap:anywhere; font-weight:650 }
+.day-meta { font-size:.95em; font-weight:450 }
+.day-stock b, .day-stock + small b { display:inline; font-size:inherit; margin:0; letter-spacing:normal }
+.day-stock { border-top:1px solid #ffffff45; margin-top:8px; padding-top:7px }
+#previousEditor { grid-column:1/-1; min-width:0 }
+#previousEditor .day-side { flex-direction:column; align-items:flex-start }
+#previousEditor .stock-delta { font-size:1rem }
+#previousEditor .day-meta { margin-top:3px }
 #previousEditor:empty, #previousStatus:empty { display:none }
 #previousEditor .previous-line { color:#ecfff8; font-size:.875rem }
 #previousPanel .nxt-tools { margin-bottom:0 }
@@ -1075,11 +1087,11 @@ html:has(#runManager[open]) { overflow: hidden; }
 #previousSummary { margin:8px 0 }
 #previousResults { max-height:16rem; overflow:auto; scrollbar-width:thin }
 #previousResults > div {
- display:flex; align-items:center; justify-content:space-between; gap:8px;
- padding:10px 4px; border-top:1px solid var(--line); overflow-wrap:anywhere;
+ display:grid; gap:2px; padding:10px 4px; border-top:1px solid var(--line); overflow-wrap:anywhere;
 }
-#previousResults small { display:block; color:var(--muted); margin-top:3px }
-#previousResults .stock-delta { flex-shrink:0; max-width:45%; font-size:.85rem; font-variant-numeric:tabular-nums }
+#previousResults small.muted { font-size:.8rem }
+#previousResults > div > .day-side { font-size:.82rem; margin-top:4px }
+#previousSummary .previous-line { margin-block:10px }
 #previousMore { margin-top:8px }
 .stock-values {
  border-top:1px solid #ffffff45; padding-top:9px; margin-top:9px; display:grid;
@@ -1087,7 +1099,7 @@ html:has(#runManager[open]) { overflow: hidden; }
 }
 .stock-values strong { display:block; margin-top:3px; font-size:1rem; font-variant-numeric:tabular-nums; width:fit-content; max-width:100%; line-height:1.35 }
 .stock-values strong:not(.stock-delta) { font-size:1.2rem; color:#fff; padding-block:2px }
-.stock-values + small { display:block; margin-top:5px; color:#ecfff8; font-size:.84rem }
+.stock-values + small, .day-stock + small { display:block; margin-top:5px; color:#ecfff8; font-size:.84rem }
 .stock-values + small b { display:inline; margin:0; font-size:inherit; letter-spacing:normal }
 
 #countFinder #position { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
