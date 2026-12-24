@@ -193,9 +193,18 @@ globalThis.inventoryRoundUI = (() => {
       }
       render();
     }
+    function waitingForGuestChoice() {
+      return hasOutside && !picked && document.body.classList.contains('guest-mode');
+    }
     function change(next) {
       const first = !picked;
-      // The initial Chẵn list is already mounted underneath the picker.
+      if (waitingForGuestChoice()) {
+        active = next;
+        picked = true;
+        onFilter();
+        return;
+      }
+      // Signed-in members can cancel the picker and use the existing list.
       if (active === next) { picked=true; return; }
       if (!canSwitch()) return;
       const initial = first ? {search:$('quickSearch').value,group:$('groupFilter').value,
@@ -442,7 +451,7 @@ globalThis.inventoryRoundUI = (() => {
       } catch (error) { (dialog.open ? status : $('roundNotice')).textContent = error.message; }
     };
     render();
-    return {render, resetAccount, openRoster:()=>open('staff'), phase:() => active, includes, select, ask, clearAssignmentFilter};
+    return {render, resetAccount, openRoster:()=>open('staff'), phase:() => active, includes, select, ask, waitingForGuestChoice, clearAssignmentFilter};
   }
   return {mount};
 })();

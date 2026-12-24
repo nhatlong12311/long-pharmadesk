@@ -821,6 +821,33 @@ button.danger { background: #9d384c; color: white; }
 #reviewList .item:hover { background: #f4faf7; }
 #countFinder #results.touch-scrolling { overscroll-behavior-y: contain; }
 #countFinder #results { margin-top: 10px; max-height: 510px; overflow: auto; }
+/* The phone list uses single-line names and batch labels. Reserve exactly
+   their grid tracks even before offscreen buttons are laid out. Comparisons
+   with a previous report can span extra lines and keep their natural layout. */
+@media (max-width: 799px) {
+  .guest-mode #results > .item:not(:has(.previous-line)) {
+    --meta-row: 0px;
+    --stock-row: 0px;
+    --row-content: calc(1.5rem + var(--meta-row) + var(--stock-row));
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--row-content);
+    min-height: max(56px, calc(var(--row-content) + 19px));
+  }
+  .guest-mode #results > .item:has(.picker-meta) { --meta-row: calc(1.375rem + 2px); }
+  .guest-mode #results > .item:has(.stock-line) { --stock-row: calc(1.625rem + 4px); }
+  .guest-mode #results .picker-title { line-height: 1.5rem; }
+  .guest-mode #results .picker-meta { line-height: 1.375rem; }
+  .guest-mode #results .stock-line { line-height: 1.25rem; }
+  /* Six-digit stock and a provisional difference can wrap on a phone.
+     Keep the same height before and after the browser paints the row. */
+  @container (max-width: 28rem) {
+    .guest-mode #results > .item:has(.stock-delta) { --stock-row: calc(2.875rem + 8px); }
+    .guest-mode #results > .item:not(:has(.previous-line)) .stock-line:has(.stock-delta) {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+}
 @media (max-width: 799px) {
   #countFinder #results { max-height: clamp(240px,calc(100dvh - var(--mobile-nav) - 340px),540px); }
 }

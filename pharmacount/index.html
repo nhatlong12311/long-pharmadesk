@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=58"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=59"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -340,7 +340,7 @@
 <script src="round-session.js?v=3"></script>
 <script src="roster-sync.js?v=1"></script>
 <script src="roster-ui.js?v=2"></script>
-<script src="round-ui.js?v=6"></script>
+<script src="round-ui.js?v=7"></script>
 <script src="group-plan.js?v=3"></script>
 <script src="group-codec.js?v=2"></script>
 <script src="group-sync.js?v=1"></script>
@@ -896,11 +896,18 @@ function stockListOrder(describe=drugDisplay){
  };
 }
 function field(o,aliases){return rowFields(o)(aliases)}
+// The same fixed header aliases are used for every medicine, including older
+// shared rows. Only cache the app's aliases, never cell values or file headers.
+const aliasLabels=new Map();
+function aliasLabel(name){
+ if(!aliasLabels.has(name))aliasLabels.set(name,normalize(name).trim());
+ return aliasLabels.get(name);
+}
 function rowFields(row){
  // Normalize each header once per row, including the units in ordinary XLSX headers.
  const columns=Object.keys(row).map(key=>({key,label:normalize(key).trim()}));
  return (aliases,partial=true,skipEmpty=false)=>{
-  const names=aliases.map(name=>normalize(name).trim());
+  const names=aliases.map(aliasLabel);
   for(const name of names){
    const column=columns.find(c=>c.label===name&&(!skipEmpty||String(row[c.key]??'').trim()));
    if(column)return row[column.key];
@@ -2025,6 +2032,9 @@ function syncCloudEditor(){
 let finderScope;
 function renderCount(){
  if(typeof roundUI!=='undefined')roundUI?.render();
+ // A guest entering a two-round inventory must choose a position first.
+ // The dialog has its own live progress. Build only the list they pick.
+ if(typeof roundUI!=='undefined'&&roundUI?.waitingForGuestChoice())return;
  const scope=countRunScope();
  if(finderScope!==undefined&&finderScope!==scope){
   pickerMarkup=null;
@@ -2057,6 +2067,7 @@ function renderCount(){
  renderCountConnection();offerDraftRecovery();
 }
 function renderResults(fromSync=false){
+ if(fromSync&&typeof roundUI!=='undefined'&&roundUI?.waitingForGuestChoice())return;
  if($('countDetails')?.open)void refreshCountDetails();
  const live=Array.isArray(state.countStock);
  const split=state.items.some(item=>item.roundInside);
@@ -2663,10 +2674,17 @@ async function cloudWrite(x,record,expectedDraftVersion){
 }
 async function fetchCloudRows(table,columns,id,orderColumn,ascending=true){
  const records=[],pageSize=750,maxRows=50000,requestClient=client;
+ // The catalogue has an ordered (session_id, id) key. Resume after the last
+ // ID so each page does not check guest permissions on all earlier rows again.
+ const catalog=table==='inventory_items'&&orderColumn==='id'&&ascending;
  for(let offset=0;offset<=maxRows;offset+=pageSize){
-  const {data,error}=await cloudRequest(requestClient.from(table).select(columns).eq('session_id',id)
-    .order(orderColumn,{ascending}).range(offset,offset+pageSize-1));
+  let query=requestClient.from(table).select(columns).eq('session_id',id).order(orderColumn,{ascending});
+  const last=catalog&&offset?records.at(-1).id:null;
+  if(last!==null)query=query.gt('id',last);
+  const {data,error}=await cloudRequest(catalog?query.limit(pageSize):query.range(offset,offset+pageSize-1));
   if(error)throw error;
+  if(catalog&&data.length&&(typeof data.at(-1).id!=='string'||data.at(-1).id===last))
+   throw Error('Chưa tải đủ danh mục. Hãy mở lại đợt kiểm.');
   records.push(...data);
   if(records.length>maxRows)break;
   if(data.length<pageSize)return records;
