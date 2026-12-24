@@ -758,7 +758,8 @@ async function refreshDashboardActivity(force=false){
  if(run.source!=='cloud'||!requestClient||!requestUser||requestUser.is_anonymous||!run.sessionId||!$('dashboard').classList.contains('active')||cache.loading)return;
  const signature=JSON.stringify(Object.entries(run.counts).map(([id,count])=>[id,count.checkedAt,count.actual]));
  if(!force&&cache.updatedAt&&cache.signature===signature&&Date.now()-cache.updatedAt<20000)return;
- cache.loading=true;renderDashboardActivity(false);
+ cache.loading=true;
+ if(force||!cache.updatedAt)renderDashboardActivity(false);
  const isCurrent=()=>state===run&&dashboardHistory===cache&&client===requestClient&&user?.id===requestUser.id;
  try{
   const {data,error}=await cloudRequest(requestClient.rpc('pc_count_history',{p_session:run.sessionId,p_before:null}));
@@ -1803,29 +1804,63 @@ function renderResults(){
  visibleItemIndices=ids;
  $('position').hidden=!ids.includes(selected);
  const filtered=Boolean(query||group||status);
- $('finderStatus').textContent=!state.items.length?'Đợt kiểm kê chưa có mặt hàng.':
+ const message=!state.items.length?'Đợt kiểm kê chưa có mặt hàng.':
   filtered?(ids.length?'Tìm thấy '+ids.length+' mặt hàng.':'Không tìm thấy thuốc phù hợp.'):'';
+ if($('finderStatus').textContent!==message)$('finderStatus').textContent=message;
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
- const markup=ids.map(i=>{
+ const markup=new Map();
+ for(const i of ids){
   const item=state.items[i],{name,unit,strength,manufacturer}=pickerDrug(item);
   const details=[item.roundBase?inventoryRounds.location(item):'',item.roundWorker,strength,manufacturer].filter(Boolean).join(' · ');
   const expiry=String(item.expiry??'').trim();
   const batch=[lotLabel(item.lot),expiry&&'HSD '+expiry].filter(Boolean).join(' · ');
   const meta=[details,batch].filter(Boolean).map(text=>'<span>'+safe(text)+'</span>').join(' · ');
-  return '<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+
+  markup.set(i,
     '<span class="picker-title"><b>'+safe(name)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
     (meta?'<small class="muted picker-meta">'+meta+'</small>':'')+
-    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>'+(live?stockLine(i):'')+'</button>';
- }).join('');
- if(markup===pickerMarkup)return;
- $('results').innerHTML=markup;
- pickerMarkup=markup;
- $('results').querySelectorAll('[data-i]').forEach(el=>{
+    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>'+(live?stockLine(i):''));
+ }
+ const list=$('results');
+ const button=i=>'<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+markup.get(i)+'</button>';
+ function bind(el){
   el.onclick=()=>{
    if(!openCountItem(Number(el.dataset.i)))return;
    focusCountQuantity();
   };
- });
+ }
+ // A peer may finish one item while another button is focused or being tapped.
+ // Keep matching nodes, including when a status filter adds or removes rows.
+ const shared=state.source==='cloud';
+ if(shared&&list.childElementCount&&pickerMarkup instanceof Map){
+  const existing=new Map();
+  for(const el of list.querySelectorAll('[data-i]')){
+   const i=Number(el.dataset.i);
+   if(markup.has(i))existing.set(i,el);
+   else el.remove();
+  }
+  let next=list.firstElementChild;
+  for(const [i,html] of markup){
+   let el=existing.get(i);
+   if(!el){
+    if(next)next.insertAdjacentHTML('beforebegin',button(i));
+    else list.insertAdjacentHTML('beforeend',button(i));
+    el=next?next.previousElementSibling:list.lastElementChild;
+    bind(el);
+   }else{
+    if(el!==next)list.insertBefore(el,next);
+    if(pickerMarkup.get(i)!==html)el.innerHTML=html;
+    if(el.getAttribute('aria-current')!==String(i===selected))el.setAttribute('aria-current',String(i===selected));
+   }
+   next=el.nextElementSibling;
+  }
+ }else{
+  const html=ids.map(button).join('');
+  if(html===pickerMarkup)return;
+  list.innerHTML=html;
+  list.querySelectorAll('[data-i]').forEach(bind);
+  if(!shared){pickerMarkup=html;return}
+ }
+ pickerMarkup=markup;
 }
 // Use the same name for display and search. Catalog imports replace item objects.
 const pickerProfiles=new WeakMap();
@@ -2154,18 +2189,38 @@ async function refreshCloudCounts(force=false){
   if(!stillCurrent())return false;
  }
  const refresh=(async()=>{
-  setCountConnection('syncing',run);
+  // Background reads must not flash the live status or disable a manual refresh.
+  if(force)setCountConnection('syncing',run);
   try{
    let rows=await fetchCloudCountSnapshot(sessionAtStart);
    if(!stillCurrent())return false;
-   if(await loadCloudSessionStatus())rows=await fetchCloudCountSnapshot(sessionAtStart);
+   const {ownerId,closedAt,packEditing,countStock}=run;
+   const itemsChanged=await loadCloudSessionStatus();
    if(!stillCurrent())return false;
-   state.counts=Object.fromEntries(rows.map(r=>[r.item_id,countFromSnapshot(r)]));
-   save();renderResults();renderStats();
-   if(state.items[selected])renderCompare();
-   if(document.getElementById('review').classList.contains('active'))renderReview();
-   if(rows.length)$('cloudState').textContent='Đã cập nhật '+rows.length+' thuốc từ máy chủ lúc '+new Date().toLocaleTimeString('vi-VN');
-   setCountConnection('ready',run);
+   if(itemsChanged)rows=await fetchCloudCountSnapshot(sessionAtStart);
+   if(!stillCurrent())return false;
+   const metadataChanged=ownerId!==run.ownerId||closedAt!==run.closedAt;
+   const settingsChanged=metadataChanged||itemsChanged||packEditing!==run.packEditing||
+     JSON.stringify(countStock)!==JSON.stringify(run.countStock);
+   // Compare full contributions: even an equal total can hide a new own version,
+   // a corrected note or quantities entered in different packs.
+   const counts=Object.fromEntries(rows.map(r=>[r.item_id,countFromSnapshot(r)]));
+   const changed=settingsChanged||Object.keys(run.counts).length!==rows.length||
+     rows.some(r=>JSON.stringify(run.counts[r.item_id])!==JSON.stringify(counts[r.item_id]));
+   const recovering=countConnection.phase==='error';
+   if(changed||force||recovering){
+    const item=run.items[selected];
+    const compare=!!item&&(settingsChanged||force||recovering||item.roundInside||item.roundBase||
+     Array.isArray(run.countStock)||JSON.stringify(run.counts[item.id])!==JSON.stringify(counts[item.id]));
+    run.counts=counts;
+    // Cloud persistence stores only session metadata. save() already renders stats.
+    if(metadataChanged)save();else renderStats();
+    renderResults();
+    if(compare)renderCompare();
+    if(document.getElementById('review').classList.contains('active'))renderReview();
+    if(rows.length)$('cloudState').textContent='Đã cập nhật '+rows.length+' thuốc từ máy chủ lúc '+new Date().toLocaleTimeString('vi-VN');
+   }
+   if(changed||force||countConnection.run!==run||countConnection.phase!=='ready')setCountConnection('ready',run);
    return true;
   }catch(e){
    if(!stillCurrent()||handleCloudAccessError(e))return false;
@@ -2187,7 +2242,9 @@ function handleCloudAccessError(error){
  if(user?.is_anonymous){$('guestForm').classList.remove('hidden');$('guestStatus').textContent=msg}
  return true;
 }
+let cloudEventTimer=null;
 function stopCloudSync(){
+ if(cloudEventTimer){clearTimeout(cloudEventTimer);cloudEventTimer=null}
  if(cloudRefreshTimer){clearInterval(cloudRefreshTimer);cloudRefreshTimer=null}
  if(cloudChannel&&client){client.removeChannel(cloudChannel);cloudChannel=null}
 }
@@ -2204,11 +2261,23 @@ function clearCloudRun(){
 function startCloudSync(){
  stopCloudSync();
  if(!client||!state.sessionId||state.source!=='cloud')return;
+ // Group bursts into one read. An event during a snapshot needs a later read,
+ // since the snapshot may already have been taken before the insert committed.
+ const poll=setInterval(()=>refreshCloudCounts(),user?.is_anonymous?5000:20000);
+ cloudRefreshTimer=poll;
+ function queueRefresh(){
+  if(cloudRefreshTimer!==poll||cloudEventTimer)return;
+  cloudEventTimer=setTimeout(()=>{
+   cloudEventTimer=null;
+   if(cloudRefreshTimer!==poll)return;
+   if(lock||cloudRefreshInFlight)queueRefresh();
+   else void refreshCloudCounts();
+  },1000);
+ }
  // Realtime is used when the database publication is enabled; polling is a fallback.
  if(!user?.is_anonymous)cloudChannel=client.channel('pharmacount-'+state.sessionId)
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'inventory_counts',filter:'session_id=eq.'+state.sessionId},()=>refreshCloudCounts())
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'inventory_counts',filter:'session_id=eq.'+state.sessionId},queueRefresh)
    .subscribe();
- cloudRefreshTimer=setInterval(()=>refreshCloudCounts(),user?.is_anonymous?5000:20000);
 }
 $('confirm').onclick=async()=>{
  if(lock||!state.items.length)return;
@@ -3168,6 +3237,7 @@ async function loadCloudSessionStatus(){
  if(error)throw error;
  if(!data)throw {code:'42501',message:'Quyền xem đợt kiểm đã hết hạn.'};
  if(stockAtStart===stockEpoch&&stockWrite!==run)run.countStock=data.count_stock??null;
+ const controlsChanged=run.packEditing!==('pack_revision' in data)||run.ownerId!==data.owner_id||run.closedAt!==data.closed_at;
  state.packEditing='pack_revision' in data;
  state.ownerId=data.owner_id;state.closedAt=data.closed_at;
  const opened=run.items.some(x=>x.roundInside) && await pullOutsideRound(run,requestClient);
@@ -3186,7 +3256,7 @@ async function loadCloudSessionStatus(){
   }
   run.packRevision=data.pack_revision;
  }
- showFinalizeControls();
+ if(controlsChanged||changed||opened)showFinalizeControls();
  return changed||opened;
 }
 $('finalizeRun').onclick=async()=>{

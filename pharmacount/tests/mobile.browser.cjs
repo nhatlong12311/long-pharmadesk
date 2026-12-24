@@ -347,6 +347,45 @@ test('new email authentication ignores a previously cached run and shows the pic
   await p.close();
 });
 
+test('background polls stay quiet and a peer count preserves the open draft and other rows',async t=>{
+  const other={...item,id:'002',code:'002',name:'Thuốc khác'};
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Đồng bộ nền',[item,other]]);
+  await as(owner,'insert into inventory_members(session_id,email) values($1,$2)',[id,member.email]);
+  const p=await phone(390,'?join='+id);
+  t.after(()=>p.close());
+  // Drive the real background callback without waiting twenty seconds per poll.
+  await p.addInitScript(()=>{
+    const interval=window.setInterval;
+    window.setInterval=(fn,ms,...args)=>{
+      if(ms===20000)window.pollCounts=fn;
+      return interval(fn,ms,...args);
+    };
+  });
+  await emailLogin(p);
+  await p.tap('#results [data-i="0"]');
+  await p.fill('#qty-0','17');
+  await p.evaluate(()=>{
+    window.originalRow=document.querySelector('#results [data-i="0"]');
+    window.syncFlashes=0;
+    new MutationObserver(()=>{
+      if(document.querySelector('#countConnection').dataset.state==='syncing')window.syncFlashes++;
+    }).observe(document.querySelector('#countConnection'),{attributes:true,attributeFilter:['data-state']});
+  });
+  const poll=()=>p.evaluate(()=>window.pollCounts());
+  const progress=await p.locator('#progressPercent span').elementHandle();
+  await poll();
+  await poll();
+  assert.ok(await progress.evaluate(el=>el.isConnected),'Unchanged polls must not redraw dashboard progress');
+  await as(owner,'select pc_submit_count($1,$2,null,$3,$4::jsonb,$5,$6::jsonb)',
+    [id,other.id,randomUUID(),[0],'',other.pack]);
+  await poll();
+  assert.equal(await p.getAttribute('#results [data-i="1"] .picker-state','data-state'),'done');
+  assert.ok(await p.evaluate(()=>window.originalRow.isConnected));
+  assert.equal(await p.evaluate(()=>window.syncFlashes),0);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'qty-0');
+  assert.equal(await p.inputValue('#qty-0'),'17');
+});
+
 test('two guest phones poll, disconnect, reconnect and retry a lost receipt without double counting',async()=>{
   const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Đợt thử',[item]]);
   const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
