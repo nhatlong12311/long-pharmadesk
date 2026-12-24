@@ -2181,11 +2181,14 @@ function renderResults(fromSync=false){
   list.querySelectorAll('[data-i]').forEach(bind);
   if(first<ids.length){
    const run=state;
-   requestAnimationFrame(()=>setTimeout(()=>{
+   function appendRemaining(){
     if(state!==run||pickerMarkup!==markup)return; // A filter or sync already rendered a new list.
+    // A tap as soon as the list opens takes priority over layout behind the dialog.
+    if($('editor').open){$('editor').addEventListener('close',appendRemaining,{once:true});return}
     list.insertAdjacentHTML('beforeend',ids.slice(first).map(button).join(''));
     for(let i=first;i<list.children.length;i++)bind(list.children[i]);
-   },80));
+   }
+   requestAnimationFrame(()=>setTimeout(appendRemaining,300));
   }
   if(!shared){pickerMarkup=html;return}
  }
@@ -4007,7 +4010,7 @@ async function joinCloudById(id,automatic=false,stillRequested=()=>true){
    // Give the first tap and its personal read priority. Avoid a second
    // simultaneous wave of background requests from the entire team.
    const run=state;
-   setTimeout(()=>void finishGuestRound(run),run.unread?700+Math.random()*500:300);
+   setTimeout(()=>void finishGuestRound(run),run.items.length>300?950+Math.random()*500:300);
   }
   if(createCloudRun.pendingOperation?.id===id)createCloudRun.pendingOperation=null;
   $('cloudId').value=id;
