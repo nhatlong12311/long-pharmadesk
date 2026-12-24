@@ -17,14 +17,14 @@ const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: f
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
 const planner = {sub: randomUUID(), email: 'planner@example.test', is_anonymous: false};
 const organizer = {sub: randomUUID(), email: 'organizer@example.test', is_anonymous: false};
-const guests = Array.from({length:6},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const guests = Array.from({length:16},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const identities = [owner,member,legacy,planner,organizer,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
   stock:null, pack:[{name:'Đơn vị lẻ',factor:1}]};
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
-const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
+const files = new Set(['/guest-start.js','/count-queue.js','/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
   '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/previous.js','/theme.css',
   '/rounds.js','/roster-sync.js','/roster-ui.js','/round-session.js','/round-ui.js','/round-ui.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
@@ -176,8 +176,8 @@ test.after(async()=>{
   assert.deepEqual(errors,[]);
 });
 
-async function phone(width,params='',mobile=true) {
-  const page=await browser.newPage({viewport:{width,height:800},hasTouch:mobile,isMobile:mobile,locale:'vi-VN'});
+async function phone(width,params='',mobile=true,context=null) {
+  const page=context?await context.newPage():await browser.newPage({viewport:{width,height:800},hasTouch:mobile,isMobile:mobile,locale:'vi-VN'});
   page.setDefaultTimeout(10000);
   page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',async d=>{
@@ -195,10 +195,13 @@ async function phone(width,params='',mobile=true) {
   await page.goto(origin+'/'+params);
   return page;
 }
-async function join(width,token,name){
-  const p=await phone(width,'?guest='+token);
+async function enterGuest(p,name){
   await p.fill('#guestName',name);
   await p.tap('#guestSubmit');
+}
+async function join(width,token,name,context=null){
+  const p=await phone(width,'?guest='+token,true,context);
+  await enterGuest(p,name);
   await p.tap('#results [data-i="0"]');
   return p;
 }
@@ -408,16 +411,32 @@ test('background polls stay quiet and a peer count preserves the open draft and 
   assert.equal(await p.inputValue('#qty-0'),'17');
 });
 
-test('two guest phones poll, disconnect, reconnect and retry a lost receipt without double counting',async()=>{
+async function confirmPending(p,count){
+  const alerts=[];
+  const onDialog=dialog=>{if(dialog.type()==='alert')alerts.push(dialog.message())};
+  p.on('dialog',onDialog);
+  try{
+    await p.tap('#confirm');
+    await p.locator('#editor').waitFor({state:'hidden'});
+    const queue=p.locator('#syncQueue');
+    await queue.filter({hasText:'Chờ đồng bộ'}).waitFor();
+    assert.ok((await queue.innerText()).includes(String(count)));
+    assert.doesNotMatch(await p.textContent('#countSaved'),/trên máy chủ/);
+    assert.deepEqual(alerts,[]);
+  }finally{p.off('dialog',onDialog)}
+}
+
+test('reconnect leaves unconfirmed input alone and a lost receipt replays once after reload',async t=>{
   const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Đợt thử',[item]]);
   const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
   const history=()=>as(owner,'select * from pc_count_history($1,null)',[id]);
   const a=await join(360,token,'An'),b=await join(390,token,'Bình');
+  t.after(()=>Promise.all([a.close(),b.close()]));
   assert.equal(await a.isVisible('#accountButton'),false,'Guest access skips account login');
   const draft=()=>b.evaluate(()=>JSON.parse(sessionStorage.getItem('pharmacount-pending-draft-v1')));
   await save(a,20);
   assert.match(await a.textContent('#countSaved'),/20 viên trên máy chủ/);
-  await waitTotal(b,20); // No manual refresh. Anonymous guest polling interval is 5s.
+  await waitTotal(b,20);
   assert.equal(await b.inputValue('#qty-0'),'0');
   await b.context().setOffline(true);
   await b.locator('#countConnection[data-state=offline]').waitFor();
@@ -426,11 +445,7 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   await b.keyboard.type('7x4+2');
   await b.keyboard.press('Enter');
   assert.equal(await b.inputValue('#qty-0'),'30');
-  await b.tap('#confirm');
-  await b.locator('#saveState').filter({hasText:'Giữ tab mở'}).waitFor();
-  const offlineDraft=await draft();
-  assert.deepEqual(offlineDraft.values,['30']);
-  assert.ok(offlineDraft.operation.id);
+  assert.deepEqual((await draft()).values,['30']);
   assert.equal((await history()).length,1);
   await a.tap('#results [data-i="0"]');
   await save(a,25);
@@ -438,25 +453,124 @@ test('two guest phones poll, disconnect, reconnect and retry a lost receipt with
   await waitTotal(b,25);
   assert.equal(await b.inputValue('#qty-0'),'30');
   assert.equal((await history()).length,2,'Reconnect must not submit an unconfirmed draft');
+
+  // The database commits, but the phone receives no receipt. Reopening this run
+  // must reuse the original operation ID, even after a fresh guest login.
   const beforeSubmit=operations.length;
   dropReceipt=true;
-  await b.tap('#confirm');
-  await b.locator('#saveState').filter({hasText:'Giữ tab mở'}).waitFor();
-  dropReceipt=false;
+  try{await confirmPending(b,1)}finally{dropReceipt=false}
   const beforeRetry=operations.length;
   assert.ok(beforeRetry>beforeSubmit);
   assert.equal((await history()).length,3);
-  assert.equal(await b.inputValue('#qty-0'),'30');
-  await confirmAndReturn(b);
+  await b.reload();
+  const [replay]=await Promise.all([b.waitForResponse(origin+'/rest/v1/rpc/pc_submit_count'),enterGuest(b,' Bình ')]);
+  assert.ok(replay.ok());
+  await b.locator('#syncQueue').waitFor({state:'hidden'});
   assert.ok(operations.length>beforeRetry);
-  assert.deepEqual([...new Set(operations.slice(beforeSubmit))],[offlineDraft.operation.id]);
+  assert.equal(new Set(operations.slice(beforeSubmit)).size,1);
   assert.equal(await draft(),null);
   assert.equal((await history()).length,3);
   await Promise.all([a,b].map(p=>p.tap('#results [data-i="0"]')));
   await Promise.all([waitTotal(a,55),waitTotal(b,55)]);
   assert.equal(await a.inputValue('#qty-0'),'25');
   assert.equal(await b.inputValue('#qty-0'),'30');
-  await Promise.all([a.close(),b.close()]);
+  assert.equal(await b.isDisabled('#confirm'),true);
+});
+
+test('an old receipt cannot report success over a newer correction from the same guest name',async t=>{
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Sửa trên máy khác',[item]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const a=await join(390,token,'Người A');
+  t.after(()=>a.close());
+  await a.fill('#qty-0','20');
+  const start=operations.length;
+  dropReceipt=true;
+  try{
+    await confirmPending(a,1);
+    await a.context().setOffline(true);
+  }finally{dropReceipt=false}
+  assert.ok(operations.length>start);
+  const b=await join(375,token,' người   A ');
+  t.after(()=>b.close());
+  assert.equal(await b.inputValue('#qty-0'),'20');
+  await save(b,50);
+  const beforeReplay=operations.length;
+  await a.context().setOffline(false);
+  await a.locator('#syncQueue').filter({hasText:'Cần kiểm tra'}).waitFor();
+  assert.doesNotMatch(await a.textContent('#countSaved'),/Đã lưu 20/);
+  assert.ok(operations.slice(beforeReplay).every(op=>op===operations[start]));
+  const history=await as(owner,'select actual from pc_count_history($1,null) order by event_id::bigint',[id]);
+  assert.deepEqual(history.map(r=>Number(r.actual)),[20,50]);
+  const [latest]=await as(owner,'select actual from pc_inventory_count_snapshot($1,0,1,$2)',[id,item.id]);
+  assert.equal(Number(latest.actual),50);
+  await a.tap('#syncSummary');
+  await a.tap('#syncRows button');
+  await a.locator('#editor[open]').waitFor();
+  assert.equal(await a.inputValue('#qty-0'),'50');
+  assert.equal(await a.isDisabled('#confirm'),true);
+  assert.equal(await a.isVisible('#syncQueue'),false);
+});
+
+test('two rounds confirmed offline sync automatically and exactly once per item',async t=>{
+  const base=exampleRounds()[0],outside={...base,id:'pc-le:0',roundBase:base.id,
+    roundWorker:'Người A',roundShelf:'Kệ 1',roundSize:1};
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',
+    ['Mất mạng',[{...base,roundInside:true},outside]]);
+  const history=()=>as(owner,'select item_id,actual from pc_count_history($1,null) order by item_id',[id]);
+  const p=await phone(375,'?join='+id);
+  t.after(()=>p.close());
+  await emailLogin(p,owner);
+  await chooseRound(p,'Inside');
+  await p.context().setOffline(true);
+  await p.locator('#countConnection[data-state=offline]').waitFor();
+  const start=operations.length;
+  await p.tap('#results .item');
+  await p.fill('#qty-0','8');
+  await confirmPending(p,1);
+  await p.tap('#roundOutside');
+  await p.tap('#results .item');
+  await p.fill('#qty-0','2');
+  await confirmPending(p,2);
+  assert.deepEqual(await history(),[]);
+  await p.context().setOffline(false);
+  // Concurrent triggers must not duplicate either contribution.
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await p.locator('#syncQueue').waitFor({state:'hidden'});
+  assert.deepEqual((await history()).map(r=>[r.item_id,Number(r.actual)]),[[base.id,8],[outside.id,2]]);
+  assert.equal(new Set(operations.slice(start)).size,2);
+  await p.tap('#results .item');
+  await waitTotal(p,2);
+  assert.equal(await p.inputValue('#qty-0'),'2');
+  await p.tap('#closeCount');
+  await p.tap('#roundInside');
+  await p.tap('#results .item');
+  await waitTotal(p,8);
+  assert.equal(await p.inputValue('#qty-0'),'8');
+});
+
+test('guest tabs sharing a browser keep distinct identities and do not transfer drafts on rename',async t=>{
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Chung thiết bị',[item]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const context=await browser.newContext({viewport:{width:375,height:800},isMobile:true,hasTouch:true,locale:'vi-VN'});
+  t.after(()=>context.close());
+  const a=await join(375,token,'Người A',context);
+  await a.fill('#qty-0','20');
+  const b=await join(375,token,'Người B',context);
+  await a.bringToFront();
+  await confirmAndReturn(a);
+  await b.bringToFront();
+  await save(b,50);
+  const history=await as(owner,'select person,actual from pc_count_history($1,null) order by person',[id]);
+  assert.deepEqual(history.map(r=>[r.person,Number(r.actual)]),[['Người A',20],['Người B',50]]);
+  await b.tap('#results .item');
+  await b.fill('#qty-0','51');
+  await b.reload();
+  await enterGuest(b,'Người A');
+  await b.locator('#results .item').waitFor();
+  assert.ok(await b.isHidden('#draftRecovery'));
+  await b.tap('#results .item');
+  await waitTotal(b,70);
+  assert.equal(await b.inputValue('#qty-0'),'20');
 });
 
 test('phone calculator replaces the selected pack and defaults to loose units on a new medicine',async()=>{
@@ -1818,4 +1932,96 @@ test('a guest chooses a round before counting and can switch without exposing ow
   assert.ok(await p.isHidden('#roundAssignments'));
   assert.ok(await p.isHidden('#manageRoster'));
   assert.ok(guests.every(g=>metadata.get(g.sub)?.pharmacount_roster_v1===undefined));
+});
+
+test('an unedited drug follows a newer personal count and remapped loose units without multiplying the quantity',async t=>{
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Cập nhật quy cách',[item]]);
+  const p=await phone(390,'?join='+id);
+  t.after(()=>p.close());
+  await emailLogin(p,owner);
+  const open=()=>p.tap('#results [data-i="0"]');
+  await open();
+  await save(p,10);
+  const snapshot=async()=>(await as(owner,'select * from pc_inventory_count_snapshot($1,0,10,null)',[id]))[0];
+  const prior=await snapshot();
+  await as(owner,"select pc_submit_count($1,$2,$3,$4,$5::jsonb,'',$6::jsonb)",
+    [id,item.id,prior.own_version,randomUUID(),[20],item.pack]);
+  await p.tap('#refreshCount');
+  await p.locator('#teamTotal').filter({hasText:'20 viên'}).waitFor({state:'attached'});
+  await open();
+  assert.equal(await p.inputValue('#qty-0'),'20');
+  await p.tap('#closeCount');
+  await as(owner,'select pc_set_pack_factor($1,$2,$3::jsonb,$4)',[id,item.id,item.pack,10]);
+  await p.tap('#refreshCount');
+  await p.locator('#qty-1').waitFor({state:'attached'});
+  await open();
+  assert.equal(await p.inputValue('#qty-0'),'0');
+  assert.equal(await p.inputValue('#qty-1'),'20');
+  assert.equal(await p.innerText('#actual'),'20 viên');
+  await p.fill('#qty-1','21');
+  await confirmAndReturn(p);
+  assert.equal(Number((await snapshot()).actual),21);
+});
+
+test('a guest can enter their name before the SDK loads, submit once and start without waiting for Excel',async t=>{
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Vào đợt',[item]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const p=await browser.newPage({viewport:{width:375,height:800},isMobile:true,hasTouch:true});
+  p.setDefaultTimeout(8000);
+  const sdk=Promise.withResolvers(),excel=Promise.withResolvers();
+  t.after(async()=>{sdk.resolve();excel.resolve();await p.close()});
+  let joins=0;
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('request',req=>{if(req.url().endsWith('/rpc/pc_join_inventory'))joins++});
+  await p.route('https://**/*',async route=>{
+    if(route.request().url().includes('cdn.jsdelivr.net')){
+      await sdk.promise;
+      return route.fulfill({path:path.join(base,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),contentType:'application/javascript'});
+    }
+    await excel.promise;
+    return route.fulfill({body:'',contentType:'application/javascript'});
+  });
+  await p.goto(origin+'/?guest='+token,{waitUntil:'commit'});
+  await enterGuest(p,'Đang tải');
+  assert.equal(await p.isDisabled('#guestSubmit'),true);
+  assert.equal(joins,0);
+  sdk.resolve();
+  await p.locator('#results .item').first().waitFor();
+  assert.equal(joins,1);
+  excel.resolve();
+  await p.waitForLoadState();
+});
+
+test('a conflicting offline entry is retained for explicit review and cannot overwrite the server automatically',async t=>{
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Chờ đồng bộ',[item]]);
+  const p=await phone(390,'?join='+id);
+  t.after(()=>p.close());
+  await emailLogin(p,owner);
+  await p.tap('#results .item');
+  await p.context().setOffline(true);
+  await p.fill('#qty-0','27');
+  await confirmPending(p,1);
+  const warning=await p.evaluate(()=>{
+    let message='';
+    const original=window.alert;
+    window.alert=value=>{message=value};
+    document.querySelector('#finalizeRun').click();
+    window.alert=original;
+    return message;
+  });
+  assert.match(warning,/chưa đồng bộ/);
+  await as(owner,"select pc_submit_count($1,$2,null,$3,$4::jsonb,'',$5::jsonb)",
+   [id,item.id,randomUUID(),[45],item.pack]);
+  await p.context().setOffline(false);
+  await p.locator('#syncSummary').filter({hasText:'Cần kiểm tra'}).waitFor();
+  await p.tap('#syncSummary');
+  await p.tap('#syncRows button');
+  await p.locator('#countConflict').waitFor();
+  assert.equal(await p.inputValue('#qty-0'),'27');
+  assert.equal(await p.isDisabled('#confirm'),true);
+  await p.tap('#reloadCount');
+  await p.locator('#countConflict').waitFor({state:'hidden'});
+  assert.equal(await p.inputValue('#qty-0'),'45');
+  const history=await as(owner,'select actual from pc_count_history($1,null)',[id]);
+  assert.deepEqual(history.map(r=>Number(r.actual)),[45]);
 });

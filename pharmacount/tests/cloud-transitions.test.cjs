@@ -232,7 +232,7 @@ test('late create results never replace another account or run', async t => {
 test('join stops at each asynchronous boundary after its identity or source changes', async t => {
   const cases = [
     ['session', h => {h.ctx.user = {id: 'other'};}, {data: {name: 'Target', owner_id: 'owner'}}, 'items'],
-    ['items', h => {h.ctx.client = {other: true};}, [{drug: item()}], 'counts'],
+    ['items', h => {h.ctx.client = {other: true};}, [{drug: item()}], 'startSync'],
     ['counts', h => {h.ctx.state.sessionId = RUN_A;}, [], 'startSync'],
   ];
   for (const [stage, mutate, result, forbidden] of cases) await t.test(stage, async () => {
@@ -252,7 +252,9 @@ test('rename, local count and catalog changes while joining preserve current wor
     if (mutation === 'counts') run.counts['drug-A'] = {values: [7]};
     if (mutation === 'items') run.items = [{...item(), id: 'drug-B'}];
     read.resolve([{drug: item()}]); assert.equal(await pending, false);
-    assert.equal(h.ctx.state, run); assert.equal(h.stages('counts').length, 0);
+    assert.equal(h.ctx.state, run); assert.equal(h.stages('counts').length, 1);
+    assert.equal(h.stages('session').length, 1, 'No final check or publish after the source changed');
+    assert.equal(h.stages('startSync').length, 0);
     assert.match(h.ctx.$('cloudState').textContent, /vừa thay đổi/);
   });
 });

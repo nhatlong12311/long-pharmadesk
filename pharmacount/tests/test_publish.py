@@ -33,7 +33,7 @@ class PharmaCountPublishTest(unittest.TestCase):
             self.assertIn("PharmaCount", (app / "index.html").read_text(encoding="utf-8"))
             self.assertEqual(
                 sorted(p.name for p in app.iterdir()),
-                ["calculator.js", "catalog-data.js", "catalog-manager.js", "catalog.js", "dashboard.js", "group-codec.js", "group-plan.js", "group-sync.js", "groups.js", "index.html", "nxt.js", "pack-worker.js", "previous.js", "roster-sync.js", "roster-ui.js", "round-session.js", "round-ui.css", "round-ui.js", "rounds.js", "storage.js", "theme.css"],
+                ["calculator.js", "catalog-data.js", "catalog-manager.js", "catalog.js", "count-queue.js", "dashboard.js", "group-codec.js", "group-plan.js", "group-sync.js", "groups.js", "guest-start.js", "index.html", "nxt.js", "pack-worker.js", "previous.js", "roster-sync.js", "roster-ui.js", "round-session.js", "round-ui.css", "round-ui.js", "rounds.js", "storage.js", "theme.css"],
                 "Deployment must not expose SQL migrations, test data or source notes",
             )
 

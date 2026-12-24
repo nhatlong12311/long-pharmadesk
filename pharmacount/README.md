@@ -110,14 +110,15 @@ Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn
 - Bấm **Máy tính** ở bên phải ô **Tổng thực kiểm** (hoặc **Số bạn đếm** khi kiểm chung). Kết quả hiện ngay khi nhập. Bấm **=** để tính tiếp từ toàn bộ kết quả. Ví dụ, `9 × 6 + 4 × 5 × 6` cho 174, bấm tiếp `= × 2` được 348.
 - Chạm ô **Hộp**, **Vỉ** hoặc **Đơn vị lẻ** trước khi mở máy tính. Bấm **Nhập** để thay số trong ô đã chọn và giữ nguyên các ô khác. Mỗi lần mở bảng đếm, nếu chưa chọn ô nào thì kết quả vào **Đơn vị lẻ**. Chỉ kết quả nguyên mới điền được. Đóng máy tính bằng dấu × nếu muốn giữ số cũ.
 - Kiểm tra **Số bạn đếm** trước khi xác nhận. **Tổng đã ghi của cả nhóm** là số đã được máy chủ xác nhận của mọi người. Bản nhập chưa lưu chưa được tính vào tổng.
-- Thông báo trên danh sách cho biết số đã lưu **trên thiết bị** hoặc **trên máy chủ**. Nếu lưu thất bại, bảng vẫn mở và giữ nguyên số đang nhập. Ứng dụng sẽ hỏi trước khi bạn đổi thuốc hoặc chức năng khi còn bản nháp.
+- Chờ bảng nhập đóng và xem thông báo **Đã lưu trên máy chủ**, **Chờ đồng bộ** hoặc **Đã lưu trên thiết bị**. Nếu trình duyệt không thể giữ số trên máy, ghi lại số và giữ màn hình cho đến khi gửi được.
 
 ## Dữ liệu được lưu ở đâu?
 
 | Loại dữ liệu | Nơi lưu | Khả năng chia sẻ |
 |---|---|---|
 | Đợt cục bộ đã xác nhận | LocalStorage của trình duyệt hiện tại | Không tự truyền sang điện thoại hoặc máy khác |
-| Bản nhập chưa xác nhận | SessionStorage của tab hiện tại, kèm đợt/người/thuốc/phiên bản/quy cách | Chỉ hỗ trợ khôi phục bản nháp trong tab; không phải số đếm đã lưu |
+| Bản nhập chưa xác nhận | SessionStorage của thẻ đang mở | Chỉ khôi phục để kiểm tra và nhập tiếp |
+| Đã xác nhận và đang chờ máy chủ | LocalStorage của trình duyệt đã gửi, theo người, đợt, dòng thuốc và mã thao tác | Tự gửi lại khi mở đúng đợt trên trình duyệt đó |
 | Đợt chung đã xác nhận | PostgreSQL/Supabase qua RPC có kiểm quyền | Các thiết bị được cấp quyền mở cùng mã đợt sẽ nhận cùng dữ liệu |
 | Báo cáo tồn kho đã nhập | Trình duyệt đã nhập và bản sao lưu JSON | Tệp gốc không tự đồng bộ sang các máy khác |
 
@@ -133,7 +134,11 @@ Trước khi phục hồi bản sao lưu JSON, ứng dụng kiểm tra danh mụ
 
 Bản nháp có thể được đề nghị khôi phục sau khi tải lại tab. Người kiểm phải xem lại và bấm xác nhận; khôi phục bản nháp không tạo một lượt kiểm. Nếu phiên bản số đếm hoặc quy cách đã đổi trên máy khác, ứng dụng yêu cầu xử lý xung đột trước khi lưu.
 
-Khi mất mạng, giữ tab đang nhập mở. Khi kết nối lại, ứng dụng cập nhật tổng của nhóm và giữ số đang nhập để bạn kiểm tra. Bản nháp không tự gửi. Nếu chưa có xác nhận từ máy chủ, bấm xác nhận lại với cùng số và ghi chú. Ứng dụng dùng lại mã thao tác để tránh ghi trùng nếu máy chủ đã lưu nhưng phản hồi bị mất. Đóng tab hoặc xóa dữ liệu trình duyệt có thể làm mất bản nháp.
+Trong đợt đám mây, chỉ số đã bấm **Xác nhận đã đếm** mới tự gửi lại. Khi thấy **Chờ đồng bộ**, bạn có thể kiểm thuốc khác, kể cả chuyển giữa Chẵn và Lẻ. Khi mạng trở lại, giữ trang mở hoặc vào lại đúng đợt bằng cùng tài khoản hay tên khách, cùng địa chỉ trang và cùng trình duyệt. Mỗi lượt gửi lại dùng mã thao tác ban đầu. Không nhập lại số đó bằng tên khác.
+
+Mở **Chờ đồng bộ** để xem từng thuốc. Khi thấy **Cần kiểm tra**, bấm **Kiểm tra** và so với số hiện tại của mình trước khi quyết định. Nếu quy cách đổi, kiểm lại theo đơn vị mới. Máy chủ có thể đã nhận số dù điện thoại chưa nhận phản hồi. Chỉ số đã được máy chủ ghi nhận mới tính vào tổng trên máy chủ.
+
+Trước khi chốt, yêu cầu mọi người kiểm tra máy của mình đã hết dòng chờ. Máy chủ không thể biết máy nào đang mất mạng và còn giữ số chưa gửi. Xóa dữ liệu trang, đóng phiên ẩn danh hoặc dùng trình duyệt khác có thể làm mất quyền truy cập các dòng này.
 
 ## Cách nhiều máy cùng làm việc
 
