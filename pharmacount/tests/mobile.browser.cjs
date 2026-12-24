@@ -17,7 +17,7 @@ const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: f
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
 const planner = {sub: randomUUID(), email: 'planner@example.test', is_anonymous: false};
 const organizer = {sub: randomUUID(), email: 'organizer@example.test', is_anonymous: false};
-const guests = Array.from({length:20},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const guests = Array.from({length:24},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const identities = [owner,member,legacy,planner,organizer,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
@@ -133,13 +133,19 @@ async function handle(req,res) {
         res.statusCode=201;
         return res.end();
       }
-      const params=url.searchParams,session=params.get('session_id').slice(3),filter=params.get('id');
-      if(filter?.startsWith('eq.'))
-        return send(await query('select id from inventory_items where session_id=$1 and id=$2',[session,filter.slice(3)]));
-      if(filter!==null)assert.match(filter,/^gt\..+$/);
-      return send(await query('select id,drug from inventory_items where session_id=$1'+
-        (filter?' and id>$4':'')+' order by id limit $2 offset $3',
-        [session,Number(params.get('limit')||1000),Number(params.get('offset')||0),...(filter?[filter.slice(3)]:[])]));
+      const params=url.searchParams,session=params.get('session_id').slice(3);
+      const columns=params.get('select')==='id'?'id':'id,drug';
+      const values=[session,Number(params.get('limit')||1000),Number(params.get('offset')||0)];
+      let sql='select '+columns+' from inventory_items where session_id=$1';
+      if(params.has('or')){
+        assert.equal(params.get('or'),'(id.lt.pc-le:0,id.gt.pc-le:99999)');
+        sql+=" and (id<'pc-le:0' or id>'pc-le:99999')";
+      }
+      for(const filter of params.getAll('id')){
+        const [,op,value]=filter.match(/^(eq|gt|gte|lte)\.(.+)$/);
+        sql+=' and id'+({eq:'=',gt:'>',gte:'>=',lte:'<='})[op]+'$'+values.push(value);
+      }
+      return send(await query(sql+' order by id limit $2 offset $3',values));
     }
     case '/rest/v1/inventory_counts': {
       const params=url.searchParams,filter=params.get('item_id');
@@ -2057,7 +2063,7 @@ test('a guest opens a large catalogue by ID cursor, then finds and counts the la
   const pages=[];
   p.on('request',req=>{
     const url=new URL(req.url());
-    if(url.pathname==='/rest/v1/inventory_items')pages.push(url.searchParams);
+    if(url.pathname==='/rest/v1/inventory_items'&&url.searchParams.get('id')!=='eq.pc-le:0')pages.push(url.searchParams);
   });
   await enterGuest(p,'Người kiểm danh mục lớn');
   const rows=p.locator('#results .item');
@@ -2084,6 +2090,59 @@ test('a guest opens a large catalogue by ID cursor, then finds and counts the la
     [String(drugs.length-1)]);
   const saved=await as(owner,'select item_id,actual from inventory_counts where session_id=$1',[id]);
   assert.deepEqual(saved.map(row=>[row.item_id,Number(row.actual)]),[[last.id,27]]);
+});
+
+test('a guest can count either large round before the other arrives without losing a draft or showing a partial balance',async t=>{
+  const drugs=Array.from({length:200},(_,i)=>({...item,id:'r'+i+'_m'+i+'_01_a',code:'M'+i,
+    name:'Thuốc kiểm '+i,stock:62}));
+  const inside=drugs.map(drug=>({...drug,roundInside:true}));
+  const outside=drugs.map((drug,i)=>({...drug,id:'pc-le:'+i,roundBase:drug.id,
+    roundWorker:'Long',roundShelf:'Kệ 1',roundSize:drugs.length}));
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Hai đợt lớn',[...inside,...outside]]);
+  await as(owner,'update inventory_sessions set count_stock=$2::jsonb where id=$1',
+    [id,drugs.map(drug=>({ids:[drug.id],amount:drug.stock}))]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const prior=guests.at(-1);
+  await as(prior,'select pc_join_inventory($1,$2)',[token,'Long']);
+  for(const [person,amount] of [[prior,8],[owner,2]]){
+    await as(person,"select pc_submit_count($1,$2,null,$3,$4::jsonb,'',$5::jsonb)",
+      [id,outside[137].id,randomUUID(),[amount],item.pack]);
+  }
+  for(const phase of ['Inside','Outside']){
+    const p=await phone(390,'?guest='+token),release=Promise.withResolvers();
+    t.after(async()=>{release.resolve();await p.close()});
+    const firstInside=phase==='Inside',other=firstInside?'#roundOutside':'#roundInside';
+    const slow=url=>url.pathname==='/rest/v1/inventory_items'&&(firstInside
+      ?url.searchParams.getAll('id').includes('gte.pc-le:0'):url.searchParams.has('or'));
+    await p.route(slow,async route=>{await release.promise;await route.continue()});
+    await enterGuest(p,'Long');
+    await Promise.all([p.waitForRequest(request=>slow(new URL(request.url()))),chooseRound(p,phase)]);
+    assert.equal(await p.locator('#results .item').count(),200);
+    assert.ok(await p.isDisabled(other));
+    const target=p.locator('#results .item').filter({hasText:'Thuốc kiểm 137'});
+    await target.tap();
+    assert.equal(await p.inputValue('#qty-0'),firstInside?'0':'8');
+    if(!firstInside)await waitTotal(p,10);
+    await p.fill('#qty-0',firstInside?'49':'11');
+    assert.doesNotMatch(await p.innerText('#comparison'),/Thừa|Thiếu|Khớp|Tổng Chẵn/);
+    if(firstInside)await confirmAndReturn(p);
+    release.resolve();
+    await p.locator(other+':enabled').waitFor();
+    if(!firstInside){
+      assert.ok(await p.locator('#qty-0').evaluate(input=>document.activeElement===input));
+      assert.equal(await p.inputValue('#qty-0'),'11');
+      assert.match(await p.innerText('#drugTitle'),/Thuốc kiểm 137/);
+      assert.match(await p.innerText('#comparison'),/Khớp/);
+      await confirmAndReturn(p);
+    }
+    await p.tap(other);
+    await target.tap();
+    assert.equal(await p.inputValue('#qty-0'),firstInside?'8':'49');
+    if(!firstInside)assert.match(await p.innerText('#comparison'),/Khớp/);
+  }
+  const totals=await as(owner,'select item_id,actual from pc_inventory_count_snapshot($1,0,10,null)',[id]);
+  assert.deepEqual(Object.fromEntries(totals.map(row=>[row.item_id,Number(row.actual)])),
+    {[inside[137].id]:49,[outside[137].id]:13});
 });
 
 test('offscreen guest rows keep their height when a six-digit stock difference comes into view',async t=>{
@@ -2253,4 +2312,52 @@ test('count details show the latest amount per person in both rounds without dis
   await p.tap('#closeDetails');
   assert.ok(await p.isVisible('#review.active'));
   assert.equal(await p.innerText('#nxtResults [data-label="Thực kiểm"]'),'505');
+});
+
+test('a guest editing an unread drug must resolve a prior same-name count before saving',async t=>{
+  const drugs=Array.from({length:200},(_,i)=>({...item,id:'r'+i+'_batch',code:'D'+i,name:'Thuốc chờ '+i}));
+  const inside=drugs.map(drug=>({...drug,roundInside:true}));
+  const outside=drugs.map((drug,i)=>({...drug,id:'pc-le:'+i,roundBase:drug.id,
+    roundWorker:'Long',roundShelf:'Kệ 1',roundSize:drugs.length}));
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Chờ số cá nhân',[...inside,...outside]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  // All 65 outside counts sort before the requested inside row, beyond the initial 64.
+  await as(owner,"select pc_submit_count($1,id,null,gen_random_uuid(),'[4]'::jsonb,'',drug->'pack') "+
+    "from inventory_items where session_id=$1 and id like 'pc-le:%' order by id limit 65",[id]);
+  const prior=guests.at(-1),target=inside[137];
+  await as(prior,'select pc_join_inventory($1,$2)',[token,'Long']);
+  await as(prior,"select pc_submit_count($1,$2,null,$3,$4::jsonb,'',$5::jsonb)",
+    [id,target.id,randomUUID(),[23],target.pack]);
+
+  const p=await phone(390,'?guest='+token),catalog=Promise.withResolvers(),direct=Promise.withResolvers();
+  t.after(async()=>{catalog.resolve();direct.resolve();await p.close()});
+  const other=url=>url.pathname==='/rest/v1/inventory_items'&&url.searchParams.getAll('id').includes('gte.pc-le:0');
+  const snapshot=origin+'/rest/v1/rpc/pc_inventory_count_snapshot';
+  const forTarget=req=>req.url()===snapshot&&req.postDataJSON().p_item===target.id;
+  await p.route(other,async route=>{await catalog.promise;await route.continue()});
+  await p.route(snapshot,async route=>{
+    if(forTarget(route.request()))await direct.promise;
+    await route.continue();
+  });
+  await enterGuest(p,'Long');
+  await Promise.all([p.waitForRequest(req=>other(new URL(req.url()))),chooseRound(p,'Inside')]);
+  const row=p.locator('#results .item').filter({hasText:target.name});
+  assert.equal(await row.locator('.picker-state').getAttribute('data-state'),'loading');
+  await Promise.all([p.waitForRequest(forTarget),row.tap()]);
+  await p.fill('#qty-0','91');
+  assert.ok(await p.isDisabled('#confirm'));
+  direct.resolve();
+  await p.locator('#countConflict').waitFor();
+  await waitTotal(p,23);
+  assert.ok(await p.isDisabled('#roundOutside'));
+  catalog.resolve();
+  await p.locator('#roundOutside:enabled').waitFor();
+  assert.ok(await p.isVisible('#countConflict'));
+  assert.equal(await p.inputValue('#qty-0'),'91');
+  assert.ok(await p.isDisabled('#confirm'));
+  await p.tap('#reloadCount');
+  await p.locator('#countConflict').waitFor({state:'hidden'});
+  assert.equal(await p.inputValue('#qty-0'),'23');
+  const saved=await as(owner,'select actual from inventory_counts where session_id=$1 and item_id=$2',[id,target.id]);
+  assert.deepEqual(saved.map(row=>Number(row.actual)),[23]);
 });
