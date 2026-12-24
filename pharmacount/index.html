@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=57"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=58"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -112,7 +112,10 @@
  <button id="countStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo tồn kho</button>
 </div>
 <p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
-<dialog class="card" id="editor" aria-labelledby="drugTitle"><div id="roundEditor" hidden></div><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p>
+<dialog class="card" id="editor" aria-labelledby="drugTitle"><div id="roundEditor" hidden></div>
+<div class="editor-heading"><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2>
+ <button type="button" class="count-more" id="editorDetails" aria-label="Chi tiết số đếm" aria-haspopup="dialog" aria-controls="countDetails">⋯</button></div>
+<p class="muted" id="drugManufacturer" hidden></p>
 <p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p>
 <p id="syncItem" class="draft-recovery" hidden></p>
 <div id="quantityInputs" class="grid"></div>
@@ -169,6 +172,14 @@
  <p id="calcHint" role="status"></p>
 </dialog>
 </section>
+<dialog class="card" id="countDetails" aria-labelledby="detailHeading" aria-describedby="detailDrug">
+ <div class="row space"><h2 id="detailHeading">Chi tiết số đếm</h2><button type="button" class="secondary" id="closeDetails" autofocus>Đóng</button></div>
+ <h3 id="detailDrug"></h3>
+ <div id="detailPlaces"></div>
+ <div id="detailTotal" hidden></div>
+ <p id="detailStatus" class="muted" role="status"></p>
+ <button type="button" id="retryDetails" class="secondary" hidden>Thử lại</button>
+</dialog>
 <section id="history" class="tab"><div class="card">
 <div class="row history-actions"><button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button><button type="button" id="exportHistory">Xuất Excel lịch sử</button></div>
 <p id="historyExportScope" class="muted">Xuất đầy đủ các lượt đã lưu, kể cả nhập lại và điều chỉnh.</p>
@@ -471,6 +482,7 @@ function drugTitle(item){
 }
 const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
 function show(id,navigate=false,chooseRound=true){
+ if($('countDetails')?.open)$('countDetails').close();
  const overview=id==='dashboard';
  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.id===id));
  document.querySelectorAll('[data-tab]').forEach(button=>{
@@ -2015,6 +2027,7 @@ function renderCount(){
  if(typeof roundUI!=='undefined')roundUI?.render();
  const scope=countRunScope();
  if(finderScope!==undefined&&finderScope!==scope){
+  pickerMarkup=null;
   for(const id of ['quickSearch','groupFilter','statusFilter'])$(id).value='';
   $('results').scrollTop=0;
  }
@@ -2044,6 +2057,7 @@ function renderCount(){
  renderCountConnection();offerDraftRecovery();
 }
 function renderResults(fromSync=false){
+ if($('countDetails')?.open)void refreshCountDetails();
  const live=Array.isArray(state.countStock);
  const split=state.items.some(item=>item.roundInside);
  if(live||split||state.previousReport)stockByItem=buildStockIndex(state);
@@ -2094,7 +2108,12 @@ function renderResults(fromSync=false){
     '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>')+(live?stockLine(i):savedDayLine(i)));
  }
  const list=$('results');
- const button=i=>'<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+markup.get(i)+'</button>';
+ // Keep guest lists lightweight. Guests have the same shortcut in the editor.
+ const guestList=state.source==='cloud'&&user?.is_anonymous;
+ const button=i=>{
+  const edit='<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+markup.get(i)+'</button>';
+  return guestList?edit:'<div class="picker-entry">'+edit+countMoreButton(pickerDrug(state.items[i]).name)+'</div>';
+ };
  function bind(el){
   el.onclick=()=>{
    if(!openCountItem(Number(el.dataset.i)))return;
@@ -2108,24 +2127,25 @@ function renderResults(fromSync=false){
   const anchor=fromSync?visibleFinderAnchor(list,markup):null;
   const existing=new Map();
   for(const el of list.querySelectorAll('[data-i]')){
-   const i=Number(el.dataset.i);
-   if(markup.has(i))existing.set(i,el);
-   else el.remove();
+   const i=Number(el.dataset.i),row=el.parentElement===list?el:el.parentElement;
+   if(markup.has(i))existing.set(i,row);
+   else row.remove();
   }
   let next=list.firstElementChild;
   for(const [i,html] of markup){
-   let el=existing.get(i);
-   if(!el){
+   let row=existing.get(i);
+   if(!row){
     if(next)next.insertAdjacentHTML('beforebegin',button(i));
     else list.insertAdjacentHTML('beforeend',button(i));
-    el=next?next.previousElementSibling:list.lastElementChild;
-    bind(el);
+    row=next?next.previousElementSibling:list.lastElementChild;
+    bind(pickerButton(row));
    }else{
-    if(el!==next)list.insertBefore(el,next);
+    if(row!==next)list.insertBefore(row,next);
+    const el=pickerButton(row);
     if(pickerMarkup.get(i)!==html)el.innerHTML=html;
     if(el.getAttribute('aria-current')!==String(i===selected))el.setAttribute('aria-current',String(i===selected));
    }
-   next=el.nextElementSibling;
+   next=row.nextElementSibling;
   }
   if(anchor){
    // Measure the remaining drift after native browser scroll anchoring.
@@ -2142,6 +2162,10 @@ function renderResults(fromSync=false){
  }
  pickerMarkup=markup;
 }
+function pickerButton(row){return row.dataset.i===undefined?row.firstElementChild:row}
+function countMoreButton(name){
+ return '<button type="button" class="count-more" aria-haspopup="dialog" aria-controls="countDetails" aria-label="Chi tiết số đếm của '+safe(name)+'">⋯</button>';
+}
 // Find a surviving visible row without forcing a layout read for every drug.
 // With a status filter the first visible row may itself leave the list.
 function visibleFinderAnchor(list,markup){
@@ -2156,7 +2180,7 @@ function visibleFinderAnchor(list,markup){
  for(let i=lo;i<children.length;i++){
   const el=children[i],rect=el.getBoundingClientRect();
   if(rect.top>=bounds.bottom)break;
-  if(markup.has(Number(el.dataset.i)))return {el,top:rect.top-bounds.top};
+  if(markup.has(Number(pickerButton(el).dataset.i)))return {el,top:rect.top-bounds.top};
  }
  return null;
 }
@@ -2449,10 +2473,119 @@ function renderCompare(){
    ? (x.stock===null?'Tồn máy: chưa có dữ liệu đối chiếu':'<div>Tồn trên máy: <b>'+x.stock.toLocaleString('vi-VN')+'</b></div><span class="pill '+(delta?'bad':'ok')+'">'+(delta?'Chênh lệch: '+(delta>0?'+':'')+delta:'Đã khớp')+'</span>')
    : '';
 }
+// A separate read-only view, independent of the selected row and any unsaved draft.
+let detailView=null;
+$('results').onclick=event=>{
+ const entry=event.target.closest('.count-more')?.closest('.picker-entry');
+ if(entry)openCountDetails(state.items[Number(pickerButton(entry).dataset.i)]);
+};
+$('editorDetails').onclick=()=>openCountDetails(state.items[selected]);
+$('closeDetails').onclick=()=>$('countDetails').close();
+$('retryDetails').onclick=()=>refreshCountDetails(true);
+$('countDetails').onclose=()=>{
+ if($('countDetails').open)return;
+ detailView=null;
+ $('detailPlaces').replaceChildren();
+ $('detailDrug').textContent=$('detailTotal').textContent=$('detailStatus').textContent='';
+};
+function openCountDetails(item){
+ if(!item||$('countDetails').open)return;
+ detailView={run:state,scope:countRunScope(),base:item.roundBase||item.id,revision:0};
+ $('detailPlaces').replaceChildren();
+ $('detailTotal').hidden=true;
+ $('detailDrug').textContent=[drugTitle(item),lotLabel(item.lot)].filter(Boolean).join(' · ');
+ $('countDetails').showModal();
+ $('countDetails').scrollTop=0;
+ void refreshCountDetails(true);
+}
+async function refreshCountDetails(force=false){
+ const view=detailView,dialog=$('countDetails');
+ if(!view||!dialog.open)return;
+ if(view.run!==state||view.scope!==countRunScope()){dialog.close();return}
+ const base=state.items.find(item=>item.id===view.base);
+ if(!base){dialog.close();return}
+ const outside=state.items.find(item=>item.roundBase===base.id);
+ const positions=[{item:base,key:'inside',title:base.roundInside||outside?'Trong nhà':'Người kiểm'}];
+ if(base.roundInside||outside)positions.push({item:outside,key:'outside',title:'Ngoài kệ'});
+ const ids=positions.filter(p=>p.item).map(p=>p.item.id);
+ const signature=JSON.stringify([state.packRevision,ids.map(id=>[id,state.counts[id]])]);
+ if(!force&&view.signature===signature)return;
+ view.signature=signature;
+ const request=++view.revision,connection=client;
+ const current=()=>view===detailView&&dialog.open&&request===view.revision&&view.run===state&&
+   view.scope===countRunScope()&&connection===client;
+ const cloud=state.source==='cloud',guest=cloud&&user?.is_anonymous;
+ const status=$('detailStatus'),total=$('detailTotal');
+ $('retryDetails').hidden=true;
+ try{
+  let groups;
+  if(cloud&&!guest){
+   status.textContent='Đang cập nhật số đã lưu…';
+   groups=await countDetailsByPerson(connection,state.sessionId,ids,current);
+   if(!current())return;
+  }
+  let combined=0n,entered=0;
+  const markup=positions.map(({item,key,title})=>{
+   const count=item&&state.counts[item.id];
+   let people=[],amount=null;
+   let empty='Chưa kiểm';
+   if(!item)empty=state.items.some(row=>row.roundBase)?'Không kiểm Lẻ':'Chưa mở đợt Lẻ';
+   else if(groups){
+    people=Array.from(groups.get(item.id).values()).reverse();
+    if(people.length)amount=people.reduce((n,row)=>n+BigInt(row.amount),0n);
+    else if(count)throw Error('Thiếu chi tiết số đếm');
+   }else if(count){
+    amount=BigInt(count.actual);
+    if(!guest)people=[{name:count.by||'Người dùng cục bộ',amount}];
+    else if(count.own)people=[{name:(guestDisplayName||'Bạn')+' (bạn)',amount:sum(item,count.own.values)}];
+   }
+   if(amount!==null){entered++;combined+=amount}
+   const rows=people.map(row=>'<li><span>'+safe(row.name)+'</span> <b>'+row.amount.toLocaleString('vi-VN')+'</b></li>').join('');
+   return '<section data-place="'+key+'"><header><h3>'+title+'</h3><strong>'+
+    (amount===null?'—':amount.toLocaleString('vi-VN'))+'</strong></header>'+
+    (rows?'<ul>'+rows+'</ul>':amount===null?'<p class="muted">'+empty+'</p>':'')+'</section>';
+  }).join('');
+  if(view.markup!==markup){$('detailPlaces').innerHTML=markup;view.markup=markup}
+  total.hidden=!entered;
+  total.textContent=entered?'Tổng đã lưu · '+combined.toLocaleString('vi-VN')+' '+base.unit:'';
+  status.textContent=guest?'Bạn đang xem tổng từng vị trí và phần đã lưu của mình.':
+   cloud?'Mỗi người chỉ tính lần lưu mới nhất ở từng vị trí.':'Chỉ tính số đã lưu trên máy này.';
+ }catch(error){
+  if(!current()||handleCloudAccessError(error))return;
+  view.markup=null;view.signature=null;
+  $('detailPlaces').replaceChildren();total.hidden=true;
+  status.textContent='Chưa tải được chi tiết. Hãy kiểm tra kết nối và thử lại.';
+  $('retryDetails').hidden=false;
+ }
+}
 function countFromSnapshot(r){
  return {values:r.count_values,note:r.note,actual:Number(r.actual),checkedAt:r.created_at,
    by:r.users_email||'Thành viên',
    own:r.own_version?{values:r.own_values,note:r.own_note,version:r.own_version}:null};
+}
+// Read only the matching positions on demand. Corrections replace the previous
+// value for that counter and position. Newer inserts cannot shift a later page.
+async function countDetailsByPerson(connection,session,ids,current){
+ const groups=new Map(ids.map(id=>[id,new Map()]));
+ let before=null;
+ const limit=500;
+ while(current()){
+  let query=connection.from('inventory_counts').select('id,item_id,counter_key,counter_name,users_email,actual')
+   .eq('session_id',session).in('item_id',ids).order('id',{ascending:false}).limit(limit);
+  if(before!==null)query=query.lt('id',before);
+  const {data,error}=await cloudRequest(query);
+  if(error)throw error;
+  for(const row of data){
+   const people=groups.get(row.item_id);
+   if(!people||!row.counter_key||row.actual==null||!Number.isSafeInteger(Number(row.actual)))throw Error('Dữ liệu không hợp lệ');
+   if(!people.has(row.counter_key))people.set(row.counter_key,{
+    name:row.counter_name||row.users_email||'Thành viên',amount:Number(row.actual)
+   });
+  }
+  if(data.length<limit)break;
+  before=data.at(-1).id;
+ }
+ return groups;
 }
 async function cloudRequest(query,timeoutMs=20000){
  const controller=new AbortController();let timer;
@@ -3008,14 +3141,18 @@ function renderNxtReview(){
    (single?previousLine(row.matches[0],row):'');
   const drug=action?'<button type="button" class="nxt-open" data-nxt-id="'+safe(row.id)+'" aria-haspopup="dialog">'+
    identity+'<span class="nxt-action">'+action+' →</span></button>':identity;
-  return '<tr'+(action?' data-nxt-row="'+index+'"':' data-nxt-id="'+safe(row.id)+'" tabindex="-1"')+'><td>'+drug+'</td>'+
+  const content=single&&action?'<div class="detail-link">'+drug+countMoreButton(title)+'</div>':drug;
+  return '<tr'+(action?' data-nxt-row="'+index+'"':' data-nxt-id="'+safe(row.id)+'" tabindex="-1"')+'><td>'+content+'</td>'+
    '<td data-label="Tồn cuối">'+formatNxt(row.amount)+'</td><td data-label="Thực kiểm">'+formatNxt(row.actual)+'</td>'+
    '<td data-label="Chênh lệch">'+formatNxt(row.delta,true)+'</td>'+
    '<td class="'+(row.delta!==null&&row.delta!==0?'nxt-difference':'')+'">'+(row.partial?'Tạm tính · ':'')+safe(row.reason)+'</td></tr>';
  }).join(''):'<tr><td colspan="5" class="muted">Không có dòng phù hợp.</td></tr>';
  results.onclick=event=>{
   const tr=event.target.closest('tr[data-nxt-row]');
-  if(tr&&results.contains(tr))openNxtRow(shown[Number(tr.dataset.nxtRow)],'review');
+  if(!tr||!results.contains(tr))return;
+  const row=shown[Number(tr.dataset.nxtRow)];
+  if(event.target.closest('.count-more'))openCountDetails(row.matches[0]);
+  else openNxtRow(row,'review');
  };
  if(focused)Array.from(results.querySelectorAll('[data-nxt-id]')).find(el=>el.dataset.nxtId===focused)?.focus({preventScroll:true});
 }

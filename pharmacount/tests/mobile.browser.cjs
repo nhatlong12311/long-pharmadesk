@@ -17,7 +17,7 @@ const member = {sub: randomUUID(), email: 'member@example.test', is_anonymous: f
 const legacy = {sub: randomUUID(), email: 'legacy@example.test', is_anonymous: false};
 const planner = {sub: randomUUID(), email: 'planner@example.test', is_anonymous: false};
 const organizer = {sub: randomUUID(), email: 'organizer@example.test', is_anonymous: false};
-const guests = Array.from({length:16},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
+const guests = Array.from({length:20},() => ({sub: randomUUID(), email: '', is_anonymous: true}));
 const identities = [owner,member,legacy,planner,organizer,...guests];
 const metadata = new Map([[legacy.sub,{language:'vi'}]]);
 const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'01', shelf:'A',
@@ -138,6 +138,21 @@ async function handle(req,res) {
           [url.searchParams.get('session_id').slice(3),url.searchParams.get('id').slice(3)]));
       return send(await query('select id,drug from inventory_items where session_id=$1 order by id',
         [url.searchParams.get('session_id').slice(3)]));
+    case '/rest/v1/inventory_counts': {
+      const params=url.searchParams,filter=params.get('item_id');
+      assert.equal(req.method,'GET');
+      assert.equal(user.is_anonymous,false,'Guests must never request other people’s records');
+      assert.deepEqual(params.get('select').split(',').sort(),['actual','counter_key','counter_name','id','item_id','users_email']);
+      assert.match(params.get('session_id'),/^eq\./);
+      assert.match(filter,/^in\.\(.+\)$/);
+      assert.equal(params.get('order'),'id.desc');
+      const ids=filter.slice(4,-1).split(',').map(v=>v.startsWith('"')?JSON.parse(v):v);
+      const before=params.get('id');
+      if(before)assert.match(before,/^lt\.\d+$/);
+      return send(await query('select id,item_id,counter_key,counter_name,users_email,actual from inventory_counts '+
+        'where session_id=$1 and item_id=any($2::text[]) and ($3::bigint is null or id<$3) order by id desc limit $4',
+        [params.get('session_id').slice(3),ids,before?.slice(3)??null,Number(params.get('limit')||500)]));
+    }
     case '/rest/v1/rpc/pc_inventory_count_snapshot':
       return send(await query('select * from pc_inventory_count_snapshot($1,$2,$3,$4)',
         [args.p_session,args.p_offset,args.p_limit,args.p_item]));
@@ -2026,27 +2041,33 @@ test('a conflicting offline entry is retained for explicit review and cannot ove
   assert.deepEqual(history.map(r=>Number(r.actual)),[45]);
 });
 
-test('guest background updates keep the touched drug still, including when 17 earlier rows leave the pending filter',async t=>{
+for(const guest of [true,false])test((guest?'guest':'owner')+' background updates keep the touched drug still, including when 17 earlier rows leave the pending filter',async t=>{
   const drugs=Array.from({length:100},(_,i)=>({...item,id:'scan-'+String(i).padStart(3,'0'),code:'A'+i,name:'Thuốc '+i}));
   const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Cuộn danh sách',drugs]);
   const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
-  const p=await phone(390,'?guest='+token);
+  const p=await phone(390,guest?'?guest='+token:'?join='+id);
   t.after(()=>p.close());
   // Drive the actual background callback deterministically during the touch.
-  await p.evaluate(()=>{
+  const capturePoll=()=>{
     const interval=window.setInterval;
     window.setInterval=(fn,ms,...args)=>{
-      if(ms>=5000&&ms<6500&&String(fn).includes('refreshCloudCounts')){window.pollCounts=fn;return -1}
+      if((ms===20000||ms>=5000&&ms<6500)&&String(fn).includes('refreshCloudCounts')){window.pollCounts=fn;return -1}
       return interval(fn,ms,...args);
     };
-  });
-  await enterGuest(p,'Người đang cuộn');
+  };
+  if(guest){
+    await p.evaluate(capturePoll);
+    await enterGuest(p,'Người đang cuộn');
+  }else{
+    await p.addInitScript(capturePoll);
+    await emailLogin(p,owner);
+  }
   await p.locator('#results .item').first().waitFor();
   const anchor=p.locator('#results [data-i="60"]');
   for(const filter of ['','pending']){
     await p.selectOption('#statusFilter',filter);
     await anchor.evaluate(el=>{
-      const list=el.parentElement;
+      const list=el.closest('#results');
       // Emulate browsers that cannot keep scroll anchors on their own.
       list.style.overflowAnchor='none';
       el.scrollIntoView({block:'center',behavior:'instant'});
@@ -2059,7 +2080,7 @@ test('guest background updates keep the touched drug still, including when 17 ea
       window.watcher=new MutationObserver(records=>window.changes+=records.length);
       window.watcher.observe(list,{childList:true,subtree:true,characterData:true,attributes:true});
     });
-    const position=()=>anchor.evaluate(el=>el.getBoundingClientRect().top-el.parentElement.getBoundingClientRect().top);
+    const position=()=>anchor.evaluate(el=>el.getBoundingClientRect().top-el.closest('#results').getBoundingClientRect().top);
     const before=await position();
     const start=filter?1:0,stop=filter?18:1;
     for(const drug of drugs.slice(start,stop))
@@ -2078,4 +2099,87 @@ test('guest background updates keep the touched drug still, including when 17 ea
     assert.ok(Math.abs(await position()-before)<=1,'Keep its offset when rows above disappear');
     assert.equal(await p.inputValue('#statusFilter'),filter);
   }
+});
+
+test('count details show the latest amount per person in both rounds without disturbing a draft or leaking guest data',async t=>{
+  const drug={...item,name:'Amikacin',code:'TEST-AMK',inventoryGroup:'Kháng sinh 1.2',stock:515};
+  const outside={...drug,id:'pc-le:0',roundBase:drug.id,roundWorker:'Long',roundShelf:'Kệ 1',roundSize:1};
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',
+    ['Chi tiết Amikacin',[{...drug,roundInside:true},outside]]);
+  await as(owner,'update inventory_sessions set count_stock=$2::jsonb where id=$1',
+    [id,[{ids:[drug.id,outside.id],amount:515}]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const [long,giang,bich]=guests.slice(-3);
+  for(const [person,name] of [[long,'Long'],[giang,'Giang'],[bich,'Bích']])
+    await as(person,'select pc_join_inventory($1,$2)',[token,name]);
+  async function submit(person,row,amount,version=null){
+    const [{receipt}]=await as(person,"select pc_submit_count($1,$2,$3,$4,$5::jsonb,'',$6::jsonb) receipt",
+      [id,row.id,version,randomUUID(),[amount],row.pack]);
+    assert.equal(receipt.status,'saved');
+    return receipt.version;
+  }
+  await submit(long,drug,200,await submit(long,drug,125));
+  await submit(giang,drug,300);
+  await submit(long,outside,5);
+  const prior=await submit(bich,outside,10);
+
+  const p=await phone(320,'?join='+id),g=await phone(375,'?guest='+token);
+  t.after(async()=>{await p.close();await g.close()});
+  const details='#countDetails',inside=details+' [data-place=inside]',shelf=details+' [data-place=outside]';
+  const reads=[];
+  p.on('request',req=>{
+    const url=new URL(req.url());
+    if(url.pathname==='/rest/v1/inventory_counts')reads.push(url.searchParams);
+  });
+  await emailLogin(p,owner);
+  await chooseRound(p,'Inside');
+  assert.equal(reads.length,0,'Avoid extra reads on the way into a run');
+  await p.tap('#results .count-more');
+  await p.locator('#detailTotal').filter({hasText:'515'}).waitFor();
+  await p.locator(inside+' li').filter({hasText:'Giang'}).waitFor();
+  assert.equal(reads.length,1);
+  assert.equal(reads[0].get('session_id'),'eq.'+id);
+  assert.deepEqual(reads[0].get('item_id').replaceAll('"','').slice(4,-1).split(',').sort(),[drug.id,outside.id]);
+  assert.ok(await p.isHidden('#editor'));
+  assert.ok(await p.locator(details).evaluate(el=>el.scrollWidth<=el.clientWidth));
+  assert.match(await p.innerText(inside+' header'),/Trong nhà.*500/s);
+  assert.match(await p.innerText(shelf+' header'),/Ngoài kệ.*15/s);
+  for(const [section,entries] of [[inside,[['Long',200],['Giang',300]]],[shelf,[['Long',5],['Bích',10]]]]){
+    const rows=p.locator(section+' li');
+    assert.equal(await rows.count(),entries.length);
+    for(const [name,amount] of entries)
+      assert.match(await rows.filter({hasText:name}).innerText(),new RegExp('\\b'+amount+'\\b'));
+  }
+  assert.doesNotMatch(await p.innerText(details),/125/);
+
+  await enterGuest(g,'Long');
+  await chooseRound(g,'Outside');
+  await g.tap('#results .item');
+  await g.tap('#editor .count-more');
+  await g.locator('#detailTotal').filter({hasText:'515'}).waitFor();
+  assert.match(await g.innerText(inside),/\b500\b.*\b200\b/s);
+  assert.match(await g.innerText(shelf),/\b15\b.*\b5\b/s);
+  assert.doesNotMatch(await g.innerText(details),/Giang|Bích|@example/);
+
+  // A correction to zero is still a saved contribution, including for an open detail sheet.
+  await submit(bich,outside,0,prior);
+  await p.evaluate(()=>document.getElementById('refreshCount').onclick());
+  await p.locator('#detailTotal').filter({hasText:'505'}).waitFor();
+  await p.locator(shelf+' li').filter({hasText:'Bích'}).filter({hasText:/\b0\b/}).waitFor();
+  await p.tap('#closeDetails');
+  await p.tap('#results .item');
+  await p.fill('#qty-0','99');
+  await p.tap('#editor .count-more');
+  await p.locator('#detailTotal').filter({hasText:'505'}).waitFor();
+  assert.doesNotMatch(await p.innerText(details),/99/);
+  await p.tap('#closeDetails');
+  assert.equal(await p.inputValue('#qty-0'),'99');
+  await p.tap('#closeCount');
+  await p.tap('[data-tab=review]');
+  await p.tap('#nxtResults .count-more');
+  await p.locator('#detailTotal').filter({hasText:'505'}).waitFor();
+  assert.ok(await p.isHidden('#nxtPicker'));
+  await p.tap('#closeDetails');
+  assert.ok(await p.isVisible('#review.active'));
+  assert.equal(await p.innerText('#nxtResults [data-label="Thực kiểm"]'),'505');
 });
