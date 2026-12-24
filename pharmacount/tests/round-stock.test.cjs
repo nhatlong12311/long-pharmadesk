@@ -185,5 +185,11 @@ test('both day labels share the saved Chẵn/Lẻ subtotal, without counting a m
   check(0);
   assert.match(ctx.savedDayLine(0),/Gộp nhiều dòng/);
   assert.doesNotMatch(ctx.savedDayLine(0),/Thay đổi/);
+  assert.match(ctx.savedDayLine(1),/Hôm trước.*Chưa ghép/);
+  state.countStock=[{ids:['B'],amount:5}];
+  check(1);
+  assert.match(ctx.savedDayLine(1),/Hôm trước.*Chưa ghép.*Hôm nay.*Thiếu -5/);
+  assert.doesNotMatch(ctx.savedDayLine(1),/Thay đổi/);
+  state.previousReport=null;
   assert.equal(ctx.savedDayLine(1),'');
 });

@@ -1491,7 +1491,7 @@ function renderStockControls(){
   field.checked=active;
   field.disabled=stockWrite===state;
   $(id+'Scope').textContent=stockWrite===state?'Đang lưu…':!active&&state.previousReport?
-   'Thuốc đã ghép vẫn hiện số lệch đã lưu của hai ngày.':shared?'Cho cả nhóm':'';
+   'Vẫn hiện số lệch đã lưu của hai ngày.':shared?'Cho cả nhóm':'';
   $(id+'Help').hidden=!missing;
  }
 }
@@ -1927,27 +1927,26 @@ function dayBadge(delta,missing='Chưa có số liệu'){
  return '<strong class="stock-delta '+tone+'">'+label+delta.toLocaleString('vi-VN',{maximumFractionDigits:9})+'</strong>';
 }
 function dayComparison(match,today,preview=false){
- const {row,byName}=match,change=inventoryPrevious.change(today?.delta,row.delta);
+ const row=match?.row,change=inventoryPrevious.change(today?.delta,row?.delta);
  const missing=today?.grouped?'Gộp nhiều dòng':today?.text||today?.reason||'Chưa có tồn máy';
  const qualifier=preview&&Number.isFinite(today?.delta)?'Dự tính':today?.partial?'Tạm tính':'';
  const meta=[
   change!=null?'Thay đổi '+(preview?'dự tính ':'')+formatNxt(change,true):'',
-  match.sources.length>1?'Tổng '+match.sources.length+' lô':'',
-  byName?'Ghép theo tên'+(row.code?' · '+row.code:''):''
+  match?.sources.length>1?'Tổng '+match.sources.length+' lô':'',
+  match?.byName?'Ghép theo tên'+(row.code?' · '+row.code:''):''
  ].filter(Boolean);
  return '<small class="previous-line"><span class="day-pair">'+
-  '<span class="day-side"><span>Hôm trước</span> '+dayBadge(row.delta)+'</span>'+
+  '<span class="day-side"><span>Hôm trước</span> '+dayBadge(row?.delta,row?'Chưa có số liệu':'Chưa ghép')+'</span>'+
   '<span class="day-side"><span>Hôm nay'+(qualifier?' · '+qualifier:'')+'</span> '+
     dayBadge(today?.delta,missing==='Chưa kiểm đủ'?'Chưa kiểm':missing)+'</span></span>'+
   (meta.length?'<span class="day-meta">'+safe(meta.join(' · '))+'</span>':'')+'</small>';
 }
 function previousLine(item,today,preview=false){
- const match=previousMatch(item);
- return match?dayComparison(match,today,preview):'';
+ const matches=previousMatches();
+ return matches?dayComparison(matches.get(item.roundBase||item.id),today,preview):'';
 }
 function savedDayLine(index){
- const match=previousMatch(state.items[index]);
- return match?dayComparison(match,stockComparison(index)):'';
+ return state.previousReport?previousLine(state.items[index],stockComparison(index)):'';
 }
 // Use the same name for display and search. Catalog imports replace item objects.
 const pickerProfiles=new WeakMap();
@@ -2883,7 +2882,7 @@ function renderPrevious(){
  panel.hidden=guest||(!editable&&!report);
  $('previousUpload').hidden=$('previousClear').hidden=!editable;
  $('previousScope').textContent=state.source==='cloud'?
-  'Mọi người trong đợt này, kể cả khách, sẽ thấy số lệch của hai ngày cho các thuốc đã ghép. File gốc được giữ trên máy.':
+  'Mọi người trong đợt này, kể cả khách, sẽ thấy số lệch của hai ngày. File gốc được giữ trên máy.':
   'Báo cáo được lưu cùng đợt cục bộ trên thiết bị này.';
  if(panel.dataset.scope!==scope){
   panel.dataset.scope=scope;
