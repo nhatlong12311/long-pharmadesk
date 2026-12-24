@@ -195,7 +195,8 @@ globalThis.inventoryRoundUI = (() => {
     }
     function change(next) {
       const first = !picked;
-      if (active === next && !first) return;
+      // The initial Chẵn list is already mounted underneath the picker.
+      if (active === next) { picked=true; return; }
       if (!canSwitch()) return;
       const initial = first ? {search:$('quickSearch').value,group:$('groupFilter').value,
         status:$('statusFilter').value,top:0} : filters.get(next);

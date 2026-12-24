@@ -322,15 +322,16 @@ test('latest-count snapshot reads page 2, never uses global ID cursor',async()=>
   const ctx={
     client:{rpc:async(_,input)=>{
       offsets.push(input.p_offset);
-      return {data:input.p_offset===0?Array.from({length:500},(_,i)=>({item_id:'T'+i,id:i+1,count_values:[1]})):[{item_id:'T500',id:501,count_values:[2]}]};
+      assert.equal(input.p_limit,750);
+      return {data:input.p_offset===0?Array.from({length:750},(_,i)=>({item_id:'T'+i,id:i+1,count_values:[1]})):[{item_id:'T750',id:751,count_values:[2]}]};
     }},
     Error,cloudRequest:query=>query
   };
   vm.createContext(ctx);
   vm.runInContext(script.slice(begin,end)+'\nthis.getCounts=fetchCloudCountSnapshot',ctx);
   const result=await ctx.getCounts('test-session');
-  assert.equal(result.length,501);
-  assert.deepEqual(offsets,[0,500]);
+  assert.equal(result.length,751);
+  assert.deepEqual(offsets,[0,750]);
 });
 
 test('forced refresh waits for the background refresh and reads a fresh snapshot',async()=>{

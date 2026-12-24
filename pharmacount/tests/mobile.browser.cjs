@@ -2025,3 +2025,57 @@ test('a conflicting offline entry is retained for explicit review and cannot ove
   const history=await as(owner,'select actual from pc_count_history($1,null)',[id]);
   assert.deepEqual(history.map(r=>Number(r.actual)),[45]);
 });
+
+test('guest background updates keep the touched drug still, including when 17 earlier rows leave the pending filter',async t=>{
+  const drugs=Array.from({length:100},(_,i)=>({...item,id:'scan-'+String(i).padStart(3,'0'),code:'A'+i,name:'Thuốc '+i}));
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Cuộn danh sách',drugs]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const p=await phone(390,'?guest='+token);
+  t.after(()=>p.close());
+  // Drive the actual background callback deterministically during the touch.
+  await p.evaluate(()=>{
+    const interval=window.setInterval;
+    window.setInterval=(fn,ms,...args)=>{
+      if(ms>=5000&&ms<6500&&String(fn).includes('refreshCloudCounts')){window.pollCounts=fn;return -1}
+      return interval(fn,ms,...args);
+    };
+  });
+  await enterGuest(p,'Người đang cuộn');
+  await p.locator('#results .item').first().waitFor();
+  const anchor=p.locator('#results [data-i="60"]');
+  for(const filter of ['','pending']){
+    await p.selectOption('#statusFilter',filter);
+    await anchor.evaluate(el=>{
+      const list=el.parentElement;
+      // Emulate browsers that cannot keep scroll anchors on their own.
+      list.style.overflowAnchor='none';
+      el.scrollIntoView({block:'center',behavior:'instant'});
+      const finger=new Touch({identifier:1,target:list,clientX:185,clientY:440});
+      list.dispatchEvent(new TouchEvent('touchstart',{touches:[finger]}));
+      list.dispatchEvent(new TouchEvent('touchmove',{touches:[finger]}));
+      list.scrollTop+=16;
+      window.watchedDrug=el;
+      window.changes=0;
+      window.watcher=new MutationObserver(records=>window.changes+=records.length);
+      window.watcher.observe(list,{childList:true,subtree:true,characterData:true,attributes:true});
+    });
+    const position=()=>anchor.evaluate(el=>el.getBoundingClientRect().top-el.parentElement.getBoundingClientRect().top);
+    const before=await position();
+    const start=filter?1:0,stop=filter?18:1;
+    for(const drug of drugs.slice(start,stop))
+      await as(owner,"select pc_submit_count($1,$2,null,$3,$4::jsonb,'',$5::jsonb)",
+        [id,drug.id,randomUUID(),[4],drug.pack]);
+    await p.evaluate(()=>window.pollCounts());
+    assert.equal(await p.evaluate(()=>window.changes),0,'Do not patch the results while a finger is down');
+    assert.equal(await position(),before);
+    await p.locator('#results').evaluate(list=>{
+      window.watcher.disconnect();
+      list.dispatchEvent(new TouchEvent('touchend'));
+    });
+    if(filter)await p.waitForFunction(()=>document.querySelectorAll('#results .item').length===82);
+    else await p.locator('#results [data-i="0"] [data-state="done"]').waitFor();
+    assert.ok(await anchor.evaluate(el=>el===window.watchedDrug),'Keep the button under the finger');
+    assert.ok(Math.abs(await position()-before)<=1,'Keep its offset when rows above disappear');
+    assert.equal(await p.inputValue('#statusFilter'),filter);
+  }
+});
