@@ -687,7 +687,8 @@ test('mobile drug rows fit two lines, recover legacy details and show full text 
   await p.close();
 });
 
-test('previous-day search and count editor show the saved discrepancy without changing today’s stock or counts',async t=>{
+const savedComparison=/Hôm trước.*Thiếu -3.*Hôm nay.*Thừa \+2/s;
+test('previous-day search and count editor show both days without changing today’s stock or counts',async t=>{
   const p=await phone(360);
   t.after(()=>p.close());
   const items=[{...item,stock:8},{...item,id:'002-b',code:'002',name:'Nước cất',stock:20}];
@@ -714,26 +715,27 @@ test('previous-day search and count editor show the saved discrepancy without ch
   await p.fill('#previousSearch','thuoc mau');
   const results=await p.innerText('#previousResults');
   assert.match(results,/Thuốc mẫu/);
-  assert.match(results,/-3/);
+  assert.match(results,savedComparison);
   assert.doesNotMatch(results,/Nước cất/);
   assert.deepEqual(await saved(),before);
 
   await p.reload();
   await p.tap('[data-tab=count]');
   await p.fill('#quickSearch','nuoc cat');
-  assert.match(await p.innerText('#results .previous-line'),/Khớp|\b0\b/);
+  assert.match(await p.innerText('#results .previous-line'),/Hôm trước.*Khớp 0.*Hôm nay.*Chưa kiểm/s);
   assert.match(await p.innerText('#results .previous-line'),/Ghép theo tên/);
   await p.fill('#quickSearch','thuoc mau');
   const row=p.locator('#results .item');
   assert.equal(await row.count(),1);
-  assert.match(await row.locator('.previous-line').innerText(),/Hôm trước.*Thiếu -3/s);
+  assert.match(await row.locator('.previous-line').innerText(),savedComparison);
   assert.match(await row.locator('.previous-line').innerText(),/Thay đổi \+5/);
-  assert.match(await row.locator('.stock-line').innerText(),/Thừa \+2/);
+  assert.equal((await row.innerText()).match(/Thừa \+2/g)?.length,1);
   await row.tap();
-  assert.match(await p.innerText('#editor .previous-line'),/Hôm trước.*Thiếu -3/s);
-  assert.match(await p.innerText('#comparison'),/Thừa \+2/);
+  assert.match(await p.innerText('#editor .previous-line'),savedComparison);
+  assert.equal((await p.innerText('#editor')).match(/Thừa \+2/g)?.length,1);
   assert.equal(await p.inputValue('#qty-0'),'10');
   await p.fill('#qty-0','7');
+  assert.match(await p.innerText('#editor .previous-line'),/Hôm trước.*Thiếu -3.*Hôm nay.*Thiếu -1/s);
   assert.match(await p.innerText('#editor .previous-line'),/Thay đổi dự tính \+2/);
   await p.tap('#closeCount');
   await p.tap('[data-tab=review]');
@@ -743,6 +745,29 @@ test('previous-day search and count editor show the saved discrepancy without ch
   await p.tap('[data-tab=count]');
   assert.equal(await p.locator('#results .previous-line:visible').count(),0);
   assert.deepEqual(await saved(),before);
+});
+
+test('with live stock off the list and editor show saved discrepancies only, even while typing',async t=>{
+  const p=await phone(320);
+  t.after(()=>p.close());
+  const today={items:[{...item,stock:83}],counts:{[item.id]:{actual:85,values:[85]}},
+    previousReport:{name:'prior.xlsx',sheet:'Kho',rows:[
+      {code:item.code,name:item.name,strength:'',unit:item.unit,lot:item.lot,delta:-3}
+    ]}};
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'saved.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(today))});
+  await p.tap('[data-tab=count]');
+  assert.ok(!await p.isChecked('#countStock'));
+  assert.match(await p.innerText('#results .previous-line'),savedComparison);
+  assert.doesNotMatch(await p.innerText('#results'),/\b83\b/);
+  await p.tap('#results .item');
+  assert.match(await p.innerText('#editor .previous-line'),savedComparison);
+  assert.doesNotMatch(await p.innerText('#editor'),/\b83\b/);
+  await p.fill('#qty-0','82');
+  assert.match(await p.innerText('#editor .previous-line'),savedComparison);
+  assert.doesNotMatch(await p.innerText('#editor'),/dự tính|Thiếu -1|\b83\b/);
+  assert.ok(await p.locator('#editor').evaluate(el=>el.scrollWidth<=el.clientWidth));
 });
 
 async function importPrevious(p){
@@ -818,7 +843,7 @@ test('a local reference is included when creating a shared run from the guest-li
   await p.tap('#runManager .run-heading button');
   await p.tap('[data-tab=export]');
   await p.setInputFiles('#restore',{name:'local.json',mimeType:'application/json',
-    buffer:Buffer.from(JSON.stringify({items:[item],counts:{}}))});
+    buffer:Buffer.from(JSON.stringify({items:[{...item,stock:83}],counts:{}}))});
   await importPrevious(p);
   await p.tap('[data-tab=export]');
   const [request]=await Promise.all([
@@ -832,6 +857,14 @@ test('a local reference is included when creating a shared run from the guest-li
   const guest=await join(360,token,'Mai');
   t.after(()=>guest.close());
   assert.match(await guest.innerText('#editor .previous-line'),/Thừa \+11/);
+  await save(guest,81);
+  const comparison=/Hôm trước.*Thừa \+11.*Hôm nay.*Thiếu -2/s;
+  assert.match(await guest.innerText('#results .previous-line'),comparison);
+  assert.doesNotMatch(await guest.innerText('#results'),/\b83\b/);
+  await guest.tap('#results .item');
+  await guest.fill('#qty-0','84');
+  assert.match(await guest.innerText('#editor .previous-line'),comparison);
+  assert.doesNotMatch(await guest.innerText('#editor'),/dự tính|Thừa \+1\b|\b83\b/);
 });
 
 test('NXT reopens the exact lot, handles multiple shelves, and preserves review filters',async()=>{
