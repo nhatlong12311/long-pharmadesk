@@ -677,3 +677,51 @@ async function confirmWithSnapshot({switchItem=false,networkError=false}={}){
 test('cloud confirmation uses the returned team total without a second read',()=>confirmWithSnapshot());
 test('late receipt does not show a success message on another item',()=>confirmWithSnapshot({switchItem:true}));
 test('a failed cloud request replaces pending feedback and allows a retry',()=>confirmWithSnapshot({networkError:true}));
+
+test('realtime bursts coalesce, wait for a busy reader or writer and stop with the run',()=>{
+ const pending=new Map();
+ let events,reads=0,timer=0;
+ const channel={
+  on(type,filter,handler){
+   assert.equal(filter.filter,'session_id=eq.test');
+   events=handler;
+   return this;
+  },
+  subscribe(){return this}
+ };
+ const ctx={
+  state:{source:'cloud',sessionId:'test'},user:{id:'member'},
+  client:{channel:()=>channel,removeChannel(){}},lock:false,cloudRefreshInFlight:null,
+  cloudChannel:null,cloudRefreshTimer:null,refreshCloudCounts(){reads++},
+  setInterval:()=>++timer,clearInterval(){},
+  setTimeout(fn){pending.set(++timer,fn);return timer},clearTimeout(id){pending.delete(id)}
+ };
+ vm.createContext(ctx);
+ vm.runInContext(slice('let cloudEventTimer=',"$('confirm').onclick=async()=>"),ctx);
+ function tick(){
+  assert.equal(pending.size,1);
+  const [[id,fn]]=pending;
+  pending.delete(id);fn();
+ }
+ ctx.startCloudSync();
+ for(let i=0;i<10;i++)events();
+ tick();
+ assert.equal(reads,1);
+ ctx.cloudRefreshInFlight=Promise.resolve();
+ events();tick();
+ ctx.cloudRefreshInFlight=null;
+ ctx.lock=true;
+ events();tick();
+ assert.equal(reads,1);
+ ctx.lock=false;
+ tick();
+ assert.equal(reads,2);
+ events();
+ const old=events;
+ ctx.startCloudSync();
+ old();
+ assert.equal(pending.size,0);
+ events();
+ ctx.stopCloudSync();
+ assert.equal(pending.size,0);
+});
