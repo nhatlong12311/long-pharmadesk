@@ -409,7 +409,8 @@ test('replacing a legacy stock report preserves saved counts, history and catalo
   assert.deepEqual(plain(run.items), snapshot.items);
   assert.deepEqual(plain(run.counts), snapshot.counts);
   assert.deepEqual(plain(run.countStock), [{ids: ['A', 'B'], amount: 7}]);
-  assert.equal(context.compareNxt(run.nxtReport, run, run.counts)[0].reason, 'Chưa kiểm đủ');
+  const [partial] = context.compareNxt(run.nxtReport, run, run.counts);
+  assert.deepEqual([partial.actual, partial.delta, partial.reason, partial.partial], [0, -7, 'Thiếu', true]);
   const [result] = context.compareNxt(run.nxtReport, run, {...run.counts, B: {actual: 7}});
   assert.deepEqual([result.actual, result.delta, result.reason], [7, 0, 'Khớp']);
 });

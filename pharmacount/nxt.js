@@ -146,8 +146,33 @@ const inventoryNxt = (() => {
     return /^q\d[\w.-]*$/.test(q)?q.toUpperCase():'';
   }
 
+  // A saved zero starts a comparison. Missing shelves do not contribute a
+  // count, and the subtotal stays provisional until all positions are known.
+  function compareCounts(matches,counts,amount,pending,problem='',stockUnits=new Set()){
+    const unknown=reason=>({actual:null,delta:null,partial:false,reason});
+    if(problem)return unknown(problem);
+    const units=new Set(matches.map(item=>title(item.unit)).filter(Boolean));
+    if(stockUnits.size>1||units.size>1||
+        (stockUnits.size&&units.size&&![...stockUnits].every(unit=>units.has(unit))))
+      return unknown('Đơn vị tính khác nhau');
+    let saved=0,total=0n;
+    for(const item of matches){
+      const value=counts[item.id]?.actual;
+      if(value==null)continue;
+      if(!Number.isSafeInteger(value))return unknown('Số đếm không hợp lệ');
+      saved++;
+      total+=BigInt(value);
+    }
+    if(!saved)return unknown('Chưa kiểm đủ');
+    const actual=Number(total),delta=Number((actual-amount).toFixed(9));
+    if(!Number.isSafeInteger(actual)||!Number.isFinite(delta)||Math.abs(delta)>Number.MAX_SAFE_INTEGER)
+      return unknown('Vượt giới hạn');
+    return {actual,delta,partial:pending||saved<matches.length,reason:delta<0?'Thiếu':delta>0?'Thừa':'Khớp'};
+  }
+
   function compare(rows,items,counts){
     const groups=new Map(), byCode=new Map(), byQ=new Map(), aliases=new Map();
+    const pending=items.some(item=>item.roundInside)&&!items.some(item=>item.roundBase);
     const byName=rows[0]?.sourceCount!==undefined;
     const byStrength=byName&&rows[0].strength!==undefined;
     const variants=new Map(), disputed=new Set();
@@ -220,21 +245,14 @@ const inventoryNxt = (() => {
       }
       const overlap=group.lot?groups.has(JSON.stringify([group.code,''])):
         matches.some(item=>key(item.lot)&&groups.has(JSON.stringify([group.code,key(item.lot)])));
-      const units=new Set(matches.map(item=>title(item.unit)).filter(Boolean));
-      const unitMismatch=group.units.size>1||units.size>1||
-        (group.units.size===1&&units.size===1&&![...group.units].every(unit=>units.has(unit)));
-      const ready=matches.length&&!ambiguous&&!overlap&&!unitMismatch&&matches.every(item=>Number.isFinite(counts[item.id]?.actual));
-      const actual=ready?matches.reduce((total,item)=>total+counts[item.id].actual,0):null;
-      const delta=actual===null?null:Number((actual-group.amount).toFixed(9));
-      const reason=disputed.has(group.id)?'Số đếm cũ đã gộp nhiều hàm lượng, cần kiểm riêng':
+      const problem=disputed.has(group.id)?'Số đếm cũ đã gộp nhiều hàm lượng, cần kiểm riêng':
         ambiguous?(byName?'Mã dược thuộc nhiều tên hoặc đơn vị':'Mã dược thuộc nhiều mã Q'):
-        overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':
-        unitMismatch?'Đơn vị tính khác nhau':!ready?'Chưa kiểm đủ':delta<0?'Thiếu':delta>0?'Thừa':'Khớp';
-      output.push({...group,matches,actual,delta,reason});
+        overlap?'NXT có cả dòng tổng và dòng theo lô':!matches.length?'Không tìm thấy mã/lô':'';
+      output.push({...group,matches,...compareCounts(matches,counts,group.amount,pending,problem,group.units)});
     }
     return output;
   }
-  return {sheets,tonKho,read,compare};
+  return {sheets,tonKho,read,compare,compareCounts};
 })();
 
 if(typeof module!=='undefined')module.exports=inventoryNxt;

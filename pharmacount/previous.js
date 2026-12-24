@@ -164,6 +164,12 @@ globalThis.inventoryPrevious = (() => {
     const diff = today-previous;
     return Number.isSafeInteger(diff) ? diff : null;
   }
-  return {read,valid,match,change,combinedLots};
+  // A restored JSON backup may contain extra properties. Only share the
+  // fields read from the reference sheet, never raw rows or other sheets.
+  function forSharing({name,sheet,rows}) {
+    return {name,sheet,rows:rows.map(({code,name,unit,strength,lot,delta})=>
+      ({code,name,unit,strength,lot,delta}))};
+  }
+  return {read,valid,match,change,combinedLots,forSharing};
 })();
 if (typeof module!=='undefined') module.exports=globalThis.inventoryPrevious;

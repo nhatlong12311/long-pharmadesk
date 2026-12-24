@@ -51,17 +51,18 @@ test('a new closing balance replaces stale catalogue stock in filters and both E
   const original=structuredClone(state);
   assert.equal(check(0).tone,'match');
   assert.equal(check(0).total,10);
-  assert.equal(check(1).total,null,'A missing outside count cannot be inferred as zero');
+  assert.equal(check(1).total,0,'An explicit zero is enough for a provisional comparison');
   assert.equal(check(2),null,'Unmatched rows do not reuse stale stock');
   await ctx.exportXlsx();
   assert.deepEqual(state,original);
   const [a,b,c]=sheets['Tổng hợp'];
   assert.deepEqual([a['Tồn máy'],a['Thực kiểm'],a['Chênh lệch']],[10,10,0]);
-  assert.deepEqual([b['Tồn máy'],b['Chênh lệch'],b['Trạng thái']],[0,'','Thiếu Ngoài kệ']);
+  assert.deepEqual([b['Tồn máy'],b['Chênh lệch'],b['Trạng thái']],[0,0,'Tạm tính · Thiếu Ngoài kệ']);
   assert.deepEqual([c['Tồn máy'],c['Chênh lệch']],['','']);
   const [first,second]=sheets['Đối chiếu tồn kho'];
   assert.deepEqual([first['Trong nhà'],first['Ngoài kệ'],first['Thực kiểm'],first['Chênh lệch']],[8,2,10,0]);
-  assert.deepEqual([second['Trong nhà'],second['Ngoài kệ'],second['Thực kiểm'],second['Chênh lệch']],[0,'','','']);
+  assert.deepEqual([second['Trong nhà'],second['Ngoài kệ'],second['Thực kiểm'],second['Chênh lệch']],[0,'',0,0]);
+  assert.equal(second['Kết quả'],'Tạm tính · Khớp');
   assert.equal(sheets['Cần kiểm lại'][0]['Thông báo'],'Không có dữ liệu');
   state.nxtReport.rows[0].amount=12;
   state.counts[outside.B]=count(0);
@@ -71,6 +72,7 @@ test('a new closing balance replaces stale catalogue stock in filters and both E
   assert.equal(sheets['Cần kiểm lại'].length,1);
   assert.equal(sheets['Cần kiểm lại'][0]['Chênh lệch'],-2);
   assert.equal(sheets['Đối chiếu tồn kho'][1]['Chênh lệch'],0);
+  assert.equal(sheets['Đối chiếu tồn kho'][1]['Kết quả'],'Khớp');
 });
 
 test('a shared stock target set before Lẻ compares the same sum on a second phone without the workbook',()=>{
@@ -81,10 +83,10 @@ test('a shared stock target set before Lẻ compares the same sum on a second ph
   const report=ctx.comparisonSource(state);
   assert.equal(report.shared,true);
   const [pending]=ctx.compareNxt(report,{items:base},state.counts);
-  assert.deepEqual([pending.inside,pending.outside,pending.actual,pending.delta],[8,null,null,null]);
+  assert.deepEqual([pending.inside,pending.outside,pending.actual,pending.delta,pending.partial],[8,null,8,-2,true]);
   const [a,b]=ctx.compareNxt(report,state,state.counts);
-  assert.deepEqual([a.inside,a.outside,a.actual,a.delta],[8,2,10,0]);
-  assert.deepEqual([b.inside,b.outside,b.actual,b.delta],[0,null,null,null]);
+  assert.deepEqual([a.inside,a.outside,a.actual,a.delta,a.partial],[8,2,10,0,false]);
+  assert.deepEqual([b.inside,b.outside,b.actual,b.delta,b.partial],[0,null,0,0,true]);
   assert.equal(check(0).total,10);
   const summary=inventoryRoundSession.report(state.items,state.counts,x=>x,report.rows).summary;
   assert.equal(summary[0]['Chênh lệch'],0);
@@ -93,7 +95,7 @@ test('a shared stock target set before Lẻ compares the same sum on a second ph
   assert.equal(ctx.comparisonSource(state),null);
 });
 
-test('both Excel reports compare completed round pairs once and never treat a partial count as zero',async()=>{
+test('both Excel reports compare completed and provisional subtotals against yesterday once',async()=>{
   const {ctx,state,sheets,check}=harness();
   ctx.inventoryPrevious=require('../previous.js');
   state.previousReport={name:'Mẫu.xlsx',sheet:'Sheet1',rows:['A','B'].map((code,i)=>({
@@ -104,7 +106,25 @@ test('both Excel reports compare completed round pairs once and never treat a pa
   for(const sheet of ['Tổng hợp','Đối chiếu tồn kho']){
     const [a,b]=sheets[sheet];
     assert.deepEqual([a['Chênh lệch hôm trước'],a['Thay đổi so với hôm trước']],[-3,3]);
-    assert.deepEqual([b['Chênh lệch hôm trước'],b['Thay đổi so với hôm trước']],[0,'']);
+    assert.deepEqual([b['Chênh lệch hôm trước'],b['Thay đổi so với hôm trước']],[0,0]);
+  }
+});
+
+test('NXT and shared balances agree as soon as either round saves, without fabricating the other count',()=>{
+  const {base,state,outside,ctx}=harness();
+  const source=state.nxtReport;
+  const shared={shared:true,rows:ctx.stockGroups({items:base},source)};
+  const cases=[
+    [base,{A:count(2)},[2,null,2,-8,'Thiếu',true]],
+    [state.items,{},[null,null,null,null,'Chưa kiểm đủ',false]],
+    [state.items,{[outside.A]:count(0)},[null,0,0,-10,'Thiếu',true]],
+    [state.items,{[outside.A]:count(14)},[null,14,14,4,'Thừa',true]],
+    [state.items,{A:count(10)},[10,null,10,0,'Khớp',true]],
+    [state.items,{A:count(10),[outside.A]:count(-2)},[10,-2,8,-2,'Thiếu',false]]
+  ];
+  for(const [items,counts,expected] of cases)for(const report of [source,shared]){
+    const [row]=ctx.compareNxt(report,{items},counts);
+    assert.deepEqual([row.inside,row.outside,row.actual,row.delta,row.reason,row.partial],expected);
   }
 });
 

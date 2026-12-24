@@ -39,9 +39,11 @@ test('ordinary runs stay ordinary, inside runs show provisional quantities befor
   assert.equal(result.completed,0);
   assert.equal(result.details.length,3);
   assert.deepEqual(result.assignments,[]);
-  assert.deepEqual(result.diff,[]);
+  assert.deepEqual(result.diff.map(r=>r['Mã kiểm kê']),['a']);
   assert.deepEqual(result.summary.map(r=>r['Thực kiểm']),[2,0,'',7]);
-  assert.ok(result.summary.every(r=>r['Chênh lệch']==='' && r['Trạng thái']==='Chưa mở đợt Lẻ'));
+  assert.deepEqual(result.summary.map(r=>r['Chênh lệch']),[-8,0,'',0]);
+  assert.deepEqual(result.summary.map(r=>r['Trạng thái']),[
+    'Tạm tính · Chưa mở đợt Lẻ','Tạm tính · Chưa mở đợt Lẻ','Chưa mở đợt Lẻ','Tạm tính · Chưa mở đợt Lẻ']);
 });
 
 test('launch freezes one link per selected id and prefers the latest pack over a stale preview', () => {
@@ -96,12 +98,23 @@ test('partial, missing, and zero are distinct in the report and in assignments',
   const {items,byBase}=fixture();
   const result=report(items,{a:count(0),[byBase.b.id]:count(3)},display);
   assert.equal(result.completed,0);
-  assert.equal(result.diff.length,0);
+  assert.deepEqual(result.diff.map(r=>r['Mã kiểm kê']),['a','b']);
   assert.deepEqual(result.summary.map(r=>r['Thực kiểm']),[0,3,'','']);
-  assert.deepEqual(result.summary.map(r=>r['Trạng thái']),['Thiếu Ngoài kệ','Thiếu Trong nhà','Chưa kiểm','Thiếu Trong nhà']);
-  assert.ok(result.summary.every(r=>r['Chênh lệch']===''));
+  assert.deepEqual(result.summary.map(r=>r['Trạng thái']),['Tạm tính · Thiếu Ngoài kệ','Tạm tính · Thiếu Trong nhà','Chưa kiểm','Thiếu Trong nhà']);
+  assert.deepEqual(result.summary.map(r=>r['Chênh lệch']),[-10,3,'','']);
   assert.equal(result.assignments.find(r=>r['Mã kiểm kê']==='b')['Ngoài kệ'],3);
   assert.equal(result.assignments.find(r=>r['Mã kiểm kê']==='a')['Ngoài kệ'],'');
+});
+
+test('shared comparisons reject conflicting targets and different units even with a known subtotal', () => {
+  const {items,byBase}=fixture();
+  const overlap=session.sharedRows(items,[{ids:['a'],amount:10},{ids:[byBase.a.id],amount:8}],{a:count(7)});
+  assert.equal(overlap.length,2);
+  assert.ok(overlap.every(row=>row.actual===null && row.delta===null && !row.partial));
+  const units=session.sharedRows(items.map(item=>item.id==='d'?{...item,unit:'Hộp'}:item),
+    [{ids:['a','d'],amount:10}],{a:count(7)});
+  assert.equal(units[0].reason,'Đơn vị tính khác nhau');
+  assert.equal(units[0].delta,null);
 });
 
 test('live stock includes both rounds of every matching lot once, preserves the target and falls back to known stock', () => {

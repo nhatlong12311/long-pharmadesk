@@ -209,7 +209,7 @@ main { min-width: 0; }
 .nxt-priority-item:focus-visible { outline: 3px solid #263e2c; outline-offset: -5px; }
 .nxt-item-top { grid-column: 1; display: flex; flex-direction: column; align-items: start; gap: 5px; }
 .nxt-item-top > strong { font-size: .8rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.delta-badge { padding: 4px 7px; border-radius: 999px; background: #f5e0cf; color: #8f482d; font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.delta-badge { padding: 4px 7px; border-radius: 999px; background: #f5e0cf; color: #8f482d; font-size: .7rem; font-weight: 600; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .surplus .delta-badge { background: #deebd5; color: #3b6336; }
 .unresolved .delta-badge { background: #e9e9db; color: #5d644b; }
 .nxt-item-code { grid-column: 1; color: #687560; font-size: .68rem; line-height: 1.4; overflow-wrap: anywhere; }

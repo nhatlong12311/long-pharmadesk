@@ -533,11 +533,14 @@ test('NXT reads hospital columns B and M and compares the total across all lots'
  const rows=nxt.read({SheetNames:['Kho'],Sheets:{Kho:{}}},{utils:{sheet_to_json:()=>grid}});
  assert.deepEqual(rows.map(({code,amount})=>[code,amount]),[['a-1',1200],['b-1',0]]);
  const items=[{id:'A1',code:'A-1',lot:'01',unit:'viên'},{id:'A2',code:'A-1',lot:'02',unit:'viên'}];
+ const [empty]=nxt.compare(rows,items,{});
+ assert.deepEqual([empty.actual,empty.delta,empty.reason,empty.partial],[null,null,'Chưa kiểm đủ',false]);
  const counts={A1:{actual:800}};
- assert.equal(nxt.compare(rows,items,counts)[0].reason,'Chưa kiểm đủ');
+ const [partial]=nxt.compare(rows,items,counts);
+ assert.deepEqual([partial.actual,partial.delta,partial.reason,partial.partial],[800,-400,'Thiếu',true]);
  counts.A2={actual:350};
  const [a,b]=nxt.compare(rows,items,counts);
- assert.deepEqual([a.actual,a.delta,a.reason],[1150,-50,'Thiếu']);
+ assert.deepEqual([a.actual,a.delta,a.reason,a.partial],[1150,-50,'Thiếu',false]);
  assert.equal(b.reason,'Không tìm thấy mã/lô');
 });
 
@@ -547,6 +550,16 @@ test('NXT and the inventory both prioritize Mã dược over other identifiers',
  const [row]=nxt.read({SheetNames:['Kho'],Sheets:{Kho:{}}},{utils:{sheet_to_json:()=>grid}});
  assert.equal(row.code,'cefopt201');
  assert.equal(row.amount,42);
+});
+
+test('NXT rejects invalid counts and unsafe subtotals before showing a provisional comparison',()=>{
+ const nxt=require('../nxt.js');
+ const rows=[{code:'a',lot:'',unit:'viên',amount:10}];
+ const items=['x','y','z'].map(id=>({id,code:'A',unit:'Viên'}));
+ for(const counts of [{x:{actual:2},y:{actual:0.5}}, {x:{actual:Number.MAX_SAFE_INTEGER},y:{actual:1}}]){
+  const [result]=nxt.compare(rows,items,counts);
+  assert.deepEqual([result.actual,result.delta,result.partial],[null,null,false]);
+ }
 });
 
 test('NXT uses lot headers and flags duplicate scopes and mismatched units',()=>{
@@ -569,6 +582,7 @@ test('NXT uses lot headers and flags duplicate scopes and mismatched units',()=>
  assert.deepEqual(compared.map(row=>row.reason),[
   'NXT có cả dòng tổng và dòng theo lô','NXT có cả dòng tổng và dòng theo lô','Đơn vị tính khác nhau','Khớp'
  ]);
+ assert.ok(compared.slice(0,3).every(row=>row.actual===null && row.delta===null && !row.partial));
 });
 
 test('adding blisters preserves boxes and signed loose quantities',()=>{

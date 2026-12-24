@@ -36,6 +36,9 @@ Với database mới, áp dụng các tệp sau theo thứ tự:
 18. `supabase-list-runs.sql`
 19. `supabase-count-stock.sql`
 20. `supabase-group-plans.sql`
+21. `supabase-previous-report.sql`
+
+Tệp 21 bổ sung `previous_report` và `previous_revision` trên `inventory_sessions`. Các đợt hiện có khởi đầu với hai trường trống. Chỉ chủ đợt còn mở được thay đổi báo cáo. Thành viên và khách có quyền xem đợt nhận dữ liệu qua cùng chính sách RLS. Mỗi lần nhập, thay hoặc gỡ báo cáo đều đổi phiên bản để điện thoại chỉ tải lại khi cần. Giới hạn dữ liệu đã trích là 5 MiB theo văn bản JSONB. Hàm `pc_create_session_with_previous` tạo đợt kèm báo cáo trong cùng giao dịch.
 
 Nếu máy chủ đã cài bản phân nhóm cũ, chạy lại tệp 20 để nhận cả cấu hình 5 nhóm cũ và 11 nhóm mới. Ứng dụng đọc được cấu hình tài khoản cũ. Khi người dùng sửa nhóm, ứng dụng lưu cấu hình theo các nhóm nhỏ và giữ các mã đã gán riêng.
 

@@ -139,3 +139,9 @@ test('change is today minus yesterday and stays unknown when missing or unsafe',
     assert.equal(previous.change(...pair),null);
   }
 });
+
+test('sharing a restored backup sends only the reference columns',()=>{
+  const row={code:'A',name:'Mẫu',unit:'Viên',strength:'',lot:'',delta:0};
+  const input={name:'Test.xlsx',sheet:'Kho',rows:[{...row,raw:['unrelated']}],extra:true};
+  assert.deepEqual(previous.forSharing(input),{name:input.name,sheet:input.sheet,rows:[row]});
+});

@@ -177,15 +177,18 @@ globalThis.inventoryRounds = (() => {
       outsideById.set(item.roundBase, item);
     }
     const count = row => row && Object.hasOwn(counts, row.id) ? counts[row.id] ?? null : null;
+    const opened = outsideById.size > 0;
     const result = bases.map(item => {
       const outside = outsideById.get(item.id) ?? null;
       outsideById.delete(item.id);
       const insideCount = count(item), outsideCount = count(outside);
       const known = [insideCount?.actual, outsideCount?.actual].filter(Number.isSafeInteger);
-      const complete = known.length === (outside ? 2 : 1);
+      // Before Lẻ is assigned we cannot know which medicines need a second
+      // location. Display every saved subtotal but keep progress separate.
+      const complete = (!item.roundInside || opened) && known.length === (outside ? 2 : 1);
       const partial = known.length ? known.reduce((a,b) => a+b) : null;
       if (partial !== null && !Number.isSafeInteger(partial)) throw Error('Tổng số kiểm vượt giới hạn.');
-      return {item, outside, insideCount, outsideCount, actual:complete ? partial : null, partial, complete};
+      return {item, outside, insideCount, outsideCount, actual:partial, partial, complete};
     });
     if (outsideById.size) throw Error('Không tìm thấy dòng kiểm gốc cho dòng kiểm lẻ.');
     return result;
