@@ -2236,7 +2236,7 @@ async function fetchCloudCountSnapshot(id,itemId=null){
  }
  throw Error('Quá 20.000 thuốc đã kiểm; cần điều chỉnh phân trang theo cấu hình kho.');
 }
-async function refreshCloudCounts(force=false){
+async function refreshCloudCounts(force=false,itemIds=null){
  if(!client||!user||state.source!=='cloud'||!state.sessionId||lock)return false;
  const run=state,sessionAtStart=run.sessionId,clientAtStart=client,userAtStart=user.id,epoch=cloudCountEpoch;
  const stillCurrent=()=>!lock&&epoch===cloudCountEpoch&&state===run&&client===clientAtStart&&user?.id===userAtStart
@@ -2251,12 +2251,24 @@ async function refreshCloudCounts(force=false){
   // Background reads must not flash the live status or disable a manual refresh.
   if(force)setCountConnection('syncing',run);
   try{
-   let rows=await fetchCloudCountSnapshot(sessionAtStart);
+   // Realtime supplies hints only. Read server totals, never add event values locally.
+   let partial=!force&&countConnection.phase!=='error'&&itemIds?.length>0;
+   let rows;
+   if(partial){
+    const replies=await Promise.all(itemIds.map(id=>fetchCloudCountSnapshot(sessionAtStart,id)));
+    if(!stillCurrent())return false;
+    partial=replies.every((reply,i)=>reply.length===1&&reply[0].item_id===itemIds[i]);
+    if(partial)rows=replies.flat();
+   }
+   if(!partial)rows=await fetchCloudCountSnapshot(sessionAtStart);
    if(!stillCurrent())return false;
    const {ownerId,closedAt,packEditing,countStock,previousRevision}=run;
    const itemsChanged=await loadCloudSessionStatus();
    if(!stillCurrent())return false;
-   if(itemsChanged)rows=await fetchCloudCountSnapshot(sessionAtStart);
+   if(itemsChanged||(partial&&closedAt!==run.closedAt)){
+    partial=false;
+    rows=await fetchCloudCountSnapshot(sessionAtStart);
+   }
    if(!stillCurrent())return false;
    const metadataChanged=ownerId!==run.ownerId||closedAt!==run.closedAt;
    const settingsChanged=metadataChanged||itemsChanged||previousRevision!==run.previousRevision||packEditing!==run.packEditing||
@@ -2264,14 +2276,15 @@ async function refreshCloudCounts(force=false){
    // Compare full contributions: even an equal total can hide a new own version,
    // a corrected note or quantities entered in different packs.
    const counts=Object.fromEntries(rows.map(r=>[r.item_id,countFromSnapshot(r)]));
-   const changed=settingsChanged||Object.keys(run.counts).length!==rows.length||
+   const changed=settingsChanged||(!partial&&Object.keys(run.counts).length!==rows.length)||
      rows.some(r=>JSON.stringify(run.counts[r.item_id])!==JSON.stringify(counts[r.item_id]));
    const recovering=countConnection.phase==='error';
    if(changed||force||recovering){
     const item=run.items[selected];
     const compare=!!item&&(settingsChanged||force||recovering||item.roundInside||item.roundBase||
-     Array.isArray(run.countStock)||JSON.stringify(run.counts[item.id])!==JSON.stringify(counts[item.id]));
-    run.counts=counts;
+     Array.isArray(run.countStock)||((!partial||Object.hasOwn(counts,item.id))&&
+      JSON.stringify(run.counts[item.id])!==JSON.stringify(counts[item.id])));
+    run.counts=partial?{...run.counts,...counts}:counts;
     // Cloud persistence stores only session metadata. save() already renders stats.
     if(metadataChanged)save();else renderStats();
     renderResults();
@@ -2324,18 +2337,32 @@ function startCloudSync(){
  // since the snapshot may already have been taken before the insert committed.
  const poll=setInterval(()=>refreshCloudCounts(),user?.is_anonymous?5000:20000);
  cloudRefreshTimer=poll;
+ // Limit fan-out during a busy round. A periodic full snapshot also repairs missed events.
+ const pending=new Set();
+ let full=false;
+ function onInsert(event){
+  if(cloudRefreshTimer!==poll)return;
+  const id=event?.new?.item_id;
+  if(!full){
+   if(typeof id==='string'&&id)pending.add(id);
+   if(!id||typeof id!=='string'||pending.size>3)full=true;
+  }
+  queueRefresh();
+ }
  function queueRefresh(){
   if(cloudRefreshTimer!==poll||cloudEventTimer)return;
   cloudEventTimer=setTimeout(()=>{
    cloudEventTimer=null;
    if(cloudRefreshTimer!==poll)return;
-   if(lock||cloudRefreshInFlight)queueRefresh();
-   else void refreshCloudCounts();
-  },1000);
+   if(lock||cloudRefreshInFlight){queueRefresh();return}
+   const ids=full?null:[...pending];
+   pending.clear();full=false;
+   void refreshCloudCounts(false,ids);
+  },500);
  }
  // Realtime is used when the database publication is enabled; polling is a fallback.
  if(!user?.is_anonymous)cloudChannel=client.channel('pharmacount-'+state.sessionId)
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'inventory_counts',filter:'session_id=eq.'+state.sessionId},queueRefresh)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'inventory_counts',filter:'session_id=eq.'+state.sessionId},onInsert)
    .subscribe();
 }
 $('confirm').onclick=async()=>{
