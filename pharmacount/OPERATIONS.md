@@ -116,7 +116,9 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 | Số dòng ít hơn trong TON KHO MAU | Trừ các dòng thuốc ung thư đã loại, sau đó kiểm tra tổng **Tồn cuối** cột J theo tên đầy đủ ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi dòng gộp chỉ hiện một mã dược đại diện từ cột B |
 | Tên hiển thị giống nhau nhưng còn nhiều dòng | So lại tên gốc ở cột D, hàm lượng tra theo mã ở cột B và đơn vị tính ở cột E. Mỗi mã chưa tra được hàm lượng được giữ riêng |
 | Cục bộ · Chỉ lưu trên máy này | Dữ liệu chưa tự liên kết với máy khác. Muốn nhiều máy cùng nhập, mở cùng một đợt đám mây |
-| Chưa xác nhận được / mất mạng / hết thời gian chờ | Giữ bản nhập, kiểm tra kết nối rồi thử lại. Thao tác chưa đổi sẽ dùng cùng operation ID; timeout không có nghĩa máy chủ chắc chắn chưa nhận |
+| Chờ đồng bộ | Đã giữ số trên máy. Để trang mở hoặc vào lại cùng đợt trên cùng trình duyệt và đúng người. Tự gửi lại bằng cùng mã thao tác khi có mạng |
+| Cần kiểm tra | Mở danh sách chờ, chọn **Kiểm tra** và so với lịch sử, đặc biệt khi đã sửa số ở máy khác hoặc quy cách thay đổi |
+| Không ghi được số chờ vào bộ nhớ | Ghi lại số, giữ màn hình nhập, kiểm tra kết nối và xác nhận lại |
 | Tạo đợt chưa xác nhận được kết quả | Giữ tab mở để nhận mã đợt trả về muộn. Không tạo lại ngay: marker ngăn tạo trùng hiện chỉ tồn tại trong tab, chưa giữ qua reload |
 | Quy cách/trạng thái chốt thay đổi trong lúc xuất | Cập nhật đợt rồi xuất lại; ứng dụng không xuất bản trộn các phiên bản |
 | Phần số đếm đã được cập nhật trên máy khác | Xem số mới; chọn nạp số mới hoặc chủ động giữ phần đang nhập rồi xác nhận. Không bấm qua cảnh báo mà chưa kiểm tra |
@@ -133,7 +135,9 @@ Khách nhập cùng tên đã chuẩn hóa trong cùng đợt được coi là c
 
 Ứng dụng giữ một bản **cục bộ trước đó** khi thay đợt hoặc chuyển sang cloud; dùng **Mở lại bản cục bộ trước** để phục hồi bản đó. Đây là một bản dự phòng gần nhất trong cùng trình duyệt, không phải kho lưu nhiều tháng. Xóa dữ liệu trang web có thể xóa cả bản này.
 
-Bản nháp nằm trong SessionStorage của tab. Có thể khôi phục sau reload khi trình duyệt còn giữ tab đó; đóng tab/xóa dữ liệu không bảo đảm còn bản nháp. Bản nháp không tự gửi khi có mạng và không thay thế JSON backup.
+Bản nháp chưa xác nhận nằm trong SessionStorage của thẻ. Khi đã xác nhận, ứng dụng ghi yêu cầu vào LocalStorage trước lúc gửi, dùng lại cùng mã thao tác nếu mất phản hồi. Số còn chờ trên thiết bị khác có thể chưa có trong báo cáo. Trước khi chốt, kiểm tra từng điện thoại đã gửi hết số. Không xóa dữ liệu trình duyệt khi còn dòng chờ.
+
+Mỗi người dùng tên khách riêng. Hai tên chỉ khác chữ hoa, chữ thường hoặc khoảng trắng được tính là cùng người. Khi triển khai phiên bản mới, hoàn tất bản nhập ở thẻ cũ trước khi tải lại. Lần vào đầu tiên bằng tên khách có thể cần phiên đăng nhập ẩn danh mới.
 
 **Lịch sử nhập → Xuất Excel lịch sử** xuất tất cả lượt được phép xem, kể cả nhập lại/điều chỉnh và các trang chưa mở. Xuất không sửa số đếm. Báo cáo cloud lấy dữ liệu được máy chủ xác nhận; báo cáo chưa chốt được ghi là báo cáo tạm.
 

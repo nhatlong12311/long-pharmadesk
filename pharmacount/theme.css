@@ -1180,3 +1180,10 @@ html:has(#catalogManager[open]) { overflow:hidden }
 @media(max-height:530px) {
   #catBrowse { flex:none; min-height:410px }
 }
+
+/* Confirmed counts held on this device until a server receipt is available. */
+#syncQueue summary { cursor: pointer; font-weight: 700; line-height: 1.45; }
+#syncRows > div { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-top: 1px solid #e4cdae; padding: 8px 0; font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
+#syncRows button { flex: none; padding: 8px 12px; }
+#syncItem { margin: 6px 0; line-height: 1.45; }
+#results .picker-state[data-state=queued] { background: #fff2cc; color: #804916; }

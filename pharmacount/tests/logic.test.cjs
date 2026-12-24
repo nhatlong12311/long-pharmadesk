@@ -739,7 +739,8 @@ test('targeted refresh preserves peers, handles zero and falls back for missing 
  const ctx={client:{},state:run,user:{id:'user'},selected:0,lock:false,cloudCountEpoch:0,
   cloudRefreshInFlight:null,countConnection:{run,phase:'ready'},setCountConnection(){},
   document:{getElementById:()=>({classList:{contains:()=>false}})},$:()=>({}),
-  renderStats(){},renderResults(){},loadCloudSessionStatus:async()=>pack,
+  renderStats(){},renderResults(){},showFinalizeControls(){},
+  loadCloudSessionStatus:async()=>pack?{items:run.items}:null,
   async fetchCloudCountSnapshot(session,id){
    reads.push(id);
    if(delay)await delay;
@@ -771,4 +772,48 @@ test('targeted refresh preserves peers, handles zero and falls back for missing 
   assert.equal(await pending,false);
   assert.equal(run.counts.A.actual,4);
  }
+});
+
+test('catalog and counts change together only after a consistent second read',async()=>{
+ const loose={name:'Đơn vị lẻ',factor:1},box={name:'Hộp',factor:10};
+ const initial={id:'A',pack:[loose]},updated={id:'A',pack:[box,loose]};
+ const run={source:'cloud',sessionId:'s',packEditing:true,packRevision:null,ownerId:'user',
+  closedAt:null,countStock:null,previousRevision:null,items:[initial],counts:{A:{actual:20,values:[20]}}};
+ const status={pack_revision:'next',owner_id:'user',closed_at:null,previous_revision:null};
+ let mode='error',snapshots=0,applied=0;
+ const ctx={client:{from(){return this},select(fields){this.fields=fields;return this},eq(){return this},
+    async maybeSingle(){
+     if(this.fields==='pack_revision'&&mode==='race')return {data:{pack_revision:'newer'}};
+     return {data:status};
+    }},
+  state:run,user:{id:'user'},selected:0,lock:false,cloudCountEpoch:0,stockEpoch:0,stockWrite:null,
+  cloudRefreshInFlight:null,countConnection:{run,phase:'ready'},setCountConnection(){},
+  document:{getElementById:()=>({classList:{contains:()=>false}})},$:()=>({}),
+  renderStats(){},renderResults(){},showFinalizeControls(){},syncCloudEditor(){applied++},
+  handleCloudAccessError:()=>false,cloudRequest:query=>query,
+  fetchCloudRows:async()=>[{id:'A',drug:updated}],
+  async fetchCloudCountSnapshot(){
+   if(++snapshots%2===0){
+    if(mode==='error')throw Error('timeout');
+    if(mode==='stale')ctx.cloudCountEpoch++;
+   }
+   return [{item_id:'A',actual:20,own_version:'1',own_values:[0,20],count_values:[0,20]}];
+  }};
+ vm.createContext(ctx);
+ vm.runInContext(slice('function countFromSnapshot(r){','async function cloudRequest(')+
+  slice('async function refreshCloudCounts(','function handleCloudAccessError(error)')+
+  slice('async function outsideRoundOpened(',"$('finalizeRun').onclick="),ctx);
+ for(mode of ['error','race','stale']){
+  assert.equal(await ctx.refreshCloudCounts(true),false);
+  assert.equal(run.items[0],initial);
+  assert.equal(run.packRevision,null);
+  assert.deepEqual(run.counts.A.values,[20]);
+  assert.equal(applied,0);
+ }
+ mode='success';
+ assert.equal(await ctx.refreshCloudCounts(true),true);
+ assert.equal(run.items[0],updated);
+ assert.equal(run.packRevision,'next');
+ assert.deepEqual(run.counts.A.own.values,[0,20]);
+ assert.equal(applied,1);
 });

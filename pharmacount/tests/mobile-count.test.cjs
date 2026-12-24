@@ -463,8 +463,8 @@ test('a sign before the first digit is editable but cannot be saved as a blank c
   assert.equal(view.$('actual').textContent,'0 Viên');
 });
 
-test('a late save never closes a new draft or a reopened count dialog', async () => {
-  for (const action of ['edit', 'reopen']) {
+test('a late save preserves later edits and blocks navigation while a send is in progress', async () => {
+  for (const action of ['edit', 'leave']) {
     let release;
     const view = harness({source:'cloud',rpc:()=>new Promise(resolve=>{release=resolve;})});
     view.$('results').children[0].onclick();
@@ -473,13 +473,22 @@ test('a late save never closes a new draft or a reopened count dialog', async ()
     assert.equal(view.$('editor').open, true);
     if (action === 'edit') view.input(1, 12);
     else {
+      assert.equal(view.$('closeCount').disabled, true);
       view.$('closeCount').onclick();
-      view.$('results').children[0].onclick();
+      assert.equal(view.$('editor').open, true);
+      view.$('results').children[1].onclick();
+      assert.equal(view.context.selected, 0);
+      assert.deepEqual(JSON.parse(view.session.getItem(DRAFT_KEY)).values,['0','7']);
     }
     release({data:{status:'saved',version:'6',snapshot:{item_id:'A',actual:7,
       count_values:[0,7],own_values:[0,7],own_version:'6'}}});
     await pending;
     assert.equal(view.context.state.counts.A.actual, 7);
+    if (action==='leave') {
+      assert.equal(view.$('editor').open, false);
+      assert.match(view.$('countSaved').textContent, /7 Viên trên máy chủ/);
+      continue;
+    }
     assert.equal(view.$('editor').open, true);
     assert.equal(view.$('countSaved').textContent, '');
     if (action === 'edit') {
@@ -487,4 +496,15 @@ test('a late save never closes a new draft or a reopened count dialog', async ()
       assert.equal(view.dirty(), true);
     }
   }
+});
+
+test('a quota failure cannot resurrect an older partial input',()=>{
+  const view=harness();
+  view.input(1,4);
+  assert.equal(JSON.parse(view.session.getItem(DRAFT_KEY)).values[1],'4');
+  view.session.setItem=()=>{throw Error('QuotaExceededError')};
+  view.input(1,49);
+  assert.equal(view.$('qty-1').value,'49');
+  assert.match(view.$('saveState').textContent,/không giữ được bản nháp/);
+  assert.equal(view.session.getItem(DRAFT_KEY),null);
 });

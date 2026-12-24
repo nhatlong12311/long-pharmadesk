@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=56"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=57"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -101,7 +101,7 @@
 </div></div>
   </div></details>
 </section>
-<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div id="roundFilter" hidden></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
+<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><details id="syncQueue" class="draft-recovery" hidden><summary id="syncSummary" role="status"></summary><p>Giữ trang này mở để tự gửi khi có mạng. Nếu đã đóng, hãy mở lại đúng đợt với cùng tên trên trình duyệt này.</p><div id="syncRows"></div></details><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div id="roundFilter" hidden></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
 <div class="count-filters">
  <input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false">
  <select aria-label="Lọc theo nhóm thuốc" id="groupFilter"><option value="">Tất cả nhóm</option></select>
@@ -114,6 +114,7 @@
 <p id="finderStatus" class="muted" role="status"></p><div id="results"></div><button type="button" id="resetFinder" class="secondary hidden">Xóa tìm kiếm và bộ lọc</button></div>
 <dialog class="card" id="editor" aria-labelledby="drugTitle"><div id="roundEditor" hidden></div><h2 id="drugTitle" tabindex="-1">Chưa có danh mục</h2><p class="muted" id="drugManufacturer" hidden></p>
 <p class="muted" id="drugMeta">Nhập Excel để bắt đầu.</p>
+<p id="syncItem" class="draft-recovery" hidden></p>
 <div id="quantityInputs" class="grid"></div>
 <div id="countConflict" class="count-conflict" role="alert" hidden><p id="countConflictText"></p><div class="row"><button id="reloadCount" class="secondary" type="button">Nạp số mới</button><button id="keepCountDraft" class="secondary" type="button">Giữ số đang nhập</button></div></div>
 <div class="stat actual-card">
@@ -319,7 +320,8 @@
   <button id="openCatalog" type="button" aria-label="Nhập danh mục Excel" title="Nhập danh mục Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 14h8M12 10v8"/></svg><span class="nav-tooltip" aria-hidden="true">Nhập danh mục</span></button>
   <button id="openSession" type="button" aria-label="Thiết lập đợt" title="Thiết lập đợt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m0 4v7M12 3v12m0 4v2M19 3v2m0 4v12M2 10h6M9 15h6M16 5h6"/></svg><span class="nav-tooltip" aria-hidden="true">Thiết lập đợt</span></button>
 </nav>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="guest-start.js?v=1" fetchpriority="high"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async fetchpriority="low"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="nxt.js?v=8"></script>
 <script src="previous.js?v=2"></script>
 <script src="groups.js?v=4"></script>
@@ -334,13 +336,14 @@
 <script src="catalog-manager.js?v=5"></script>
 <script src="dashboard.js?v=7"></script>
 <script src="storage.js?v=8"></script>
+<script src="count-queue.js?v=1"></script>
 <script src="calculator.js?v=2"></script>
 <script src="catalog.js?v=2"></script>
 <script src="catalog-data.js?v=1"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),KEY='pharmacount-v1',CONFIG='pharmacount-cloud-config';
-if(!globalThis.inventoryRoundUI || !globalThis.inventoryRosterSync || !globalThis.inventoryRosterUI || !globalThis.inventoryRounds?.rosterFromAssignments || !globalThis.inventoryRoundSession || !globalThis.pharmaGroups?.category){
+if(!globalThis.inventoryCountQueue || !globalThis.inventoryRoundUI || !globalThis.inventoryRosterSync || !globalThis.inventoryRosterUI || !globalThis.inventoryRounds?.rosterFromAssignments || !globalThis.inventoryRoundSession || !globalThis.pharmaGroups?.category){
  const warning=document.createElement('p');
  warning.className='card';
  warning.textContent='Chưa tải đủ chức năng kiểm kê hai đợt. Hãy kết nối mạng và tải lại trang để tránh nhập sai vị trí.';
@@ -1640,7 +1643,13 @@ function renderLiveComparison(personal,valid){
 }
 
 let countDraftEdited=false;
-function countRunScope(){return JSON.stringify([state.source,state.sessionId||state.localId||'',state.source==='cloud'?user?.id||'':'local']);}
+// Match the SQL counter key. A guest's name, not the browser's anonymous
+// Auth uid, identifies their contribution to this inventory.
+function guestNameKey(name){return name.trim().replace(/\s+/g,' ').normalize('NFC').toLowerCase();}
+function countRunScope(){
+ const person=state.source!=='cloud'?'local':user?.is_anonymous?'guest:'+guestNameKey(guestDisplayName):user?.id||'';
+ return JSON.stringify([state.source,state.sessionId||state.localId||'',person]);
+}
 function readRememberedDraft(){
  try{
   const value=JSON.parse(sessionStorage.getItem(DRAFT_KEY)||'null');
@@ -1655,8 +1664,13 @@ function rememberCountDraft(force=false){
  const operation=pendingCountOperation?{...pendingCountOperation}:null;
  try{sessionStorage.setItem(DRAFT_KEY,JSON.stringify({version:1,scope:draftScope,itemId:draftItemId,
   values:draftPack.map((_,k)=>String(draft[k]??'')),pack:draftPack,note:draftNote,
-  expectedVersion:draftVersion,operation,updatedAt:new Date().toISOString()}));}
- catch{$('saveState').textContent='Số nhập chưa lưu. Trình duyệt chưa giữ được bản nháp; hãy giữ trang này mở.'}
+  expectedVersion:draftVersion,operation,updatedAt:new Date().toISOString()}));return true}
+ catch{
+  // Do not offer a previous partial value as the latest draft after a quota error.
+  try{if(readRememberedDraft()?.itemId===draftItemId)sessionStorage.removeItem(DRAFT_KEY)}catch{}
+  $('saveState').textContent='Trình duyệt không giữ được bản nháp. Ghi lại số vừa nhập và giữ trang này mở.';
+  return false;
+ }
 }
 function clearRememberedDraft(){
  try{sessionStorage.removeItem(DRAFT_KEY)}catch{}
@@ -1665,10 +1679,16 @@ function clearRememberedDraft(){
 function offerDraftRecovery(){
  if(countDraftEdited||savingDraft!==null)return;
  recoveredDraft=readRememberedDraft();
+ if(recoveredDraft?.operation&&globalThis.inventoryCountQueue){
+  const entry=recoveredDraft,queued=pendingCounts().find(row=>row.args.p_operation===entry.operation.id);
+  if(queued&&queued.args.p_item===entry.itemId&&entry.note===queued.args.p_note&&
+    JSON.stringify(entry.pack)===JSON.stringify(queued.args.p_expected_pack)&&
+    entry.values.every((n,i)=>countQuantity(n)===queued.args.p_values[i]))clearRememberedDraft();
+ }
  $('draftRecovery').hidden=!recoveredDraft;
  if(recoveredDraft){
   const item=state.items.find(item=>item.id===recoveredDraft.itemId);
-  $('draftRecoveryText').textContent=[item.roundBase?'Lẻ · Ngoài kệ':item.roundInside?'Chẵn · Trong nhà':'',drugTitle(item),item.code,lotLabel(item.lot),item.shelf,'Chưa tính vào kết quả'].filter(Boolean).join(' · ');
+  $('draftRecoveryText').textContent=[item.roundBase?'Lẻ · Ngoài kệ':item.roundInside?'Chẵn · Trong nhà':'',drugTitle(item),item.code,lotLabel(item.lot),item.shelf,recoveredDraft.operation?'Cần kiểm tra kết quả gửi':'Chưa tính vào kết quả'].filter(Boolean).join(' · ');
  }
  if(state.items[selected])renderEditor();
 }
@@ -1737,26 +1757,177 @@ $('keepCountDraft').onclick=()=>{
  $('saveState').textContent='Đang giữ số bạn nhập. Bấm xác nhận để thay phần số đếm trước của bạn.';
 };
 function renderCountConnection(){
- renderStockControls();
+ renderStockControls();renderSyncQueue();
  const shared=state.source==='cloud',current=countConnection.run===state;
  $('refreshCount').hidden=!shared;
  $('refreshCount').disabled=lock||joiningCloud||(current&&countConnection.phase==='syncing');
  $('countConnection').dataset.state=!shared?'local':!navigator.onLine?'offline':current?countConnection.phase:'idle';
  $('countConnectionText').textContent=!shared?'Cục bộ · Chỉ lưu trên máy này':!navigator.onLine?'Mất mạng · Số mới chưa gửi được':!user?'Đám mây · Cần đăng nhập lại':current&&countConnection.phase==='syncing'?'Đám mây · Đang cập nhật…':current&&countConnection.phase==='error'?'Đám mây · Chưa cập nhật được, bấm thử lại':current&&countConnection.at?'Đám mây · Cập nhật '+new Date(countConnection.at).toLocaleTimeString('vi-VN'):'Đám mây · Đang kiểm tra kết nối';
 }
+// Keep pending confirmations separate from editable drafts and server totals.
+// A retry always uses the complete original RPC arguments, even after reload.
+let syncTimer=null,syncRunning=false,syncBackoff=3000;
+function pendingCounts(){
+ return state.source==='cloud'&&user?globalThis.inventoryCountQueue?.list(countRunScope())||[]:[];
+}
+function queuedAmount(row,item){
+ const {p_values:values,p_expected_pack:pack}=row.args;
+ return sum({pack},values).toLocaleString('vi-VN')+' '+(item?.unit||'');
+}
+function renderSyncQueue(){
+ const rows=pendingCounts(),box=$('syncQueue');
+ box.hidden=!rows.length;
+ if(!rows.length){$('syncRows').replaceChildren();$('syncSummary').textContent='';return}
+ const issues=rows.filter(row=>row.issue).length;
+ $('syncSummary').textContent=['Chờ đồng bộ · '+(rows.length-issues),issues?'Cần kiểm tra · '+issues:''].filter(Boolean).join('  •  ');
+ const items=new Map(state.items.map(item=>[item.id,item]));
+ const labels={missing:'Không còn trong danh mục',pack:'Đổi quy cách',conflict:'Số đếm đã thay đổi',replaced:'Đã có số mới hơn',closed:'Đợt đã chốt',storage:'Lỗi bộ nhớ',error:'Máy chủ từ chối'};
+ $('syncRows').replaceChildren(...rows.map(row=>{
+  const item=items.get(row.args.p_item),line=document.createElement('div');
+  const position=item?.roundBase?'Lẻ':item?.roundInside?'Chẵn':'';
+  line.textContent=[position,item?drugTitle(item):row.args.p_item,queuedAmount(row,item),labels[row.issue]].filter(Boolean).join(' · ');
+  if(row.issue&&item){
+   const button=document.createElement('button');button.type='button';button.className='secondary';
+   button.textContent='Kiểm tra';button.onclick=()=>reviewQueuedCount(row);
+   line.append(button);
+  }
+  return line;
+ }));
+}
+async function reviewQueuedCount(row){
+ if(lock||row.scope!==countRunScope())return;
+ const sameDraft=()=>countDraftEdited&&draftItemId===row.args.p_item;
+ if(recoveredDraft||countDraftEdited&&!sameDraft())return alert('Hãy xử lý bản nhập đang giữ trước khi xem số chờ đồng bộ.');
+ const run=state;
+ if(!await refreshCloudCounts(true))return alert('Chưa nạp được kết quả. Số đã nhập vẫn được giữ trên máy.');
+ if(run!==state||row.scope!==countRunScope()||!pendingCounts().some(entry=>entry.args.p_operation===row.args.p_operation)||lock||recoveredDraft||countDraftEdited&&!sameDraft())return;
+ const index=run.items.findIndex(item=>item.id===row.args.p_item);
+ if(index<0)return;
+ const item=run.items[index],current=ownCount(index);
+ const saved=current?sum(item,current.values).toLocaleString('vi-VN')+' '+item.unit:'chưa ghi nhận';
+ const report=drugTitle(item)+'\nSố đã gửi từ máy này là '+queuedAmount(row,item)+'.\nSố hiện tại của bạn trên máy chủ là '+saved+'.';
+ if(sameDraft()){
+  if(!confirm(report+'\nBạn còn một bản sửa chưa xác nhận. Giữ bản sửa đó để đối chiếu và bỏ dòng chờ này?'))return;
+  pendingCountOperation=null;
+  draftConflict=JSON.stringify(draftPack)===JSON.stringify(item.pack)?'count':'pack';
+  if(!rememberCountDraft(true))return alert('Chưa lưu được bản sửa. Đã giữ dòng chờ.');
+  inventoryCountQueue.remove(row);renderSyncQueue();renderResults();renderEditor();focusCountQuantity();return;
+ }
+ const recheck=state.closedAt||row.issue==='pack'||JSON.stringify(item.pack)!==JSON.stringify(row.args.p_expected_pack);
+ if(recheck||row.issue==='replaced'){
+  if(!confirm(report+'\n'+(state.closedAt?'Đợt đã chốt.':recheck?'Quy cách đã đổi. Hãy kiểm lại theo đơn vị mới.':'Đã có lần sửa mới hơn.')+'\nGiữ kết quả trên máy chủ và bỏ dòng chờ này?'))return;
+ }else{
+  if(!confirm(report+'\nMở lại bản nhập để kiểm tra? Bạn sẽ chọn giữ số mới hay nhập lại.'))return;
+  if(!openCountItem(index))return;
+  const args=row.args;
+  draft=Object.fromEntries(args.p_values.map((n,i)=>[i,String(n)]));
+  draftVersion=args.p_expected;draftNote=args.p_note;draftConfirmed=false;revealed=false;
+  pendingCountOperation=null;countDraftEdited=true;draftConflict='count';
+  if(!rememberCountDraft(true)){
+   selectItem(index);return alert('Trình duyệt không giữ được bản nháp. Dòng chờ vẫn còn nguyên.');
+  }
+ }
+ inventoryCountQueue.remove(row);renderSyncQueue();renderResults();
+ if(!recheck&&row.issue!=='replaced'){renderEditor();focusCountQuantity()}
+ else if(!state.closedAt&&openCountItem(index)){selectItem(index);focusCountQuantity()}
+}
+function scheduleCountSync(delay=0){
+ clearTimeout(syncTimer);
+ if(!navigator.onLine||!pendingCounts().some(row=>!row.issue))return;
+ syncTimer=setTimeout(flushCountQueue,delay);
+}
+async function flushCountQueue(){
+ if(syncRunning||state.source!=='cloud'||!client||!user||!navigator.onLine)return;
+ if(lock||joiningCloud){scheduleCountSync(600);return}
+ const run=state,connection=client,account=user.id,scope=countRunScope();
+ const current=()=>state===run&&client===connection&&user?.id===account&&countRunScope()===scope;
+ const receipts=[],batch=pendingCounts().filter(row=>!row.issue).slice(0,20);
+ let failed=false,updated=false;
+ syncRunning=true;
+ try{
+  for(const row of batch){
+   if(!current()||lock||!navigator.onLine)break;
+   const args=row.args;
+   if(!pendingCounts().some(entry=>!entry.issue&&entry.args.p_operation===args.p_operation))continue;
+   if(!run.items.some(x=>x.id===args.p_item)){
+    inventoryCountQueue.review(row,'missing');updated=true;continue;
+   }
+   let reply;
+   try{reply=await cloudRequest(connection.rpc('pc_submit_count',args))}
+   catch{failed=true;break}
+   if(!current())break;
+   const {data,error,status}=reply;
+   if(error){
+    if(inventoryCountQueue.transient(error,status)){failed=true;break}
+    if(handleCloudAccessError(error))break;
+    inventoryCountQueue.review(row,/finalized|chốt|closed/i.test(error.message)?'closed':'error');
+   }else if(data?.status==='saved'&&data.version){
+    receipts.push({row,version:String(data.version)});
+   }else if(data?.status==='conflict'||data?.status==='pack_conflict'){
+    inventoryCountQueue.review(row,data.status==='conflict'?'conflict':'pack');
+   }else{failed=true;break}
+   updated=true;
+  }
+  if(!current()||!updated)return;
+  // Reconcile the batch against a coherent pack/count snapshot. Never add
+  // locally to the group total or acknowledge an obsolete operation as current.
+  cloudCountEpoch++;
+  if(!await refreshCloudCounts(true)||!current()){failed=true;return}
+  let confirmed=0;
+  for(const {row,version} of receipts){
+   const args=row.args;
+   if(!pendingCounts().some(entry=>entry.args.p_operation===args.p_operation))continue;
+   const own=run.counts[args.p_item]?.own;
+   if(!own){failed=true;continue}
+   if(String(own.version)!==version){inventoryCountQueue.review(row,'replaced');continue}
+   inventoryCountQueue.remove(row);confirmed++;
+   // Only a correction typed while this tab sent this exact operation may
+   // advance its expected version. Another tab's edit must still conflict.
+   if(draftItemId===args.p_item&&countDraftEdited&&pendingCountOperation?.id===args.p_operation&&
+      draftVersion===args.p_expected&&JSON.stringify(draftPack)===JSON.stringify(args.p_expected_pack)){
+    draftVersion=version;pendingCountOperation=null;rememberCountDraft();
+   }
+  }
+  if(batch.some(row=>row.args.p_item===draftItemId)&&!countDraftEdited&&!savingDraft&&!recoveredDraft&&!calculation)
+   selectItem(selected);
+  if(confirmed&&!$('editor').open&&$('count').classList.contains('active')){
+   const notice=$('countSaved');
+   notice.textContent='Đã đồng bộ '+confirmed+' lượt đếm lên máy chủ';
+   clearTimeout(savedNoticeTimer);savedNoticeTimer=setTimeout(()=>{notice.textContent=''},3000);
+  }
+  if($('history').classList.contains('active'))void loadCountHistory();
+ }finally{
+  syncRunning=false;
+  if(current()){
+   renderSyncQueue();updateConfirmButton();
+   if(updated)renderResults();
+  }
+  const delay=failed?syncBackoff:800;
+  syncBackoff=failed?Math.min(60000,syncBackoff*2):3000;
+  scheduleCountSync(delay);
+ }
+}
+window.addEventListener('storage',event=>{
+ if(!globalThis.inventoryCountQueue||event.key&&!event.key.startsWith(inventoryCountQueue.prefix))return;
+ inventoryCountQueue.invalidate();
+ if(state.source!=='cloud')return;
+ renderSyncQueue();updateConfirmButton();
+ if(!event.newValue)void refreshCloudCounts();
+ scheduleCountSync(3000);
+});
 function setCountConnection(phase,run=state){
  if(state!==run)return;
  countConnection={run,phase,at:phase==='ready'?new Date().toISOString():countConnection.run===run?countConnection.at:null};
  renderCountConnection();
 }
-$('refreshCount').onclick=()=>refreshCloudCounts(true);
-window.addEventListener('online',()=>{renderCountConnection();if(state.source==='cloud')void refreshCloudCounts(true)});
+$('refreshCount').onclick=()=>{scheduleCountSync();return refreshCloudCounts(true)};
+window.addEventListener('online',()=>{renderCountConnection();syncBackoff=3000;scheduleCountSync();if(state.source==='cloud'&&!pendingCounts().length)void refreshCloudCounts(true)});
 window.addEventListener('offline',renderCountConnection);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleCountSync()});
 function canLeaveCountDraft(){
- if(savingDraft!==draft&&(!countDraftEdited||draftConfirmed))return true;
- const message=savingDraft===draft
-  ?'Đang gửi số đếm. Rời màn hình nhập của thuốc này?'
-  :'Bỏ phần nhập chưa xác nhận của thuốc này?';
+ if(savingDraft!==null)return false;
+ if(!countDraftEdited||draftConfirmed)return true;
+ const message='Bỏ phần nhập chưa xác nhận của thuốc này?';
  if(!window.confirm(message))return false;
  clearRememberedDraft();countDraftEdited=false;
  return true;
@@ -1780,8 +1951,34 @@ function selectItem(i){
  draftItemId=item.id;draftScope=countRunScope();draftPack=item.pack.map(pack=>({...pack}));
  draftNote=saved?.note||'';draftVersion=saved?.version||null;
  draft=Object.fromEntries(item.pack.map((_,k)=>[k,String(saved?.values?.[k]??0)]));
- foldLegacyBlisters(item);revealed=!!saved;draftConfirmed=!!saved;renderEditor();
+ foldLegacyBlisters(item);revealed=!!saved;draftConfirmed=!!saved;
+ const queued=globalThis.inventoryCountQueue&&pendingCounts().find(row=>row.args.p_item===item.id&&!row.issue);
+ if(queued&&JSON.stringify(queued.args.p_expected_pack)===JSON.stringify(item.pack)){
+  draft=Object.fromEntries(queued.args.p_values.map((n,k)=>[k,String(n)]));
+  draftConfirmed=false;revealed=false;
+ }
+ renderEditor();
  $('results').querySelectorAll('[data-i]').forEach(button=>button.setAttribute('aria-current',String(Number(button.dataset.i)===selected)));
+}
+function syncCloudEditor(){
+ const item=state.items[selected];
+ if(!item||state.source!=='cloud'||draftScope!==countRunScope()||item.id!==draftItemId)return;
+ // Changing a pack remaps the saved slots without changing the count's version.
+ const changedPack=JSON.stringify(draftPack)!==JSON.stringify(item.pack);
+ const changedOwn=String(ownCount(selected)?.version??'')!==String(draftVersion??'')||
+  (!!ownCount(selected)&&!draftConfirmed&&!countDraftEdited&&!pendingCounts().some(row=>row.args.p_item===item.id));
+ if(changedPack||changedOwn){
+  if(calculation?.edit===draft&&$('countCalculator').open){
+   // Wait for Apply or Cancel. Applying turns this into an edited draft.
+   calculation.refreshOnClose=true;
+  }else if(!countDraftEdited&&!draftConflict&&savingDraft!==draft){
+   selectItem(selected);
+   return;
+  }else if(changedPack){
+   draftConflict='pack';renderCountConflict();updateConfirmButton();
+  }
+ }
+ renderCompare();
 }
 let finderScope;
 function renderCount(){
@@ -1852,6 +2049,7 @@ function renderResults(){
  if($('finderStatus').textContent!==message)$('finderStatus').textContent=message;
  $('resetFinder').classList.toggle('hidden',!state.items.length||!filtered||ids.length>0);
  const markup=new Map();
+ const waiting=new Map((state.source==='cloud'&&globalThis.inventoryCountQueue?pendingCounts():[]).map(row=>[row.args.p_item,row]));
  for(const i of ids){
   const item=state.items[i],{name,unit,strength,manufacturer}=pickerDrug(item);
   const details=[item.roundBase?inventoryRounds.location(item):'',item.roundWorker,strength,manufacturer].filter(Boolean).join(' · ');
@@ -1861,7 +2059,8 @@ function renderResults(){
   markup.set(i,
     '<span class="picker-title"><b>'+safe(name)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
     (meta?'<small class="muted picker-meta">'+meta+'</small>':'')+
-    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>'+(live?stockLine(i):savedDayLine(i)));
+    (waiting.has(item.id)?'<small class="picker-state" data-state="queued">'+(waiting.get(item.id).issue?'Cần kiểm tra':'Chờ đồng bộ')+'</small>':
+    '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>')+(live?stockLine(i):savedDayLine(i)));
  }
  const list=$('results');
  const button=i=>'<button type="button" class="item" aria-haspopup="dialog" aria-controls="editor" data-i="'+i+'" aria-current="'+(i===selected)+'">'+markup.get(i)+'</button>';
@@ -2017,7 +2216,21 @@ function updateConfirmButton(){
  if(calculation&&(calculation.edit!==draft||$('openCalculator').disabled))$('countCalculator').close();
  const saving=savingDraft!==null&&savingDraft===draft;
  button.setAttribute('aria-busy',String(saving));
- button.textContent=saving?'Đang lưu…':confirmed?'Đã lưu':'Xác nhận đã đếm';
+ $('closeCount').disabled=savingDraft!==null;
+ const pending=globalThis.inventoryCountQueue&&!saving&&pendingCounts().find(row=>row.args.p_item===draftItemId);
+ const status=pending?.issue?'Cần kiểm tra':'Chờ đồng bộ';
+ if(pending){button.disabled=true;$('openCalculator').disabled=true}
+ if($('syncItem')){
+  $('syncItem').hidden=!pending;
+  $('syncItem').textContent=pending?status+' · '+queuedAmount(pending,state.items[selected])+
+   (pending.issue?'. Mở danh sách chờ để xử lý.':'. Có thể tiếp tục kiểm thuốc khác.'):'';
+ }
+ if(globalThis.inventoryCountQueue){
+  for(const field of $('quantityInputs').querySelectorAll('[data-n]')){
+   field.readOnly=!!(pending||recoveredDraft||state.closedAt);
+  }
+ }
+ button.textContent=saving?'Đang lưu…':pending?status:confirmed?'Đã lưu':'Xác nhận đã đếm';
 }
 function markCountEdited(){
  countDraftEdited=true;
@@ -2074,7 +2287,10 @@ $('countCalculator').onkeydown=event=>{
 };
 $('closeCalculator').onclick=()=>$('countCalculator').close();
 $('countCalculator').onclose=()=>{
- if(!$('countCalculator').open)calculation=null;
+ if($('countCalculator').open)return;
+ const refresh=calculation?.refreshOnClose&&calculation.edit===draft;
+ calculation=null;
+ if(refresh)syncCloudEditor();
 };
 $('applyCalculator').onclick=()=>{
  if(!calculation||calculation.edit!==draft||!canCalculate()||!$('editor').open||!$('countCalculator').open)return;
@@ -2208,10 +2424,26 @@ async function cloudWrite(x,record,expectedDraftVersion){
    pendingCountOperation={signature,id:crypto.randomUUID()};
  const operationId=pendingCountOperation.id;
  rememberCountDraft(true);
- const {data,error}=await cloudRequest(requestClient.rpc('pc_submit_count',{
-   p_session:run.sessionId,p_item:x.id,p_expected:expected,
-   p_operation:operationId,p_values:record.values,p_note:record.note,p_expected_pack:expectedPack
- }));
+ const args={p_session:run.sessionId,p_item:x.id,p_expected:expected,
+   p_operation:operationId,p_values:record.values,p_note:record.note,p_expected_pack:expectedPack};
+ const queue=globalThis.inventoryCountQueue;
+ const staged=queue?.put(countRunScope(),args);
+ let response;
+ if(queue&&!navigator.onLine){
+  if(staged)return {queued:true};
+  throw Error('Không ghi được số chờ đồng bộ vào bộ nhớ máy. Ghi lại số vừa nhập, giữ màn hình và xác nhận lại khi có mạng.');
+ }
+ try{
+  response=await cloudRequest(requestClient.rpc('pc_submit_count',args),staged?8000:20000);
+ }catch(e){
+  if(staged&&queue.transient(e))return {queued:true};
+  queue?.remove(staged);throw e;
+ }
+ const {data,error,status}=response;
+ if(staged&&((error&&queue.transient(error,status))||(!error&&!data?.status)))return {queued:true};
+ if(staged&&!isCurrent()&&error){queue.review(staged,'error');return {queued:true}}
+ if(staged&&!isCurrent())return {queued:true};
+ queue?.remove(staged);
  if(!isCurrent())throw Error('Đợt hoặc phiên đăng nhập đã thay đổi trong lúc lưu.');
  if(error){
   handleCloudAccessError(error);
@@ -2292,15 +2524,26 @@ async function refreshCloudCounts(force=false,itemIds=null){
    if(!partial)rows=await fetchCloudCountSnapshot(sessionAtStart);
    if(!stillCurrent())return false;
    const {ownerId,closedAt,packEditing,countStock,previousRevision}=run;
-   const itemsChanged=await loadCloudSessionStatus();
+   const catalog=await loadCloudSessionStatus();
    if(!stillCurrent())return false;
-   if(itemsChanged||(partial&&closedAt!==run.closedAt)){
+   if(catalog||(partial&&closedAt!==run.closedAt)){
     partial=false;
     rows=await fetchCloudCountSnapshot(sessionAtStart);
+    if(!stillCurrent())return false;
+    // An edit can remap quantities while the catalog and counts are in flight.
+    // Verify the revision again and never install either half on failure.
+    if(catalog && catalog.packRevision!==undefined){
+     const {data,error}=await cloudRequest(clientAtStart.from('inventory_sessions')
+       .select('pack_revision').eq('id',sessionAtStart).maybeSingle());
+     if(!stillCurrent())return false;
+     if(error)throw error;
+     if(!data)throw {code:'42501',message:'Quyền xem đợt kiểm đã hết hạn.'};
+     if(data.pack_revision!==catalog.packRevision)
+       throw Error('Quy cách vừa thay đổi trong lúc tải. Hãy bấm Cập nhật lại.');
+    }
    }
-   if(!stillCurrent())return false;
    const metadataChanged=ownerId!==run.ownerId||closedAt!==run.closedAt;
-   const settingsChanged=metadataChanged||itemsChanged||previousRevision!==run.previousRevision||packEditing!==run.packEditing||
+   const settingsChanged=metadataChanged||!!catalog||previousRevision!==run.previousRevision||packEditing!==run.packEditing||
      JSON.stringify(countStock)!==JSON.stringify(run.countStock);
    // Compare full contributions: even an equal total can hide a new own version,
    // a corrected note or quantities entered in different packs.
@@ -2313,11 +2556,14 @@ async function refreshCloudCounts(force=false,itemIds=null){
     const compare=!!item&&(settingsChanged||force||recovering||item.roundInside||item.roundBase||
      Array.isArray(run.countStock)||((!partial||Object.hasOwn(counts,item.id))&&
       JSON.stringify(run.counts[item.id])!==JSON.stringify(counts[item.id])));
+    if(catalog){run.items=catalog.items;run.packRevision=catalog.packRevision}
     run.counts=partial?{...run.counts,...counts}:counts;
+    if(catalog?.opened)roundUI?.render();
+    if(catalog)showFinalizeControls();
     // Cloud persistence stores only session metadata. save() already renders stats.
     if(metadataChanged)save();else renderStats();
     renderResults();
-    if(compare)renderCompare();
+    if(compare)syncCloudEditor();
     if(document.getElementById('review').classList.contains('active'))renderReview();
     if(rows.length)$('cloudState').textContent='Đã cập nhật '+rows.length+' thuốc từ máy chủ lúc '+new Date().toLocaleTimeString('vi-VN');
    }
@@ -2362,6 +2608,7 @@ function clearCloudRun(){
 function startCloudSync(){
  stopCloudSync();
  if(!client||!state.sessionId||state.source!=='cloud')return;
+ if(globalThis.inventoryCountQueue)scheduleCountSync();
  // Group bursts into one read. An event during a snapshot needs a later read,
  // since the snapshot may already have been taken before the insert committed.
  const poll=setInterval(()=>refreshCloudCounts(),user?.is_anonymous?5000:20000);
@@ -2397,6 +2644,7 @@ function startCloudSync(){
 $('confirm').onclick=async()=>{
  if(lock||!state.items.length)return;
  if(draftConflict||recoveredDraft)return;
+ if(globalThis.inventoryCountQueue&&pendingCounts().some(row=>row.args.p_item===draftItemId))return;
  if(state.source==='cloud'&&state.closedAt)return alert('Đợt kiểm kê đã chốt, không thể nhập hoặc sửa số đếm.');
  const run=state,x=run.items[selected],edit=draft,requestClient=client,requestUserId=user?.id;
  const isCurrent=()=>state===run&&client===requestClient&&user?.id===requestUserId;
@@ -2411,13 +2659,21 @@ $('confirm').onclick=async()=>{
  if(run.source==='cloud')$('saveState').textContent='Đang lưu…';
  updateConfirmButton();
  const opening=editorPosition;
- let snapshotPending=false,savedNotice='';
+ let snapshotPending=false,savedNotice='',queuedSave=false;
  const record={values:input,actual,pack,note:draftNote,checkedAt:new Date().toISOString(),by:guestDisplayName||user?.email||'Người dùng cục bộ'};
  try{
   const receipt=await cloudWrite(x,record,draftVersion);
   const version=receipt?.version;
   if(!isCurrent())return;
-  if(run.source==='cloud'){
+  if(receipt?.queued){
+   queuedSave=true;
+   if(edit===draft&&draftItemId===x.id&&draftNote===record.note&&input.every((n,i)=>countQuantity(draft[i])===n)){
+    pendingCountOperation=null;countDraftEdited=false;draftConfirmed=false;clearRememberedDraft();
+    savedNotice='Đã giữ '+actual.toLocaleString('vi-VN')+' '+x.unit+' trên máy · Chờ đồng bộ';
+    $('saveState').textContent=savedNotice;
+   }
+   scheduleCountSync(3000);
+  }else if(run.source==='cloud'){
    try{
     const row=receipt.snapshot ?? (await fetchCloudCountSnapshot(run.sessionId,x.id))[0];
     if(!isCurrent())return;
@@ -2439,11 +2695,15 @@ $('confirm').onclick=async()=>{
   if($('history').classList.contains('active'))void loadCountHistory();
   renderResults();
   if($('review').classList.contains('active'))renderReview();
-  if(draft===edit&&run.items[selected]?.id===x.id){
+  if(!queuedSave&&draft===edit&&run.items[selected]?.id===x.id){
    const saved=ownCount(selected);
+   if(!snapshotPending&&version&&String(saved?.version)!==String(version)){
+    draftConfirmed=false;draftConflict='count';countDraftEdited=true;
+    $('saveState').textContent='Máy chủ có số mới hơn. Hãy đối chiếu trước khi xác nhận lại.';
+    renderCountConflict();renderCompare();return;
+   }
    draftVersion=snapshotPending?version:saved?.version||null;
-   draftConfirmed=input.every((value,k)=>countQuantity(draft[k])===value);
-   if(!snapshotPending&&version&&saved?.version!==version && draftConfirmed)selectItem(selected);
+   draftConfirmed=record.note===draftNote&&input.every((value,k)=>countQuantity(draft[k])===value);
    revealed=draftConfirmed&&!snapshotPending;
    renderCompare();
    if(snapshotPending){
@@ -2481,7 +2741,8 @@ $('confirm').onclick=async()=>{
   savedNoticeTimer=setTimeout(()=>{notice.textContent=''},2500);
  }
 };
-$('closeCount').onclick=()=>$('editor').close();
+$('closeCount').onclick=()=>{if(savingDraft===null)$('editor').close()};
+$('editor').oncancel=event=>{if(savingDraft!==null)event.preventDefault()};
 $('editor').onclose=()=>{
  if($('editor').open)return;
  if($('countCalculator').open)$('countCalculator').close();
@@ -3300,12 +3561,14 @@ async function joinCloudById(id,automatic=false,stillRequested=()=>true){
    sr=await cloudRequest(requestClient.from('inventory_sessions').select('*').eq('id',id).single());
   if(!canContinue())return false;
   if(sr.error)throw sr.error;
-  const items=await fetchCloudRows('inventory_items','id,drug',id,'id');
-  if(!canContinue())return false;
-  const records=await fetchCloudCountSnapshot(id);
+  // Both reads are independent within the same pair of pack revision checks.
+  const [items,records]=await Promise.all([
+   fetchCloudRows('inventory_items','id,drug',id,'id'),fetchCloudCountSnapshot(id)
+  ]);
   if(!canContinue()||lock)return false;
   // A pack edit atomically changes both item units and stored count values.
   // Reject a mixed read if that edit committed between these separate requests.
+  if(user?.is_anonymous)$('guestStatus').textContent='Đã tải '+items.length+' dòng thuốc. Đang kiểm tra quy cách…';
   const verified=await cloudRequest(requestClient.from('inventory_sessions').select('*').eq('id',id).single());
   if(!canContinue()||lock)return false;
   if(verified.error)throw verified.error;
@@ -3334,7 +3597,7 @@ async function joinCloudById(id,automatic=false,stillRequested=()=>true){
   state={groupPlan:previousRun.groupPlan,name:verified.data.name,items:items.map(r=>r.drug),counts,sessionId:id,source:'cloud',ownerId:verified.data.owner_id,countStock:verified.data.count_stock??null,packEditing:'pack_revision' in verified.data,packRevision:verified.data.pack_revision,closedAt:verified.data.closed_at};
   state.previousReport=verified.data.previous_report??null;
   state.previousRevision=verified.data.previous_revision;
-  selected=0;save();renderCount();show('count');startCloudSync();showFinalizeControls();
+  selected=0;save();show('count');startCloudSync();showFinalizeControls();
   setCountConnection('ready',state);
   if(createCloudRun.pendingOperation?.id===id)createCloudRun.pendingOperation=null;
   $('cloudId').value=id;
@@ -3439,17 +3702,33 @@ $('copyGuestLink').onclick=async()=>{
 };
 $('disableGuestLink').onclick=()=>manageGuestLink(false);
 
+let guestAuthKey='';
+async function guestStorageKey(name){
+ // pc_join_inventory binds one display name per (session, Auth uid).
+ // Isolate the SDK session and its BroadcastChannel by link and counter,
+ // including when a browser duplicates an existing tab. Do not put the
+ // invitation or name in plaintext in the storage key.
+ const scope=JSON.stringify([$('sbUrl').value,guestToken.toLowerCase(),guestNameKey(name)]);
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(scope));
+ return 'pharmacount-guest-v2-'+Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
 $('guestForm').onsubmit=async event=>{
  event.preventDefault();
- const name=$('guestName').value.trim(),status=$('guestStatus'),button=$('guestSubmit');
+ const name=$('guestName').value.trim().replace(/\s+/g,' ').normalize('NFC'),status=$('guestStatus'),button=$('guestSubmit');
+ if(button.disabled)return;
  if(!uuidPattern.test(guestToken||'')){status.textContent='Link kiểm kê không hợp lệ.';return}
  if(!name||name.length>80){status.textContent='Nhập tên từ 1 đến 80 ký tự.';return}
  if(!window.supabase){status.textContent='Chưa tải được thư viện kết nối. Vui lòng tải lại trang.';return}
  button.disabled=true;status.textContent='Đang mở đợt kiểm kê…';
  try{
-  if(!client)client=window.supabase.createClient($('sbUrl').value,$('sbKey').value,{
-   auth:{storageKey:'pharmacount-guest-auth',detectSessionInUrl:false}
-  });
+  const storageKey=await guestStorageKey(name);
+  if(!client||guestAuthKey!==storageKey){
+   if(client)await client.auth.stopAutoRefresh();
+   client=window.supabase.createClient($('sbUrl').value,$('sbKey').value,{
+    auth:{storageKey,detectSessionInUrl:false}
+   });
+   guestAuthKey=storageKey;
+  }
   const connection=client;
   const {data:{session}}=await cloudRequest(connection.auth.getSession());
   if(client!==connection)return;
@@ -3461,10 +3740,11 @@ $('guestForm').onsubmit=async event=>{
    user=data.user;
   }
   const accountId=user?.id;
+  status.textContent='Đang kiểm tra quyền vào đợt…';
   const {data:id,error}=await cloudRequest(connection.rpc('pc_join_inventory',{p_token:guestToken,p_name:name}));
   if(client!==connection||user?.id!==accountId)return;
   if(error)throw error;
-  guestDisplayName=name;
+  guestDisplayName=name;status.textContent='Đang tải danh mục và số đếm…';
   if(!id||!await joinCloudById(id,true))throw Error($('cloudState').textContent||'Không mở được đợt.');
   $('guestForm').classList.add('hidden');
   status.textContent='Đang kiểm kê với tên '+name+'.';
@@ -3492,28 +3772,18 @@ function showFinalizeControls(){
 }
 // A marker check costs one ID only while the outside round is still pending.
 // A concurrent open cannot reassign a row or overwrite the current draft.
-async function pullOutsideRound(run,connection){
+async function outsideRoundOpened(run,connection){
  if(!run.items.some(x=>x.roundInside)||run.items.some(x=>x.roundBase))return false;
  const {data,error}=await cloudRequest(connection.from('inventory_items').select('id')
    .eq('session_id',run.sessionId).eq('id','pc-le:0').maybeSingle());
  if(error)throw error;
- if(!data||state!==run||client!==connection)return false;
- const rows=await fetchCloudRows('inventory_items','id,drug',run.sessionId,'id');
- if(state!==run||client!==connection||run.items.some(x=>x.roundBase))return false;
- const extra=rows.map(row=>row.drug).filter(item=>item.roundBase);
- if(!extra.length)throw Error('Chưa đọc đủ danh sách kiểm lẻ. Hãy cập nhật lại.');
- const items=[...run.items,...extra];
- inventoryRoundSession.validate(items);
- run.items=items;
- // Unlock Lẻ without replacing the active Chẵn editor, keyboard or filters.
- roundUI?.render();
- return true;
+ return !!data;
 }
 async function loadCloudSessionStatus(){
- const stockAtStart=stockEpoch,revision=state.previousRevision;
+ const stockAtStart=stockEpoch,revision=state.previousRevision,epoch=cloudCountEpoch;
  if(!client||!user||state.source!=='cloud'||!state.sessionId)return;
  const run=state,requestClient=client,requestUser=user;
- const current=()=>state===run&&client===requestClient&&user?.id===requestUser.id;
+ const current=()=>state===run&&client===requestClient&&user?.id===requestUser.id&&epoch===cloudCountEpoch;
  const read=fields=>cloudRequest(requestClient.from('inventory_sessions').select(fields).eq('id',run.sessionId).maybeSingle());
  // Phones poll periodically. Transfer the reference only on a revision change.
  const fields='owner_id,closed_at,pack_revision,count_stock,previous_revision';
@@ -3538,34 +3808,34 @@ async function loadCloudSessionStatus(){
  const controlsChanged=run.packEditing!==('pack_revision' in data)||run.ownerId!==data.owner_id||run.closedAt!==data.closed_at;
  state.packEditing='pack_revision' in data;
  state.ownerId=data.owner_id;state.closedAt=data.closed_at;
- const opened=run.items.some(x=>x.roundInside) && await pullOutsideRound(run,requestClient);
- if(state!==run||client!==requestClient||user?.id!==requestUser.id)return;
+ if(controlsChanged)showFinalizeControls();
  const changed=data.pack_revision && run.packRevision!==data.pack_revision;
- if(changed){
-  const rows=await fetchCloudRows('inventory_items','id,drug',run.sessionId,'id');
-  if(state!==run||client!==requestClient||user?.id!==requestUser.id)return;
-  const previous=run.items[selected];
-  const byId=new Map(rows.map(row=>[row.id,row.drug]));
-  run.items=run.items.map(item=>byId.get(item.id)??item);
-  const next=run.items[selected];
-  if(previous && next && JSON.stringify(previous.pack)!==JSON.stringify(next.pack)){
-   if(countDraftEdited&&!draftConfirmed){draftConflict='pack';renderCountConflict();updateConfirmButton();}
-   else selectItem(selected);
-  }
-  run.packRevision=data.pack_revision;
+ const opened=run.items.some(x=>x.roundInside) && await outsideRoundOpened(run,requestClient);
+ if(!current()||(!changed&&!opened))return;
+ const rows=await fetchCloudRows('inventory_items','id,drug',run.sessionId,'id');
+ if(!current())return;
+ const byId=new Map(rows.map(row=>[row.id,row.drug]));
+ const items=run.items.map(item=>byId.get(item.id));
+ if(items.some(item=>!item))throw Error('Chưa đọc đủ danh mục thuốc. Hãy cập nhật lại.');
+ if(opened){
+  const extra=rows.map(row=>row.drug).filter(item=>item.roundBase);
+  if(!extra.length)throw Error('Chưa đọc đủ danh sách kiểm lẻ. Hãy cập nhật lại.');
+  items.push(...extra);
+  inventoryRoundSession.validate(items);
  }
- if(controlsChanged||changed||opened)showFinalizeControls();
- return changed||opened;
+ return {items,opened,packRevision:data.pack_revision};
 }
 $('finalizeRun').onclick=async()=>{
  if(!client||!user||state.source!=='cloud'||state.ownerId!==user.id)return alert('Chỉ chủ đợt mới được chốt kiểm kê.');
  if(state.closedAt)return alert('Đợt kiểm kê đã được chốt.');
+ if(globalThis.inventoryCountQueue&&(pendingCounts().length||savingDraft||recoveredDraft||countDraftEdited||syncRunning))
+  return alert('Máy này còn số chưa đồng bộ hoặc bản nháp. Hãy xử lý trong Kiểm thuốc trước khi chốt.');
  if(state.items.some(x=>x.roundInside)&&!state.items.some(x=>x.roundBase))
   return alert('Hãy mở và hoàn tất đợt Lẻ trước khi chốt cả hai đợt.');
  const missing=state.items.filter(x=>!state.counts[x.id]).length;
  const warning=missing?'Còn '+missing+' dòng chưa kiểm. Các dòng này sẽ giữ trạng thái chưa kiểm.\n':'';
  const question=state.items.some(x=>x.roundBase)?'CHỐT CẢ HAI ĐỢT CHẴN VÀ LẺ?':'CHỐT ĐỢT KIỂM KÊ?';
- if(!confirm(warning+question+'\nSau khi xác nhận, tất cả thành viên chỉ có thể xem và xuất báo cáo, không thể nhập hay sửa số đếm.'))return;
+ if(!confirm(warning+'Hãy kiểm tra mọi máy đã gửi hết số đếm. Máy đang mất mạng có thể còn số chưa đồng bộ.\n'+question+'\nSau khi xác nhận, tất cả thành viên chỉ có thể xem và xuất báo cáo, không thể nhập hay sửa số đếm.'))return;
  const run=state,requestClient=client,requestUserId=user.id,sessionId=run.sessionId;
  const isCurrent=()=>state===run&&run.source==='cloud'&&run.sessionId===sessionId&&client===requestClient&&user?.id===requestUserId;
  const button=$('finalizeRun');button.disabled=true;
@@ -3573,6 +3843,8 @@ $('finalizeRun').onclick=async()=>{
   const fresh=await refreshCloudCounts(true);
   if(!isCurrent())return;
   if(!fresh)throw Error('Không tải được kết quả mới nhất trên máy chủ');
+  if(globalThis.inventoryCountQueue&&(pendingCounts().length||savingDraft||recoveredDraft||countDraftEdited||syncRunning))
+   throw Error('Còn số chưa đồng bộ trên máy này.');
   const {data,error}=await cloudRequest(requestClient.rpc('pc_finalize_session',{p_session:sessionId}));
   if(!isCurrent())return;
   if(error)throw error;
