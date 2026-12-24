@@ -40,7 +40,7 @@ function view(items, counts = {}) {
   vm.createContext(context);
   vm.runInContext(section('function normalize(s){', 'function field(')
     + section('function renderShelfChart(groups){', 'function renderStats(){')
-    + section('function renderResults(){', "$('resetFinder').onclick=")
+    + section('function renderResults(', "$('resetFinder').onclick=")
     + section('function renderDashboardActivity(fetchUpdates=true){', 'async function refreshDashboardActivity('), context);
   return context;
 }

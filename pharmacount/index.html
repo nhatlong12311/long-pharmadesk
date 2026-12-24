@@ -329,7 +329,7 @@
 <script src="round-session.js?v=3"></script>
 <script src="roster-sync.js?v=1"></script>
 <script src="roster-ui.js?v=2"></script>
-<script src="round-ui.js?v=5"></script>
+<script src="round-ui.js?v=6"></script>
 <script src="group-plan.js?v=3"></script>
 <script src="group-codec.js?v=2"></script>
 <script src="group-sync.js?v=1"></script>
@@ -495,8 +495,20 @@ function show(id,navigate=false,chooseRound=true){
 }
 // Keep native list scrolling, then pass continued finger movement to the page at either edge.
 function enableFinderScroll(list){
- let previousY=null;
+ // Keep reading server changes during a swipe, but coalesce the DOM work
+ // until touch, wheel and inertial scrolling have all come to rest.
+ let previousY=null,idle=null,waitingRun=null;
+ function motion(){
+  clearTimeout(idle);
+  idle=setTimeout(()=>{
+   idle=null;
+   if(previousY!==null)return;
+   const run=waitingRun;waitingRun=null;
+   if(run&&state===run&&$('count').classList.contains('active'))renderResults(true);
+  },300);
+ }
  function finish(){
+  if(previousY!==null)motion();
   previousY=null;
   list.classList.remove('touch-scrolling');
  }
@@ -514,8 +526,15 @@ function enableFinderScroll(list){
  },{passive:true});
  list.addEventListener('touchend',finish,{passive:true});
  list.addEventListener('touchcancel',finish,{passive:true});
+ list.addEventListener('scroll',motion,{passive:true});
+ list.addEventListener('wheel',motion,{passive:true});
+ return ()=>{
+  if(previousY===null&&(idle===null||$('editor').open))return false;
+  waitingRun=state;
+  return true;
+ };
 }
-enableFinderScroll($('results'));
+const deferFinderUpdate=enableFinderScroll($('results'));
 document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{
  if($('count').classList.contains('active')){
   if(button.dataset.tab==='count'||!canLeaveCountDraft())return;
@@ -605,6 +624,13 @@ function renderShelfChart(groups){
 
 function renderStats(){
  roundUI?.render();
+ if(user?.is_anonymous){
+  // The guest view contains only the count and history tabs.
+  $('overviewName').textContent=state.name;
+  $('overviewName').title=state.name;
+  $('mode').textContent='Đám mây';
+  return;
+ }
  const twoRounds=roundUI && inventoryRoundSession.active(state.items);
  const phaseName=twoRounds?(roundUI.phase()==='outside'?'Lẻ':'Chẵn'):'';
  $('roundMetric').textContent=twoRounds?(roundUI.phase()==='outside'?'Tổng lẻ':'Tổng chẵn'):'Tổng';
@@ -845,10 +871,10 @@ function normalize(s){return String(s??'').toLowerCase().normalize('NFD').replac
 // Match the names shown to counters. Keep the original row IDs and source
 // positions so counts, shelf history and workbook references stay attached.
 const compareVi=new Intl.Collator('vi',{numeric:true,sensitivity:'accent'}).compare;
-function stockListOrder(){
+function stockListOrder(describe=drugDisplay){
  const profiles=new Map();
  function profile(item){
-  if(!profiles.has(item))profiles.set(item,drugDisplay(item));
+  if(!profiles.has(item))profiles.set(item,describe(item));
   return profiles.get(item);
  }
  return (a,b)=>{
@@ -1542,6 +1568,7 @@ for(const id of stockControls){
 // Resolve each target once. Keep the number of missing positions separate
 // from the subtotal so a saved zero can be distinguished from no count.
 let stockByItem=new Map();
+const formatBalance=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:9}).format;
 function buildStockIndex(run){
  const map=new Map();
  let groups=run.countStock;
@@ -1583,7 +1610,7 @@ function stockComparison(index,preview,groups=stockByItem){
  const stock=group?group.amount:item.roundBase||item.roundInside?null:item.stock;
  if(!Number.isFinite(stock))return null;
  const label=group?'Tồn cuối'+(group.size>1?' · '+group.size+' dòng':''):'Tồn máy';
- const result={stock:stock.toLocaleString('vi-VN',{maximumFractionDigits:9}),label,
+ const result={stock:formatBalance(stock),label,
   text:'Chưa kiểm',tone:'waiting',total:null,partial:false};
  const hasSaved=Number.isSafeInteger(saved?.actual);
  let actual=hasSaved?saved.actual:null;
@@ -1611,7 +1638,7 @@ function stockComparison(index,preview,groups=stockByItem){
  if(group&&!group.singleDrug)result.grouped=true;
  else result.delta=Number(delta);
  result.tone=!delta?'match':delta>0?'over':'under';
- result.text=!delta?'Khớp (0)':(delta>0?'Thừa +':'Thiếu ')+delta.toLocaleString('vi-VN',{maximumFractionDigits:9});
+ result.text=!delta?'Khớp (0)':(delta>0?'Thừa +':'Thiếu ')+formatBalance(delta);
  if(result.partial)result.text='Tạm tính · '+result.text;
  return result;
 }
@@ -1900,7 +1927,7 @@ async function flushCountQueue(){
   syncRunning=false;
   if(current()){
    renderSyncQueue();updateConfirmButton();
-   if(updated)renderResults();
+   if(updated)renderResults(true);
   }
   const delay=failed?syncBackoff:800;
   syncBackoff=failed?Math.min(60000,syncBackoff*2):3000;
@@ -1958,7 +1985,10 @@ function selectItem(i){
   draftConfirmed=false;revealed=false;
  }
  renderEditor();
- $('results').querySelectorAll('[data-i]').forEach(button=>button.setAttribute('aria-current',String(Number(button.dataset.i)===selected)));
+ $('results').querySelectorAll('[data-i]').forEach(button=>{
+  const current=String(Number(button.dataset.i)===selected);
+  if(button.getAttribute?.('aria-current')!==current)button.setAttribute('aria-current',current);
+ });
 }
 function syncCloudEditor(){
  const item=state.items[selected];
@@ -2013,10 +2043,11 @@ function renderCount(){
  }
  renderCountConnection();offerDraftRecovery();
 }
-function renderResults(){
+function renderResults(fromSync=false){
  const live=Array.isArray(state.countStock);
  const split=state.items.some(item=>item.roundInside);
  if(live||split||state.previousReport)stockByItem=buildStockIndex(state);
+ if(fromSync&&deferFinderUpdate())return;
  const query=drugNameKey($('quickSearch').value);
  const status=$('statusFilter').value,group=$('groupFilter').value;
  const ids=[];
@@ -2038,7 +2069,7 @@ function renderResults(){
  if(ids.length&&state.items[ids[0]].roundBase){
   ids.sort((a,b)=>Number(state.items[a].id.slice(6))-Number(state.items[b].id.slice(6)));
  }else if(state.items.some(item=>item.raw?.['Tên theo báo cáo'])){
-  const order=stockListOrder();
+  const order=stockListOrder(item=>pickerDrug(item).profile);
   ids.sort((a,b)=>order(state.items[a],state.items[b]));
  }
  visibleItemIndices=ids;
@@ -2074,6 +2105,7 @@ function renderResults(){
  // Keep matching nodes, including when a status filter adds or removes rows.
  const shared=state.source==='cloud';
  if(shared&&list.childElementCount&&pickerMarkup instanceof Map){
+  const anchor=fromSync?visibleFinderAnchor(list,markup):null;
   const existing=new Map();
   for(const el of list.querySelectorAll('[data-i]')){
    const i=Number(el.dataset.i);
@@ -2095,6 +2127,12 @@ function renderResults(){
    }
    next=el.nextElementSibling;
   }
+  if(anchor){
+   // Measure the remaining drift after native browser scroll anchoring.
+   const drift=anchor.el.getBoundingClientRect().top-list.getBoundingClientRect().top-anchor.top;
+   if(Math.abs(drift)>.5)list.scrollTop+=drift;
+   if(editorPosition)editorPosition.list=list.scrollTop;
+  }
  }else{
   const html=ids.map(button).join('');
   if(html===pickerMarkup)return;
@@ -2103,6 +2141,24 @@ function renderResults(){
   if(!shared){pickerMarkup=html;return}
  }
  pickerMarkup=markup;
+}
+// Find a surviving visible row without forcing a layout read for every drug.
+// With a status filter the first visible row may itself leave the list.
+function visibleFinderAnchor(list,markup){
+ if(list.scrollTop<=0||!list.clientHeight)return null;
+ const bounds=list.getBoundingClientRect(),children=list.children;
+ let lo=0,hi=children.length;
+ while(lo<hi){
+  const mid=(lo+hi)>>>1;
+  if(children[mid].getBoundingClientRect().bottom<=bounds.top)lo=mid+1;
+  else hi=mid;
+ }
+ for(let i=lo;i<children.length;i++){
+  const el=children[i],rect=el.getBoundingClientRect();
+  if(rect.top>=bounds.bottom)break;
+  if(markup.has(Number(el.dataset.i)))return {el,top:rect.top-bounds.top};
+ }
+ return null;
 }
 // Index the report once per catalogue, including both positions of a medicine.
 let previousCache;
@@ -2123,7 +2179,7 @@ function dayBadge(delta,missing='Chưa có số liệu'){
  if(!Number.isFinite(delta))return '<span class="stock-delta">'+safe(missing)+'</span>';
  const tone=delta<0?'under':delta>0?'over':'match';
  const label=delta<0?'Thiếu ':delta>0?'Thừa +':'Khớp ';
- return '<strong class="stock-delta '+tone+'">'+label+delta.toLocaleString('vi-VN',{maximumFractionDigits:9})+'</strong>';
+ return '<strong class="stock-delta '+tone+'">'+label+formatBalance(delta)+'</strong>';
 }
 function dayComparison(match,today,preview=false){
  const row=match?.row,change=inventoryPrevious.change(today?.delta,row?.delta);
@@ -2166,7 +2222,7 @@ function pickerDrug(item){
  const inName=pos>=0&&!(/\d[.,]?$/.test(title.slice(0,pos))&&/^\d/.test(dose))&&
    !(/\d$/.test(dose)&&/\d/.test(title.charAt(pos+dose.length)));
  const key=name===String(item.code??'').trim()?'':drugNameKey(name);
- const result={name,key,unit:profile.unit,strength:inName?'':strength,manufacturer:String(profile.manufacturer??'').trim()};
+ const result={name,key,profile,unit:profile.unit,strength:inName?'':strength,manufacturer:String(profile.manufacturer??'').trim()};
  pickerProfiles.set(item,result);
  return result;
 }
@@ -2487,7 +2543,7 @@ async function fetchCloudRows(table,columns,id,orderColumn,ascending=true){
 // Read the combined result and personal count for each item. A global monotonically
 // increasing sequence ID is not a safe cursor because transactions may commit out of order.
 async function fetchCloudCountSnapshot(id,itemId=null){
- const rows=[],pageSize=500,maxRows=20000,requestClient=client;
+ const rows=[],pageSize=750,maxRows=20000,requestClient=client;
  for(let offset=0;offset<=maxRows;offset+=pageSize){
   const {data,error}=await cloudRequest(requestClient.rpc('pc_inventory_count_snapshot',{p_session:id,p_offset:offset,p_limit:pageSize,p_item:itemId}));
   if(error)throw error;
@@ -2562,7 +2618,7 @@ async function refreshCloudCounts(force=false,itemIds=null){
     if(catalog)showFinalizeControls();
     // Cloud persistence stores only session metadata. save() already renders stats.
     if(metadataChanged)save();else renderStats();
-    renderResults();
+    renderResults(true);
     if(compare)syncCloudEditor();
     if(document.getElementById('review').classList.contains('active'))renderReview();
     if(rows.length)$('cloudState').textContent='Đã cập nhật '+rows.length+' thuốc từ máy chủ lúc '+new Date().toLocaleTimeString('vi-VN');
@@ -2611,7 +2667,13 @@ function startCloudSync(){
  if(globalThis.inventoryCountQueue)scheduleCountSync();
  // Group bursts into one read. An event during a snapshot needs a later read,
  // since the snapshot may already have been taken before the insert committed.
- const poll=setInterval(()=>refreshCloudCounts(),user?.is_anonymous?5000:20000);
+ // Stagger guest requests when the whole team opens a link together.
+ // The online and visibility handlers catch up after a backgrounded tab.
+ const interval=user?.is_anonymous?5000+Math.floor(Math.random()*1500):20000;
+ const poll=setInterval(()=>{
+  if(document.hidden||!navigator.onLine)return;
+  return refreshCloudCounts();
+ },interval);
  cloudRefreshTimer=poll;
  // Limit fan-out during a busy round. A periodic full snapshot also repairs missed events.
  const pending=new Set();
@@ -3749,7 +3811,9 @@ $('guestForm').onsubmit=async event=>{
   $('guestForm').classList.add('hidden');
   status.textContent='Đang kiểm kê với tên '+name+'.';
  }catch(error){
-  if(error.code==='anonymous_provider_disabled'||/anonymous.*disabled/i.test(error.message))
+  if(error.status===429||error.code==='over_request_rate_limit')
+    status.textContent='Có nhiều lượt vào đợt cùng lúc. Hãy giữ nguyên trang và thử lại sau ít phút.';
+  else if(error.code==='anonymous_provider_disabled'||/anonymous.*disabled/i.test(error.message))
     status.textContent='Đăng nhập khách chưa được bật trong Supabase của môi trường này.';
   else status.textContent=/closed or invalid/i.test(error.message)?'Link đã tắt, hết hiệu lực hoặc đợt kiểm đã chốt.':error.message;
  }finally{button.disabled=false}
@@ -4149,7 +4213,7 @@ function refreshRoundView(filters){
   if($('groupFilter').value)renderResults();
  }
  $('results').scrollTop=filters?.top||0;
- renderReview();
+ if(!user?.is_anonymous)renderReview();
 }
 async function openInsideRound(){
  roundGuard();

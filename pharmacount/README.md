@@ -151,7 +151,7 @@ Các máy phải mở **cùng một đợt đám mây**. Cùng nhập một file
 - Với khách nhập tên, tên được chuẩn hóa trong cùng đợt. Hai người khác nhau cần dùng tên phân biệt; cùng tên được xem là cùng phần đóng góp.
 - Bản nhập giữ nguyên quy cách lúc mở. Nếu hệ số hoặc đơn vị đã đổi trên máy khác, máy chủ từ chối bản nhập cũ để tránh diễn giải lại số hộp/vỉ theo quy cách mới.
 - Mỗi thao tác có operation ID. Gửi lại thao tác đã được máy chủ nhận không tạo thêm một lượt, kể cả sau khi quy cách đổi hoặc đợt được chốt.
-- Realtime báo có thay đổi; polling đọc `pc_inventory_count_snapshot` là phương án dự phòng. Snapshot gồm tổng từng dòng và phần của người đang kiểm, phân trang 500 dòng. Không dùng một cursor ID toàn cục để bỏ qua các giao dịch hoàn tất muộn.
+- Realtime báo có thay đổi; polling đọc `pc_inventory_count_snapshot` là phương án dự phòng. Snapshot gồm tổng từng dòng và phần của người đang kiểm, phân trang 750 dòng. Điện thoại khách tự cập nhật sau mỗi 5 đến 6,5 giây khi trang đang mở và có mạng. Trong khi lướt, danh sách chờ đến lúc dừng rồi mới hiện thay đổi và giữ vị trí thuốc đang xem nếu dòng đó vẫn còn trong bộ lọc. Không dùng một cursor ID toàn cục để bỏ qua các giao dịch hoàn tất muộn.
 - Chỉ chủ đợt được chốt từ Tổng quan, kể cả khi còn dòng chưa kiểm. Sau chốt, máy chủ khóa việc thêm/sửa số đếm; người được cấp quyền vẫn xem/xuất được.
 
 ## Lịch sử, Excel và đối chiếu tồn kho
