@@ -162,3 +162,34 @@ test('a newer shared balance supersedes a stale local workbook, including zero a
   assert.equal(ctx.stockGroups(state,null)[0].amount,99,'Only a missing workbook defaults to the original catalogue');
   assert.deepEqual(state.nxtReport,original);
 });
+
+test('both day labels share the saved Chẵn/Lẻ subtotal, without counting a missing shelf or an unrelated lot',()=>{
+  const {ctx,state,outside,check}=harness();
+  ctx.inventoryPrevious=require('../previous.js');
+  ctx.safe=String;
+  ctx.formatNxt=n=>n>0?'+'+n:String(n);
+  state.previousReport={name:'Test',sheet:'Kho',rows:[
+    {code:'A',name:name('A'),strength:'',unit:'Viên',lot:'',delta:-3}
+  ]};
+  vm.runInContext(section('let previousCache;', 'const pickerProfiles='),ctx);
+  delete state.counts[outside.A];
+  check(0);
+  const partial=ctx.savedDayLine(0);
+  assert.match(partial,/Hôm trước.*Thiếu -3.*Hôm nay · Tạm tính.*Thiếu -2.*Thay đổi \+1/);
+  assert.equal(ctx.savedDayLine(state.items.findIndex(x=>x.id===outside.A)),partial);
+  state.counts[outside.A]=count(2);
+  check(0);
+  assert.match(ctx.savedDayLine(0),/Hôm trước.*Thiếu -3.*Hôm nay.*Khớp 0.*Thay đổi \+3/);
+  assert.doesNotMatch(ctx.savedDayLine(0),/Tạm tính/);
+  state.countStock=[{ids:['A','B'],amount:20}];
+  check(0);
+  assert.match(ctx.savedDayLine(0),/Gộp nhiều dòng/);
+  assert.doesNotMatch(ctx.savedDayLine(0),/Thay đổi/);
+  assert.match(ctx.savedDayLine(1),/Hôm trước.*Chưa ghép/);
+  state.countStock=[{ids:['B'],amount:5}];
+  check(1);
+  assert.match(ctx.savedDayLine(1),/Hôm trước.*Chưa ghép.*Hôm nay.*Thiếu -5/);
+  assert.doesNotMatch(ctx.savedDayLine(1),/Thay đổi/);
+  state.previousReport=null;
+  assert.equal(ctx.savedDayLine(1),'');
+});

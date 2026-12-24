@@ -32,7 +32,8 @@ Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được x�
 
 1. Chủ đợt mở đúng đợt đang kiểm, vào **Đối chiếu → Chênh lệch hôm trước**, chọn tệp Excel hoặc CSV cùng kho và bấm **Nhập báo cáo hôm trước**. Ứng dụng nhận các cột **Mã dược**, **Tên thuốc, Vật tư, Hoá chất** và **Lệch**. Cũng có thể dùng **Tên thuốc** và **Chênh lệch**. Nếu thiếu cột chênh lệch, cần có **Thực kiểm** và **Tồn máy** hoặc **Tồn cuối**.
 2. Gõ tên thuốc có dấu hoặc không dấu, hoặc nhập mã dược để tra trực tiếp trong tệp. Có thể tra trước khi nhập danh mục. Với báo cáo PharmaCount, ứng dụng đọc riêng trang **Tổng hợp** để tránh đếm lặp các trang chi tiết.
-3. Trong **Kiểm**, tìm thuốc và mở bảng đếm để xem số lệch hôm trước. Bật **Hiện tồn máy và chênh lệch** để xem thêm mức thay đổi ngay từ lần đếm đầu tiên hôm nay. Ví dụ, hôm trước thiếu 3 và hôm nay thừa 2 thì mức thay đổi là +5. Khi đang gõ, số dự tính chưa được lưu.
+3. Khi tìm hoặc mở thuốc, xem hai cột **Hôm trước** và **Hôm nay**. Mỗi ngày hiện **Thiếu**, **Thừa** hoặc **Khớp** kèm số lượng. Ví dụ, hôm trước thiếu 3 và hôm nay thừa 2 thì mức thay đổi là +5. Nếu không xác định được thuốc trong báo cáo cũ, cột hôm trước hiện **Chưa ghép** và cột hôm nay vẫn cập nhật. Chưa nhập số nào thì hiện **Chưa kiểm**. Nếu chưa có tồn để đối chiếu, ứng dụng báo **Chưa có tồn máy**.
+4. Khi ẩn tồn máy, cột **Hôm nay** dùng số đã lưu của cả nhóm. Bật **Hiện tồn máy và chênh lệch dự tính** để xem cả số tồn và kết quả dự tính khi đang gõ. Nhãn **Tạm tính** cho biết còn vị trí chưa kiểm.
 
 Ứng dụng ưu tiên mã dược. Khi không tìm thấy mã, chỉ ghép theo tên đầy đủ nếu xác định được một thuốc phù hợp. Các dòng khó phân biệt theo hàm lượng, đơn vị hoặc lô vẫn tra được trong tệp. Nếu cùng mã và cùng tên có nhiều lô phân biệt, một dòng kiểm tổng sẽ hiện tổng số lệch của các lô khi có đủ số liệu. Khi kiểm theo lô, từng lô được đối chiếu riêng. Ô trống là chưa có số liệu. Số 0 là đã khớp.
 
@@ -66,7 +67,7 @@ Nếu chưa đăng nhập, bạn có thể chuẩn bị tạm trong cùng thẻ 
 
 Trong đợt chung, nhiều người có thể cùng nhập một thuốc ở mỗi vị trí. Mỗi người dùng tài khoản riêng hoặc tên khách khác nhau và chỉ nhập phần mình kiểm. Nếu A nhập 20 viên và B nhập 50 viên, tổng vị trí là 70. Khi A sửa thành 25, tổng là 75. Lọc theo người được phân công chỉ giúp tìm thuốc.
 
-Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Để các máy khác thấy số tồn đã ghép, chủ đợt bật **Hiện tồn máy và chênh lệch**. Tệp gốc ở lại trình duyệt đã nhập.
+Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Để các máy khác thấy số tồn đã ghép, chủ đợt bật **Hiện tồn máy và chênh lệch dự tính**. Tệp gốc ở lại trình duyệt đã nhập.
 
 Trong báo cáo Excel, **Tổng hợp** giữ một dòng cho mỗi thuốc trong danh mục. **Thực kiểm** cộng những số đã nhập ở **Trong nhà** và **Ngoài kệ**. Kiểm tra cột **Trạng thái** để biết dòng nào còn thiếu. Ứng dụng tính **Chênh lệch** ngay từ vị trí đầu tiên có số đếm, kể cả trước khi mở đợt Lẻ. Nhãn **Tạm tính** cho biết còn vị trí chưa kiểm hoặc chưa phân công Lẻ. Nhập **0** nếu đã kiểm và không có thuốc. Để trống nếu chưa kiểm.
 
@@ -158,7 +159,7 @@ Thao tác xuất lịch sử chỉ đọc. Nếu tải một trang lỗi hoặc 
 
 Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách/trạng thái chốt trước và sau khi tải số đếm. Nếu có thay đổi giữa chừng, báo cáo bị hủy để cập nhật và xuất lại; tổng dùng số đã được máy chủ xác nhận.
 
-Trong **Kiểm**, chủ đợt có thể bật **Hiện tồn máy và chênh lệch** cho mọi người trong đợt, kể cả khách. Đợt mới mặc định tắt. Nếu danh mục thiếu tồn máy, chủ đợt vào **Đối chiếu** để nhập báo cáo tồn kho rồi bật tùy chọn trên cùng thiết bị. Ứng dụng ưu tiên số tồn cuối ghép được, sau đó mới dùng tồn máy của dòng kiểm kê.
+Trong **Kiểm**, chủ đợt có thể bật **Hiện tồn máy và chênh lệch dự tính** cho mọi người trong đợt, kể cả khách. Đợt mới mặc định tắt. Nếu danh mục thiếu tồn máy, chủ đợt vào **Đối chiếu** để nhập báo cáo tồn kho rồi bật tùy chọn trên cùng thiết bị. Ứng dụng ưu tiên số tồn cuối ghép được, sau đó mới dùng tồn máy của dòng kiểm kê.
 
 Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, kết quả tạm tính bằng tổng đã kiểm trừ số tồn cuối và tự cập nhật khi có thêm số đếm.
 
