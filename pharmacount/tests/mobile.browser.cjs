@@ -127,17 +127,20 @@ async function handle(req,res) {
       }
       return send(req.headers.accept.includes('vnd.pgrst.object')?rows[0]:rows);
     }
-    case '/rest/v1/inventory_items':
+    case '/rest/v1/inventory_items': {
       if(req.method==='POST'){
         await query("insert into inventory_items(session_id,id,drug) select session_id,id,drug from jsonb_to_recordset($1::jsonb) as rows(session_id uuid,id text,drug jsonb)",[JSON.stringify(args)]);
         res.statusCode=201;
         return res.end();
       }
-      if(url.searchParams.has('id'))
-        return send(await query('select id from inventory_items where session_id=$1 and id=$2',
-          [url.searchParams.get('session_id').slice(3),url.searchParams.get('id').slice(3)]));
-      return send(await query('select id,drug from inventory_items where session_id=$1 order by id',
-        [url.searchParams.get('session_id').slice(3)]));
+      const params=url.searchParams,session=params.get('session_id').slice(3),filter=params.get('id');
+      if(filter?.startsWith('eq.'))
+        return send(await query('select id from inventory_items where session_id=$1 and id=$2',[session,filter.slice(3)]));
+      if(filter!==null)assert.match(filter,/^gt\..+$/);
+      return send(await query('select id,drug from inventory_items where session_id=$1'+
+        (filter?' and id>$4':'')+' order by id limit $2 offset $3',
+        [session,Number(params.get('limit')||1000),Number(params.get('offset')||0),...(filter?[filter.slice(3)]:[])]));
+    }
     case '/rest/v1/inventory_counts': {
       const params=url.searchParams,filter=params.get('item_id');
       assert.equal(req.method,'GET');
@@ -1929,6 +1932,7 @@ test('a guest chooses a round before counting and can switch without exposing ow
   await p.fill('#guestName','Người A');
   await p.tap('#guestSubmit');
   await p.locator('#roundChoice').waitFor();
+  assert.equal(await p.locator('#results .item').count(),0,'Do not render an unused list behind the guest picker');
   await p.keyboard.press('Escape');
   await chooseRound(p,'Outside');
   assert.ok(await p.isHidden('#countStock'));
@@ -2039,6 +2043,73 @@ test('a conflicting offline entry is retained for explicit review and cannot ove
   assert.equal(await p.inputValue('#qty-0'),'45');
   const history=await as(owner,'select actual from pc_count_history($1,null)',[id]);
   assert.deepEqual(history.map(r=>Number(r.actual)),[45]);
+});
+
+test('a guest opens a large catalogue by ID cursor, then finds and counts the last drug',async t=>{
+  const drugs=Array.from({length:1250},(_,i)=>{
+    const key=String(i).padStart(4,'0');
+    return {...item,id:'row:'+key,code:'X'+key,name:'Thuốc thử '+key};
+  });
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Danh mục nhiều trang',[...drugs].reverse()]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const p=await phone(390,'?guest='+token);
+  t.after(()=>p.close());
+  const pages=[];
+  p.on('request',req=>{
+    const url=new URL(req.url());
+    if(url.pathname==='/rest/v1/inventory_items')pages.push(url.searchParams);
+  });
+  await enterGuest(p,'Người kiểm danh mục lớn');
+  const rows=p.locator('#results .item');
+  await rows.first().tap();
+  assert.match(await p.innerText('#drugTitle'),/Thuốc thử 0000/);
+  await p.tap('#closeCount');
+  assert.ok(pages.length>=2);
+  let offset=0;
+  for(const page of pages){
+    assert.equal(page.get('session_id'),'eq.'+id);
+    assert.equal(page.get('order'),'id.asc');
+    assert.equal(Number(page.get('offset')),0);
+    assert.equal(page.get('id'),offset?'gt.'+drugs[offset-1].id:null);
+    offset+=Number(page.get('limit'));
+  }
+  assert.deepEqual(await rows.locator('.picker-title b').allTextContents(),drugs.map(x=>x.name));
+  const last=drugs.at(-1);
+  await p.fill('#quickSearch',last.name);
+  await rows.tap();
+  await save(p,27);
+  await p.fill('#quickSearch','');
+  assert.equal(await rows.count(),drugs.length);
+  assert.deepEqual(await p.locator('#results [data-state=done]').evaluateAll(nodes=>nodes.map(el=>el.closest('[data-i]').dataset.i)),
+    [String(drugs.length-1)]);
+  const saved=await as(owner,'select item_id,actual from inventory_counts where session_id=$1',[id]);
+  assert.deepEqual(saved.map(row=>[row.item_id,Number(row.actual)]),[[last.id,27]]);
+});
+
+test('offscreen guest rows keep their height when a six-digit stock difference comes into view',async t=>{
+  const rows=Array.from({length:120},(_,i)=>({...item,id:'m'+String(i).padStart(3,'0'),
+    code:'C'+i,name:'Thuốc '+i,strength:'500 mg',roundInside:true,stock:123456}));
+  const outside=rows.map(({roundInside,...row},i)=>({...row,id:'pc-le:'+i,roundBase:row.id,
+    roundWorker:'Bạn 1',roundShelf:'Kệ 1',roundSize:rows.length}));
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',['Danh sách có tồn',[...rows,...outside]]);
+  await as(owner,"select pc_submit_count($1,id,null,gen_random_uuid(),'[4]'::jsonb,'',drug->'pack') from inventory_items where session_id=$1 and id like 'm%'",[id]);
+  await as(owner,'update inventory_sessions set count_stock=$2::jsonb where id=$1',
+    [id,rows.map(row=>({ids:[row.id],amount:row.stock}))]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const p=await phone(390,'?guest='+token);
+  t.after(()=>p.close());
+  await enterGuest(p,'Bạn 1');
+  await chooseRound(p,'Inside');
+  const shift=await p.locator('#results [data-i="80"]').evaluate(async row=>{
+    const list=row.closest('#results');
+    list.style.overflowAnchor='none';
+    const offset=()=>row.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    row.scrollIntoView({block:'center',behavior:'instant'});
+    const before=offset();
+    for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);
+    return Math.abs(offset()-before);
+  });
+  assert.ok(shift<=1,'The medicine moved by '+shift+'px while the browser laid out its neighbours');
 });
 
 for(const guest of [true,false])test((guest?'guest':'owner')+' background updates keep the touched drug still, including when 17 earlier rows leave the pending filter',async t=>{
