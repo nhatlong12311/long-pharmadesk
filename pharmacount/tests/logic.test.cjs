@@ -316,7 +316,7 @@ test('cloud submit keeps the version captured when a draft was opened', async()=
 });
 test('latest-count snapshot reads page 2, never uses global ID cursor',async()=>{
   const begin=script.indexOf('async function fetchCloudCountSnapshot(id,itemId=null){');
-  const end=script.indexOf('async function refreshCloudCounts(force=false)',begin);
+  const end=script.indexOf('async function refreshCloudCounts(force=false,itemIds=null)',begin);
   assert.ok(begin>0&&end>begin);
   const offsets=[];
   const ctx={
@@ -334,7 +334,7 @@ test('latest-count snapshot reads page 2, never uses global ID cursor',async()=>
 });
 
 test('forced refresh waits for the background refresh and reads a fresh snapshot',async()=>{
- const start=script.indexOf('async function refreshCloudCounts(force=false)');
+ const start=script.indexOf('async function refreshCloudCounts(force=false,itemIds=null)');
  const end=script.indexOf('function handleCloudAccessError(error)',start);
  let release,reads=0;
  const pending=new Promise(resolve=>{release=resolve});
@@ -680,7 +680,7 @@ test('a failed cloud request replaces pending feedback and allows a retry',()=>c
 
 test('realtime bursts coalesce, wait for a busy reader or writer and stop with the run',()=>{
  const pending=new Map();
- let events,reads=0,timer=0;
+ let events,reads=0,timer=0,requested;
  const channel={
   on(type,filter,handler){
    assert.equal(filter.filter,'session_id=eq.test');
@@ -692,7 +692,7 @@ test('realtime bursts coalesce, wait for a busy reader or writer and stop with t
  const ctx={
   state:{source:'cloud',sessionId:'test'},user:{id:'member'},
   client:{channel:()=>channel,removeChannel(){}},lock:false,cloudRefreshInFlight:null,
-  cloudChannel:null,cloudRefreshTimer:null,refreshCloudCounts(){reads++},
+  cloudChannel:null,cloudRefreshTimer:null,refreshCloudCounts(force,ids){reads++;requested=ids},
   setInterval:()=>++timer,clearInterval(){},
   setTimeout(fn){pending.set(++timer,fn);return timer},clearTimeout(id){pending.delete(id)}
  };
@@ -704,8 +704,9 @@ test('realtime bursts coalesce, wait for a busy reader or writer and stop with t
   pending.delete(id);fn();
  }
  ctx.startCloudSync();
- for(let i=0;i<10;i++)events();
+ for(let i=0;i<10;i++)events({new:{item_id:i%2?"B":"A"}});
  tick();
+ assert.deepEqual([...requested],["A","B"]);
  assert.equal(reads,1);
  ctx.cloudRefreshInFlight=Promise.resolve();
  events();tick();
@@ -716,6 +717,10 @@ test('realtime bursts coalesce, wait for a busy reader or writer and stop with t
  ctx.lock=false;
  tick();
  assert.equal(reads,2);
+ assert.equal(requested,null);
+ for(const item_id of ['A','B','C','D'])events({new:{item_id}});
+ tick();
+ assert.equal(requested,null);
  events();
  const old=events;
  ctx.startCloudSync();
@@ -724,4 +729,46 @@ test('realtime bursts coalesce, wait for a busy reader or writer and stop with t
  events();
  ctx.stopCloudSync();
  assert.equal(pending.size,0);
+});
+
+test('targeted refresh preserves peers, handles zero and falls back for missing rows or a changed pack',async()=>{
+ const run={source:'cloud',sessionId:'s',items:[],counts:{A:{actual:3},B:{actual:9}}};
+ const row=(item_id,actual,version='1')=>({item_id,actual,own_version:version,own_values:[actual],count_values:[actual]});
+ const reads=[];
+ let missing=false,pack=false,version='1',delay;
+ const ctx={client:{},state:run,user:{id:'user'},selected:0,lock:false,cloudCountEpoch:0,
+  cloudRefreshInFlight:null,countConnection:{run,phase:'ready'},setCountConnection(){},
+  document:{getElementById:()=>({classList:{contains:()=>false}})},$:()=>({}),
+  renderStats(){},renderResults(){},loadCloudSessionStatus:async()=>pack,
+  async fetchCloudCountSnapshot(session,id){
+   reads.push(id);
+   if(delay)await delay;
+   return id?(missing?[]:[row(id,0,version)]):[row('A',4),row('B',10)];
+  }};
+ vm.createContext(ctx);
+ vm.runInContext(slice('function countFromSnapshot(r){','async function cloudRequest(')+
+  slice('async function refreshCloudCounts(','function handleCloudAccessError(error)'),ctx);
+ const read=()=>ctx.refreshCloudCounts(false,['A']);
+ assert.equal(await read(),true);
+ assert.deepEqual(reads,['A']);
+ assert.equal(run.counts.B.actual,9);
+ assert.equal(run.counts.A.actual,0);
+ version='2';await read();
+ assert.equal(run.counts.A.own.version,'2');
+ missing=true;await read();
+ assert.deepEqual(reads.slice(-2),['A',undefined]);
+ assert.equal(run.counts.B.actual,10);
+ missing=false;pack=true;await read();
+ assert.deepEqual(reads.slice(-2),['A',undefined]);
+ assert.equal(run.counts.A.actual,4);
+ pack=false;await ctx.refreshCloudCounts(true,['A']);
+ assert.equal(reads.at(-1),undefined);
+ for(const change of [()=>ctx.cloudCountEpoch++,()=>{ctx.state={...run,sessionId:'other'}}]){
+  let release;
+  delay=new Promise(resolve=>release=resolve);
+  const pending=read();
+  change();release();
+  assert.equal(await pending,false);
+  assert.equal(run.counts.A.actual,4);
+ }
 });
