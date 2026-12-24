@@ -818,3 +818,43 @@ test('catalog and counts change together only after a consistent second read',as
  assert.deepEqual(run.counts.A.own.values,[0,20]);
  assert.equal(applied,1);
 });
+
+test('guest snapshot checks adjoining pages even if one insert shifts a previously saved item out of view', async()=>{
+ const rows=Array.from({length:720},(_,i)=>({item_id:'T'+i,actual:10+i}));
+ const changed=[...rows.slice(0,300),{item_id:'T299a',actual:2},...rows.slice(300)];
+ for(const shifted of [false,true]){
+  let retried=0;
+  const ctx={
+   client:{rpc:async(name,{p_session,p_offset,p_limit})=>{
+    assert.equal(name,'pc_inventory_count_snapshot');
+    assert.equal(p_session,'test');
+    // The earlier of two concurrent pages observes an insert. The later
+    // page was read before the insert, so deduplication alone misses a row.
+    const source=shifted&&p_offset===p_limit-1?changed:rows;
+    return {data:source.slice(p_offset,p_offset+p_limit)};
+   }},
+   cloudRequest:query=>query,fetchCloudCountSnapshot:()=>{retried++;return changed}
+  };
+  vm.runInNewContext(slice('async function guestRoundCounts(', 'async function refreshCloudCounts('),ctx);
+  const result=await ctx.guestRoundCounts('test');
+  assert.equal(retried,Number(shifted));
+  assert.deepEqual(Array.from(result),shifted?changed:rows);
+ }
+});
+
+test('a guest with a local draft or an offline save must load both rounds before recovery',()=>{
+ const ctx={
+  guestDisplayName:'Long',guestNameKey:name=>name.toLowerCase(),DRAFT_KEY:'draft',
+  sessionStorage:{getItem:()=>null},inventoryCountQueue:{list:scope=>{
+   assert.deepEqual(JSON.parse(scope),['cloud','session','guest:long']);
+   return [];
+  }}
+ };
+ vm.runInNewContext(slice('function canStageGuest(', 'async function guestRoundMarker('),ctx);
+ assert.equal(ctx.canStageGuest('session'),true);
+ ctx.sessionStorage.getItem=()=>'draft';
+ assert.equal(ctx.canStageGuest('session'),false);
+ ctx.sessionStorage.getItem=()=>null;
+ ctx.inventoryCountQueue.list=()=>[{args:{p_item:'pc-le:0'}}];
+ assert.equal(ctx.canStageGuest('session'),false);
+});

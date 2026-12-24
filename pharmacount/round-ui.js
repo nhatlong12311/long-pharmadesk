@@ -129,12 +129,12 @@ globalThis.inventoryRoundUI = (() => {
       const run = current(), items = run.items;
       const key = run.sessionId || run.localId || run;
       const outer = items.filter(outside), inner = items.filter(item => !outside(item));
-      const available = outer.length > 0;
+      const available = outer.length > 0 || run.loadingRound === 'outside';
       const enabled = available || inner.some(item => item.roundInside);
       const changed = key !== scope || marked !== enabled || (hasOutside && !available);
       if (changed) {
-        active = 'inside';
-        picked = !available;
+        active = run.loadingRound === 'inside' ? 'outside' : 'inside';
+        picked = !available || !!run.loadingRound;
         filters.clear();
         if (picker.open) picker.close();
         worker.replaceChildren();
@@ -165,7 +165,8 @@ globalThis.inventoryRoundUI = (() => {
       if (!marked) return;
       $('roundInside').setAttribute('aria-pressed', active === 'inside');
       $('roundOutside').setAttribute('aria-pressed', active === 'outside');
-      $('roundOutside').disabled = !available;
+      $('roundInside').disabled = run.loadingRound === 'inside';
+      $('roundOutside').disabled = !available || run.loadingRound === 'outside';
       $('roundSelectors').hidden = active !== 'outside';
       if (available) {
         $('roundRunName').textContent = run.name;
@@ -174,7 +175,9 @@ globalThis.inventoryRoundUI = (() => {
         options(worker, [...byWorker(outer).keys()], 'Tất cả người kiểm');
         options(shelf, [...byShelf(outer.filter(row => !worker.value || worker.value === row.roundWorker)).keys()], 'Tất cả kệ');
       }
-      $('roundProgress').textContent = 'Đã kiểm ' + progress(run, items.filter(includes)) + ' dòng';
+      const loading = run.loadingRound === 'inside' ? 'Chẵn' : 'Lẻ';
+      $('roundProgress').textContent = run.loadingRound ? 'Đang tải đợt ' + loading + '…'
+        : 'Đã kiểm ' + progress(run, items.filter(includes)) + ' dòng';
     }
     // Each tab owns its navigation. Only assignments and counts are shared.
     function move(next) {
@@ -219,8 +222,24 @@ globalThis.inventoryRoundUI = (() => {
       picker.showModal();
       $('roundQuestion').focus();
     }
+    // For large guest runs we know both positions exist before downloading
+    // their catalogues. Do not change the current run until the read succeeds.
+    let resolveGuest;
+    function chooseForGuest(name) {
+      $('roundRunName').textContent = name;
+      $('choiceCancel').hidden = true;
+      $('choiceInsideProgress').textContent = $('choiceOutsideProgress').textContent = '';
+      picker.showModal();
+      $('roundQuestion').focus();
+      return new Promise(resolve => { resolveGuest = resolve; });
+    }
     function choose(next) {
       picker.close();
+      if (resolveGuest) {
+        resolveGuest(next);
+        resolveGuest = null;
+        return;
+      }
       change(next);
     }
     $('roundInside').onclick = () => change('inside');
@@ -451,7 +470,7 @@ globalThis.inventoryRoundUI = (() => {
       } catch (error) { (dialog.open ? status : $('roundNotice')).textContent = error.message; }
     };
     render();
-    return {render, resetAccount, openRoster:()=>open('staff'), phase:() => active, includes, select, ask, waitingForGuestChoice, clearAssignmentFilter};
+    return {render, resetAccount, openRoster:()=>open('staff'), phase:() => active, includes, select, ask, chooseForGuest, waitingForGuestChoice, clearAssignmentFilter};
   }
   return {mount};
 })();
