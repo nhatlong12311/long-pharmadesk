@@ -164,6 +164,21 @@ test('JSON backup and restore carry the legacy NXT sidecar into the new local ru
   assert.equal(input.value, '');
 });
 
+test('a previous report round-trips through backup and a malformed reference cannot replace it',async()=>{
+  require('../previous.js');
+  const view=runtime(),report={name:'Mẫu.xlsx',sheet:'Kho',rows:[
+    {code:'001',name:'Mẫu',unit:'Viên',lot:'',strength:'',delta:-1}
+  ]};
+  installRestore(view);
+  const input={files:[{text:async()=>JSON.stringify({...initialRun(),previousReport:report})}]};
+  await view.context.$('restore').onchange({target:input});
+  assert.deepEqual(copy(view.context.state.previousReport),report);
+  report.rows[0].delta='invalid';
+  await view.context.$('restore').onchange({target:input});
+  assert.match(view.alerts.at(-1),/báo cáo hôm trước/);
+  assert.equal(view.context.state.previousReport.rows[0].delta,-1);
+});
+
 test('invalid history or failed restore write leaves the original run and history intact', async t => {
   for (const failure of ['history', 'quota']) await t.test(failure, async () => {
     const view = runtime(), original = view.context.state, before = JSON.stringify(original);

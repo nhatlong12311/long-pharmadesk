@@ -93,6 +93,21 @@ test('a shared stock target set before Lẻ compares the same sum on a second ph
   assert.equal(ctx.comparisonSource(state),null);
 });
 
+test('both Excel reports compare completed round pairs once and never treat a partial count as zero',async()=>{
+  const {ctx,state,sheets,check}=harness();
+  ctx.inventoryPrevious=require('../previous.js');
+  state.previousReport={name:'Mẫu.xlsx',sheet:'Sheet1',rows:['A','B'].map((code,i)=>({
+    code,name:name(code),lot:'',unit:'viên',strength:'',delta:i===0?-3:0
+  }))};
+  await ctx.exportXlsx();
+  assert.equal(check(0).delta,0);
+  for(const sheet of ['Tổng hợp','Đối chiếu tồn kho']){
+    const [a,b]=sheets[sheet];
+    assert.deepEqual([a['Chênh lệch hôm trước'],a['Thay đổi so với hôm trước']],[-3,3]);
+    assert.deepEqual([b['Chênh lệch hôm trước'],b['Thay đổi so với hôm trước']],[0,'']);
+  }
+});
+
 test('one target spanning multiple base rows is compared once and never charged against individual lots',()=>{
   const {state,outside}=harness();
   const groups=[{ids:['A','B',outside.A],amount:10}];

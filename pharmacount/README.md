@@ -28,6 +28,16 @@ Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cộ
 
 Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được xếp A–Z theo tên hiển thị trên toàn kho. Các thuốc cùng tên được xếp theo hàm lượng, sau đó theo mã dược. Khi lọc một nhóm, ứng dụng giữ thứ tự này.
 
+## Tra chênh lệch hôm trước
+
+1. Vào **Đối chiếu → Chênh lệch hôm trước**, chọn tệp Excel hoặc CSV cùng kho và bấm **Nhập báo cáo hôm trước**. Ứng dụng nhận các cột **Mã dược**, **Tên thuốc, Vật tư, Hoá chất** và **Lệch**. Cũng có thể dùng **Tên thuốc** và **Chênh lệch**. Nếu thiếu cột chênh lệch, cần có **Thực kiểm** và **Tồn máy** hoặc **Tồn cuối**.
+2. Gõ tên thuốc có dấu hoặc không dấu, hoặc nhập mã dược để tra trực tiếp trong tệp. Có thể tra trước khi nhập danh mục. Với báo cáo PharmaCount, ứng dụng đọc riêng trang **Tổng hợp** để tránh đếm lặp các trang chi tiết.
+3. Trong **Kiểm**, tìm thuốc và mở bảng đếm để xem số lệch hôm trước. Bật **Hiện tồn máy và chênh lệch** để xem thêm mức thay đổi khi có đủ số hôm nay. Ví dụ, hôm trước thiếu 3 và hôm nay thừa 2 thì mức thay đổi là +5. Khi đang gõ, số dự tính chưa được lưu.
+
+Ứng dụng ưu tiên mã dược. Khi không tìm thấy mã, chỉ ghép theo tên đầy đủ nếu xác định được một thuốc phù hợp. Các dòng khó phân biệt theo hàm lượng, đơn vị hoặc lô vẫn tra được trong tệp. Nếu cùng mã và cùng tên có nhiều lô phân biệt, một dòng kiểm tổng sẽ hiện tổng số lệch của các lô khi có đủ số liệu. Khi kiểm theo lô, từng lô được đối chiếu riêng. Ô trống là chưa có số liệu. Số 0 là đã khớp.
+
+**Thay báo cáo hôm trước** và **Gỡ báo cáo** giữ nguyên tồn máy, số đếm và lịch sử. Tệp tham chiếu gắn với đợt đang mở trên trình duyệt này. Trong đợt chung, mỗi tài khoản trên mỗi thiết bị tự nhập tệp. Bản sao lưu JSON giữ dữ liệu tham chiếu. Excel xuất ra có thêm cột chênh lệch hôm trước và mức thay đổi theo số tồn của từng trang báo cáo.
+
 ## Quản lý nhân sự trước khi mở đợt
 
 Đăng nhập bằng email, vào **Tổng quan → Quản lý nhân sự** ngay cạnh **Quản lý danh mục**. Bạn có thể chuẩn bị trước khi nhập danh mục thuốc hoặc trong khi một đợt khác đang diễn ra.
@@ -167,7 +177,7 @@ Dependency kiểm thử PostgreSQL cục bộ là **@electric-sql/pglite 0.6.1**
 
 Kiểm thử trình duyệt dùng Playwright và hai phiên Chromium độc lập để mô phỏng hai khách cùng đợt. Kịch bản kiểm tra cập nhật định kỳ, mất mạng, kết nối lại và gửi lại khi mất phản hồi. Một kịch bản riêng kiểm tra chọn lô/kệ và bộ lọc đối chiếu tồn kho. SDK Supabase gọi máy chủ cục bộ mô phỏng Auth và PostgREST. Các hàm SQL chạy trên PGlite. Phạm vi này chưa bao gồm điện thoại thật, Supabase trực tuyến hay kết nối Realtime.
 
-`web/build.py` chỉ phát hành mười tệp gồm `index.html`, `calculator.js`, `catalog.js`, `catalog-data.js`, `groups.js`, `dashboard.js`, `storage.js`, `nxt.js`, `pack-worker.js`, `theme.css`. SQL, fixture, node_modules và tài liệu không được đưa vào artifact web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN, nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
+`web/build.py` chỉ phát hành các tệp giao diện và mã chạy trong trình duyệt được liệt kê ở `copy_pharmacount`, gồm `previous.js` để tra báo cáo hôm trước. SQL, dữ liệu kiểm thử, node_modules và tài liệu không được đưa vào bản web. Ứng dụng còn dùng SheetJS/Supabase SDK từ CDN nên chưa có chế độ khởi động ngoại tuyến hoàn toàn.
 
 ## Điều kiện cập nhật bản cloud này
 

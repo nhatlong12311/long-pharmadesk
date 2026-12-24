@@ -25,7 +25,7 @@ const item = {id:'001-a', name:'Thuốc mẫu', code:'001', unit:'viên', lot:'0
 const errors = [], operations = [];
 let db, origin, server, browser, guestIndex = 0, dropReceipt = false;
 const files = new Set(['/calculator.js','/catalog-data.js','/catalog.js','/catalog-manager.js','/dashboard.js',
-  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/theme.css',
+  '/group-codec.js','/group-plan.js','/group-sync.js','/groups.js','/storage.js','/nxt.js','/previous.js','/theme.css',
   '/rounds.js','/roster-sync.js','/roster-ui.js','/round-session.js','/round-ui.js','/round-ui.css']);
 const as = (user,sql,params) => queryAs(db,user,sql,params).then(r=>r.rows);
 
@@ -624,6 +624,96 @@ test('mobile drug rows fit two lines, recover legacy details and show full text 
   assert.equal(await p.textContent('#drugManufacturer'),ingredient+' · '+manufacturer);
   assert.match(await p.textContent('#drugMeta'),/Lô 0 · HSD 12\/2028/);
   await p.close();
+});
+
+test('previous-day search and count editor show the saved discrepancy without changing today’s stock or counts',async t=>{
+  const p=await phone(360);
+  t.after(()=>p.close());
+  const items=[{...item,stock:8},{...item,id:'002-b',code:'002',name:'Nước cất',stock:20}];
+  const counts={[item.id]:{actual:10,values:[10]}};
+  const saved=()=>p.evaluate(()=>{
+    const {items,counts,countStock}=JSON.parse(localStorage.getItem('pharmacount-v1'));
+    return {items,counts,countStock};
+  });
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'today.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#countStock');
+  await p.locator('#countStock:checked:enabled').waitFor();
+  const before=await saved();
+  await p.evaluate(()=>{
+    window.XLSX={read:()=>({SheetNames:['Tổng hợp'],Sheets:{'Tổng hợp':{}}}),utils:{sheet_to_json:()=>[
+      ['STT','Mã dược','Tên thuốc, Vật tư, Hoá chất','Lệch'],[1,'','Nước cất',0],[2,'001','Thuốc mẫu',-3]
+    ]}};
+  });
+  await p.tap('[data-tab=review]');
+  await p.setInputFiles('#previousFile',{name:'yesterday.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.tap('#previousImport');
+  await p.fill('#previousSearch','thuoc mau');
+  const results=await p.innerText('#previousResults');
+  assert.match(results,/Thuốc mẫu/);
+  assert.match(results,/-3/);
+  assert.doesNotMatch(results,/Nước cất/);
+  assert.deepEqual(await saved(),before);
+
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  await p.fill('#quickSearch','nuoc cat');
+  assert.match(await p.innerText('#results .previous-line'),/Khớp|\b0\b/);
+  assert.match(await p.innerText('#results .previous-line'),/Ghép theo tên/);
+  await p.fill('#quickSearch','thuoc mau');
+  const row=p.locator('#results .item');
+  assert.equal(await row.count(),1);
+  assert.match(await row.locator('.previous-line').innerText(),/Hôm trước.*Thiếu -3/s);
+  assert.match(await row.locator('.previous-line').innerText(),/Thay đổi \+5/);
+  assert.match(await row.locator('.stock-line').innerText(),/Thừa \+2/);
+  await row.tap();
+  assert.match(await p.innerText('#editor .previous-line'),/Hôm trước.*Thiếu -3/s);
+  assert.match(await p.innerText('#comparison'),/Thừa \+2/);
+  assert.equal(await p.inputValue('#qty-0'),'10');
+  await p.fill('#qty-0','7');
+  assert.match(await p.innerText('#editor .previous-line'),/Thay đổi dự tính \+2/);
+  await p.tap('#closeCount');
+  await p.tap('[data-tab=review]');
+  await p.tap('#previousClear');
+  await p.locator('#previousSearch').waitFor({state:'hidden'});
+  await p.reload();
+  await p.tap('[data-tab=count]');
+  assert.equal(await p.locator('#results .previous-line:visible').count(),0);
+  assert.deepEqual(await saved(),before);
+});
+
+test('a reference for a shared count stays on this browser, scoped by run and signed-in account',async t=>{
+  const p=await phone(375);
+  t.after(()=>p.close());
+  await emailLogin(p,member);
+  await chooseRun(p,'Kho B');
+  await p.evaluate(()=>{
+    window.XLSX={read:()=>({SheetNames:['Kho'],Sheets:{Kho:{}}}),utils:{sheet_to_json:()=>[
+      ['Mã dược','Tên thuốc','Lệch'],['001','Mẫu tham chiếu',11]
+    ]}};
+  });
+  await p.tap('[data-tab=review]');
+  await p.setInputFiles('#previousFile',{name:'reference.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.tap('#previousImport');
+  await p.locator('#previousResults').filter({hasText:'Thừa +11'}).waitFor();
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).previousReport),undefined);
+  await p.reload();
+  await p.locator('#count.active #results .previous-line').filter({hasText:'Thừa +11'}).waitFor();
+  await p.fill('#quickSearch','mau tham chieu');
+  assert.match(await p.innerText('#results'),/Thuốc Kho B/);
+  await p.tap('#accountButton');
+  await chooseRun(p,'Kho A');
+  assert.equal(await p.locator('#results .previous-line').count(),0);
+  await p.tap('#accountButton');
+  await p.tap('#runSignOut');
+  await p.locator('#runManager').waitFor({state:'hidden'});
+  await emailLogin(p,owner);
+  await chooseRun(p,'Kho B');
+  assert.equal(await p.locator('#results .previous-line').count(),0);
+  await p.tap('[data-tab=review]');
+  assert.equal(await p.isVisible('#previousLookup'),false);
 });
 
 test('NXT reopens the exact lot, handles multiple shelves, and preserves review filters',async()=>{

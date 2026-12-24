@@ -31,6 +31,7 @@ def demo_markup(page):
     page = replace(page, '<section id="guestPanel"', '<section id="dashboard"')
     page = replace(page, '<div class="dashboard-management">', '<div class="overview-metrics"')
     page = replace(page, '<details id="catalogDetails"', '</section>\n<section id="count"')
+    page = replace(page, '<div class="card" id="previousPanel">', '<div class="card" id="nxtPanel">')
     page = replace(page, '<p class="muted">Chọn báo cáo cùng kho', '<p id="nxtSource"',
                    '<p class="muted">Chọn thuốc để kiểm lại. Kết quả được đối chiếu với tồn cuối trong bảng nhập, xuất, tồn mẫu.</p>\n')
     page = replace(page, '<div class="card guest-share"', '</main>', (HERE / "report.html").read_text(encoding="utf-8"))
@@ -64,6 +65,8 @@ def demo_logic(page):
     app = replace(app, "async function refreshDashboardActivity", "$('activityArea').onchange")
     app = replace(app, "window.addEventListener('offline',()=>renderDashboardActivity", "function normalize(s)")
     app = replace(app, "function parseRows(rows)", "$('setPackFactor').onclick")
+    # The stripped setup panel also removes its stock switch.
+    app = app.replace("const stockControls=['countStock','setupStock'];", "const stockControls=['countStock'];")
     app = replace(app, "  if (cloud) {\n    const requestClient=", "  const updates=[];")
     app = replace(app, "async function readAllCountHistory", "let historyRequest=", "const historyExporting=false;\n")
     app = replace(app, "  if(run.source==='cloud'){\n   const {data,error}=await cloudRequest", "   const all=run.items.flatMap", "  {\n")
