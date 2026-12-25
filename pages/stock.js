@@ -633,7 +633,7 @@ function updateSummary(){
   el('less').textContent=loaded?less+' thiếu':'';
   el('more').textContent=loaded?more+' thừa':'';
   el('continue').textContent=done===total && total?'Đã kiểm đủ':closedDay?'Xem thuốc':'Kiểm tiếp';
-  el('listTitle').textContent=closedDay?'Phiếu đã chốt':'Danh sách thuốc';
+  updateListTitle();
   el('dayState').hidden=!loaded;
   el('dayState').textContent=closedDay?'Đã chốt':!done?'Chưa kiểm':done===total?'Đã kiểm đủ':'Đang kiểm';
   syncDates();
@@ -873,6 +873,7 @@ function renderCards(){
   el('stockFilters').hidden=!catalog.length;
   updateSummary();
   filterRows();
+  syncTrends();
 }
 el('sortName').onclick=()=>{
   descending=!descending;
@@ -896,6 +897,7 @@ async function load(retryInitial=true){
     el('items').replaceChildren();
     el('stockFilters').hidden=true;
     activeFilter='all';
+    clearTrends();
     updateSummary();
     filterRows();
     el('retry').hidden=true;
@@ -928,7 +930,7 @@ async function write(action,payload){
   el('logout').disabled=true;
   try{
     const data=await api(action,payload);
-    if(previousDay?.day===payload.day)previousDay=null;
+    stockHistory.delete(payload.day);
     if(data.rows && payload.day===day.value)renderDay(payload.day,data);
     return data;
   }finally{
@@ -990,13 +992,23 @@ function field(label,type,value=''){
   wrap.append(input);el('fields').append(wrap);return input;
 }
 // Reuse a pending request and keep open days only for one refresh interval.
-let previousDay;
+const stockHistory=new Map();
+function stockComparison(row,date){
+  const {total,delta}=countedStock({...row,total_only:usesTotalOnly(row)},date);
+  if(delta==null || !Number.isFinite(delta) || row.report_stale)return null;
+  const shortText=delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+fmt(Math.abs(delta));
+  return {delta,total,ending:row.ending,unit:row.unit,shortText,
+    state:delta===0?'matched':delta>0?'surplus':'shortage',
+    text:delta===0?shortText:shortText+' '+row.unit};
+}
 const precedingDate=date=>offsetDate(date,-1);
 function previousStock(date){
-  const cached=previousDay?.day===date?previousDay:null;
+  const cached=stockHistory.get(date);
   if(cached && Date.now()<cached.expires)return cached.promise;
-  const entry={day:date,expires:Infinity};
-  previousDay=entry;
+  const entry={expires:Infinity};
+  stockHistory.delete(date);
+  stockHistory.set(date,entry);
+  if(stockHistory.size>14)stockHistory.delete(stockHistory.keys().next().value);
   entry.promise=api('/api/stockDay',{day:date,knownVersion:cached?.version}).then(data=>{
     if(data.unchanged && cached?.rows){
       entry.rows=cached.rows;
@@ -1005,14 +1017,8 @@ function previousStock(date){
     }else{
       entry.rows=new Map();
       for(const r of data.rows){
-        const {delta}=countedStock({...r,total_only:usesTotalOnly(r)},date);
-        if(delta==null || r.report_stale)continue;
-        const shortText=delta===0?'Khớp':(delta>0?'Thừa ':'Thiếu ')+fmt(Math.abs(delta));
-        entry.rows.set(String(r.id),{
-          shortText,
-          state:delta===0?'matched':delta>0?'surplus':'shortage',
-          text:delta===0?shortText:shortText+' '+r.unit
-        });
+        const comparison=stockComparison(r,date);
+        if(comparison)entry.rows.set(String(r.id),comparison);
       }
       entry.version=data.version;
       entry.closed=data.closed;
@@ -1027,7 +1033,11 @@ async function refreshPriorLabels(date){
   const prior=precedingDate(date);
   const request=previousStock(prior);
   const rows=await request.catch(()=>null);
-  if(displayedDay!==date || day.value!==date || request!==previousDay?.promise)return;
+  if(displayedDay!==date || day.value!==date || request!==stockHistory.get(prior)?.promise)return;
+  if(rows && trendWeek?.end===date && !trendWeek.loading && trendWeek.history.get(prior)!==rows){
+    trendWeek.history.set(prior,rows);
+    drawTrends(trendWeek);
+  }
   const isToday=date===todayVN();
   // A version hit preserves the Map identity. Only new cards need those labels.
   const same=priorLabels?.rows===rows && priorLabels?.date===date && priorLabels?.isToday===isToday;
@@ -1977,6 +1987,201 @@ function openDrugActions(r){
   menuButton('Sửa tên và mã STT',()=>openStockSettings(r.id));
   el('fields').firstElementChild.focus();
 }
+// A week ends on the ledger date. The list keeps its own day filter while charts are open.
+const trends=el('trends'), trendView=el('trendView');
+let trendWeek=null, trendFilter='all';
+
+function updateListTitle(){
+  el('listTitle').textContent=!trends.hidden?'Chênh lệch':closedDay?'Phiếu đã chốt':'Danh sách thuốc';
+}
+function setTrendView(show){
+  trends.hidden=!show;
+  trendView.closest('.tt-catalog').classList.toggle('trend-mode',show);
+  trendView.setAttribute('aria-pressed',String(show));
+  trendView.querySelector('span').textContent=show?'Danh sách':'Biểu đồ';
+  el('trendFilters').hidden=!show;
+  trendView.title=show?'Xem danh sách thuốc':'Xem biểu đồ chênh lệch 7 ngày';
+  updateListTitle();
+  if(show)syncTrends();
+  else{
+    clearTrends();
+    applyFilters();
+  }
+}
+function clearTrends(){
+  trendWeek=null;
+  el('trendCards').replaceChildren();
+  el('trendEmpty').hidden=el('trendRetry').hidden=true;
+  el('trendStatus').textContent=el('trendRange').textContent='';
+}
+trendView.onclick=()=>{
+  setTrendView(trends.hidden);
+  trendView.closest('.tt-catalog').scrollIntoView({block:'start'});
+};
+for(const button of el('trendFilters').querySelectorAll('button')){
+  button.onclick=()=>{
+    trendFilter=button.dataset.trendFilter;
+    for(const option of el('trendFilters').children)option.setAttribute('aria-pressed',String(option===button));
+    updateFinder();
+  };
+}
+el('trendRetry').onclick=()=>readTrendWeek(trendWeek);
+
+function syncTrends(){
+  if(trends.hidden || !displayedDay || !catalog.length){
+    if(trendWeek)clearTrends();
+    return;
+  }
+  if(trendWeek?.end===displayedDay){
+    if(!trendWeek.loading)drawTrends(trendWeek);
+    return;
+  }
+  const dates=Array.from({length:7},(_,i)=>offsetDate(displayedDay,i-6));
+  trendWeek={end:displayedDay,dates,history:new Map(),selected:new Map(),loading:false};
+  el('trendRange').textContent='7 ngày · '+dateVN(dates[0])+' – '+dateVN(displayedDay);
+  readTrendWeek(trendWeek);
+}
+async function readTrendWeek(week){
+  if(!week || week.loading)return;
+  week.loading=true;
+  el('trendRetry').hidden=true;
+  el('trendStatus').textContent='Đang tải chênh lệch 7 ngày…';
+  const queue=week.dates.slice(0,-1).reverse().filter(date=>!week.history.has(date));
+  // Two readers share the existing prior-day request. Stop queuing if the user moves on.
+  async function readNext(){
+    while(week===trendWeek && queue.length){
+      const date=queue.shift();
+      const rows=await previousStock(date).catch(()=>null);
+      if(rows)week.history.set(date,rows);
+    }
+  }
+  await Promise.all([readNext(),readNext()]);
+  if(week!==trendWeek)return;
+  week.loading=false;
+  drawTrends(week);
+}
+
+const signedDelta=value=>value==null?'—':(value>0?'+':'')+fmt(value);
+const deltaKind=value=>value==null?'missing':value<0?'negative':value>0?'positive':'even';
+function trendSeries(row,week){
+  const points=week.dates.map(date=>{
+    const data=date===week.end?stockComparison(row,date):week.history.get(date)?.get(String(row.id));
+    return data && key(data.unit)===key(row.unit)?data:null;
+  });
+  const values=points.map(point=>point?.delta??null);
+  const changes=values.some((v,i)=>v!=null && values[i-1]!=null && values[i-1]!==v);
+  // Only three consecutive measured days can demonstrate a one-day excursion.
+  const spikes=values.map((v,i)=>v!=null && values[i-1]!=null && values[i-1]!==v && values[i-1]===values[i+1]);
+  return {row,points,values,changes,spikes,lastSpike:spikes.lastIndexOf(true)};
+}
+function drawTrends(week){
+  const failed=week.dates.slice(0,-1).filter(date=>!week.history.has(date));
+  el('trendStatus').textContent=failed.length?'Không tải được ngày '+failed.map(dateVN).join(', ')+'.':'';
+  el('trendRetry').hidden=!failed.length;
+  const focused=el('trendCards').contains(document.activeElement)?document.activeElement:null;
+  const focusId=focused?.closest('.trend-card')?.dataset.id;
+  const focusDate=focused?.dataset.date;
+  const series=orderedDrugs().map(row=>trendSeries(row,week));
+  series.sort((a,b)=>b.lastSpike-a.lastSpike || Number(b.changes)-Number(a.changes));
+  const cards=document.createDocumentFragment();
+  for(const seriesItem of series)cards.append(trendCard(seriesItem,week));
+  el('trendCards').replaceChildren(cards);
+  filterTrends();
+  if(focusId && focusDate){
+    const card=Array.from(el('trendCards').children).find(c=>c.dataset.id===focusId);
+    card?.querySelector('[data-date="'+focusDate+'"]')?.focus({preventScroll:true});
+  }
+}
+function filterTrends(){
+  const query=key(el('search').value), cards=el('trendCards').children;
+  let visible=0;
+  for(const card of cards){
+    const match=trendFilter==='all' || card.dataset[trendFilter]==='true';
+    card.hidden=!match || !card.dataset.search.includes(query);
+    if(!card.hidden)visible++;
+  }
+  el('listCount').textContent=cards.length?(visible===cards.length?visible:visible+' / '+cards.length):'';
+  el('trendEmpty').hidden=!cards.length || !!visible;
+  el('trendEmpty').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
+    trendFilter==='spike'?'Chưa thấy thuốc lệch một ngày rồi trở về mức cũ.':'Chưa thấy biến động giữa các ngày liên tiếp.';
+}
+function trendCard({row,points,values,changes,spikes,lastSpike},week){
+  const card=part('article','trend-card');
+  const id=String(row.id);
+  card.dataset.id=id;
+  card.dataset.search=key([row.name,row.code,row.drug_name,cardNotes[row.id]].join(' '));
+  card.dataset.change=changes;
+  card.dataset.spike=lastSpike>=0;
+  const header=part('div','trend-title'), identity=part('div','');
+  const codes=stockCodes(row.code);
+  identity.append(part('h4','',row.name),part('small','',[row.unit,...codes].join(' · ')));
+  const latest=points[6];
+  header.append(identity,part('span','trend-latest '+deltaKind(latest?.delta),
+    latest?.shortText??(row.day===week.end && row.shelf!=null?'Chờ đối chiếu':'Chưa kiểm')));
+
+  const plot=part('div','trend-plot');
+  const detail=part('div','trend-detail');
+  detail.setAttribute('role','status');
+  const measured=values.filter(v=>v!=null);
+  const high=Math.max(0,...measured),low=Math.min(0,...measured);
+  const y=v=>high===low?50:12+76*(high-v)/(high-low);
+  // SVG and seven equal hit areas share the same x coordinates. Break the path at every gap.
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 700 100');
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.setAttribute('aria-hidden','true');
+  function path(d,style){
+    const line=document.createElementNS(svg.namespaceURI,'path');
+    line.setAttribute('d',d);
+    line.setAttribute('class',style);
+    svg.append(line);
+  }
+  path('M0 '+y(0)+'H700','zero-line');
+  let d='';
+  values.forEach((v,i)=>{
+    if(v!=null)d+=(values[i-1]==null?'M':'L')+(50+i*100)+' '+y(v);
+  });
+  if(d)path(d,'trend-line');
+  plot.append(svg);
+  const buttons=[];
+  function selectPoint(i){
+    const date=week.dates[i], point=points[i];
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+    const missing=date!==week.end && !week.history.has(date)?'Không tải được dữ liệu':'Chưa đủ số liệu để đối chiếu';
+    detail.textContent=dateVN(date).slice(0,5)+' · '+(point?
+      'Thực tế '+fmt(point.total)+' · Máy '+fmt(point.ending)+' · '+point.text:missing);
+  }
+  week.dates.forEach((date,i)=>{
+    const v=values[i], label=dateVN(date).slice(0,5);
+    const button=part('button','trend-point '+deltaKind(v)+(spikes[i]?' is-spike':''));
+    button.type='button';
+    button.dataset.date=date;
+    button.dataset.delta=v??'';
+    button.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-label',row.name+', '+dateVN(date)+', '+(points[i]?.text??'Chưa đủ số liệu')+
+      (spikes[i]?', lệch một ngày rồi về mức trước':''));
+    if(v!=null)button.style.setProperty('--level',y(v)+'%');
+    button.append(part('b','',signedDelta(v)),part('span','trend-dot'),part('small','',label));
+    button.onclick=()=>{
+      week.selected.set(id,i);
+      selectPoint(i);
+    };
+    plot.append(button);
+    buttons.push(button);
+  });
+  if(week.selected.has(id))selectPoint(week.selected.get(id));
+  else if(lastSpike>=0){
+    const levels=values.slice(lastSpike-1,lastSpike+2).map(signedDelta).join(' → ');
+    detail.append(part('strong','',dateVN(week.dates[lastSpike]).slice(0,5)+' · Lệch 1 ngày'), '  '+levels+' '+row.unit);
+  }else if(measured.length && !changes && measured.every(v=>v===measured[0])){
+    detail.textContent=points.find(Boolean).text+' · '+measured.length+'/7 ngày có số liệu';
+  }else{
+    detail.textContent=measured.length?'Có số liệu '+measured.length+'/7 ngày · Chạm để xem chi tiết':'Chưa có đủ số liệu đối chiếu';
+  }
+  card.append(header,plot,detail);
+  return card;
+}
+
 let activeFilter='all';
 const filterButtons=el('stockFilters').querySelectorAll('button');
 let searchRows=[], batches=[], hasWaiting=false, finderFrame=0;
@@ -1994,6 +2199,7 @@ function filterRows(){
 function applyFilters(){
   if(finderFrame)cancelAnimationFrame(finderFrame);
   finderFrame=0;
+  if(!trends.hidden){filterTrends();return;}
   const query=key(el('search').value);
   if(!hasWaiting && activeFilter==='waiting')activeFilter='all';
   let visible=0;
@@ -2027,14 +2233,15 @@ function applyFilters(){
 }
 function updateFinder(){
   // Check sticky positioning before changing rows to avoid forcing layout.
-  if(window.scrollY>0 && el('noMatches').hidden){
+  if(window.scrollY>0 && (!trends.hidden || el('noMatches').hidden)){
     const bottom=el('search').closest('.stock-finder').getBoundingClientRect().bottom;
-    const top=el('items').getBoundingClientRect().top;
+    const top=(trends.hidden?el('items'):trends).getBoundingClientRect().top;
     if(top<bottom)window.scrollBy(0,Math.floor(top-bottom-8));
   }
   applyFilters();
 }
 function showList(filter){
+  if(!trends.hidden)setTrendView(false);
   activeFilter=filter;
   el('search').value='';
   filterRows();
