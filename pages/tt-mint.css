@@ -154,11 +154,11 @@ body.tt-stock{background:var(--canvas);min-height:100vh;line-height:1.45;padding
   --day-size:52px;display:grid;grid-template-columns:clamp(32px,4vw,44px) 1fr clamp(32px,4vw,44px);
   width:100%;margin-top:12px;align-items:center;user-select:none
 }
-#quickDays{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;isolation:isolate}
+#quickDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;isolation:isolate}
 #quickDays::before{
-  content:"";position:absolute;inset:0 auto 0 0;width:20%;z-index:-1;
-  transform:translateX(calc(var(--slot,4) * 100%));
-  background:var(--deep);
+  content:"";position:absolute;inset:0 auto 0 0;width:calc(100% / 7);z-index:-1;
+  transform:translateX(calc(var(--slot,6) * 100%));
+  background:#203b12;
   clip-path:inset(0 max(0px,50% - 22px) round 24px)
 }
 .day-strip button{
@@ -650,7 +650,7 @@ body.tt-stock{background:var(--canvas);min-height:100vh;line-height:1.45;padding
 #trendFilters{display:flex;gap:5px}
 #trendFilters button{min-height:35px}
 .trend-mode :is(#stockFilters,#columns,#items,#tail,#noMatches){display:none!important}
-#trends{--minus:#b5481e;--plus:#6742bd;--equal:#087348;--plot:#326adb}
+#trends{--minus:#b5481e;--plus:#6742bd;--equal:#087348;--plot:#e36b34}
 .trend-head,.trend-key,.trend-status,.trend-title{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
 .trend-head{justify-content:space-between}
 .trend-head h3{font-size:1rem;letter-spacing:-.03em;margin:0}
@@ -733,4 +733,19 @@ body.tt-stock{background:var(--canvas);min-height:100vh;line-height:1.45;padding
  .trend-key{gap:4px 7px;font-size:.7rem}
  .trend-point small{font-size:.63rem}
  .trend-title h4{font-size:.9rem}
+}
+
+@media screen{
+ .summary .hero{background:linear-gradient(115deg,#e4fbaa,#c1f57e);color:#213712}
+ .hero .date{background:#ffffffa8}
+ #quickDays::before{clip-path:inset(0 max(1px,50% - 21px) round 14px)}
+ #quickDays button{border-radius:14px;padding-inline:0}
+ #quickDays button[aria-pressed=false]{background:#ffffff75; margin-inline:1px}
+ #quickDays button[aria-pressed=false] small{color:#465836}
+ .mint-frame .trend-point[aria-pressed=true]{background:linear-gradient(#fff1e8,#fff9f5)}
+ .trend-point[aria-pressed=true] small{color:#93421d}
+ .trend-point[aria-pressed=true] .trend-dot::before{
+   content:"";position:absolute;left:50%;inset-block:0;border-left:1px dashed #cc653c
+ }
+ .trend-point[aria-pressed=true] b{background:#fff;padding:2px 5px;border-radius:9px;box-shadow:0 2px 8px #793b191c}
 }

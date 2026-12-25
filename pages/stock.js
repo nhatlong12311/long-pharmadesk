@@ -563,7 +563,7 @@ function chooseDay(value){
 const quickDays=el('quickDays');
 const weekdays=['CN','T2','T3','T4','T5','T6','T7'];
 const dateLabel=new Intl.DateTimeFormat('vi-VN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-for(let i=0;i<5;i++){
+for(let i=0;i<7;i++){
   const button=document.createElement('button');
   button.type='button';
   button.append(document.createElement('small'),document.createElement('b'));
@@ -577,14 +577,14 @@ function syncDates(){
   el('dateText').textContent=dateVN(selected);
   el('dateText').toggleAttribute('data-today',selected===today);
   el('nextDate').disabled=selected===today;
-  // Keep the five targets stationary as the selection moves between them.
+  // Keep the seven targets stationary as the selection moves between them.
   const buttons=Array.from(quickDays.children);
   if(!buttons.some(button=>button.value===selected) || quickDays.dataset.today!==today){
     quickDays.dataset.today=today;
-    const recent=selected>=offsetDate(today,-4) && selected<=today;
-    const end=recent?today:offsetDate(selected,2);
+    const recent=selected>=offsetDate(today,-6) && selected<=today;
+    const end=recent?today:offsetDate(selected,3);
     buttons.forEach((button,i)=>{
-      const date=offsetDate(end,i-4), instant=new Date(date+'T12:00:00Z');
+      const date=offsetDate(end,i-6), instant=new Date(date+'T12:00:00Z');
       button.value=date;
       button.firstChild.textContent=date===today?'Nay':weekdays[instant.getUTCDay()];
       button.lastChild.textContent=date.slice(-2);
@@ -2105,6 +2105,7 @@ function filterTrends(){
   el('trendEmpty').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
     trendFilter==='spike'?'Chưa thấy thuốc lệch một ngày rồi trở về mức cũ.':'Chưa thấy biến động giữa các ngày liên tiếp.';
 }
+let plotSerial=0;
 function trendCard({row,points,values,changes,spikes,lastSpike},week){
   const card=part('article','trend-card');
   const id=String(row.id);
@@ -2137,11 +2138,36 @@ function trendCard({row,points,values,changes,spikes,lastSpike},week){
     svg.append(line);
   }
   path('M0 '+y(0)+'H700','zero-line');
-  let d='';
+  const fade='trendFade'+(++plotSerial);
+  const gradient=document.createElementNS(svg.namespaceURI,'linearGradient');
+  gradient.id=fade;
+  gradient.setAttribute('x2','0');
+  gradient.setAttribute('y2','100%');
+  for(const [offset,opacity] of [[0,.25],[1,0]]){
+    const stop=document.createElementNS(svg.namespaceURI,'stop');
+    stop.setAttribute('offset',offset);
+    stop.setAttribute('stop-color','#f58049');
+    stop.setAttribute('stop-opacity',opacity);
+    gradient.append(stop);
+  }
+  svg.append(gradient);
+  // Horizontal tangents prevent overshoot. Close each continuous run independently.
+  let d='',start;
   values.forEach((v,i)=>{
-    if(v!=null)d+=(values[i-1]==null?'M':'L')+(50+i*100)+' '+y(v);
+    if(v==null)return;
+    const x=50+i*100, prev=values[i-1];
+    if(prev==null){
+      start=x;
+      d='M'+x+' '+y(v);
+    }else{
+      d+='C'+(x-50)+' '+y(prev)+' '+(x-50)+' '+y(v)+' '+x+' '+y(v);
+    }
+    if(values[i+1]==null && x>start){
+      path(d+'V100H'+start+'Z','trend-area');
+      svg.lastChild.style.fill='url(#'+fade+')';
+      path(d,'trend-line');
+    }
   });
-  if(d)path(d,'trend-line');
   plot.append(svg);
   const buttons=[];
   function selectPoint(i){
@@ -2162,6 +2188,7 @@ function trendCard({row,points,values,changes,spikes,lastSpike},week){
       (spikes[i]?', lệch một ngày rồi về mức trước':''));
     if(v!=null)button.style.setProperty('--level',y(v)+'%');
     button.append(part('b','',signedDelta(v)),part('span','trend-dot'),part('small','',label));
+    button.onpointerenter=e=>{if(e.pointerType==='mouse')selectPoint(i)};
     button.onclick=()=>{
       week.selected.set(id,i);
       selectPoint(i);

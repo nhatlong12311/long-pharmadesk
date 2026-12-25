@@ -40,7 +40,7 @@ def check(browser, root):
     days = page.locator("#quickDays button")
     current = page.locator("#quickDays [aria-pressed=true]")
     progress = page.get_by_role("progressbar")
-    expect(days).to_have_count(5)
+    expect(days).to_have_count(7)
     expect(current).to_have_attribute("value", "2027-01-01")
     expect(page.locator("#nextDate")).to_be_disabled()
     expect(progress).to_have_attribute("aria-valuenow", "50")
@@ -50,10 +50,10 @@ def check(browser, root):
 
     # A slower response for an older selection must not overwrite the current date.
     with page.expect_request(lambda req: req.method == "POST" and "2026-12-29" in req.post_data):
-        days.nth(1).tap()
+        days.nth(3).tap()
     expect(page.locator("#count")).to_have_text("—")
     expect(page.locator("#closeDay")).to_be_disabled()
-    days.nth(3).tap()
+    days.nth(5).tap()
     expect(progress).to_have_attribute("aria-valuenow", "100")
     delayed[0].fulfill(json=dict(rows=[], version="late", closed=True))
     expect(page.locator("#day")).to_have_value("2026-12-31")
