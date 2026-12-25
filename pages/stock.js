@@ -549,6 +549,65 @@ window.addEventListener('pagehide',()=>printer.close());
 const dateVN=date=>date.split('-').reverse().join('/');
 function todayVN(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());}
 const recentDays=new Map();
+// The strip only changes the native date field. No prefetches or second ledger state.
+function offsetDate(date,days){
+  const d=new Date(date+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()+days);
+  return d.toISOString().slice(0,10);
+}
+function chooseDay(value){
+  if(writing || day.disabled || value===day.value)return;
+  day.value=value;
+  day.dispatchEvent(new Event('change'));
+}
+const quickDays=el('quickDays');
+const weekdays=['CN','T2','T3','T4','T5','T6','T7'];
+const dateLabel=new Intl.DateTimeFormat('vi-VN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+for(let i=0;i<5;i++){
+  const button=document.createElement('button');
+  button.type='button';
+  button.append(document.createElement('small'),document.createElement('b'));
+  button.onclick=()=>chooseDay(button.value);
+  quickDays.append(button);
+}
+el('prevDate').onclick=()=>chooseDay(offsetDate(day.value,-1));
+el('nextDate').onclick=()=>chooseDay(offsetDate(day.value,1));
+function syncDates(){
+  const today=todayVN(), selected=day.value;
+  el('dateText').textContent=dateVN(selected);
+  el('dateText').toggleAttribute('data-today',selected===today);
+  el('nextDate').disabled=selected===today;
+  // Keep the five targets stationary as the selection moves between them.
+  const buttons=Array.from(quickDays.children);
+  if(!buttons.some(button=>button.value===selected) || quickDays.dataset.today!==today){
+    quickDays.dataset.today=today;
+    const recent=selected>=offsetDate(today,-4) && selected<=today;
+    const end=recent?today:offsetDate(selected,2);
+    buttons.forEach((button,i)=>{
+      const date=offsetDate(end,i-4), instant=new Date(date+'T12:00:00Z');
+      button.value=date;
+      button.firstChild.textContent=date===today?'Nay':weekdays[instant.getUTCDay()];
+      button.lastChild.textContent=date.slice(-2);
+      button.setAttribute('aria-label',(date===today?'Hôm nay, ':'')+dateLabel.format(instant));
+    });
+  }
+  buttons.forEach((button,i)=>{
+    const active=button.value===selected;
+    button.disabled=button.value>today && selected<=today;
+    button.setAttribute('aria-pressed',String(active));
+    if(active)quickDays.style.setProperty('--slot',i);
+  });
+}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function setMetric(id,value){
+  const node=el(id);
+  if(node.textContent===String(value))return;
+  node.textContent=value;
+  if(value!=='—' && !reducedMotion.matches){
+    node.animate?.([{opacity:.4,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
+      {duration:260,easing:'cubic-bezier(.22,.82,.28,1)'});
+  }
+}
 function updateSummary(){
   const loaded=displayedDay===day.value;
   const total=catalog.length;
@@ -559,20 +618,25 @@ function updateSummary(){
     if(delta<0)less++;
     if(delta>0)more++;
   }
-  const percent=(total?Math.round(100*done/total):0)+'%';
-  el('count').textContent=loaded?done:'—';
+  const percent=done && done===total?100:Math.min(99,Math.round(100*done/(total||1)));
+  setMetric('count',loaded?done:'—');
   el('of').textContent=loaded?'/'+total:'';
-  el('percent').textContent=loaded?percent:'—';
-  el('bar').style.width=percent;
-  el('todo').textContent=loaded?total-done:'—';
-  el('diff').textContent=loaded?less+more:'—';
+  setMetric('percent',loaded?percent+'%':'—');
+  const progress=el('bar').closest('.progress');
+  if(loaded)progress.setAttribute('aria-valuenow',percent);
+  else progress.removeAttribute('aria-valuenow');
+  el('bar').style.transform='scaleX('+(total?done/total:0)+')';
+  setMetric('todo',loaded?total-done:'—');
+  setMetric('diff',loaded?less+more:'—');
+  el('todo').closest('button').classList.toggle('complete',total>0 && done===total);
+  el('diff').closest('button').classList.toggle('has-diff',less+more>0);
   el('less').textContent=loaded?less+' thiếu':'';
   el('more').textContent=loaded?more+' thừa':'';
   el('continue').textContent=done===total && total?'Đã kiểm đủ':closedDay?'Xem thuốc':'Kiểm tiếp';
   el('listTitle').textContent=closedDay?'Phiếu đã chốt':'Danh sách thuốc';
   el('dayState').hidden=!loaded;
   el('dayState').textContent=closedDay?'Đã chốt':!done?'Chưa kiểm':done===total?'Đã kiểm đủ':'Đang kiểm';
-  el('dateText').textContent=(day.value===todayVN()?'Hôm nay, ':'')+dateVN(day.value);
+  syncDates();
   for(const button of document.querySelectorAll('[data-show]'))button.disabled=!total;
   if(loaded)recentDays.set(displayedDay,done+'/'+total+' đã kiểm'+(closedDay?' · Đã chốt':''));
 }
@@ -927,11 +991,7 @@ function field(label,type,value=''){
 }
 // Reuse a pending request and keep open days only for one refresh interval.
 let previousDay;
-function precedingDate(date){
-  const prior=new Date(date+'T12:00:00Z');
-  prior.setUTCDate(prior.getUTCDate()-1);
-  return prior.toISOString().slice(0,10);
-}
+const precedingDate=date=>offsetDate(date,-1);
 function previousStock(date){
   const cached=previousDay?.day===date?previousDay:null;
   if(cached && Date.now()<cached.expires)return cached.promise;
@@ -1257,9 +1317,13 @@ form.onsubmit=async e=>{
     if(result?.notice)savedNotice(result.notice);
     if(result?.drug){
       const card=searchRows.find(({line})=>line.dataset.id===String(result.drug))?.line;
-      if(card && !card.hidden){
+      if(card && !card.hidden && !reducedMotion.matches){
         card.classList.add('just-saved');
-        card.addEventListener('animationend',()=>card.classList.remove('just-saved'),{once:true});
+        card.onanimationend=event=>{
+          if(event.target!==card)return;
+          card.classList.remove('just-saved');
+          card.onanimationend=null;
+        };
       }
       const target=card && !card.hidden?card.querySelector('.open-count'):el('stockFilters').querySelector('[aria-pressed=true]');
       target?.focus({preventScroll:true});
@@ -1301,9 +1365,7 @@ el('historyLink').onclick=()=>{
     window.scrollTo(0,0);
   };
   const today=todayVN();
-  const yesterday=new Date(today+'T12:00Z');
-  yesterday.setUTCDate(yesterday.getUTCDate()-1);
-  const prior=yesterday.toISOString().slice(0,10);
+  const prior=precedingDate(today);
   const dates=new Set([today,prior,...Array.from(recentDays.keys()).reverse()]);
   for(const date of dates){
     const label=(date===today?'Hôm nay · ':date===prior?'Hôm qua · ':'')+dateVN(date);
@@ -1957,6 +2019,7 @@ function applyFilters(){
   el('tail').textContent=visible?visible+' / '+total+' thuốc':'';
   el('noMatches').hidden=!total || !!visible;
   if(!el('noMatches').hidden){
+    el('noMatches').classList.toggle('complete',!query && activeFilter==='pending');
     el('noResultsText').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
       activeFilter==='pending'?'Đã kiểm hết thuốc trong ngày.':
       activeFilter==='matched'?'Chưa có thuốc khớp với tồn máy.':'Chưa có dòng chênh lệch để hiển thị.';

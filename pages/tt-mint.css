@@ -25,9 +25,9 @@
   src: url(type/latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-:root{--ink:#101f1c;--deep:#103f33;--sub:#586560;--line:#e9edeb;--smoke:#f2f5f3;--mint:#e0f2d7;--blue:#c1dfff;--peach:#ffceaf;--green:#bce49c;--ease:cubic-bezier(.22,.82,.28,1);font-family:Inter,system-ui,sans-serif;color:var(--ink);font-synthesis:none;letter-spacing:-.025em;-webkit-font-smoothing:antialiased}
-:root{background:white;--muted:#586560;--primary:var(--ink);--tint:var(--smoke)}
-body.tt-stock{background:white;line-height:1.45;padding:0}
+:root{--canvas:#f0efeb;--surface-shadow:0 6px 16px -6px #25231c12,0 2px 4px #25231c04;--ink:#19191e;--deep:#19191e;--sub:#586560;--line:#e9edeb;--smoke:#f2f5f3;--mint:#e0f2d7;--green:#bce49c;--ease:cubic-bezier(.22,.82,.28,1);font-family:Inter,system-ui,sans-serif;color:var(--ink);font-synthesis:none;letter-spacing:-.025em;-webkit-font-smoothing:antialiased}
+:root{background:var(--canvas);--muted:#586560;--primary:var(--ink);--tint:var(--smoke)}
+body.tt-stock{background:var(--canvas);min-height:100vh;line-height:1.45;padding:0}
 .mint-frame :is(button,input,select){letter-spacing:inherit}
 .mint-frame :where(.masthead,.summary,.list-actions,.stock-finder,.med) button{padding:0;color:inherit;background:transparent;font-weight:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mint-frame button:hover:enabled{filter:none}
@@ -42,7 +42,6 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 .day-head,.progress-title{display:none}
 /* Wide screens use the sidebar. The three summary cards share one set of controls. */
 @media (min-width:800px){
-  body.tt-stock{background:#f8f8f9}
   .masthead{--ink:#202127;--sub:#686c76;--line:#e6e7eb;color:var(--ink);letter-spacing:-.023em}
   .masthead .ico{width:19px;height:19px;stroke-width:1.8}
   .masthead .phone-icon{display:none}
@@ -115,38 +114,78 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .wordmark img{width:34px}
 }
 .summary{display:grid;grid-template-columns:1.75fr 1fr 1fr;gap:16px;--gap:clamp(1.1rem,2.2vw,1.75rem);font-variant-numeric:tabular-nums}
-.summary>div,.summary>button{min-width:0;position:relative;border-radius:28px;overflow:hidden;text-align:left;height:224px;padding:24px var(--gap);display:flex;align-items:flex-start;flex-direction:column;isolation:isolate}
-.hero{background:var(--green)}
+.summary>div,.summary>button{min-width:0;position:relative;border-radius:28px;overflow:hidden;text-align:left;min-height:206px;padding:20px var(--gap);display:flex;align-items:flex-start;flex-direction:column;isolation:isolate}
+.hero{background:white}
+.summary>*{box-shadow:var(--surface-shadow)}
 .summary h1,.progress-title,.summaryCard .title{font-size:1.19rem;line-height:1.28;font-weight:670;letter-spacing:-.04em}
-.numbers{display:flex;align-items:baseline;line-height:1.12;gap:0;margin:11px 0 14px}
-.numbers strong,.total b{font-size:2.62rem;letter-spacing:-.064em;font-weight:710}
-.numbers #of{font-size:1.81rem;font-weight:580;letter-spacing:-.05em;margin-right:9px}
+.numbers{display:flex;align-items:baseline;line-height:1.12;gap:0;margin:7px 0 4px}
+.numbers strong,.total b{display:inline-block;font-size:2.5rem;letter-spacing:-.055em;font-weight:630}
+.numbers #of{font-size:1.64rem;color:#686a73;font-weight:520;letter-spacing:-.05em;margin-right:9px}
 .numbers span:last-child,.total{font-size:1rem;font-weight:520}
 .date,.cardLink{background:#ffffff99;padding:8px 12px;border-radius:32px;font-size:.87rem;font-weight:620;gap:7px}
 .date .ico{width:16px;height:16px}
 .date .ico:last-of-type{width:15px}
 .progress{margin-top:auto;width:100%;gap:14px;font-size:.94rem}
-.track{background:#97c479;height:9px;border-radius:50px;flex:1;overflow:hidden}
-#bar{height:100%;width:0;background:#175747;border-radius:inherit;transition:width .65s var(--ease)}
+.track{background:#f0f1f4;height:7px;border-radius:50px;flex:1;overflow:hidden}
+#bar{height:100%;background:#16bf71;border-radius:inherit;transform-origin:left;transform:scaleX(0)}
 .illustr{position:absolute;pointer-events:none;z-index:-1;transition:transform .38s var(--ease);transform-origin:50% 90%}
-.hero img{height:78%;width:min(48%,235px);right:2%;top:4%;object-fit:contain}
-.summary .todo{background:var(--blue)}
-.summary .diff{background:var(--peach)}
+.summary .todo{background:linear-gradient(145deg,#e4f2ff,#aed5ff)}
+.summary .todo::before,.summary .diff::before{
+  content:"";position:absolute;inset:0;z-index:-2;opacity:0;
+  background:linear-gradient(145deg,#f2fff8,#bdeed5)
+}
+.summary .todo.complete::before,.summary .diff.has-diff::before{opacity:1}
+.summary .diff{background:white}
+.summary .diff::before{background:linear-gradient(145deg,#fff3df,#ffceac)}
 .total{margin:12px 0 7px;line-height:1.13}
 .total b{margin-right:2px;font-size:2.4rem}
 .summaryCard img{width:50%;right:1%;bottom:2%;max-height:132px}
 .summaryCard.diff img{width:51%;right:4%;bottom:3%}
 .detail{font-size:.95rem;font-weight:520;color:#593e30;margin-top:1px}
-.cardLink{margin-top:auto;padding:7px 13px;color:#153d63}
+.cardLink{margin-top:auto;padding:8px 14px;color:white;background:var(--deep);display:flex;align-items:center;gap:8px}
+.cardLink::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:1.7px 1.7px 0 0;transform:rotate(45deg)}
+.complete .cardLink{color:#106e44;background:white}
+.complete .cardLink::after{width:5px;height:9px;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 .summaryCard:disabled{opacity:1}
 .detail span+span::before{content:" · "}
+
+/* Five equal slots keep the highlight centered without measuring layout. */
+.day-strip{
+  --day-size:52px;display:grid;grid-template-columns:clamp(32px,4vw,44px) 1fr clamp(32px,4vw,44px);
+  width:100%;margin-top:12px;align-items:center;user-select:none
+}
+#quickDays{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;isolation:isolate}
+#quickDays::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:20%;z-index:-1;
+  transform:translateX(calc(var(--slot,4) * 100%));
+  background:var(--deep);
+  clip-path:inset(0 max(0px,50% - 22px) round 24px)
+}
+.day-strip button{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;
+  gap:3px;min-height:var(--day-size);border-radius:30px;min-width:0
+}
+.day-strip button small{font-size:.7rem;font-weight:550;color:#676972}
+.day-strip button b{font-size:.96rem;font-weight:650}
+#quickDays [aria-pressed=true],#quickDays [aria-pressed=true] small{color:white}
+.day-strip .ico{width:17px;height:17px;stroke-width:2}
+.day-strip button:disabled{opacity:.32}
+@media (forced-colors:active){
+ #quickDays [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}
+ #bar{background:Highlight;forced-color-adjust:none}
+}
+.day-strip>button{min-height:40px}
+@media (hover:hover){
+  .day-strip>button:enabled:hover{background:var(--smoke)}
+  #quickDays button[aria-pressed=false]:enabled:hover b{color:#008856}
+}
 
 /* The catalog is independent of the navigation and daily summary. */
 .tt-catalog{
   --accent:#245fd5;--ink:#202127;--line:#e6e7eb;--sub:#686c76;--smoke:#f6f6f8;
   margin-top:22px;padding:16px;scroll-margin-top:12px;color:var(--ink);
   background:white;border:1px solid var(--line);border-radius:25px;
-  box-shadow:0 2px 8px #1b233107,0 1px 2px #1b233104;letter-spacing:-.023em
+  box-shadow:var(--surface-shadow);letter-spacing:-.023em
 }
 .tt-catalog .ico{width:19px;height:19px;stroke-width:1.8}
 .list-actions{gap:9px;flex-wrap:wrap;padding-inline:3px}
@@ -200,6 +239,11 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 #sortName[aria-pressed=true] .ico{transform:scaleX(-1)}
 #items:not(:empty){display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:0 10px 10px;border-top:0;border-radius:0 0 18px 18px}
 .tt-catalog #noMatches:not([hidden])~#items{display:none}
+#noMatches{background:white;border-radius:20px;margin-top:8px}
+#noMatches .finish-mark{display:none}
+#noMatches.complete .finish-mark{display:block;background:#dcfbea;color:#0bad62;width:48px;height:48px;border-radius:50%;padding:12px;margin:0 auto 10px;stroke-width:2.5}
+#noMatches.complete p{font-weight:620;color:var(--ink)}
+#noMatches #clearFilters{border-radius:32px;background:var(--smoke);color:var(--ink)}
 .row{
   --row-shadow:0 1px 2px #1923300d,0 3px 7px -2px #19233017;
   min-height:56px;background:white;border-radius:16px;
@@ -208,7 +252,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 }
 .row:has(:focus-visible),.row:has(.open-count:active){background:#f5f8ff;box-shadow:inset 0 0 0 2px var(--accent)}
 @keyframes confirmRow{0%,40%{box-shadow:inset 0 0 0 2px var(--accent);background:#edf4ff}}
-.row.just-saved{animation:confirmRow 1.4s ease-out}
+
 .drug-heading{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);column-gap:11px;line-height:1.3;padding-block:6px;text-align:left;overflow-wrap:anywhere}
 .drug-symbol{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#eef0f3;color:#545965}
 .drug-symbol.vial{background:#e9f1ff;color:#245fd5}
@@ -246,25 +290,26 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
   .row:has(.open-count:hover){background:#f8fbff;box-shadow:inset 0 0 0 1px #b7cffc,var(--row-shadow)}
  .masthead button:not([aria-current]):enabled:hover,.list-actions button:not(.dark):enabled:hover,.manage:hover,#stockFilters button[aria-pressed=false]:hover,.drug-actions button:hover{background:#ebedf2}
  .summaryCard:enabled:hover .illustr{transform:translateY(-3px) rotate(-4deg)}
- .dark:enabled:hover{background:#205746}
+ .dark:enabled:hover{background:#34353a}
 }
 @media (min-width:800px){
   .day-head,.day-meta,#dayState{display:flex;align-items:center}
   .day-head{
     gap:15px;padding:17px 21px;margin-bottom:18px;
     background:white;border:1px solid var(--line);border-radius:25px;
-    box-shadow:0 2px 8px #1b233107,0 1px 2px #1b233104;letter-spacing:-.023em
+    box-shadow:var(--surface-shadow);letter-spacing:-.023em
   }
   .day-symbol{
     display:grid;place-items:center;position:relative;flex:none;
     width:52px;height:52px;border-radius:20px;color:white;
-    background:linear-gradient(145deg,#1b5946,var(--deep));box-shadow:0 5px 12px #103f3321
+    background:var(--deep);box-shadow:0 5px 12px #103f3321
   }
   .day-symbol .ico{width:25px;height:25px}
   .day-symbol::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:#93ce73;border:2px solid white}
   .day-info h1{font-size:clamp(1.35rem,1.78vw,1.72rem);font-weight:680;letter-spacing:-.04em;line-height:1.25;color:var(--deep)}
   .day-meta{gap:12px;margin-top:6px;font-size:.8rem;font-weight:500;color:var(--sub);white-space:nowrap}
   .day-meta .date{padding:0;gap:6px;font:inherit}
+  #dateText[data-today]::before{content:"Hôm nay, "}
   .day-meta .date .ico{width:15px;height:15px}
   .day-meta .date .ico:last-of-type{width:13px}
   #dayState{gap:7px;padding-left:12px;border-left:1px solid #dce4df}
@@ -274,7 +319,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
   .day-head .list-actions button:not(.dark){background:#f4f8f5;color:var(--deep);border-color:#dfe9e2}
   .day-head .list-actions button:not(.dark):enabled:hover{background:#e5f1e8}
   .progress-title{display:block}
-  .hero .numbers{margin-block:auto}
+  .hero .numbers{margin-top:auto;padding-top:6px}
   .hero .progress{margin-top:0}
   .tt-catalog{padding-top:0;margin-top:18px}
   .stock-finder{display:grid;gap:12px 18px;grid-template-columns:auto minmax(190px,1fr) auto;padding:17px 3px 15px}
@@ -286,8 +331,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 }
 @media (max-width:1050px){
  .summary{gap:12px}
- .summary>div,.summary>button{height:195px;padding:18px}
- .hero img{width:41%;right:0;top:7%}
+ .summary>div,.summary>button{min-height:190px;padding:16px}
  .summaryCard img{max-height:104px}
  .detail{font-size:.85rem}
  #stockFilters button{padding-inline:10px}
@@ -296,11 +340,9 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .summary .detail span{display:block}
  .detail span+span::before{content:none}
  .summaryCard img,.summaryCard.diff img{width:42%}
+ .summaryCard .cardLink{padding-inline:10px;font-size:.81rem}
  .summary h1,.progress-title,.summaryCard .title{font-size:1.05rem}
  .list-actions button{padding-inline:12px}
-}
-@media (min-width:800px){
-  .hero img{max-width:calc(100% - var(--gap) - 11.5rem)}
 }
 @media (min-width:800px) and (max-width:975px),(min-width:1120px) and (max-width:1180px){
   .day-head{padding:14px;gap:10px}
@@ -341,9 +383,15 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .manage{order:0;background:var(--ink);color:white;margin-inline:2px}
  .manage .ico{width:25px;height:25px}
  .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .summary .hero{grid-column:1/-1;height:175px;padding:16px 19px 13px;border-radius:23px}
- .hero img{width:44%;max-width:184px;top:1%;right:1%;height:82%}
- .numbers{margin:8px 0 9px}
+ .summary .hero{
+   grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;
+   padding:12px 16px;border-radius:23px;min-height:0
+ }
+ .hero :is(.numbers,.progress,.day-strip){grid-column:1/-1}
+ .hero .date{grid-column:2;grid-row:1;min-height:36px;background:var(--smoke)}
+ .summary .hero h1{margin:0}
+ .utilities button{background:white}
+ .numbers{margin:2px 0}
  .numbers strong{font-size:2.15rem}
  .numbers #of{font-size:1.6rem;margin-right:7px}
  .progress{gap:9px;font-size:.86rem}
@@ -351,14 +399,17 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .numbers span:last-child,.total{font-size:.91rem}
  .date{padding:7px 10px;gap:6px;font-size:.83rem}
  .date .ico{width:15px;height:15px}
- .summary .summaryCard{height:134px;padding:14px 15px;border-radius:21px}
+ .summary .summaryCard{min-height:124px;padding:14px 15px;border-radius:21px}
  .summaryCard .title{font-size:.99rem}
  .summaryCard .total{margin:7px 0 4px;font-size:.88rem}
  .summaryCard .total b{font-size:1.64rem}
  .summaryCard img,.summaryCard.diff img{width:45%;max-height:84px;right:2%;bottom:2%}
  .summaryCard .detail{font-size:.81rem;line-height:1.45}
- .summaryCard .cardLink{font-size:.77rem;padding:5px 9px}
- .tt-catalog{margin-top:16px;border:0;padding:0;box-shadow:none}
+ .summaryCard .cardLink{gap:6px;font-size:.77rem;padding:5px 9px}
+ .tt-catalog{margin-top:14px;border:0;padding:0;background:transparent;box-shadow:none}
+ .tt-catalog .list-actions button:not(.dark){background:white}
+ .tt-catalog .search,#stockFilters button[aria-pressed=false]{background:white}
+ .tt-catalog #items:not(:empty){background:transparent}
  .list-actions{gap:5px;padding:0}
  .list-title{gap:6px}
  .list-title h2{font-size:.975rem}
@@ -370,7 +421,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .list-actions .dark .ico{display:none}
  #import,#printTest{min-width:40px;padding:0}
  .list-actions button span{display:none}
- .stock-finder{display:grid;grid-template-columns:minmax(0,1fr);margin:3px 0 0;gap:5px;padding-block:6px 2px;background:white;z-index:4}
+ .stock-finder{display:grid;grid-template-columns:minmax(0,1fr);margin:3px 0 0;gap:5px;padding-block:6px 2px;background:var(--canvas);z-index:4}
  .search{max-width:none;padding-inline:12px}
  #search{padding:6px 0;font-size:1rem;min-height:38px}
  #search::placeholder{font-size:.875rem}
@@ -428,8 +479,8 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 @media (max-width:385px){
  .summary{gap:7px}
  .summary .hero{padding-inline:14px}
- .hero img{width:38%}
- .summary .summaryCard{padding:12px 11px;height:126px}
+ .hero .date{gap:4px;padding-inline:8px}
+ .summary .summaryCard{padding:12px 11px;min-height:118px}
  .summaryCard img,.summaryCard.diff img{width:41%}
  .summaryCard .cardLink{font-size:.72rem;padding-inline:7px}
  .masthead nav{padding-inline:4px}
@@ -449,9 +500,10 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .drug-heading .drug-name{font-size:.84rem}
  .qty{font-size:.86rem}
  #stockFilters button{padding-inline:4px;font-size:.71rem}
- .summary .hero img{width:35%;right:0}
- .summary .hero .date{font-size:.77rem}
- .summaryCard .cardLink{font-size:.68rem}
+ .summary .hero .date{font-size:.76rem;gap:4px;padding-inline:7px}
+ .hero .date .ico:last-of-type{display:none}
+ .summary .hero h1{font-size:.93rem}
+ .summaryCard .cardLink{font-size:.7rem;gap:4px}
 }
 @media (max-width:799px) and (max-height:470px){
  .masthead nav{position:static;transform:none;box-shadow:none;width:auto;display:flex;gap:5px;padding:0;border:none}
@@ -459,18 +511,37 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
  .mint-frame{width:96%;padding-bottom:20px}
  .row{scroll-margin:8px 0}
 }
+@keyframes tickIn{from{transform:scale(.5);opacity:0}65%{transform:scale(1.14)}to{transform:scale(1);opacity:1}}
+@keyframes shadeIn{from{opacity:0}to{opacity:1}}
+@keyframes panelIn{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@media screen and (prefers-reduced-motion:no-preference){
+ #bar{transition:transform .5s var(--ease)}
+ #quickDays::before{transition:transform .29s var(--ease)}
+ .day-strip button,.day-strip button small{transition:color .2s,background-color .18s,scale .18s var(--ease)}
+ .day-strip button:active:enabled{scale:.9}
+ #quickDays button[aria-pressed=true],#quickDays button[aria-pressed=true] small{transition-delay:65ms}
+ .summaryCard::before{transition:opacity .36s var(--ease)}
+ .summaryCard,.list-actions button,#stockFilters button,.masthead button{
+   transition:scale .2s var(--ease),background-color .2s,color .2s,box-shadow .2s
+ }
+ :is(.summaryCard,.list-actions button,#stockFilters button,.masthead button):enabled:active{scale:.965}
+ .row.just-saved{animation:confirmRow 1.1s ease-out}
+ .just-saved .drug-name::before,#noMatches.complete .finish-mark{animation:tickIn .36s var(--ease)}
+ .tt-stock dialog[open]::backdrop{animation:shadeIn .18s var(--ease)}
+ #countSaved:not(:empty),#noMatches:not([hidden]){animation:panelIn .22s var(--ease)}
+}
 @media (prefers-reduced-motion:reduce){
  .mint-frame *{transition:none;animation:none}
 }
 
 @media (max-width:799px) and (max-height:690px){
  .masthead{height:54px}
- .summary .hero{height:135px;padding:9px 14px 8px}
- .summary .hero img{height:76%;top:2%}
+ .summary .hero{padding:6px 12px 8px}
+ .hero .day-strip{margin-top:4px;--day-size:44px}
  .numbers{margin:3px 0 4px}
  .numbers strong{font-size:1.72rem}
  .numbers #of{font-size:1.28rem}
- .summary .summaryCard{height:95px;padding:8px 12px;border-radius:18px}
+ .summary .summaryCard{min-height:95px;padding:8px 12px;border-radius:18px}
  .summaryCard .total{margin:3px 0}
  .summaryCard .total b{font-size:1.34rem}
  .summaryCard .detail{font-size:.73rem;line-height:1.2}
@@ -514,6 +585,7 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 @media screen and (max-width:799px){
  .daily-ledger .drug-label{grid-area:1/1}
  .daily-ledger .drug-label .drug-name{display:inline}
+ .daily-ledger .prior-mobile:not(:empty)::before{content:"Trước · "}
  .daily-ledger .prior-mobile:not(:empty){
    display:inline-block;margin-left:6px;color:#576d65;font-size:.77rem;
    font-weight:450;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;
@@ -536,8 +608,14 @@ body.tt-stock{background:white;line-height:1.45;padding:0}
 }
 
 @media screen {
- .drug-name::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:.13em;background:#929aa6}
- [data-outcome="matched"] .drug-name::before{background:#38936c}
+ .drug-name::before{content:"";display:inline-block;width:.92em;height:.92em;border-radius:50%;margin-right:6px;vertical-align:-.08em}
+ [data-outcome="pending"] .drug-name::before{box-shadow:inset 0 0 0 1.6px #b6bbc6}
+ [data-outcome="matched"] .drug-name::before{
+   background:#16b76c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3 3 7-7' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain
+ }
+ :is([data-outcome="shortage"],[data-outcome="surplus"],[data-outcome="waiting"]) .drug-name::before{
+   width:.57em;height:.57em;margin-inline:.18em calc(.18em + 6px);vertical-align:.07em
+ }
  [data-outcome="shortage"] .drug-name::before{background:#d86536}
  [data-outcome="surplus"] .drug-name::before{background:#7957ca}
  [data-outcome="waiting"] .drug-name::before{background:#c18a21}
