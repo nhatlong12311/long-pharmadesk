@@ -37,6 +37,19 @@ def check(browser, root):
     page.route("**/*", serve)
     page.add_init_script("sessionStorage.setItem('kiem-ke-tt.ward-session.v1','test')")
     page.goto("https://test.invalid/kiem-ke-tt/index.html")
+    def check_cards():
+        for selector, color in ((".hero", "rgb(188, 228, 156)"), (".todo", "rgb(193, 223, 255)"),
+                                (".diff", "rgb(255, 206, 175)")):
+            card = page.locator(".summary " + selector)
+            expect(card).to_have_css("background-color", color)
+            expect(card.locator("img")).to_be_visible()
+            assert card.evaluate("el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
+        expect(page.locator(".hero #quickDays")).to_be_visible()
+        for status, prop in (("matched", "backgroundImage"), ("pending", "boxShadow")):
+            name = page.locator(f'[data-outcome="{status}"] .drug-name').first
+            expect(name).to_be_attached()
+            assert name.evaluate("(el,prop) => getComputedStyle(el,'::before')[prop]", prop) != "none"
+
     days = page.locator("#quickDays button")
     current = page.locator("#quickDays [aria-pressed=true]")
     progress = page.get_by_role("progressbar")
@@ -45,6 +58,7 @@ def check(browser, root):
     expect(page.locator("#nextDate")).to_be_disabled()
     expect(progress).to_have_attribute("aria-valuenow", "50")
     page.wait_for_function("document.querySelector('.prior-mobile').textContent.length > 0")
+    check_cards()
     assert reads == ["2027-01-01", "2026-12-31"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -73,6 +87,7 @@ def check(browser, root):
     expect(current).to_have_attribute("value", "2027-01-01")
     expect(page.locator(".day-head #day")).to_have_value("2027-01-01")
     expect(page.locator("#percent")).to_have_text("50%")
+    check_cards()
     assert page.locator("#quickDays").evaluate(
         "el => getComputedStyle(el,'::before').transitionDuration") == "0s"
     page.fill("#day", "2024-03-01")

@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <link rel="preconnect" href="https://vclaewofygbnpzmgbznm.supabase.co" crossorigin>
   <title>Sổ TT · Kiểm kê hằng ngày</title>
-  <meta name="theme-color" content="#f0efeb">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="./art/mark.svg">
   <link rel="preload" href="./type/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./type/vietnamese.woff2" as="font" type="font/woff2" crossorigin>
@@ -56,15 +56,16 @@
     <section class="summary" aria-label="Tổng quan ngày kiểm">
       <div class="hero">
         <h1>Kiểm kê hằng ngày</h1>
-        <h2 class="progress-title">Tiến độ kiểm</h2>
+        <h2 class="progress-title">Lịch kiểm kê</h2>
         <div class="numbers"><strong id="count">—</strong><span id="of"></span><span>đã kiểm</span></div>
         <label class="date"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg><span id="dateText"></span><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><input id="day" type="date" aria-label="Ngày xem"></label>
-        <div class="progress" role="progressbar" aria-label="Tiến độ kiểm"><div class="track"><div id="bar"></div></div><b id="percent">—</b></div>
+        <img src="./art/kit.svg" class="illustr" alt="">
         <div class="day-strip" role="group" aria-label="Chọn nhanh ngày kiểm kê">
           <button type="button" id="prevDate" aria-label="Ngày trước"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
           <div id="quickDays"></div>
           <button type="button" id="nextDate" aria-label="Ngày sau"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
         </div>
+        <div class="progress" role="progressbar" aria-label="Tiến độ kiểm"><div class="track"><div id="bar"></div></div><b id="percent">—</b></div>
       </div>
       <button class="summaryCard todo" data-show="pending" disabled>
         <span class="title">Chưa kiểm</span>
