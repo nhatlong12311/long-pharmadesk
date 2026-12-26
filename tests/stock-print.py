@@ -127,8 +127,8 @@ def check(browser, base):
         p.click(selector)
 
     def download_station(p):
-        name = "Tram_in_ngam_Windows_V1_8.zip"
-        link = p.get_by_role("link", name="Tải trạm in Windows V1.8")
+        name = "Tram_in_ngam_Windows_V1_9.zip"
+        link = p.get_by_role("link", name="Tải trạm in Windows V1.9")
         expect(link).to_be_visible()
         with p.expect_download() as event:
             link.click()
@@ -138,7 +138,8 @@ def check(browser, base):
         with ZipFile(downloaded.path()) as archive:
             assert archive.testzip() is None
             assert set(archive.namelist()) == {"TramInNgam.cs", "HUONG_DAN.txt", "Mo_tram_in_ngam.cmd"}
-            assert b"TramInNgam_V1_8.exe" in archive.read("Mo_tram_in_ngam.cmd")
+            assert b"TramInNgam_V1_9.exe" in archive.read("Mo_tram_in_ngam.cmd")
+            assert b"StationUpdates" in archive.read("TramInNgam.cs")
 
     gate = context.new_page()
     gate.goto(base + "enter.html")

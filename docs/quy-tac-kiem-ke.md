@@ -54,11 +54,21 @@ Biểu đồ và đối chiếu chỉ dùng dữ liệu tạm của ngày đang 
 
 ## Tự in khi chốt ngày
 
-1. Trên máy kho, chọn **Tải trạm in Windows V1.8** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát trạm cũ. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.
+1. Trên máy kho, chọn **Tải trạm in Windows V1.9** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát trạm cũ. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.
 2. Khi nâng cấp trên cùng máy và tài khoản Windows, trạm dùng lại kết nối cũ. Nếu chưa ghép trạm, trong Sổ TT chọn **Máy in kho → Tạo mã kết nối**. Trên máy kho, nhấp chuột phải vào biểu tượng trạm cạnh đồng hồ, chọn **Kết nối kiểm kê TT** rồi dán mã. Mã dùng một lần trong 10 phút. Người có phiên đăng nhập Sổ TT có thể đổi hoặc ngắt trạm dùng chung, nên chỉ giao mã cho người phụ trách máy kho.
 3. Sau khi ghép, **Chốt ngày → Chốt và in** khóa số liệu và xếp một phiếu A4 dọc vào hàng đợi. Chốt lại cùng ngày, tải lại trang hay mở sổ ở máy khác không tạo thêm lệnh. Ngày đã chốt trước khi ghép vẫn in tay được.
-4. Khi trạm tắt hoặc mất mạng, lệnh sẽ chờ. Nếu cần in ngay trên máy mình, chọn **In tại đây** và xác nhận hủy lệnh chờ ở kho. Nếu trạm đã nhận lệnh, đợi báo kết quả. Khi trạm báo đã gửi, hãy kiểm tra giấy và hàng đợi Windows trước khi chọn **Gửi in lại cho trạm**. Với ngày đã chốt, trạm V1.8 tính chênh lệch từ số tồn trên phiếu đã lưu. Không cần chốt lại.
+4. Khi trạm tắt hoặc mất mạng, lệnh sẽ chờ. Nếu cần in ngay trên máy mình, chọn **In tại đây** và xác nhận hủy lệnh chờ ở kho. Nếu trạm đã nhận lệnh, đợi báo kết quả. Khi trạm báo đã gửi, hãy kiểm tra giấy và hàng đợi Windows trước khi chọn **Gửi in lại cho trạm**. Với ngày đã chốt, trạm từ V1.8 tính chênh lệch từ số tồn trên phiếu đã lưu. Không cần chốt lại.
 5. **Ngắt kết nối** sẽ hủy các lệnh chưa nhận. Phiếu đang xử lý có thể vẫn ra giấy. Khi đổi trạm, các lệnh đang chờ sẽ chuyển sang trạm mới sau khi nhập mã thành công. Phiếu đã được trạm cũ nhận cần đối chiếu trước khi in lại.
+
+## Cập nhật trạm in dùng chung
+
+V1.8 trở về trước cần nâng cấp thủ công một lần. Trên cùng tài khoản Windows, giữ lại thư mục cài V1.9 và chọn lại **Bật khởi động cùng Windows** nếu đang dùng tính năng này. Khi đăng nhập lần sau, Windows sẽ mở đúng trạm mới.
+
+Từ V1.9, trạm kiểm tra bản phát hành có chữ ký sau khi mở khoảng một phút, sau đó mỗi 6 giờ. Nhấp chuột phải vào biểu tượng cạnh đồng hồ để xem phiên bản, chọn **Kiểm tra cập nhật** hoặc bật, tắt **Tự cập nhật khi trạm rảnh**. Khi tải lỗi, trạm tiếp tục dùng bản đang chạy và thử lại sau 30 phút.
+
+Trạm chờ cả phiếu mượn và phiếu kiểm kê xử lý xong, kể cả lệnh đang chờ xác nhận. Nếu có cảnh báo, hãy đối chiếu giấy và xử lý cảnh báo trước. Đóng cửa sổ cấu hình để trạm tự chuyển phiên bản. Trạng thái tạm dừng, máy in và kết nối hai sổ được dùng lại.
+
+Xem [quy trình phát hành cho người bảo trì](cap-nhat-tram-in.md).
 
 ## Tạo lại bảng gợi ý từ ba file Excel
 

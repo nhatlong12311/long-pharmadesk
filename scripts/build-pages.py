@@ -17,15 +17,15 @@ def read(name):
 
 
 # Rebuild from the pinned public V1.6 sources, never from an installed PC or
-# a transfer package. Only these three unpaired text files can be distributed.
-station = Path("print-station/Tram_in_ngam_Windows_V1_8.zip")
+# a transfer package. The manual ZIP only contains these three unpaired files.
+station = Path("print-station/Tram_in_ngam_Windows_V1_9.zip")
 base = root / "pages/print-station/Tram_in_ngam_Windows_V1_6.zip"
 if sha256(base.read_bytes()).hexdigest() != "e352b5e7652f2220e612105efc0c3e819f842667e9640da4e9ada86b6760e39e":
     raise ValueError("Gói trạm in không khớp bản V1.6 công khai")
 station_sources = {
-    "HUONG_DAN.txt": "5f2cbc55f6a592720b5e05dc89b8fcce8d981915513e7f28b4f0dd2972ecd783",
-    "Mo_tram_in_ngam.cmd": "a2f21c27303b77da3d2011abf9c10fa10e297643b6c257daa04aba2002f36ee5",
-    "TramInNgam.cs": "1f2c217fd484cf9dc45ad816f5d5495b36281482e338bd63907c645089d71d81",
+    "HUONG_DAN.txt": "9fbcac395310adbda80757f7bdb03329fda926fca9443c45fc9db24eb6b80542",
+    "Mo_tram_in_ngam.cmd": "b1c71a0408d1214958f0152b0ad3d7389cc00a673a4bd30e354e0b2ee4859fc3",
+    "TramInNgam.cs": "1d4df10dc27f3709945fc4da251b2fc563f8877e51b31b8155916a5454d74b72",
 }
 (out / station.parent).mkdir(exist_ok=True)
 with TemporaryDirectory() as folder, ZipFile(base) as archive:
@@ -35,17 +35,28 @@ with TemporaryDirectory() as folder, ZipFile(base) as archive:
                    cwd=folder, check=True)
     with ZipFile(out / station, "w") as package:
         for filename, expected in station_sources.items():
-            data = (Path(folder) / filename).read_bytes().replace(b"\n", b"\r\n")
+            data = (Path(folder) / filename).read_bytes()
+            if filename == "TramInNgam.cs":
+                for part in ("Updates.cs", "UpdateMenu.cs"):
+                    data += read("scripts/station/" + part).encode("utf-8")
+            data = data.replace(b"\n", b"\r\n")
             if sha256(data).hexdigest() != expected:
-                raise ValueError("Tệp trạm in V1.8 không khớp bản đã kiểm tra: " + filename)
+                raise ValueError("Tệp trạm in V1.9 không khớp bản đã kiểm tra: " + filename)
             package.writestr(ZipInfo(filename, (2026, 1, 1, 0, 0, 0)), data,
                              compress_type=ZIP_DEFLATED, compresslevel=9)
+
+if sys.argv[2:] == ["--station-only"]:
+    sys.exit(0)
+
+# Publish only the verified public release. Signing is never part of a Pages build.
+from station.release import publish
+publish(out / station, out / station.parent)
 
 download = f"""<a class="tt-station-download" href="./{station.as_posix()}" download>
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
-  </svg>Tải trạm in Windows V1.8</a>"""
+  </svg>Tải trạm in Windows V1.9</a>"""
 index = read("pages/stock.html").replace("<!--station-download-->", download)
 gate = read("src/gate.html").replace("Sổ kiểm thuốc</div>", "Sổ TT</div>").split("<script>", 1)[0]
 gate = gate.replace("</main>", download + "</main>")
