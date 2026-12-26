@@ -327,7 +327,7 @@ body.tt-stock{background:white;min-height:100vh;line-height:1.45;padding:0}
   .tt-catalog{padding-top:0;margin-top:18px}
   .stock-finder{display:grid;gap:12px 18px;grid-template-columns:auto minmax(190px,1fr) auto;padding:17px 3px 15px}
 }
-@media (min-width:800px) and (max-width:1260px){
+@media (min-width:800px) and (max-width:1410px){
  .stock-finder{grid-template-columns:auto minmax(0,1fr);gap:10px}
  #stockFilters{grid-column:1/-1}
  .row .reconciliation{padding-inline:7px}
@@ -706,7 +706,7 @@ body.tt-stock{background:white;min-height:100vh;line-height:1.45;padding:0}
  .trend-point.is-spike .trend-dot{animation:tickIn .38s var(--ease)}
  #trends:not([hidden]){animation:shadeIn .24s var(--ease)}
 }
-@media (min-width:800px) and (max-width:1260px){
+@media (min-width:800px) and (max-width:1410px){
  #trendFilters{grid-column:1/-1}
 }
 @media (max-width:799px){
@@ -747,4 +747,7 @@ body.tt-stock{background:white;min-height:100vh;line-height:1.45;padding:0}
 #stockFilters [data-filter=recheck]::before{background:#aa66cc}
 #recheckInfo{color:#42554f;font-size:.87rem;line-height:1.5;margin:8px 0}
 @media(max-width:600px){#stockFilters button{flex:1 0 28%}}
+#recheckInfo label{display:flex;align-items:center;gap:7px;margin:6px 0;cursor:pointer}
+#recheckInfo input{width:17px;height:17px;min-height:0;margin:0;accent-color:var(--deep)}
+#items.rechecking .prior-mobile:not(:empty)::before{content:"Trước · "}
 .trend-mode #recheckInfo{display:none}

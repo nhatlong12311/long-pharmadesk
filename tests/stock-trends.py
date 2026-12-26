@@ -143,6 +143,11 @@ def check(browser, root):
     expect(visible.locator("button.trend-point")).to_have_count(7)
     for day in latest:
         expect(point("plus", day)).to_have_attribute("data-delta", "2")
+    # Returning to an evicted week must re-read even a closed day.
+    before = calls.count(days[0])
+    page.locator("#day").fill(days[-1])
+    expect(point("plus", days[0])).to_have_attribute("data-delta", "0")
+    assert calls.count(days[0]) == before + 1
     assert not errors, errors
     page.close()
 

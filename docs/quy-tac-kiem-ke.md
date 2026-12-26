@@ -44,6 +44,14 @@
 - Khi trạm chưa nhận lệnh, có thể chọn **Hủy in thử**. Lệnh đang chờ tự hết hạn sau 2 phút và bị hủy nếu chốt ngày, đổi trạm hoặc ngắt kết nối. Lệnh đã nhận có thể vẫn ra giấy.
 - Kiểm tra bản giấy ở kho trước khi thử thêm. Khi chốt ngày, sổ vẫn tạo phiếu chính thức riêng với số liệu tại thời điểm chốt.
 
+## Cần kiểm lại
+
+Bấm **Cần kiểm lại** để xem thuốc có mức chênh lệch thay đổi so với ngày liền trước. Ví dụ, hôm qua thừa 2 và hôm nay khớp thì cần kiểm lại. Nếu cả hai ngày đều thiếu 1, thuốc vẫn ở **Chênh lệch** nhưng không nằm trong **Cần kiểm lại**.
+
+Chỉ so sánh cùng thuốc, cùng đơn vị và đủ số liệu của cả hai ngày. Dùng bộ lọc **Chưa kiểm** để xem thuốc chưa nhập số đếm. Tùy chọn **Hiện thêm** cho phép xem kèm thuốc có tồn máy chưa kiểm mà không cộng vào số trên thẻ xanh dương.
+
+Biểu đồ và đối chiếu chỉ dùng dữ liệu tạm của ngày đang xem và sáu ngày liền trước. Đổi ngày sẽ bỏ dữ liệu tạm ngoài khoảng này. Sổ đã lưu và số Trong nhà chuyển từ lần ghi trước vẫn được giữ nguyên.
+
 ## Tự in khi chốt ngày
 
 1. Trên máy kho, chọn **Tải trạm in Windows V1.8** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát trạm cũ. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.

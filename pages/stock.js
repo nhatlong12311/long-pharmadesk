@@ -631,19 +631,16 @@ function updateSummary(){
   if(loaded)progress.setAttribute('aria-valuenow',percent);
   else progress.removeAttribute('aria-valuenow');
   el('bar').style.transform='scaleX('+(total?done/total:0)+')';
-  setMetric('todo',loaded?total-done:'—');
   setMetric('diff',loaded?less+more:'—');
-  el('todo').closest('button').classList.toggle('complete',total>0 && done===total);
   el('diff').closest('button').classList.toggle('has-diff',less+more>0);
   el('less').textContent=loaded?less+' thiếu':'';
   el('more').textContent=loaded?more+' thừa':'';
-  el('continue').textContent=done===total && total?'Đã kiểm đủ':closedDay?'Xem thuốc':'Kiểm tiếp';
   updateListTitle();
   el('dayState').hidden=!loaded;
   el('dayState').textContent=closedDay?'Đã chốt':!done?'Chưa kiểm':done===total?'Đã kiểm đủ':'Đang kiểm';
   syncDates();
   for(const button of document.querySelectorAll('[data-show]'))button.disabled=!total;
-  if(loaded)recentDays.set(displayedDay,done+'/'+total+' đã kiểm'+(closedDay?' · Đã chốt':''));
+  if(loaded && displayedDay>=offsetDate(todayVN(),1-comparisonDays))recentDays.set(displayedDay,done+'/'+total+' đã kiểm'+(closedDay?' · Đã chốt':''));
 }
 const icons=new Map();
 function rowIcon(kind){
@@ -899,6 +896,9 @@ async function load(retryInitial=true){
   if(displayedDay!==date){
     savedNotice();
     displayedDay='';catalog=[];cardNotes={};revision=undefined;catalogVersion=undefined;closedDay=false;
+    priorLabels=undefined;
+    pendingLabels.clear();
+    pruneHistory(date);
     resetPrintStatus();
     controls(false,false);
     renderPrintReport();
@@ -1001,6 +1001,25 @@ function field(label,type,value=''){
 }
 // Reuse a pending request and keep open days only for one refresh interval.
 const stockHistory=new Map();
+const comparisonDays=7;
+// These are disposable, in-tab comparisons only. The current day lives in catalog.
+// Keep at most the six preceding days and never delete ledger rows or warehouse balances.
+function pruneHistory(date){
+  const start=offsetDate(date,1-comparisonDays);
+  for(const d of stockHistory.keys()){
+    if(d<start || d>=date)stockHistory.delete(d);
+  }
+}
+function expireHistory(){
+  const start=offsetDate(todayVN(),1-comparisonDays);
+  for(const d of recentDays.keys())if(d<start)recentDays.delete(d);
+  for(const [d,entry] of stockHistory){
+    // An older day can still be opened from the ledger. Release it after the active read.
+    if(d<start && entry.expires<=Date.now())stockHistory.delete(d);
+  }
+}
+window.setInterval(expireHistory,60000);
+document.addEventListener('visibilitychange',expireHistory);
 function stockComparison(row,date){
   const {total,delta}=countedStock({...row,total_only:usesTotalOnly(row)},date);
   if(delta==null || !Number.isFinite(delta) || row.report_stale)return null;
@@ -1016,7 +1035,7 @@ function previousStock(date){
   const entry={expires:Infinity};
   stockHistory.delete(date);
   stockHistory.set(date,entry);
-  if(stockHistory.size>14)stockHistory.delete(stockHistory.keys().next().value);
+  pruneHistory(day.value);
   entry.promise=api('/api/stockDay',{day:date,knownVersion:cached?.version}).then(data=>{
     if(data.unchanged && cached?.rows){
       entry.rows=cached.rows;
@@ -1066,7 +1085,10 @@ async function refreshPriorLabels(date){
     if(label.textContent!==text)label.textContent=text;
   }
   pendingLabels.clear();
-  if(!same && activeFilter==='recheck')applyFilters();
+  if(!same){
+    updateRechecks();
+    if(activeFilter==='recheck')applyFilters();
+  }
 }
 async function showPrevious(drug,date,line){
   const prior=precedingDate(date);
@@ -1385,6 +1407,7 @@ el('historyLink').onclick=()=>{
   };
   const today=todayVN();
   const prior=precedingDate(today);
+  expireHistory();
   const dates=new Set([today,prior,...Array.from(recentDays.keys()).reverse()]);
   for(const date of dates){
     const label=(date===today?'Hôm nay · ':date===prior?'Hôm qua · ':'')+dateVN(date);
@@ -2045,7 +2068,7 @@ function syncTrends(){
     if(!trendWeek.loading)drawTrends(trendWeek);
     return;
   }
-  const dates=Array.from({length:7},(_,i)=>offsetDate(displayedDay,i-6));
+  const dates=Array.from({length:comparisonDays},(_,i)=>offsetDate(displayedDay,i+1-comparisonDays));
   trendWeek={end:displayedDay,dates,history:new Map(),selected:new Map(),loading:false};
   el('trendRange').textContent='7 ngày · '+dateVN(dates[0])+' – '+dateVN(displayedDay);
   readTrendWeek(trendWeek);
@@ -2230,10 +2253,10 @@ function filterRows(){
   batches=el('items').querySelectorAll('.stock-batch');
   searchRows=Array.from(el('items').querySelectorAll('.row'),searchEntry);
   hasWaiting=searchRows.some(item=>item.outcome==='waiting');
+  updateRechecks();
   applyFilters();
 }
 function needsRecheck(card,prior){
-  if(card.dataset.uncheckedStock)return true;
   const yesterday=prior?.get(card.dataset.id);
   if(!yesterday || key(yesterday.unit)!==card.dataset.recheckUnit)return null;
   const before=yesterday.delta;
@@ -2241,6 +2264,19 @@ function needsRecheck(card,prior){
   if(!Number.isFinite(before)||!Number.isFinite(now))return null;
   return before!==now;
 }
+function updateRechecks(){
+  const prior=priorLabels?.date===day.value?priorLabels.rows:undefined;
+  let count=0;
+  if(prior){
+    for(const {line} of searchRows)if(needsRecheck(line,prior))count++;
+  }
+  setMetric('todo',prior?count:'—');
+  el('continue').textContent=prior===null?'Thử lại':'Xem thuốc';
+  el('todo').closest('button').title=prior===null?'Không tải được ngày trước':
+    'Mức chênh lệch thay đổi so với '+dateVN(precedingDate(day.value));
+}
+const includePending=el('includePending');
+includePending.onchange=()=>applyFilters();
 function applyFilters(){
   if(finderFrame)cancelAnimationFrame(finderFrame);
   finderFrame=0;
@@ -2249,14 +2285,22 @@ function applyFilters(){
   if(!hasWaiting && activeFilter==='waiting')activeFilter='all';
   const recheck=activeFilter==='recheck';
   const prior=priorLabels?.date===day.value?priorLabels.rows:undefined;
-  let visible=0,missing=0,unchecked=0;
+  if(!recheck)includePending.checked=false;
+  el('items').classList.toggle('rechecking',recheck);
+  let visible=0,missing=0,unchecked=0,changed=0;
   for(const {line,search,status,outcome} of searchRows){
     const change=recheck?needsRecheck(line,prior):false;
-    if(change===null && search.includes(query))missing++;
-    const matches=change===true || activeFilter==='all' || activeFilter===status || activeFilter===outcome;
-    const hidden=!matches || !search.includes(query);
+    const found=search.includes(query);
+    if(recheck && found){
+      if(line.dataset.uncheckedStock)unchecked++;
+      else if(change===null)missing++;
+      else if(change)changed++;
+    }
+    const extra=recheck && includePending.checked && line.dataset.uncheckedStock;
+    const matches=change===true || extra || activeFilter==='all' || activeFilter===status || activeFilter===outcome;
+    const hidden=!matches || !found;
     if(line.hidden!==hidden)line.hidden=hidden;
-    if(!hidden){visible++;if(line.dataset.uncheckedStock)unchecked++;}
+    if(!hidden)visible++;
   }
   for(const batch of batches){
     const empty=!batch.querySelector('.row:not([hidden])');
@@ -2274,12 +2318,15 @@ function applyFilters(){
   el('tail').textContent=visible?visible+' / '+total+' thuốc':'';
   const info=el('recheckInfo');
   info.hidden=!recheck;
-  if(recheck)info.textContent=unchecked+' thuốc có tồn máy chưa kiểm. '+
-    (prior===undefined?'Đang tải số liệu ngày trước…':
-     prior===null?'Không tải được số liệu ngày trước. Vui lòng thử lại.':
-     (visible-unchecked)+' thuốc thay đổi chênh lệch so với '+dateVN(precedingDate(day.value))+'.'+
-     (missing?' Chưa đủ dữ liệu để so sánh cho '+missing+' thuốc khác.':''));
-  el('noMatches').hidden=!total || !!visible;
+  if(recheck){
+    el('recheckSummary').textContent=prior===undefined?'Đang tải số liệu ngày trước…':
+      prior===null?'Không tải được ngày trước. Bấm “Thử lại” trên ô Cần kiểm lại.':
+      changed+' thuốc thay đổi mức chênh lệch so với '+dateVN(precedingDate(day.value))+'.'+
+      (missing?' '+missing+' thuốc khác chưa đủ dữ liệu để so sánh.':'');
+    includePending.parentElement.hidden=!unchecked;
+    el('pendingCaption').textContent='Hiện thêm '+unchecked+' thuốc có tồn máy chưa kiểm';
+  }
+  el('noMatches').hidden=!total || !!visible || (recheck && !prior);
   if(!el('noMatches').hidden){
     el('noMatches').classList.toggle('complete',!query && activeFilter==='pending');
     el('noResultsText').textContent=recheck?(!prior?'Chưa thể so sánh.':query?'Không có thuốc cần kiểm lại phù hợp với tìm kiếm.':'Không có thuốc cần kiểm lại theo dữ liệu hiện có.'):query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
@@ -2299,11 +2346,18 @@ function updateFinder(){
 function showList(filter){
   if(!trends.hidden)setTrendView(false);
   activeFilter=filter;
+  includePending.checked=false;
   el('search').value='';
   filterRows();
   document.querySelector('.tt-catalog').scrollIntoView({block:'start'});
 }
-for(const button of document.querySelectorAll('[data-show]'))button.onclick=()=>showList(button.dataset.show);
+for(const button of document.querySelectorAll('[data-show]'))button.onclick=()=>{
+  if(button.dataset.show==='recheck' && priorLabels?.rows===null){
+    refreshPriorLabels(displayedDay);
+    return;
+  }
+  showList(button.dataset.show);
+};
 for(const button of filterButtons){
   button.onclick=()=>{
     activeFilter=button.dataset.filter;

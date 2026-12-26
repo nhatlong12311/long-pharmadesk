@@ -74,7 +74,7 @@ def check(browser, root):
     expect(current).to_have_attribute("value", "2026-12-31")
     assert "day=2026-12-31" in page.url
     expect(page.locator("#diff")).to_have_text("1")
-    page.locator("[data-show=pending]").tap()
+    page.locator("#stockFilters [data-filter=pending]").tap()
     expect(page.locator("#noMatches .finish-mark")).to_be_visible()
     page.fill("#search", "không tồn tại")
     expect(page.locator("#noMatches .finish-mark")).to_be_hidden()

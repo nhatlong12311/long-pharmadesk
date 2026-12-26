@@ -70,11 +70,11 @@
         </div>
         <div class="progress" role="progressbar" aria-label="Tiến độ kiểm"><div class="track"><div id="bar"></div></div><b id="percent">—</b></div>
       </div>
-      <button class="summaryCard todo" data-show="pending" disabled>
-        <span class="title">Chưa kiểm</span>
+      <button class="summaryCard todo" data-show="recheck" disabled>
+        <span class="title">Cần kiểm lại</span>
         <span class="total"><b id="todo">—</b> thuốc</span>
         <img src="./art/clip.svg" class="illustr" alt="">
-        <span class="cardLink" id="continue">Kiểm tiếp</span>
+        <span class="cardLink" id="continue">Xem thuốc</span>
       </button>
       <button class="summaryCard diff" data-show="different" disabled>
         <span class="title">Chênh lệch</span>
@@ -119,13 +119,16 @@
         <div id="stockFilters" role="group" aria-label="Lọc thuốc trong ngày" hidden>
           <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
           <button type="button" data-filter="pending" aria-pressed="false">Chưa kiểm</button>
-          <button type="button" data-filter="recheck" aria-pressed="false" title="Có tồn máy chưa kiểm hoặc chênh lệch thay đổi so với ngày liền trước">Cần kiểm lại</button>
+          <button type="button" data-filter="recheck" aria-pressed="false" title="Mức chênh lệch thay đổi so với ngày liền trước">Cần kiểm lại</button>
           <button type="button" data-filter="different" aria-pressed="false">Chênh lệch</button>
           <button type="button" data-filter="matched" aria-pressed="false">Khớp</button>
           <button type="button" data-filter="waiting" aria-pressed="false" hidden>Chờ file</button>
         </div>
       </div>
-      <p id="recheckInfo" role="status" hidden></p>
+      <div id="recheckInfo" hidden>
+        <span id="recheckSummary" role="status"></span>
+        <label hidden><input id="includePending" type="checkbox"><span id="pendingCaption"></span></label>
+      </div>
       <p id="msg" role="status"></p>
       <button id="retry" class="secondary" hidden>Thử kết nối lại</button>
       <section id="trends" hidden aria-labelledby="trendRange">
