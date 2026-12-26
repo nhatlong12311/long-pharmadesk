@@ -287,7 +287,7 @@ body.tt-stock{background:white;min-height:100vh;line-height:1.45;padding:0}
 .row .pending{background:#e8f0ff;color:#1f59be}
 .stale{display:block;color:#85400b}
 .drug-actions{position:relative;justify-content:center;gap:3px}
-.drug-actions button{display:grid;place-items:center;width:36px;min-height:36px;color:#676b77;border-radius:50%}
+.drug-actions button{display:grid;place-items:center;width:36px;min-height:36px;color:#676b77;border-radius:6px}
 .drug-actions .has-note{background:#efeaff;color:#6744d1}
 .sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:pre}
 @media (hover:hover){
@@ -740,3 +740,11 @@ body.tt-stock{background:white;min-height:100vh;line-height:1.45;padding:0}
  }
  .trend-point[aria-pressed=true] b{background:#fff;padding:2px 5px;border-radius:9px;box-shadow:0 2px 8px #793b191c}
 }
+
+.daily-ledger .help-link{display:grid;place-items:center;flex:none;border-radius:50%;color:var(--deep);background:var(--smoke);width:44px;height:44px}
+.daily-ledger .help-link:hover{background:#e0ebe4}
+#stockFilters{flex-wrap:wrap}
+#stockFilters [data-filter=recheck]::before{background:#aa66cc}
+#recheckInfo{color:#42554f;font-size:.87rem;line-height:1.5;margin:8px 0}
+@media(max-width:600px){#stockFilters button{flex:1 0 28%}}
+.trend-mode #recheckInfo{display:none}

@@ -79,6 +79,11 @@ def check(browser, root):
     expect(page.locator('#items [data-id="plus"] .prior-mobile')).to_have_text("Thừa 4")
     expect(page.locator("#trends")).to_be_hidden()
     assert calls == [days[-1], days[-2]]
+    page.tap('[data-filter="recheck"]')
+    expect(page.locator("#items .row:visible")).to_have_count(1)
+    expect(page.locator('#items [data-id="plus"]')).to_be_visible()
+    expect(page.locator("#recheckInfo")).to_contain_text("1 thuốc thay đổi")
+    page.tap('[data-filter="all"]')
     page.tap("#trendView")
     expect(page.locator("#trends")).to_be_visible()
     expect(page.locator("#trendRetry")).to_be_visible()

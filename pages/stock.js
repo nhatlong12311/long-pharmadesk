@@ -671,6 +671,9 @@ function makeCard(r){
   line.dataset.status=status==='pending'?'pending':delta?'different':'counted';
   line.dataset.outcome=status;
   line.dataset.id=r.id;
+  line.dataset.recheckUnit=key(r.unit);
+  if(!r.report_stale && r.ending>0 && shelf==null)line.dataset.uncheckedStock='1';
+  if(!r.report_stale && Number.isFinite(delta))line.dataset.delta=String(delta);
 
   const heading=part('div','drug-heading');
   const name=part(closedDay?'strong':'button','drug-name',r.name);
@@ -1063,6 +1066,7 @@ async function refreshPriorLabels(date){
     if(label.textContent!==text)label.textContent=text;
   }
   pendingLabels.clear();
+  if(!same && activeFilter==='recheck')applyFilters();
 }
 async function showPrevious(drug,date,line){
   const prior=precedingDate(date);
@@ -2228,18 +2232,31 @@ function filterRows(){
   hasWaiting=searchRows.some(item=>item.outcome==='waiting');
   applyFilters();
 }
+function needsRecheck(card,prior){
+  if(card.dataset.uncheckedStock)return true;
+  const yesterday=prior?.get(card.dataset.id);
+  if(!yesterday || key(yesterday.unit)!==card.dataset.recheckUnit)return null;
+  const before=yesterday.delta;
+  const now=Number(card.dataset.delta);
+  if(!Number.isFinite(before)||!Number.isFinite(now))return null;
+  return before!==now;
+}
 function applyFilters(){
   if(finderFrame)cancelAnimationFrame(finderFrame);
   finderFrame=0;
   if(!trends.hidden){filterTrends();return;}
   const query=key(el('search').value);
   if(!hasWaiting && activeFilter==='waiting')activeFilter='all';
-  let visible=0;
+  const recheck=activeFilter==='recheck';
+  const prior=priorLabels?.date===day.value?priorLabels.rows:undefined;
+  let visible=0,missing=0,unchecked=0;
   for(const {line,search,status,outcome} of searchRows){
-    const matches=activeFilter==='all' || activeFilter===status || activeFilter===outcome;
+    const change=recheck?needsRecheck(line,prior):false;
+    if(change===null && search.includes(query))missing++;
+    const matches=change===true || activeFilter==='all' || activeFilter===status || activeFilter===outcome;
     const hidden=!matches || !search.includes(query);
     if(line.hidden!==hidden)line.hidden=hidden;
-    if(!hidden)visible++;
+    if(!hidden){visible++;if(line.dataset.uncheckedStock)unchecked++;}
   }
   for(const batch of batches){
     const empty=!batch.querySelector('.row:not([hidden])');
@@ -2255,10 +2272,17 @@ function applyFilters(){
   el('columns').hidden=!visible;
   el('listCount').textContent=total?(visible===total?visible:visible+' / '+total):'';
   el('tail').textContent=visible?visible+' / '+total+' thuốc':'';
+  const info=el('recheckInfo');
+  info.hidden=!recheck;
+  if(recheck)info.textContent=unchecked+' thuốc có tồn máy chưa kiểm. '+
+    (prior===undefined?'Đang tải số liệu ngày trước…':
+     prior===null?'Không tải được số liệu ngày trước. Vui lòng thử lại.':
+     (visible-unchecked)+' thuốc thay đổi chênh lệch so với '+dateVN(precedingDate(day.value))+'.'+
+     (missing?' Chưa đủ dữ liệu để so sánh cho '+missing+' thuốc khác.':''));
   el('noMatches').hidden=!total || !!visible;
   if(!el('noMatches').hidden){
     el('noMatches').classList.toggle('complete',!query && activeFilter==='pending');
-    el('noResultsText').textContent=query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
+    el('noResultsText').textContent=recheck?(!prior?'Chưa thể so sánh.':query?'Không có thuốc cần kiểm lại phù hợp với tìm kiếm.':'Không có thuốc cần kiểm lại theo dữ liệu hiện có.'):query?'Không có thuốc phù hợp với tìm kiếm và bộ lọc.':
       activeFilter==='pending'?'Đã kiểm hết thuốc trong ngày.':
       activeFilter==='matched'?'Chưa có thuốc khớp với tồn máy.':'Chưa có dòng chênh lệch để hiển thị.';
   }

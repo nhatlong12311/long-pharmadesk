@@ -55,6 +55,7 @@ gate = gate.replace("<body>", '<body class="tt-gate">').replace(
     '<link rel="stylesheet" href="./tt-theme.css"></head>'
 )
 assets = (
+    "huong-dan.html", "huong-dan.pdf", *(f"guide/hd{i}.png" for i in range(1, 7)),
     "tt-theme.css", "tt-mint.css", "tt-dialog.css", "client.js", "stock.js", "stock-files.js",
     "art/mark.svg", "art/desk-mark.svg", "art/kit.svg", "art/clip.svg", "art/scale.svg",
     "type/latin.woff2", "type/latin-ext.woff2", "type/vietnamese.woff2", "type/LICENSE.txt",
