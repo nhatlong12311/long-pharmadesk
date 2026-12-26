@@ -141,7 +141,7 @@ function renderPrintReport(){
   const [year,month,dayNumber]=displayedDay.split('-');
   el('reportDate').textContent='Ngày '+dayNumber+' tháng '+month+' năm '+year;
   const rows=document.createDocumentFragment();
-  for(const row of reportValues()){
+  for(const row of reportValues({print:true})){
     const tr=document.createElement('tr');
     for(const value of row)tr.insertCell().textContent=value==null?'—':String(value);
     rows.append(tr);
@@ -192,10 +192,15 @@ function reportRows(){
   }
   return [...catalog].sort((a,b)=>ranks.get(a.id)-ranks.get(b.id));
 }
-function reportValues(){
-  return reportRows().map(row=>[
-    row.name,countedStock(row,displayedDay).total,row.ending??null,cardNotes[row.id]??''
-  ]);
+function reportValues({print=false}={}){
+  return reportRows().map(row=>{
+    const {total,delta}=countedStock(row,displayedDay);
+    const values=[row.name,total,row.ending??null];
+    // Match the warehouse receipt, keeping the existing Excel columns intact.
+    if(print)values.push(delta==null?null:(delta>0?'+':'')+String(delta));
+    values.push(cardNotes[row.id]??'');
+    return values;
+  });
 }
 el('excelDay')?.addEventListener('click',async()=>{
   if(!closedDay || day.value!==displayedDay)return;
@@ -1392,7 +1397,7 @@ el('closeDay').onclick=()=>{
   const pending=catalog.filter(r=>countedStock(r,date).shelf==null);
   const uncounted=pending.filter(r=>r.ending>0);
   if(pending.length){
-    el('fields').append(part('p','',pending.length+' thuốc chưa kiểm sẽ hiện dấu “—” ở cột Tồn TT trên phiếu.'));
+    el('fields').append(part('p','',pending.length+' thuốc chưa kiểm sẽ hiện dấu “—” ở cột Tồn TT và Chênh lệch trên phiếu.'));
     menuButton('Xem thuốc chưa kiểm',()=>{modal.close();showList('pending');});
   }
   if(uncounted.length){

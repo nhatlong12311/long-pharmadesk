@@ -34,7 +34,7 @@
 - **Nhập từ kho chính → Nhập từ file** dùng STT và Nhập, không cần Tồn cuối. Nhập lại file kho chính sẽ thay tổng nhận trong ngày của từng thuốc khớp. Nếu nhập tay, chỉ ghi số vừa nhận thêm.
 - **Tồn máy** bằng tổng **Tồn cuối** của các STT đã chọn. Chỉ số nhận qua **Nhập từ kho chính** được tính vào kho. Số nhập trả không tham gia phép tính. Với thuốc kiểm riêng ngoài kệ và trong nhà, số nhận kho chính cộng vào tồn trong nhà một lần.
 - **Tồn thực tế** chỉ nhập một số cho Fentanyl Kalceks 0.1mg/2ml, Fentanyl 2ml Braun, Morphin 10mg/ml A, Morphin 30mg viên, Opiphine 10mg/ml, Pethidine 100mg/2ml, Diazepam 10mg/2ml VN, Diazepam 5mg, Ephedrine 30mg/ml, Ephedrine 3mg/ml 10ml, Etomidate-Lipuro 2mg/ml, Seduxen 5mg, Zodalan 5mg/1ml và FLEXBUMIN. Ghi lại sẽ thay số đã kiểm trong ngày. Nhận kho và sửa file nhập không làm thay đổi số thực đếm. Dữ liệu đã ghi theo hai vị trí trước đây vẫn hiển thị tổng cũ.
-- Với các thuốc khác, **Tồn TT** bằng tồn trong nhà cộng số đếm ngoài kệ. Khi chốt ngày, phiếu in và Excel lấy tên thuốc, Tồn TT, Tồn máy và ghi chú.
+- Với các thuốc khác, **Tồn TT** bằng tồn trong nhà cộng số đếm ngoài kệ. Phiếu in và Excel lấy tên thuốc, Tồn TT, Tồn máy và ghi chú. Phiếu in có thêm cột **Chênh lệch** bằng Tồn TT trừ Tồn máy. Số dương là thừa, số âm là thiếu, 0 là khớp. Nếu chưa kiểm hoặc thiếu số tồn, cột này hiện dấu “—”.
 - Khi sửa điều chỉnh trong nhà, số mới thay cho điều chỉnh trước đó của cùng ngày. Ví dụ tồn gốc 500, nhập −50 được 450, sửa thành −65 được 435.
 
 ## In thử trước khi chốt ngày
@@ -46,10 +46,10 @@
 
 ## Tự in khi chốt ngày
 
-1. Trên máy kho, chọn **Tải trạm in Windows V1.6** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát V1.5. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.
-2. Trong Sổ TT, chọn **Máy in kho → Tạo mã kết nối**. Trên máy kho, nhấp chuột phải vào biểu tượng trạm cạnh đồng hồ, chọn **Kết nối kiểm kê TT** rồi dán mã. Mã dùng một lần trong 10 phút. Người có phiên đăng nhập Sổ TT có thể đổi hoặc ngắt trạm dùng chung, nên chỉ giao mã cho người phụ trách máy kho.
+1. Trên máy kho, chọn **Tải trạm in Windows V1.8** ở trang vào Sổ TT hoặc trong **Máy in kho**. Chờ hết lệnh rồi thoát trạm cũ. Giải nén vào thư mục mới và mở `Mo_tram_in_ngam.cmd` bằng tài khoản Windows đang dùng để in phiếu mượn. Kiểm tra máy in đã chọn và bật lại khởi động cùng Windows.
+2. Khi nâng cấp trên cùng máy và tài khoản Windows, trạm dùng lại kết nối cũ. Nếu chưa ghép trạm, trong Sổ TT chọn **Máy in kho → Tạo mã kết nối**. Trên máy kho, nhấp chuột phải vào biểu tượng trạm cạnh đồng hồ, chọn **Kết nối kiểm kê TT** rồi dán mã. Mã dùng một lần trong 10 phút. Người có phiên đăng nhập Sổ TT có thể đổi hoặc ngắt trạm dùng chung, nên chỉ giao mã cho người phụ trách máy kho.
 3. Sau khi ghép, **Chốt ngày → Chốt và in** khóa số liệu và xếp một phiếu A4 dọc vào hàng đợi. Chốt lại cùng ngày, tải lại trang hay mở sổ ở máy khác không tạo thêm lệnh. Ngày đã chốt trước khi ghép vẫn in tay được.
-4. Khi trạm tắt hoặc mất mạng, lệnh sẽ chờ. Nếu cần in ngay trên máy mình, chọn **In tại đây** và xác nhận hủy lệnh chờ ở kho. Nếu trạm đã nhận lệnh, đợi báo kết quả. Khi trạm báo đã gửi, hãy kiểm tra giấy và hàng đợi Windows trước khi chọn **In lại**.
+4. Khi trạm tắt hoặc mất mạng, lệnh sẽ chờ. Nếu cần in ngay trên máy mình, chọn **In tại đây** và xác nhận hủy lệnh chờ ở kho. Nếu trạm đã nhận lệnh, đợi báo kết quả. Khi trạm báo đã gửi, hãy kiểm tra giấy và hàng đợi Windows trước khi chọn **Gửi in lại cho trạm**. Với ngày đã chốt, trạm V1.8 tính chênh lệch từ số tồn trên phiếu đã lưu. Không cần chốt lại.
 5. **Ngắt kết nối** sẽ hủy các lệnh chưa nhận. Phiếu đang xử lý có thể vẫn ra giấy. Khi đổi trạm, các lệnh đang chờ sẽ chuyển sang trạm mới sau khi nhập mã thành công. Phiếu đã được trạm cũ nhận cần đối chiếu trước khi in lại.
 
 ## Tạo lại bảng gợi ý từ ba file Excel
