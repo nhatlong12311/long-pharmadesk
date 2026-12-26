@@ -42,6 +42,9 @@
       <button id="settings" title="Tên hiển thị và mã STT" disabled><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 13 13 4a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7Zm5-5 7 7"/></svg> Danh mục</button>
     </nav>
     <div class="utilities">
+      <a class="help-link" href="./huong-dan.html" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng" target="_blank" rel="noopener">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.65 2.65 0 1 1 4.2 2.15c-.95.68-1.6 1.06-1.6 2.15m0 2.8h.01"/></svg>
+      </a>
       <button id="printerSettings" aria-haspopup="dialog" aria-controls="warehousePrinter" title="Máy in kho" aria-label="Máy in kho"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z"/></svg><span>Máy in kho</span></button>
       <button id="logout" title="Thoát sổ" aria-label="Thoát sổ"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5"/></svg><span>Thoát sổ</span></button>
     </div>
@@ -56,17 +59,22 @@
     <section class="summary" aria-label="Tổng quan ngày kiểm">
       <div class="hero">
         <h1>Kiểm kê hằng ngày</h1>
-        <h2 class="progress-title">Tiến độ kiểm</h2>
+        <h2 class="progress-title">Ngày kiểm</h2>
         <div class="numbers"><strong id="count">—</strong><span id="of"></span><span>đã kiểm</span></div>
         <label class="date"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg><span id="dateText"></span><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><input id="day" type="date" aria-label="Ngày xem"></label>
         <img src="./art/kit.svg" class="illustr" alt="">
-        <div class="progress"><div class="track"><div id="bar"></div></div><b id="percent">—</b></div>
+        <div class="day-strip" role="group" aria-label="Chọn nhanh ngày kiểm kê">
+          <button type="button" id="prevDate" aria-label="Ngày trước"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <div id="quickDays"></div>
+          <button type="button" id="nextDate" aria-label="Ngày sau"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Tiến độ kiểm"><div class="track"><div id="bar"></div></div><b id="percent">—</b></div>
       </div>
-      <button class="summaryCard todo" data-show="pending" disabled>
-        <span class="title">Chưa kiểm</span>
+      <button class="summaryCard todo" data-show="recheck" disabled>
+        <span class="title">Cần kiểm lại</span>
         <span class="total"><b id="todo">—</b> thuốc</span>
         <img src="./art/clip.svg" class="illustr" alt="">
-        <span class="cardLink" id="continue">Kiểm tiếp</span>
+        <span class="cardLink" id="continue">Xem thuốc</span>
       </button>
       <button class="summaryCard diff" data-show="different" disabled>
         <span class="title">Chênh lệch</span>
@@ -95,18 +103,54 @@
       <form id="catalogForm" hidden><label>Tên thuốc<input name="name" required maxlength="150"></label><label>Đơn vị<input name="unit" required maxlength="32"></label><label>Mã thuốc (nếu có)<input name="code" maxlength="60"></label><button>Ghi</button><button type="button" class="secondary" id="catalogCancel">Hủy</button></form>
         <p id="catalogError" role="alert"></p>
       <div class="stock-finder">
-        <label class="search"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="search" placeholder="Tìm tên, mã thuốc" aria-label="Tìm theo tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>
+        <div class="finder-query">
+          <label class="search"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><input type="search" id="search" placeholder="Tìm tên, mã thuốc" aria-label="Tìm theo tên hoặc mã thuốc" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>
+          <button id="trendView" type="button" title="Xem biểu đồ chênh lệch 7 ngày" aria-controls="trends items" aria-pressed="false">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M6 14l5-5 4 4 6-8"/></svg>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></svg>
+            <span>Biểu đồ</span>
+          </button>
+        </div>
+        <div id="trendFilters" role="group" aria-label="Lọc biến động trong 7 ngày" hidden>
+          <button type="button" data-trend-filter="all" aria-pressed="true">Tất cả</button>
+          <button type="button" data-trend-filter="change" aria-pressed="false">Có biến động</button>
+          <button type="button" data-trend-filter="spike" aria-pressed="false">Lệch 1 ngày</button>
+        </div>
         <div id="stockFilters" role="group" aria-label="Lọc thuốc trong ngày" hidden>
           <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
           <button type="button" data-filter="pending" aria-pressed="false">Chưa kiểm</button>
+          <button type="button" data-filter="recheck" aria-pressed="false" title="Mức chênh lệch thay đổi so với ngày liền trước">Cần kiểm lại</button>
           <button type="button" data-filter="different" aria-pressed="false">Chênh lệch</button>
           <button type="button" data-filter="matched" aria-pressed="false">Khớp</button>
           <button type="button" data-filter="waiting" aria-pressed="false" hidden>Chờ file</button>
         </div>
       </div>
+      <div id="recheckInfo" hidden>
+        <span id="recheckSummary" role="status"></span>
+        <label hidden><input id="includePending" type="checkbox"><span id="pendingCaption"></span></label>
+      </div>
       <p id="msg" role="status"></p>
       <button id="retry" class="secondary" hidden>Thử kết nối lại</button>
-      <div id="noMatches" hidden><p role="status" id="noResultsText"></p><button id="clearFilters" class="secondary" type="button">Xem tất cả thuốc</button></div>
+      <section id="trends" hidden aria-labelledby="trendRange">
+        <div class="trend-head">
+          <h3 id="trendRange"></h3>
+          <div class="trend-key">
+            <span class="negative">− Thiếu</span><span class="even">0 Khớp</span>
+            <span class="positive">+ Thừa</span><span>— Chưa đủ số liệu</span>
+          </div>
+        </div>
+        <p class="trend-help">Vòng cam đánh dấu ngày chênh lệch thay đổi rồi trở về mức cũ ngay hôm sau. Chạm vào từng ngày để xem tồn thực tế và tồn máy.</p>
+        <div class="trend-status"><span id="trendStatus" role="status"></span>
+          <button type="button" id="trendRetry" hidden>Thử lại</button>
+        </div>
+        <div id="trendCards"></div>
+        <p id="trendEmpty" hidden role="status"></p>
+      </section>
+      <div id="noMatches" hidden>
+        <svg class="ico finish-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+        <p role="status" id="noResultsText"></p>
+        <button id="clearFilters" class="secondary" type="button">Xem tất cả thuốc</button>
+      </div>
       <div class="med gridhead" id="columns" hidden>
         <button id="sortName" title="Đổi thứ tự tên thuốc">Tên thuốc <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 20V4L3 8m14-4v16l4-4"/></svg></button>
         <span>Ngoài kệ</span><span>Trong nhà</span><span class="real">Tồn thực tế</span>
@@ -134,17 +178,18 @@
   <h2 id="printerTitle">Máy in kho</h2>
   <p id="printerState" role="status"></p>
   <p>Khi chốt ngày, Sổ TT sẽ tự gửi phiếu đến máy in đang chọn trên trạm in ngầm ở kho.</p>
+  <p>Cài V1.9 một lần để in cột Chênh lệch. Trạm tự kiểm tra bản mới mỗi 6 giờ và chỉ cập nhật khi cả hai sổ đã in xong.</p>
   <!--station-download-->
   <details class="tt-install">
     <summary>Cách nâng cấp trạm in</summary>
     <ol>
-      <li>Chờ in xong, rồi thoát trạm cũ ở khay hệ thống.</li>
+      <li>Chờ Sổ mượn thuốc và Sổ TT in xong, rồi thoát trạm cũ ở khay hệ thống.</li>
       <li>Trên cùng máy và tài khoản Windows, giải nén vào thư mục mới và mở <strong>Mo_tram_in_ngam.cmd</strong>. Trạm giữ kết nối và máy in đã chọn.</li>
       <li>Nếu dùng tính năng khởi động cùng Windows, bật lại ở biểu tượng trạm mới. Chỉ tạo mã ghép khi trạm chưa kết nối.</li>
     </ol>
   </details>
   <div id="printerCodePanel" hidden>
-    <p>Trên máy kho, mở <strong>Trạm in ngầm V1.7 → Kết nối kiểm kê TT</strong> và dán mã này.</p>
+    <p>Trên máy kho, mở <strong>Trạm in ngầm V1.9 → Kết nối kiểm kê TT</strong> và dán mã này.</p>
     <code id="printerCode"></code>
     <small>Mã dùng một lần trong 10 phút. Chỉ giao mã cho người phụ trách máy kho.</small>
     <button class="secondary" id="copyPrinterCode">Sao chép mã</button>
@@ -218,8 +263,8 @@
   <h1>KIỂM KÊ HÀNG NGÀY</h1>
   <p id="reportDate"></p>
   <table>
-    <colgroup><col style="width:44%"><col style="width:15%"><col style="width:15%"><col style="width:26%"></colgroup>
-    <thead><tr><th>Tên thuốc</th><th>Tồn TT</th><th>Tồn máy</th><th>Ghi chú</th></tr></thead>
+    <colgroup><col style="width:36%"><col style="width:14%"><col style="width:14%"><col style="width:16%"><col style="width:20%"></colgroup>
+    <thead><tr><th>Tên thuốc</th><th>Tồn TT</th><th>Tồn máy</th><th>Chênh lệch</th><th>Ghi chú</th></tr></thead>
     <tbody id="reportRows"></tbody>
   </table>
 </article>
