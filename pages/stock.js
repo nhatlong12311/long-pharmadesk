@@ -698,7 +698,7 @@ function makeCard(r){
   const metrics=part('div','stock-metrics'+(r.total_only?' total-only':''));
   const values=[
     ['shelf','Kệ',shelf], ['house','Nhà',r.warehouse],
-    ['real','Thực tế',total], ['machine-stock','Máy',r.ending]
+    ['real','Thực tế',total], ['machine-stock',r.dd_qty!=null?'Máy + DD':'Máy',r.ending]
   ];
   for(const [style,label,value] of values){
     if(r.total_only && (style==='shelf'||style==='house'))continue;
@@ -1146,7 +1146,41 @@ function readAdjustment(input){
   }
   return Number(text);
 }
-function countFields(r,date){
+const dailySurplus=true;
+function countFields(row,date){
+  const note=cardNotes[row.id]??'';
+  if(!dailySurplus || !/(?:^|[^\p{L}\p{N}])(?:dd|đđ|dược\s+dư)(?!\p{L})/iu.test(note)){
+    return ordinaryFields(row,date);
+  }
+  const raw=row.machine_raw===undefined?row.ending:row.machine_raw;
+  const draft={...row,ending:null};
+  const base=ordinaryFields(draft,date);
+  const dd=field('Dược dư · '+row.unit,'number',row.day===date?row.dd_qty??'':'');
+  dd.id='dailySurplus';
+  dd.placeholder='Nhập 0 nếu không có';
+  const hint=part('small','count-helper');
+  hint.setAttribute('role','status');
+  dd.parentElement.after(hint);
+  const fields=el('fields');
+  const preview=fields.querySelector('.count-preview,.count-comparison');
+  if(preview)preview.before(dd.parentElement,hint);
+  function refresh(){
+    const valid=dd.validity.valid;
+    draft.ending=valid && raw!=null && !row.report_stale?Math.round((raw+dd.valueAsNumber)*1000)/1000:null;
+    hint.textContent=raw==null || row.report_stale?'Chờ file kho để đối chiếu.':
+      'Máy '+fmt(raw)+' + Dược dư '+(valid?fmt(dd.valueAsNumber)+' = '+fmt(draft.ending)+' '+row.unit:'…');
+    base.inputs[0].dispatchEvent(new Event('input'));
+    const status=fields.querySelector('.count-comparison');
+    if(status && !valid && raw!=null && !row.report_stale)status.textContent='Chờ nhập Dược dư.';
+  }
+  dd.addEventListener('input',refresh);
+  refresh();
+  return {inputs:[...base.inputs,dd],values:()=>{
+    if(!dd.reportValidity())throw Error('Kiểm tra số Dược dư.');
+    return {...base.values(),dd_qty:dd.valueAsNumber};
+  }};
+}
+function ordinaryFields(r,date){
   if(r.total_only){
     const total=field('Tồn thực tế','number',countedStock(r,date).total??'');
     const comparison=document.createElement('div');
@@ -1276,7 +1310,7 @@ function edit(r){
     const row=await record({drug:r.id,seq:r.seq,...entry});
     const {shelf,total}=countedStock(row,date);
     const quantity=r.total_only?total:shelf;
-    if(quantity!==(entry.numbers.total??entry.numbers.shelf) ||
+    if((entry.dd_qty!=null && row.dd_qty!==entry.dd_qty) || quantity!==(entry.numbers.total??entry.numbers.shelf) ||
        (!r.total_only && row.adjustment!==entry.adjustment)){
       throw Error('Số trong sổ khác với phiếu này. Đóng phiếu và kiểm tra lại trước khi ghi.');
     }
