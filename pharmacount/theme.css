@@ -767,14 +767,22 @@ input::file-selector-button { background: white; box-shadow: 0 2px 3px #0e4d3820
   #count.active { gap: 10px; }
   #countConnection { padding: 7px 12px; font-size: .8125rem; }
   #refreshCount { min-height: 44px; }
-  #countFinder { scroll-margin-top: 12px; }
-  #countFinder .row { gap: 6px; margin-bottom: 10px; }
+  .count-screen .app-frame { padding: 0 6px var(--mobile-nav); }
+  #countFinder {
+    display: flex; flex-direction: column; padding: 10px;
+    scroll-margin-top: env(safe-area-inset-top);
+    height: calc(100vh - var(--mobile-nav) - env(safe-area-inset-top));
+    height: calc(100dvh - var(--mobile-nav) - env(safe-area-inset-top));
+    min-height: min-content;
+  }
+  #countFinder > :not(#results) { flex: none; }
+  #countFinder .row { gap: 6px; margin-bottom: 6px; }
   #countFinder h2 { margin: 0; font-size: 1.05rem; }
   #countFinder #position { padding: 4px 8px; font-size: .75rem; }
   #countFinder #position:empty { display: none; }
   #countFinder select { padding-inline: 8px 24px; background-position: right 8px center; text-overflow: ellipsis; }
   #countFinder #finderStatus:not(:empty) { margin-top: 8px; }
-  #results .item { min-height: 56px; padding: 9px; row-gap: 2px; }
+  #results .item { min-height: 56px; padding: 7px; row-gap: 2px; }
   #results .item[aria-current="true"] { box-shadow: inset 3px 0 #426b3c; }
   #countFinder :is(input,select) { min-height: 48px; font-size: 1rem; }
   #editor #drugTitle { margin-top: 2px; font-size: 1.125rem; line-height: 1.35; }
@@ -820,39 +828,33 @@ button.danger { background: #9d384c; color: white; }
 #export .card > button { margin: 3px 4px 3px 0; }
 #reviewList .item:hover { background: #f4faf7; }
 #countFinder #results.touch-scrolling { overscroll-behavior-y: contain; }
-#countFinder #results { margin-top: 10px; max-height: 510px; overflow: auto; }
-/* The phone list uses single-line names and batch labels. Reserve exactly
-   their grid tracks even before offscreen buttons are laid out. Comparisons
-   with a previous report can span extra lines and keep their natural layout. */
+#countFinder #results { margin-top: 10px; max-height: max(510px,calc(100dvh - 280px)); overflow: auto; }
+/* The finder fills the phone above the dock. Reserve the same grid tracks for
+   offscreen rows so live updates don't move the list under the user's finger. */
 @media (max-width: 799px) {
-  .guest-mode #results > .item:not(:has(.previous-line, .saved-rounds)) {
+  #countFinder #results { flex: 1 1 0; min-height: 96px; max-height: none; margin-top: 6px; }
+  #countFinder #results:empty { flex: none; min-height: 0; }
+  /* Give the drug name the full first line. Pair status with the difference. */
+  #results .item:has(.stock-line) .picker-title { grid-column: 1 / -1; }
+  #results .item:has(.stock-line) .picker-state { grid-row: 2; justify-self: end; }
+  #results .item:has(.picker-meta):has(.stock-line) .picker-state { grid-row: 3; }
+  #countFinder #results .stock-line { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+  #results .picker-entry .item:has(.picker-meta):has(.stock-line) .picker-state { margin-right: -41px; }
+  .guest-mode #results > .item {
     --meta-row: 0px;
     --stock-row: 0px;
     --row-content: calc(1.5rem + var(--meta-row) + var(--stock-row));
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--row-content);
-    min-height: max(56px, calc(var(--row-content) + 19px));
+    min-height: max(56px, calc(var(--row-content) + 15px));
   }
   .guest-mode #results > .item:has(.picker-meta) { --meta-row: calc(1.375rem + 2px); }
   .guest-mode #results > .item:has(.stock-line) { --stock-row: calc(1.625rem + 4px); }
   .guest-mode #results .picker-title { line-height: 1.5rem; }
   .guest-mode #results .picker-meta { line-height: 1.375rem; }
   .guest-mode #results .stock-line { line-height: 1.25rem; }
-  /* Six-digit stock and a provisional difference can wrap on a phone.
-     Keep the same height before and after the browser paints the row. */
-  @container (max-width: 28rem) {
-    .guest-mode #results > .item:has(.stock-delta) { --stock-row: calc(2.875rem + 8px); }
-    .guest-mode #results > .item:not(:has(.previous-line)) .stock-line:has(.stock-delta) {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  }
-}
-@media (max-width: 799px) {
-  #countFinder #results { max-height: clamp(240px,calc(100dvh - var(--mobile-nav) - 340px),540px); }
 }
 @media (max-width: 359px) {
-  #countFinder { padding-inline: 10px; }
   #countFinder .count-filters { gap: 6px; }
   #countFinder select { padding-inline: 6px 20px; background-position: right 5px center; letter-spacing: -.025em; }
 }
@@ -1249,18 +1251,21 @@ html:has(#countDetails[open]) { overflow: hidden; }
 
 /* Counts in these rows are saved values. The live delta below previews the draft. */
 .saved-rounds {
- grid-column:1/-1; display:grid; gap:3px; min-width:0; margin-top:4px;
+ display:grid; grid-template-columns:minmax(0,1fr) fit-content(36%); gap:3px 8px; min-width:0; margin-top:4px;
  font-variant-numeric:tabular-nums; font-size:.83rem; line-height:1.45; text-align:left;
 }
 .round-quantity {
- display:grid; grid-template-columns:minmax(5.7rem,auto) minmax(0,1fr);
- align-items:baseline; gap:4px 10px; overflow-wrap:anywhere;
+ grid-column:1; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; overflow-wrap:anywhere;
 }
-#results .saved-rounds { color:#21574c; border-top:1px solid #dceae5; padding-top:5px; }
-#results .round-people { color:#486358; }
+.round-quantity > :first-child { min-width:4.2rem; }
 .saved-rounds :is(b,strong) { display:inline; margin:0; font-size:inherit; font-weight:700; }
 #teamTotal .saved-rounds { color:#e5f7ef; font-size:.9rem; }
-#teamTotal .round-people { color:#d3eae2; }
+#teamTotal .round-people { flex:1 1 4.5rem; min-width:0; color:#d3eae2; }
+.round-people > span { display:inline-block; max-width:100%; }
 #teamTotal .saved-rounds :is(b,strong) { color:white; }
-.round-sum { padding-top:4px; font-weight:500; }
-.round-note { font-size:.8rem; }
+.round-sum {
+ grid-column:2; grid-row:1 / 3; align-self:center; min-width:0; text-align:right;
+ border-left:1px solid #ffffff45; padding-left:8px; font-size:.82rem; font-weight:500;
+}
+#teamTotal .round-sum strong { display:block; font-size:1.05rem; }
+.round-note { grid-column:1/-1; font-size:.8rem; }

@@ -262,6 +262,20 @@ async function waitTotal(p,amount){
   }else await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
 }
 
+async function checkCompactResults(p,delta){
+  const results=p.locator('#results');
+  assert.equal(await results.locator('.saved-rounds,.previous-line,.round-people').count(),0);
+  assert.doesNotMatch(await results.innerText(),/Tồn máy|Tồn cuối|Tổng đã lưu|Hôm trước|Hôm nay/);
+  const lines=results.locator('.stock-line');
+  const differences=results.locator('.stock-delta');
+  assert.equal(await lines.count(),delta?1:0);
+  assert.equal(await differences.count(),delta?1:0);
+  if(delta){
+    assert.match(await differences.innerText(),delta);
+    assert.equal((await lines.innerText()).trim(),(await differences.innerText()).trim());
+  }
+}
+
 async function emailLogin(p,identity=member){
   assert.match(await p.innerText('#accountButton'),/Đăng nhập/);
   const box=await p.locator('#accountButton').boundingBox(), viewport=p.viewportSize();
@@ -787,6 +801,43 @@ test('saving returns to the scrolled group even when the pending filter removes 
   await p.close();
 });
 
+test('phone search and upward swipes bring the finder to the top with the list above the dock',async t=>{
+  const p=await phone(390);
+  t.after(()=>p.close());
+  const items=Array.from({length:40},(_,i)=>({...item,id:'m'+i,code:'C'+i,stock:115+i}));
+  await p.tap('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'long.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items,counts:{}}))});
+  await p.tap('[data-tab=count]');
+  await p.tap('#countStock');
+  await p.locator('#countStock:checked:enabled').waitFor();
+  const finder=p.locator('#countFinder'),list=p.locator('#results');
+  await p.evaluate(()=>window.scrollTo(0,0));
+  assert.ok((await finder.boundingBox()).y>50);
+  await list.evaluate(el=>{
+    const touch=(type,clientY)=>el.dispatchEvent(new TouchEvent(type,{touches:[
+      new Touch({identifier:1,target:el,clientX:100,clientY})]}));
+    touch('touchstart',510);
+    touch('touchmove',470);
+    el.dispatchEvent(new TouchEvent('touchend'));
+  });
+  assert.ok(Math.abs((await finder.boundingBox()).y)<=1);
+  for(const [width,height] of [[320,568],[390,844],[430,932]]){
+    await p.setViewportSize({width,height});
+    await p.locator('#quickSearch').blur();
+    await p.evaluate(()=>window.scrollTo(0,0));
+    await p.tap('#quickSearch');
+    assert.ok(Math.abs((await finder.boundingBox()).y)<=1);
+    const box=await list.boundingBox(),dock=await p.locator('#workspaceDock').boundingBox();
+    assert.ok(box.height>=height-300 && box.y+box.height<=dock.y && dock.y-box.y-box.height<32);
+    assert.ok(await list.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollWidth<=el.clientWidth));
+    const first=list.locator('.item').first();
+    const badge=await first.locator('.picker-state').boundingBox();
+    const delta=await first.locator('.stock-delta').boundingBox();
+    assert.ok(delta.x+delta.width<=badge.x && badge.y<delta.y+delta.height);
+  }
+});
+
 test('mobile drug rows fit two lines, recover legacy details and show full text in the editor',async()=>{
   const p=await phone(320);
   const name='Thuốc mẫu tên rất dài để kiểm tra trên màn hình nhỏ';
@@ -865,16 +916,19 @@ test('previous-day search and count editor show both days without changing today
   await p.reload();
   await p.tap('[data-tab=count]');
   await p.fill('#quickSearch','nuoc cat');
-  assert.match(await p.innerText('#results .previous-line'),/Hôm trước.*Khớp 0.*Hôm nay.*Tạm tính.*Thiếu -20/s);
-  assert.match(await p.innerText('#results .previous-line'),/Ghép theo tên/);
+  await checkCompactResults(p,/Thiếu -20/);
+  await p.tap('#results .item');
+  assert.match(await p.innerText('#editor .previous-line'),/Hôm trước.*Khớp 0.*Hôm nay.*Tạm tính.*Thiếu -20/s);
+  assert.match(await p.innerText('#editor .previous-line'),/Ghép theo tên/);
+  await p.tap('#closeCount');
   await p.fill('#quickSearch','thuoc mau');
   const row=p.locator('#results .item');
   assert.equal(await row.count(),1);
-  assert.match(await row.locator('.previous-line').innerText(),savedComparison);
-  assert.match(await row.locator('.previous-line').innerText(),/Thay đổi \+5/);
+  await checkCompactResults(p,/Thừa \+2/);
   assert.equal((await row.innerText()).match(/Thừa \+2/g)?.length,1);
   await row.tap();
   assert.match(await p.innerText('#editor .previous-line'),savedComparison);
+  assert.match(await p.innerText('#editor .previous-line'),/Thay đổi \+5/);
   assert.equal((await p.innerText('#editor')).match(/Thừa \+2/g)?.length,1);
   assert.equal(await p.inputValue('#qty-0'),'10');
   await p.fill('#qty-0','7');
@@ -902,7 +956,7 @@ test('with live stock off the list and editor show saved discrepancies only, eve
     buffer:Buffer.from(JSON.stringify(today))});
   await p.tap('[data-tab=count]');
   assert.ok(!await p.isChecked('#countStock'));
-  assert.match(await p.innerText('#results .previous-line'),savedComparison);
+  await checkCompactResults(p,/Thừa \+2/);
   assert.doesNotMatch(await p.innerText('#results'),/\b83\b/);
   await p.tap('#results .item');
   assert.match(await p.innerText('#editor .previous-line'),savedComparison);
@@ -941,16 +995,23 @@ test('one owner upload updates member and guest phones in that run without repla
 
   await importPrevious(a);
   await b.tap('#refreshCount');
-  const memberLine=b.locator('#count.active #results .previous-line');
+  const memberLine=b.locator('#editor .previous-line');
+  async function checkMemberReference(){
+    await b.locator('#count.active #results .item').waitFor();
+    await checkCompactResults(b,null);
+    await b.tap('#results .item');
+    await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+    await b.tap('#closeCount');
+  }
   const guestLine=guest.locator('#editor .previous-line');
-  await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+  await checkMemberReference();
   await guestLine.filter({hasText:'Thừa +11'}).waitFor(); // Guest polling, editor still open.
   assert.equal(await guest.inputValue('#qty-0'),'7');
   for(const p of [a,b]){
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).previousReport),undefined);
   }
   await b.reload();
-  await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+  await checkMemberReference();
   await b.fill('#quickSearch','mau tham chieu');
   assert.match(await b.innerText('#results'),/Thuốc Kho B/);
   await b.tap('[data-tab=review]');
@@ -962,16 +1023,19 @@ test('one owner upload updates member and guest phones in that run without repla
 
   await b.tap('#accountButton');
   await chooseRun(b,'Kho A');
+  await b.tap('#results .item');
   assert.equal(await memberLine.count(),0);
+  await b.tap('#closeCount');
   await b.tap('[data-tab=review]');
   assert.ok(await b.isHidden('#previousLookup'));
   await b.tap('#accountButton');
   await chooseRun(b,'Kho B');
-  await memberLine.filter({hasText:'Thừa +11'}).waitFor();
+  await checkMemberReference();
 
   await a.tap('#previousClear');
   await a.locator('#previousLookup').waitFor({state:'hidden'});
   await b.tap('#refreshCount');
+  await b.tap('#results .item');
   await memberLine.waitFor({state:'hidden'});
   await guestLine.waitFor({state:'hidden'});
   assert.equal(await guest.inputValue('#qty-0'),'7');
@@ -1002,7 +1066,7 @@ test('a local reference is included when creating a shared run from the guest-li
   assert.match(await guest.innerText('#editor .previous-line'),/Thừa \+11/);
   await save(guest,81);
   const comparison=/Hôm trước.*Thừa \+11.*Hôm nay.*Thiếu -2/s;
-  assert.match(await guest.innerText('#results .previous-line'),comparison);
+  await checkCompactResults(guest,/Thiếu -2/);
   assert.doesNotMatch(await guest.innerText('#results'),/\b83\b/);
   await guest.tap('#results .item');
   await guest.fill('#qty-0','84');
@@ -2297,7 +2361,8 @@ test('count details show the latest amount per person in both rounds without dis
   assert.match(await g.innerText(details),/Giang.*300.*Bích.*10/s);
   assert.doesNotMatch(await g.innerText(details),/@example|125/);
   assert.match(await g.innerText('#teamTotal'),/Chẵn.*500.*Long.*200.*Giang.*300.*Lẻ.*15.*Bích.*10.*515/s);
-  assert.match(await g.innerText('#results .saved-rounds'),/Chẵn.*500.*Lẻ.*15/s);
+  await checkCompactResults(g,/Khớp/);
+  assert.doesNotMatch(await g.innerText('#results'),/\b515\b|Giang|Bích/);
 
   // A correction to zero is still a saved contribution, including for an open detail sheet.
   await submit(bich,outside,0,prior);
@@ -2385,7 +2450,8 @@ test('an imported catalogue immediately shows a shortage of 50, without saving a
   const row=p.locator('#results .item').filter({hasText:'Thuốc thử 50'});
   await row.waitFor();
   assert.ok(await p.isChecked('#countStock'));
-  assert.match(await row.innerText(),/Chưa kiểm.*Tồn máy.*50.*Thiếu -50/s);
+  assert.match(await row.innerText(),/Chưa kiểm/);
+  await checkCompactResults(p,/Thiếu -50/);
   await p.selectOption('#statusFilter','diff');
   await row.tap();
   assert.match(await p.innerText('#comparison'),/Thiếu -50/);
@@ -2394,8 +2460,8 @@ test('an imported catalogue immediately shows a shortage of 50, without saving a
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts),{});
 });
 
-test('one guest sees all four saved shares and the combined shortage on both sides',async t=>{
-  const medicine={...item,stock:650,code:'LIVE',name:'Thuốc mẫu 650'};
+test('one guest sees the delta in the list and all four saved shares in either editor',async t=>{
+  const medicine={...item,stock:650,code:'LIVE',name:'Thuốc mẫu kiểm chung'};
   const shelf={...medicine,id:'pc-le:0',roundBase:medicine.id,roundWorker:'Huy',roundShelf:'Kệ 1',roundSize:1};
   const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',
     ['Tồn theo người',[{...medicine,roundInside:true},shelf]]);
@@ -2416,11 +2482,18 @@ test('one guest sees all four saved shares and the combined shortage on both sid
   const parts=/Chẵn.*600.*Long.*400.*Trinh.*200.*Lẻ.*38.*Huy.*13.*Bích.*25/s;
   for(const round of ['Outside','Inside']){
     if(round==='Inside')await p.tap('#roundInside');
-    assert.match(await p.innerText('#results'),parts);
-    assert.match(await p.innerText('#results'),/Thiếu -12/);
+    await checkCompactResults(p,/Thiếu -12/);
+    assert.doesNotMatch(await p.innerText('#results'),/\b(650|638|600|38)\b|Long|Trinh|Bích/);
     await p.tap('#results .item');
     assert.match(await p.innerText('#teamTotal'),parts);
     assert.match(await p.innerText('#teamTotal'),/638/);
+    const summary=p.locator('#teamTotal .saved-rounds');
+    assert.match(await summary.locator('.round-sum').innerText(),/638/);
+    assert.ok(await summary.evaluate(el=>{
+      const total=el.querySelector('.round-sum').getBoundingClientRect();
+      const positions=Array.from(el.querySelectorAll('.round-quantity'),r=>r.getBoundingClientRect());
+      return positions.length===2&&total.width>0&&positions.every(pos=>pos.right<=total.left+1);
+    }),'The saved total stays to the right of both position details');
     assert.ok(await p.locator('#editor').evaluate(element=>element.scrollWidth<=element.clientWidth));
     if(round==='Outside'){
       await p.fill('#qty-0','25');

@@ -147,6 +147,49 @@ test('the picker separates name and unit from strength, maker, lot and expiry', 
   }
 });
 
+test('the picker shows only the current difference while retaining the details shortcut and editor comparison', () => {
+  const drug = {...item('A', 'Kho'), name: 'Mẫu', stock: 99};
+  const inside = {...drug, roundInside: true};
+  const outside = {...drug, id: 'pc-le:0', roundBase: 'A', roundShelf: 'Kệ 1'};
+  const counts = {A: {actual: 310}, 'pc-le:0': {actual: 11}};
+  const ctx = view([inside, outside], counts);
+  Object.assign(ctx, {
+    inventoryRoundSession: require('../round-session.js'),
+    inventoryRounds: {location: row => row.roundShelf},
+    inventoryPrevious: require('../previous.js')
+  });
+  vm.runInContext(section('let stockByItem=', 'function renderLiveComparison('), ctx);
+  ctx.state.previousReport = {name: 'Hôm trước.xlsx', sheet: 'Kho', rows: [
+    {code: 'A', name: 'Mẫu', strength: '', unit: 'Viên', lot: '', delta: -53}
+  ]};
+  const render = () => {
+    ctx.renderResults();
+    const html = ctx.$('results').innerHTML;
+    assert.match(html, /aria-controls="countDetails"/);
+    assert.doesNotMatch(html, /saved-rounds|round-people|previous-line|Chẵn|Lẻ|Tồn cuối|Tồn máy|Hôm trước|Hôm nay|Thay đổi/);
+    return html;
+  };
+  ctx.state.countStock = [{ids: ['A'], amount: 321}];
+  const matched = render();
+  assert.match(matched, /stock-line.*stock-delta match.*Khớp \(0\)/);
+  assert.doesNotMatch(matched, /\b(?:310|11|321|53)\b/);
+  assert.match(ctx.savedDayLine(0), /Hôm trước.*Thiếu -53.*Hôm nay.*Khớp 0/);
+  ctx.state.countStock[0].amount = 323;
+  assert.match(render(), /stock-delta under.*Thiếu -2/);
+  delete counts['pc-le:0'];
+  assert.match(render(), /Tạm tính.*Thiếu -13/);
+  counts['pc-le:0'] = {actual: 0};
+  const zero = render();
+  assert.match(zero, /Thiếu -13/);
+  assert.doesNotMatch(zero, /Tạm tính/);
+  ctx.state.countStock[0].amount = 307;
+  assert.match(render(), /Thừa \+3/);
+  ctx.state.countStock = [];
+  assert.doesNotMatch(render(), /stock-line|stock-delta/);
+  ctx.state.countStock = null;
+  assert.doesNotMatch(render(), /previous-line|Hôm trước/);
+});
+
 test('name search combines with group filters, and the done filter includes saved zero', () => {
   const first = {...item('a', 'Kho viên', 'A-01'), name: 'Mẫu', code: '001', lot: '01'};
   const second = {...first, id: 'b', sourceSheet: 'Nhóm khác', shelf: 'A-02'};
