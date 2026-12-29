@@ -6,7 +6,7 @@ namespace SoMuonThuocNative {
         internal const int Restart = 42;
         internal const string BootVariable = "TT_STATION_LAUNCHER";
         internal const string Feed = "https://nhatlong12311.github.io/long-pharmadesk/kiem-ke-tt/print-station/";
-        internal const string Current = "1.9.0";
+        internal const string Current = "1.10.0";
         const string Modulus = "jZofZD3H915R4TOzHd5+2Zlcjbvqy+2zik9XQaEhFqKAVRvZS2QTpWsXkKIQ0eNgazm3vky4bKgs7ymrpop7NRnwROdjZruMcK1kUrq7ecyRLRuni4v6BLP5TEyCyn0/bHO43Py7xC38DqfKzBRBtoYJDnWbgBwzr1yR5z61QOOB67ON9d4M/PR2mfJ9rs9BbCopEoPhQJenlLB5lG3YrnIoxILjtZmDCeTJdD6mnP6TZzTaMvLsU0JHWDqFFBYp9oFB2gtMwpbnTbWcH4m3uMNiPktJCNbsIzUzHWUuKbbZA06vy3tmyKKiq16OSb3CWEZ77d4lsKa9dEH7rt5OUsbZDO24gt0Y4FJqUg6DCfk5cqRAYbapwKgSg9oxdjEyoEzgar78GS98jig0+jwivRbNUIO1vs8lvXgqahx5j0IrRLh0WNvNLnF3ViiEUjTITQ8ssr7mKtAnOPJirqAB+VX03regQpqcOpvFbyuXvGE9zVHQX6Z1GC3VVT4/0gKz";
         const int MaxPackage = 4*1024*1024;
         readonly string directory, launcher;

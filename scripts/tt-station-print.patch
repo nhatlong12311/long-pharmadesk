@@ -2,8 +2,8 @@
 +++ b/TramInNgam.cs
 @@ -18,4 +18,5 @@
  using Microsoft.Win32;
- 
-+[assembly:System.Reflection.AssemblyVersion("1.9.0.0")]
+
++[assembly:System.Reflection.AssemblyVersion("1.10.0.0")]
  namespace SoMuonThuocNative {
      public static class Entry {
 @@ -28,10 +29,10 @@
@@ -16,8 +16,8 @@
              } catch (Exception e) {
 -                LaunchLog("V1.6: " + e.GetType().Name + ": " + e.Message);
 -                if (interactive || !worker) MessageBox.Show("Không mở được trạm in. Xem station-launch.log trong %LOCALAPPDATA%\\SoMuonThuoc-NativePrint.\n" + e.GetType().Name + ": " + e.Message, "Trạm in V1.6", MessageBoxButtons.OK, MessageBoxIcon.Error);
-+                LaunchLog("V1.9: " + e.GetType().Name + ": " + e.Message);
-+                if (interactive || !worker) MessageBox.Show("Không mở được trạm in. Xem station-launch.log trong %LOCALAPPDATA%\\SoMuonThuoc-NativePrint.\n" + e.GetType().Name + ": " + e.Message, "Trạm in V1.9", MessageBoxButtons.OK, MessageBoxIcon.Error);
++                LaunchLog("V1.10: " + e.GetType().Name + ": " + e.Message);
++                if (interactive || !worker) MessageBox.Show("Không mở được trạm in. Xem station-launch.log trong %LOCALAPPDATA%\\SoMuonThuoc-NativePrint.\n" + e.GetType().Name + ": " + e.Message, "Trạm in V1.10", MessageBoxButtons.OK, MessageBoxIcon.Error);
                  return 1;
              }
 @@ -53,13 +54,44 @@
@@ -74,32 +74,34 @@
                          if (failures < 5) Thread.Sleep(15000);
                      }
 -                    MessageBox.Show("Trạm in lỗi nhiều lần và đã dừng. Xem station-launch.log; liên hệ CNTT nếu Windows chặn ứng dụng.", "Trạm in V1.6", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-+                    MessageBox.Show("Trạm in lỗi nhiều lần và đã dừng. Xem station-launch.log; liên hệ CNTT nếu Windows chặn ứng dụng.", "Trạm in V1.9", MessageBoxButtons.OK, MessageBoxIcon.Warning);
++                    MessageBox.Show("Trạm in lỗi nhiều lần và đã dừng. Xem station-launch.log; liên hệ CNTT nếu Windows chặn ứng dụng.", "Trạm in V1.10", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                      return 1;
                  } finally { mutex.ReleaseMutex(); }
 @@ -141,8 +173,8 @@
              profile.Validate();
              const string guide =
 -                "TRẠM IN NGẦM V1.6 - BỘ CÀI RIÊNG, KHÔNG CHIA SẺ\r\n" +
-+                "TRẠM IN NGẦM V1.9 - BỘ CÀI RIÊNG, KHÔNG CHIA SẺ\r\n" +
++                "TRẠM IN NGẦM V1.10 - BỘ CÀI RIÊNG, KHÔNG CHIA SẺ\r\n" +
                  "Gói chứa khóa kết nối trạm. Chỉ dùng trên máy kho được phép.\r\n" +
                  "1. Kiểm tra các phiếu đang chờ và thoát trạm cũ.\r\n" +
 -                "2. Giải nén toàn bộ vào thư mục riêng. Mở TramInNgam_V1_6.exe.\r\n" +
-+                "2. Giải nén toàn bộ vào thư mục riêng. Mở TramInNgam_V1_9.exe.\r\n" +
++                "2. Giải nén toàn bộ vào thư mục riêng. Mở TramInNgam_V1_10.exe.\r\n" +
                  "3. Chọn máy in, in thử A4 ngang, kiểm tra hai liên rồi tích xác nhận.\r\n" +
                  "4. Bấm Kiểm tra kết nối và lưu. Bật khởi động cùng Windows nếu cần.\r\n" +
 @@ -156,5 +188,5 @@
                      using (var zip = new ZipArchive(output, ZipArchiveMode.Create)) {
                          using (var binary = File.OpenRead(executable))
 -                        using (var target = zip.CreateEntry("TramInNgam_V1_6.exe").Open()) binary.CopyTo(target);
-+                        using (var target = zip.CreateEntry("TramInNgam_V1_9.exe").Open()) binary.CopyTo(target);
++                        using (var target = zip.CreateEntry("TramInNgam_V1_10.exe").Open()) binary.CopyTo(target);
                          using (var writer = new StreamWriter(zip.CreateEntry("HUONG_DAN.txt").Open(), Encoding.UTF8))
                              writer.Write(guide);
-@@ -380,9 +412,9 @@
+@@ -379,10 +411,10 @@
+     // Only structured data from a closed inventory day is accepted. No HTML,
      // script, printer name or URL is taken from the remote document.
-     internal static class InventoryReceipt {
+-    internal static class InventoryReceipt {
 -        static readonly string[] Labels = { "Tên thuốc", "Tồn TT", "Tồn máy", "Ghi chú" };
 -        static readonly float[] Fractions = { .44f, .15f, .15f, .26f };
++    internal static partial class InventoryReceipt {
 +        static readonly string[] Labels = { "Tên thuốc", "Tồn TT", "Tồn máy", "Chênh lệch", "Ghi chú" };
 +        static readonly float[] Fractions = { .36f, .14f, .14f, .16f, .20f };
          // GraphicsUnit.Display on a printer is 1/100 inch. Use the same units
@@ -107,10 +109,10 @@
 -        const float Pad = 4f;
 +        const float Pad = 2.5f;
          const int MaxPages = 200;
- 
+
 @@ -397,8 +429,8 @@
          }
- 
+
 -        internal static string Quantity(Dictionary<string,object> row, string key) {
 +        static decimal? ReadQuantity(Dictionary<string,object> row, string key) {
              object value;
@@ -143,14 +145,28 @@
 +            return new[] { name, FormatQuantity(actual), FormatQuantity(ending),
 +                (delta > 0 ? "+" : "") + FormatQuantity(delta), Field(row,"note",4000) };
          }
- 
+
 @@ -442,4 +492,5 @@
          sealed class Band {
              internal string[][] Cells;
 +            internal bool[] Compact;
              internal int Start, Count;
          }
-@@ -465,8 +516,5 @@
+@@ -449,5 +500,6 @@
+             readonly List<List<Band>> pages = new List<List<Band>>();
+             readonly string date;
+-            internal readonly string Day;
++            internal readonly string Day, Title;
++            internal string DocumentName { get { return Title + " " + Day; } }
+             int page, paperWidth, paperHeight;
+             internal int PageCount { get { return pages.Count; } }
+@@ -460,4 +512,5 @@
+                     throw new InvalidDataException("Ngày kiểm kê không hợp lệ.");
+                 Day = day.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
++                Title = InventoryRouting.Title(job);
+                 date = day.ToString("'Ngày' dd 'tháng' MM 'năm' yyyy",CultureInfo.InvariantCulture);
+                 if (!job.TryGetValue("rows",out raw) || !(raw is IList) ||
+@@ -465,8 +518,5 @@
                      throw new InvalidDataException("Danh sách kiểm kê không hợp lệ.");
                  foreach (object item in (IList)raw) {
 -                    var row = Util.Obj(item);
@@ -160,14 +176,14 @@
 +                    rows.Add(ReportRow(Util.Obj(item)));
                  }
              }
-@@ -481,5 +529,5 @@
+@@ -481,5 +531,5 @@
              // Lay out the entire job before marking any pages. Normal rows
              // stay intact. Only rows taller than a whole page are split.
 -            void Layout(Graphics g, Font[] fonts, StringFormat format, float space, float line) {
 +            void Layout(Graphics g, Font body, Font compact, StringFormat format, float space, float line) {
                  int full = (int)Math.Floor((space-2*Pad)/line);
                  if (full < 1) throw new InvalidOperationException("Vùng in quá nhỏ.");
-@@ -487,9 +535,13 @@
+@@ -487,9 +537,13 @@
                  var bands = NextPage();
                  foreach (string[] row in rows) {
 -                    var cells = new string[4][];
@@ -185,14 +201,14 @@
 +                        if ((i >= 1 && i <= 3) && cells[i].Length != 1)
                              throw new InvalidDataException("Số lượng vượt khổ in.");
                          count = Math.Max(count,cells[i].Length);
-@@ -501,5 +553,5 @@
+@@ -501,5 +555,5 @@
                      for (int start = 0; start < count;) {
                          int n = Math.Min(full,count-start);
 -                        bands.Add(new Band { Cells = cells, Start = start, Count = n });
 +                        bands.Add(new Band { Cells = cells, Compact = narrow, Start = start, Count = n });
                          left -= n*line+2*Pad;
                          start += n;
-@@ -519,21 +571,20 @@
+@@ -519,28 +573,27 @@
                  g.PageUnit = GraphicsUnit.Display;
                  using (var title = new Font("Times New Roman",14,FontStyle.Bold))
 -                using (var subtitle = new Font("Times New Roman",12))
@@ -221,21 +237,23 @@
 +                        Layout(g,body,compact,format,height-y-head-1,line);
                      }
                      if (width != paperWidth || height != paperHeight || page >= pages.Count)
-@@ -542,5 +593,5 @@
+                         throw new InvalidOperationException("Khổ in đã thay đổi.");
+-                    Text(g,"KIỂM KÊ HÀNG NGÀY",title,format,0,0,width,h1,true);
++                    Text(g,Title,title,format,0,0,width,h1,true);
                      Text(g,date,subtitle,format,0,h1+Pad,width,h2,true);
                      float x = 0;
 -                    for (int i = 0; i < 4; i++) {
 +                    for (int i = 0; i < Labels.Length; i++) {
                          float w = width*Fractions[i];
                          g.DrawRectangle(pen,x,y,w,head);
-@@ -552,5 +603,5 @@
+@@ -552,5 +605,5 @@
                          x = 0;
                          float h = band.Count*line+2*Pad;
 -                        for (int i = 0; i < 4; i++) {
 +                        for (int i = 0; i < Labels.Length; i++) {
                              float w = width*Fractions[i];
                              g.DrawRectangle(pen,x,y,w,h);
-@@ -558,5 +609,6 @@
+@@ -558,5 +611,6 @@
                              float top = y+Pad+(band.Count-n)*line/2;
                              for (int j = 0; j < n; j++)
 -                                Text(g,band.Cells[i][band.Start+j],fonts[i],format,x+Pad,top+j*line,w-2*Pad,line,i==1 || i==2);
@@ -243,24 +261,108 @@
 +                                    x+Pad,top+j*line,w-2*Pad,line,i>=1 && i<=3);
                              x += w;
                          }
-@@ -709,5 +761,5 @@
+@@ -591,12 +645,16 @@
+                     Math.Max(36,(int)Math.Ceiling(area.Top)+1),Math.Max(36,(int)Math.Ceiling(a4.Height-area.Bottom)+1));
+                 doc.OriginAtMargins = true;
+-                doc.DocumentName = "Kiem ke TT " + report.Day;
++                doc.DocumentName = report.DocumentName;
+                 doc.PrintController = new StandardPrintController();
++                bool lastPage = false, cancelled = false;
++                doc.EndPrint += (sender,e) => { cancelled = e.Cancel; };
+                 doc.PrintPage += (sender,e) => {
+                     if (Math.Abs(e.PageBounds.Width-827) >= 10 || Math.Abs(e.PageBounds.Height-1169) >= 10)
+                         throw new InvalidOperationException("Máy in chưa nhận đúng khổ A4 dọc.");
+                     e.HasMorePages = report.DrawPage(e.Graphics,e.MarginBounds.Width,e.MarginBounds.Height);
++                    lastPage = !e.HasMorePages;
+                 };
+                 doc.Print();
++                if (!lastPage || cancelled) throw new InvalidOperationException("Windows chưa nhận đủ trang.");
+             }
+         }
+@@ -620,9 +678,23 @@
+         internal bool Paired {get {return state != null && !Blocked;}}
+         internal bool PendingReview {get {return Blocked || (state != null && state.Pending != null);}}
++        // ACK/FAIL uses only the saved claim, even when the printer has since gone offline.
++        internal bool NeedsPrinter {get {return state.Pending == null || state.Pending.Phase == "claiming";}}
+
+         internal static Dictionary<string,object> Call(string action,string token,object payload) {
+             var req = (HttpWebRequest)WebRequest.Create(Url);
+             req.Headers["apikey"] = PublicKey;
+-            return Util.Post(req, action, new { action=action, session_token=token, payload=payload });
++            var reply = Util.Post(req, action, new { action=action, session_token=token, payload=payload });
++            object job;
++            if (action == "inventoryClaim" && reply.TryGetValue("job",out job) && job != null)
++                InventoryRouting.Resolve(Util.Obj(job),reply,token,ReadLedger);
++            return reply;
++        }
++        // The public read endpoints take only a date. Never forward the station credentials.
++        static Dictionary<string,object> ReadLedger(bool oncology,string action,string day) {
++            string rpcName = oncology ? "onco_shared_count" : "tt_shared_count";
++            var req = (HttpWebRequest)WebRequest.Create(new Uri(new Uri(Url),rpcName));
++            req.Headers["apikey"] = PublicKey;
++            object args = action == "printStatus" ? (object)new { day=day, includeVersion=true } : new { day=day };
++            return Util.Post(req,action,new { action=action,payload=args });
+         }
+         internal InventoryQueue(string root,Func<string,string,object,Dictionary<string,object>> rpc,
+@@ -653,8 +725,14 @@
+         Dictionary<string,object> Request(string action,object payload) {
+             var reply = rpc(action,Util.Unprotect(state.ProtectedToken),payload);
+-            if (reply.ContainsKey("error")) {
++            // These RPC errors require manual review. A temporary gateway error
++            // must not discard the pairing or permanently stop polling.
++            object unauthorized;
++            string error = Util.Text(reply,"error");
++            if (error == "station" || error == "pairing" || error == "claim" || error == "job" ||
++                error == "action" || (reply.TryGetValue("unauthorized",out unauthorized) && Object.Equals(unauthorized,true))) {
+                 Blocked = true;
+                 throw new InvalidDataException();
+             }
++            if (reply.ContainsKey("error")) throw new ApiFailure(0,"InventoryUnavailable");
+             return reply;
+         }
+@@ -705,9 +783,9 @@
+             }
+             Save(null);
+-            return (sent ? "TT: đã gửi máy in ngày " : "TT: cần kiểm tra phiếu ngày ") + p.Code;
++            return (sent ? "TT: đã gửi vào hàng đợi Windows, kiểm tra bản giấy ngày " : "TT: cần kiểm tra phiếu ngày ") + p.Code;
+         }
      }
- 
+
 -    internal sealed class TrayStation : ApplicationContext {
 +    internal sealed partial class TrayStation : ApplicationContext {
          readonly string root;
          readonly string executable;readonly string configFile,pendingFile,logFile;readonly NotifyIcon icon;readonly System.Windows.Forms.Timer timer;
-@@ -736,4 +788,5 @@
+@@ -717,4 +795,5 @@
+         string transferFile;
+         readonly Func<string, bool> validPrinter;
++        readonly Func<string, string> inventoryPrinterIssue;
+         readonly Action<Dictionary<string,object>, string> printReceipt;
+         ToolStripMenuItem statusMenu;Form setup;
+@@ -723,9 +802,11 @@
+             : this(executablePath, interactive,
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SoMuonThuoc-NativePrint"),
+-                   name => new PrinterSettings { PrinterName = name }.IsValid, Receipt.Print) { }
++                   name => new PrinterSettings { PrinterName = name }.IsValid, Receipt.Print, InventoryReceipt.PrinterIssue) { }
+         internal TrayStation(string executablePath, bool interactive, string folder,
+-                             Func<string, bool> validPrinter, Action<Dictionary<string,object>, string> printReceipt) {
++                             Func<string, bool> validPrinter, Action<Dictionary<string,object>, string> printReceipt,
++                             Func<string, string> inventoryPrinterIssue = null) {
+             this.root = folder;
+             this.validPrinter = validPrinter;
++            this.inventoryPrinterIssue = inventoryPrinterIssue ?? (printer => "");
+             this.printReceipt = printReceipt;
+             executable=executablePath;Directory.CreateDirectory(root);configFile=Path.Combine(root,"settings.json");pendingFile=Path.Combine(root,"pending.json");logFile=Path.Combine(root,"station.log");
+@@ -736,4 +817,5 @@
                  inventory.Paired ? "TT: đã ghép trạm" : "TT: chưa kết nối") { Enabled=false };
              menu.Items.Add(inventoryStatus);
 +            InitUpdates(menu);
              menu.Items.Add("Kết nối kiểm kê TT",null,(s,e)=>PairInventory());
              menu.Items.Add("Cấu hình / In thử",null,(s,e)=>OpenSetup());menu.Items.Add("Tiếp tục nhận phiếu",null,(s,e)=>Resume());menu.Items.Add("Tạm dừng",null,(s,e)=>Pause());menu.Items.Add("Đã đối chiếu lệnh cần kiểm tra",null,(s,e)=>Review());menu.Items.Add("Tạo bộ cài chuyển máy...",null,(s,e)=>ExportTransfer());menu.Items.Add("Xem nhật ký",null,(s,e)=>{if(File.Exists(logFile))System.Diagnostics.Process.Start("notepad.exe","\""+logFile+"\"");});menu.Items.Add("Bật khởi động cùng Windows",null,(s,e)=>Startup(true));menu.Items.Add("Tắt khởi động cùng Windows",null,(s,e)=>Startup(false));menu.Items.Add("Thoát",null,(s,e)=>Quit());icon.ContextMenuStrip=menu;icon.DoubleClick+=(s,e)=>OpenSetup();
-@@ -743,10 +796,10 @@
+@@ -743,20 +825,39 @@
              if(!locked && (settings==null || !settings.Tested))OpenSetup();else if(!locked)SetStatus(settings.Enabled?"Đang kết nối":"Đã tạm dừng",false);
              if(locked && interactive)MessageBox.Show("Có lỗi đọc dữ liệu trạm. Xem nhật ký; không xóa pending.json nếu chưa kiểm tra lệnh in.", "Sổ mượn thuốc", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 -            Log("Đã mở trạm in V1.6.");
-+            Log("Đã mở trạm in V1.9.");
++            Log("Đã mở trạm in V1.10.");
          }
          void Log(string msg){try{if(File.Exists(logFile)&&new FileInfo(logFile).Length>500000){File.Delete(logFile+".old");File.Move(logFile,logFile+".old");}File.AppendAllText(logFile,DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"  "+msg+Environment.NewLine,Encoding.UTF8);}catch{}}
          void SetStatus(string s,bool alert){statusMenu.Text=s;icon.Text=s.Length>60?s.Substring(0,60):s;icon.Icon=alert?SystemIcons.Warning:settings!=null&&settings.Enabled?SystemIcons.Application:SystemIcons.Information;if(alert){icon.BalloonTipTitle="Trạm in - cần kiểm tra";icon.BalloonTipText=s;icon.ShowBalloonTip(3500);}}
@@ -268,41 +370,177 @@
 -        void Startup(bool enable){try{using(var key=Registry.CurrentUser.CreateSubKey(StartupKey)){if(enable){if(settings==null||!settings.Tested){MessageBox.Show("Hãy cấu hình và in thử trước.");return;}key.SetValue(StartupName,"\""+executable+"\" --supervise");}else key.DeleteValue(StartupName,false);}MessageBox.Show(enable?"Trạm sẽ mở sau khi đăng nhập Windows. Giữ nguyên thư mục chương trình.":"Đã tắt tự khởi động.");}catch{MessageBox.Show("Windows không cho thay đổi khởi động. Liên hệ CNTT; không cần nâng quyền.");}}
 +        void Startup(bool enable){try{using(var key=Registry.CurrentUser.CreateSubKey(StartupKey)){if(enable){if(settings==null||!settings.Tested){MessageBox.Show("Hãy cấu hình và in thử trước.");return;}key.SetValue(StartupName,"\""+updates.Launcher+"\" --supervise");}else key.DeleteValue(StartupName,false);}MessageBox.Show(enable?"Trạm sẽ mở sau khi đăng nhập Windows. Giữ nguyên thư mục chương trình.":"Đã tắt tự khởi động.");}catch{MessageBox.Show("Windows không cho thay đổi khởi động. Liên hệ CNTT; không cần nâng quyền.");}}
          void Pause(){if(locked||settings==null)return;if(busy){MessageBox.Show("Trạm đang xử lý phiếu. Hãy tạm dừng sau khi xử lý xong.");return;}try{settings.Enabled=false;SaveSettings();SetStatus("Đã tạm dừng",false);}catch{locked=true;SetStatus("Không lưu được cấu hình",true);}}
-         void Resume(){if(locked||settings==null||!settings.Tested)return;if(busy){MessageBox.Show("Trạm đang xử lý, thử lại sau.");return;}try{settings.Enabled=true;authBlocked=false;SaveSettings();next=DateTime.UtcNow;SetStatus("Đang kết nối",false);}catch{locked=true;SetStatus("Không lưu được cấu hình",true);}}
-@@ -788,4 +841,5 @@
+-        void Resume(){if(locked||settings==null||!settings.Tested)return;if(busy){MessageBox.Show("Trạm đang xử lý, thử lại sau.");return;}try{settings.Enabled=true;authBlocked=false;SaveSettings();next=DateTime.UtcNow;SetStatus("Đang kết nối",false);}catch{locked=true;SetStatus("Không lưu được cấu hình",true);}}
++        void Resume(){
++            if (locked || settings == null || !settings.Tested) return;
++            if (busy) { MessageBox.Show("Trạm đang xử lý, thử lại sau."); return; }
++            try {
++                settings.Enabled = true;
++                authBlocked = false;
++                SaveSettings();
++                next = DateTime.UtcNow;
++                WakeInventory();
++                SetStatus("Đang kết nối",false);
++            } catch { locked = true; SetStatus("Không lưu được cấu hình",true); }
++        }
+         void Review(){if(busy||pending==null)return;if(MessageBox.Show("Chỉ thực hiện sau khi đối chiếu giấy thật và xử lý lệnh trên website. Không tự in lại lệnh cũ. Bạn đã kiểm tra phiếu "+pending.Code+" chưa?", "Xác nhận kiểm tra", MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;try{settings.Enabled=false;SaveSettings();File.Delete(pendingFile);pending=null;locked=false;authBlocked=false;SetStatus("Đã tạm dừng - chọn Tiếp tục khi sẵn sàng",false);Log("Đã đối chiếu dấu chờ theo xác nhận người dùng.");}catch{SetStatus("Không lưu được kết quả kiểm tra",true);}}
+         void Quit(){if(busy){MessageBox.Show("Trạm đang xử lý phiếu, hãy thoát sau khi xử lý xong.");return;}closing=true;timer.Stop();icon.Visible=false;icon.Dispose();ExitThread();}
+         void Reconnected() {
+-            if (offline) Log("Đã kết nối lại với máy chủ.");
++            if (offline) Log("Đã kết nối lại.");
+             offline = false;
+             probeOnly = false;
+             retrySeconds = 3;
+             probeSeconds = 60;
++        }
++        bool PrinterAvailable(string printer) {
++            // Only the preflight probe can be retried. Once a print was attempted,
++            // the saved phase and normal failure path decide its acknowledgement.
++            try { return validPrinter(printer); }
++            catch (InvalidPrinterException) { return false; }
++            catch (System.ComponentModel.Win32Exception) { return false; }
++            catch (InvalidOperationException) { return false; }
          }
+         void ConnectionFailed(ApiFailure error) {
+@@ -784,15 +885,24 @@
+             next = DateTime.UtcNow.AddSeconds(delay);
+             string state = probeOnly ? "Kiểm tra kết nối/quyền" : "Mất kết nối";
++            if (error.Detail == "PrinterUnavailable") state = "Chưa kết nối máy in kho";
+             SetStatus(state + " - tự thử lại sau " + delay + " giây", firstProbe);
+             Log(reason + ". " + state + " sau " + delay + " giây.");
+         }
++        bool InventoryDue(DateTime now) {
++            // Due loan confirmations have priority. During their network backoff
++            // TT can use the idle printer without replaying the saved loan.
++            bool waitingForLoanRetry = pending != null && offline && now < next &&
++                (pending.Phase == "spooled" || pending.Phase == "failed");
++            return inventory.Paired && settings.Enabled && (pending == null || waitingForLoanRetry) && now >= nextInventory;
++        }
          async void Tick() {
 +            if (UpdateTick()) return;
              if (busy || closing || locked || authBlocked || setup != null || settings == null || !settings.Tested) return;
-             // Never race the two Windows print paths or delay a loan ACK.
-@@ -842,5 +896,5 @@
+-            // Never race the two Windows print paths or delay a loan ACK.
+-            if (inventory.Paired && settings.Enabled && pending == null && DateTime.UtcNow >= nextInventory) {
++            DateTime now = DateTime.UtcNow;
++            if (InventoryDue(now)) {
+                 await CheckInventory();
+                 return;
+             }
+-            if (DateTime.UtcNow < next || (!settings.Enabled && pending == null)) return;
++            if (now < next || (!settings.Enabled && pending == null)) return;
+             busy = true;
+             Settings current = settings;
+@@ -830,5 +940,5 @@
+             }
+             if(!current.Enabled)return "Đã tạm dừng";
+-            if(!validPrinter(current.Printer)){current.Enabled=false;Util.Save(configFile,current);try{Util.Call(current,"pause",null);}catch{}return "Cần kiểm tra máy in - đã dừng";}
++            if (!PrinterAvailable(current.Printer)) throw new ApiFailure(0,"PrinterUnavailable");
+             var reply=Util.Call(current,"claim",null);if(!reply.ContainsKey("job"))throw new InvalidDataException("Thiếu dữ liệu lệnh in");if(reply["job"]==null)return "Online - đang chờ phiếu";
+             var job=Util.Obj(reply["job"]);var loan=Util.Obj(job["loan"]);string code=Util.Text(job,"loanCode");
+@@ -842,5 +952,5 @@
              if (!File.Exists(path)) return;
              if (settings != null || pending != null || File.Exists(configFile) || File.Exists(pendingFile)) {
 -                MessageBox.Show("Máy này đã có cấu hình hoặc lệnh đang chờ. Không nhập gói chuyển máy. Hãy bảo quản hoặc xóa tệp Ket_noi_rieng.json.", "Trạm in V1.6");
-+                MessageBox.Show("Máy này đã có cấu hình hoặc lệnh đang chờ. Không nhập gói chuyển máy. Hãy bảo quản hoặc xóa tệp Ket_noi_rieng.json.", "Trạm in V1.9");
++                MessageBox.Show("Máy này đã có cấu hình hoặc lệnh đang chờ. Không nhập gói chuyển máy. Hãy bảo quản hoặc xóa tệp Ket_noi_rieng.json.", "Trạm in V1.10");
                  return;
              }
-@@ -849,5 +903,5 @@
+@@ -849,5 +959,5 @@
                  transferFile = path;
              } catch {
 -                MessageBox.Show("Không đọc được cấu hình chuyển máy. Hãy kiểm tra bộ cài riêng. Chưa nhận phiếu.", "Trạm in V1.6");
-+                MessageBox.Show("Không đọc được cấu hình chuyển máy. Hãy kiểm tra bộ cài riêng. Chưa nhận phiếu.", "Trạm in V1.9");
++                MessageBox.Show("Không đọc được cấu hình chuyển máy. Hãy kiểm tra bộ cài riêng. Chưa nhận phiếu.", "Trạm in V1.10");
              }
          }
-@@ -877,5 +931,5 @@
+@@ -877,5 +987,5 @@
                  }
                  Log("Đã tạo bộ cài chuyển máy theo yêu cầu.");
 -                MessageBox.Show("Đã tạo bộ cài riêng. Tắt khởi động cùng Windows và thoát trạm cũ. Giải nén trên máy mới, mở TramInNgam_V1_6.exe rồi chọn máy in và in thử. Xóa các bản ZIP sau khi chuyển xong.");
-+                MessageBox.Show("Đã tạo bộ cài riêng. Tắt khởi động cùng Windows và thoát trạm cũ. Giải nén trên máy mới, mở TramInNgam_V1_9.exe rồi chọn máy in và in thử. Xóa các bản ZIP sau khi chuyển xong.");
++                MessageBox.Show("Đã tạo bộ cài riêng. Tắt khởi động cùng Windows và thoát trạm cũ. Giải nén trên máy mới, mở TramInNgam_V1_10.exe rồi chọn máy in và in thử. Xóa các bản ZIP sau khi chuyển xong.");
              } catch {
                  MessageBox.Show("Không tạo được bộ cài. Dùng tài khoản Windows cũ trên máy đã ghép, kiểm tra địa chỉ HTTPS và chọn thư mục có quyền ghi.");
-@@ -958,5 +1012,5 @@
+@@ -886,28 +996,45 @@
+         DateTime nextInventory = DateTime.UtcNow;
+         bool inventoryOffline;
++        int inventoryRetrySeconds = 3;
++
++        void WakeInventory() {
++            nextInventory = DateTime.UtcNow;
++            inventoryRetrySeconds = 3;
++        }
+
+         async Task CheckInventory() {
+             busy = true;
++            string printerIssue = null;
+             try {
+                 string printer = settings.Printer;
+-                if (!validPrinter(printer)) {
+-                    inventoryStatus.Text = "TT: cần kiểm tra máy in kho";
+-                    return;
+-                }
+-                string status = await Task.Run(() => inventory.Work(printer));
++                string status = await Task.Run(() => {
++                    if (inventory.NeedsPrinter) {
++                        printerIssue = PrinterAvailable(printer) ? inventoryPrinterIssue(printer) : "chưa kết nối máy in kho";
++                        if (!String.IsNullOrEmpty(printerIssue)) throw new ApiFailure(0,"PrinterUnavailable");
++                    }
++                    return inventory.Work(printer);
++                });
+                 inventoryStatus.Text = status;
++                if (inventoryOffline) Log("TT: đã kết nối lại.");
+                 inventoryOffline = false;
++                inventoryRetrySeconds = 3;
++                nextInventory = DateTime.UtcNow.AddSeconds(8);
+                 if (status.Contains("cần kiểm tra")) { Log(status); SetStatus(status,true); }
+-                else if (status.Contains("đã gửi máy in")) Log(status);
++                else if (status.Contains("đã gửi vào hàng đợi")) Log(status);
+             } catch (Exception error) {
+-                string message = inventory.Blocked ? "TT: kiểm tra phiếu và ghép lại trạm" : "TT: chưa kết nối được, sẽ thử lại";
++                var api = error as ApiFailure;
++                int delay = api != null && (api.Status == 429 || api.NeedsStatus) ? 60 : inventoryRetrySeconds;
++                inventoryRetrySeconds = Math.Min(20, inventoryRetrySeconds * 2);
++                nextInventory = DateTime.UtcNow.AddSeconds(delay);
++                string reason = String.IsNullOrEmpty(printerIssue) ? "mất kết nối" : printerIssue;
++                string message = inventory.Blocked ? "TT: kiểm tra phiếu và ghép lại trạm" :
++                    "TT: " + reason + " - tự thử lại sau " + delay + " giây";
+                 inventoryStatus.Text = message;
+                 if (!inventoryOffline || inventory.Blocked) {
+-                    Log(message + " (" + error.GetType().Name + ")");
++                    Log(message + " (" + (api != null && api.Status != 0 ? "HTTP " + api.Status : error.GetType().Name) + ")");
+                     if (inventory.Blocked) SetStatus(message,true);
+                 }
+                 inventoryOffline = true;
+             } finally {
+-                nextInventory = DateTime.UtcNow.AddSeconds(inventoryOffline ? 20 : 8);
+                 busy = false;
+             }
+@@ -918,5 +1045,5 @@
+                 MessageBox.Show("Hãy chờ trạm xử lý xong và đóng cửa sổ cấu hình."); return;
+             }
+-            if (settings == null || !settings.Tested || !validPrinter(settings.Printer)) {
++            if (settings == null || !settings.Tested || !PrinterAvailable(settings.Printer)) {
+                 MessageBox.Show("Chọn máy in kho và hoàn tất in thử ở Cấu hình / In thử trước."); return;
+             }
+@@ -944,5 +1071,6 @@
+                 }
+                 await Task.Run(() => inventory.Connect(code));
+-                nextInventory = DateTime.UtcNow;
++                WakeInventory();
++                inventoryOffline = false;
+                 inventoryStatus.Text = "TT: đã ghép trạm";
+                 MessageBox.Show("Đã kết nối kiểm kê TT với máy in " + settings.Printer +
+@@ -958,5 +1086,5 @@
              // Viewing the settings must never overwrite the user's saved choice.
              SetStatus("Đang cấu hình - tạm ngưng nhận phiếu", false);
 -            var f=new Form{Text="Cấu hình trạm in ngầm V1.6",Width=650,Height=455,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};setup=f;
-+            var f=new Form{Text="Cấu hình trạm in ngầm V1.9",Width=650,Height=455,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};setup=f;
++            var f=new Form{Text="Cấu hình trạm in ngầm V1.10",Width=650,Height=455,StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false};setup=f;
              var panel=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(15),ColumnCount=2,RowCount=8,AutoScroll=true};panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,140));panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));f.Controls.Add(panel);
              var origin=new TextBox{Dock=DockStyle.Fill,Text=settings==null?"":settings.Origin};var id=new TextBox{Dock=DockStyle.Fill,Text=settings==null?Guid.NewGuid().ToString():settings.StationId};var token=new TextBox{Dock=DockStyle.Fill,UseSystemPasswordChar=true};if(settings!=null)try{token.Text=Util.Unprotect(settings.ProtectedToken);}catch{}
+@@ -995,4 +1123,5 @@
+                     Reconnected();
+                     next = DateTime.UtcNow;
++                    WakeInventory();
+                     if (transferFile != null) {
+                         bool removed = TransferProfile.CleanUp(transferFile, settings);
 --- a/Mo_tram_in_ngam.cmd
 +++ b/Mo_tram_in_ngam.cmd
 @@ -2,6 +2,6 @@
@@ -310,8 +548,8 @@
  cd /d "%~dp0"
 -title So muon thuoc - Tram in ngam V1.6
 -set "APP=%~dp0TramInNgam_V1_6.exe"
-+title So muon thuoc - Tram in ngam V1.9
-+set "APP=%~dp0TramInNgam_V1_9.exe"
++title So muon thuoc - Tram in ngam V1.10
++set "APP=%~dp0TramInNgam_V1_10.exe"
  if exist "%APP%" goto open
  if not exist "%~dp0TramInNgam.cs" goto missing
 @@ -11,4 +11,6 @@
@@ -325,28 +563,36 @@
  if not exist "%APP%" goto build_error
  :open
 -echo Starting TramInNgam_V1_6.exe. Look for its setup window or the icon near the clock.
-+echo Starting TramInNgam_V1_9.exe. Look for its setup window or the icon near the clock.
++echo Starting TramInNgam_V1_10.exe. Look for its setup window or the icon near the clock.
  start "" "%APP%"
  if errorlevel 1 goto launch_error
 --- a/HUONG_DAN.txt
 +++ b/HUONG_DAN.txt
-@@ -1,5 +1,11 @@
+@@ -1,7 +1,18 @@
 -﻿SỔ MƯỢN THUỐC – TRẠM IN NGẦM WINDOWS V1.6
-+﻿SỔ MƯỢN THUỐC – TRẠM IN NGẦM WINDOWS V1.9
- 
++﻿SỔ MƯỢN THUỐC – TRẠM IN NGẦM WINDOWS V1.10
+
 -V1.6 nhận cả phiếu mượn có QR và phiếu Kiểm kê TT qua cùng máy in kho đã chọn. Nếu chưa ghép Sổ TT, trạm vẫn nhận phiếu mượn như V1.5.
-+V1.9 giữ cột Chênh lệch (Tồn TT trừ Tồn máy) trên phiếu Kiểm kê TT A4 dọc, kể cả khi in lại. Dấu + là thừa, dấu - là thiếu, 0 là khớp. Dấu — là chưa đủ số liệu. Phiếu mượn có QR vẫn in như bản cũ.
-+Nếu đã ghép Sổ TT ở V1.6, V1.7 hoặc V1.8, hãy dùng cùng máy và tài khoản Windows để giữ kết nối. Không cần tạo mã ghép mới.
-+
++Phiếu ung thư ghi KIỂM KÊ THUỐC UNG THƯ. Phiếu hằng ngày ghi KIỂM KÊ HÀNG NGÀY. Tên tài liệu trong hàng đợi Windows gồm tiêu đề và ngày kiểm.
++V1.10 giữ cột Chênh lệch (Tồn TT trừ Tồn máy) trên phiếu Kiểm kê TT A4 dọc, kể cả khi in lại. Dấu + là thừa, dấu - là thiếu, 0 là khớp. Dấu — là chưa đủ số liệu. Phiếu mượn có QR vẫn in như bản cũ.
++Nếu đã ghép Sổ TT ở V1.6, V1.7, V1.8 hoặc V1.9, hãy dùng cùng máy và tài khoản Windows để giữ kết nối. Không cần tạo mã ghép mới.
+
+-Nâng cấp trên máy kho đang dùng
 +Tự cập nhật trên trạm in chung
 +Từ V1.9, trạm kiểm tra bản phát hành đã ký sau khi mở khoảng một phút, sau đó mỗi 6 giờ. Có thể chọn “Kiểm tra cập nhật” hoặc bật/tắt “Tự cập nhật khi trạm rảnh” ở biểu tượng cạnh đồng hồ.
 +Trạm chỉ đổi phiên bản khi không xử lý phiếu của Sổ mượn thuốc hoặc Sổ TT, không còn lệnh đang chờ xác nhận và cửa sổ cấu hình đã đóng. Nếu tải lỗi, trạm vẫn dùng bản cũ và thử lại sau 30 phút.
 +Giữ nguyên thư mục cài đặt. Trạm dùng trình khởi động trong thư mục này để mở bản đã xác minh. Không mở trực tiếp các tệp trong thư mục tt-updates.
- 
- Nâng cấp trên máy kho đang dùng
-@@ -10,15 +16,15 @@
++
++Khi trạm báo ngoại tuyến
++Trạm tự kết nối lại khi có mạng hoặc máy in hoạt động trở lại. Nếu Windows báo tạm dừng, kẹt giấy hay hết giấy, xử lý tại máy in và hàng đợi Windows. Trạm sẽ kiểm tra lại trước khi nhận phiếu kiểm kê.
++Nếu bạn đã tạm dừng trạm, hãy chọn “Tiếp tục nhận phiếu”. Nếu trạm bị ngắt ghép, hãy ghép lại. Không gửi lại khi chưa kiểm tra giấy và hàng đợi.
++
++Nâng cấp thủ công nếu trạm cũ chưa có tự cập nhật
+ 1. Chờ in xong, kiểm tra phiếu đang xử lý và thoát trạm cũ bằng biểu tượng cạnh đồng hồ. Dừng cả trạm Chrome nếu đang chạy.
+ 2. Giải nén toàn bộ vào thư mục mới có quyền ghi. Mở Mo_tram_in_ngam.cmd và chọn Y nếu đơn vị cho phép biên dịch bằng Microsoft .NET Framework. Giữ nguyên thư mục sau khi cài.
+@@ -10,15 +21,15 @@
  5. Nếu đổi máy in, mở “Cấu hình / In thử”, chọn máy in giấy, in thử A4 ngang và đối chiếu hai liên A5. QR trên bản thử chỉ chứa dòng “IN THU QR - KHONG PHAI PHIEU MUON”.
- 
+
 -Ghép Sổ TT một lần trên máy kho
 +Ghép Sổ TT trên máy kho nếu chưa kết nối
  1. Trong Sổ TT → Máy in kho, tạo mã ghép. Không chia sẻ mã hay ảnh màn hình. Mã chỉ có hiệu lực trong 10 phút và dùng một lần.
@@ -355,12 +601,12 @@
 -4. “Đã gửi” chỉ xác nhận Windows đã nhận lệnh. Nếu báo cần kiểm tra, hãy xem giấy và hàng đợi Windows trước khi in tay. Không xóa inventory.json. Nếu phải in tay khi lệnh còn chờ, hủy lệnh chờ trong Sổ TT trước.
 +4. “Đã gửi” chỉ xác nhận Windows đã nhận lệnh. Kiểm tra giấy và hàng đợi Windows trước khi in thêm. Để in thêm một bản tại kho, mở ngày đã chốt trong Sổ TT rồi chọn gửi in lại cho trạm. Nếu lệnh vẫn đang chờ hoặc đang in, hãy chờ trạm xử lý xong. Không xóa inventory.json.
  5. Để ngừng nhận kiểm kê, ngắt kết nối trong Sổ TT. Khi đổi máy, kiểm tra xong các phiếu rồi ghép lại tại máy mới. Khóa kiểm kê không đi kèm bộ cài chuyển máy.
- 
+
  Chuyển sang máy tính mới
 -1. Cập nhật trạm cũ lên V1.6 trước. Đối chiếu hết phiếu đang chờ, đóng cấu hình rồi chọn “Tạm dừng” và “Tạo bộ cài chuyển máy...” ở biểu tượng trạm.
-+1. Cập nhật trạm cũ lên V1.9 trước. Đối chiếu hết phiếu đang chờ, đóng cấu hình rồi chọn “Tạm dừng” và “Tạo bộ cài chuyển máy...” ở biểu tượng trạm.
++1. Cập nhật trạm cũ lên V1.10 trước. Đối chiếu hết phiếu đang chờ, đóng cấu hình rồi chọn “Tạm dừng” và “Tạo bộ cài chuyển máy...” ở biểu tượng trạm.
  2. Gói ZIP riêng chứa địa chỉ, mã trạm và khóa gốc. Ai giữ gói cũng có thể nhận lệnh in. Chỉ lưu tại nơi riêng và chuyển thẳng sang máy được phép. Không tải gói riêng lên GitHub, web hoặc gửi qua chat.
 -3. Tắt tự khởi động và thoát trạm cũ. Cài máy in trên máy mới. Giải nén gói riêng vào thư mục riêng của người dùng rồi mở TramInNgam_V1_6.exe. Nếu máy mới đã có cấu hình hoặc phiếu chờ, trạm sẽ giữ nguyên dữ liệu hiện có.
-+3. Tắt tự khởi động và thoát trạm cũ. Cài máy in trên máy mới. Giải nén gói riêng vào thư mục riêng của người dùng rồi mở TramInNgam_V1_9.exe. Nếu máy mới đã có cấu hình hoặc phiếu chờ, trạm sẽ giữ nguyên dữ liệu hiện có.
++3. Tắt tự khởi động và thoát trạm cũ. Cài máy in trên máy mới. Giải nén gói riêng vào thư mục riêng của người dùng rồi mở TramInNgam_V1_10.exe. Nếu máy mới đã có cấu hình hoặc phiếu chờ, trạm sẽ giữ nguyên dữ liệu hiện có.
  4. Trên máy chưa cấu hình, địa chỉ, mã trạm và khóa được điền tự động. Chọn máy in, in thử A4 ngang và kiểm tra hai liên. Tích xác nhận, chọn tự nhận phiếu rồi bấm “Kiểm tra kết nối và lưu”.
  5. Khi lưu thành công, trạm mã hóa khóa bằng tài khoản Windows mới và xóa Ket_noi_rieng.json nếu có thể. Xóa tất cả bản ZIP riêng và tệp kết nối còn sót trên cả hai máy, kể cả trên USB. Nếu lộ gói, đổi khóa ở trạm và cập nhật cấu hình máy chủ.

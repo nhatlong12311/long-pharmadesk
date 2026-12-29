@@ -18,14 +18,14 @@ def read(name):
 
 # Rebuild from the pinned public V1.6 sources, never from an installed PC or
 # a transfer package. The manual ZIP only contains these three unpaired files.
-station = Path("print-station/Tram_in_ngam_Windows_V1_9.zip")
+station = Path("print-station/Tram_in_ngam_Windows_V1_10.zip")
 base = root / "pages/print-station/Tram_in_ngam_Windows_V1_6.zip"
 if sha256(base.read_bytes()).hexdigest() != "e352b5e7652f2220e612105efc0c3e819f842667e9640da4e9ada86b6760e39e":
     raise ValueError("Gói trạm in không khớp bản V1.6 công khai")
 station_sources = {
-    "HUONG_DAN.txt": "9fbcac395310adbda80757f7bdb03329fda926fca9443c45fc9db24eb6b80542",
-    "Mo_tram_in_ngam.cmd": "b1c71a0408d1214958f0152b0ad3d7389cc00a673a4bd30e354e0b2ee4859fc3",
-    "TramInNgam.cs": "1d4df10dc27f3709945fc4da251b2fc563f8877e51b31b8155916a5454d74b72",
+    "HUONG_DAN.txt": "32c11f682572b41d1d5a10c0bfd4b0b8cc23c955b4a1e73f9ae03fcda0619d5e",
+    "Mo_tram_in_ngam.cmd": "06eb524470453a73b4428d8bbd4cf0c952be5d8ef62eb45f5a5df61f94db277d",
+    "TramInNgam.cs": "76f53b5f59a4b498fedf018777230edd0069332c553834f4b9193f709286f16f",
 }
 (out / station.parent).mkdir(exist_ok=True)
 with TemporaryDirectory() as folder, ZipFile(base) as archive:
@@ -37,11 +37,11 @@ with TemporaryDirectory() as folder, ZipFile(base) as archive:
         for filename, expected in station_sources.items():
             data = (Path(folder) / filename).read_bytes()
             if filename == "TramInNgam.cs":
-                for part in ("Updates.cs", "UpdateMenu.cs"):
+                for part in ("Updates.cs", "UpdateMenu.cs", "InventoryRouting.cs"):
                     data += read("scripts/station/" + part).encode("utf-8")
             data = data.replace(b"\n", b"\r\n")
             if sha256(data).hexdigest() != expected:
-                raise ValueError("Tệp trạm in V1.9 không khớp bản đã kiểm tra: " + filename)
+                raise ValueError("Tệp trạm in V1.10 không khớp bản đã kiểm tra: " + filename)
             package.writestr(ZipInfo(filename, (2026, 1, 1, 0, 0, 0)), data,
                              compress_type=ZIP_DEFLATED, compresslevel=9)
 
@@ -56,7 +56,7 @@ download = f"""<a class="tt-station-download" href="./{station.as_posix()}" down
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
-  </svg>Tải trạm in Windows V1.9</a>"""
+  </svg>Tải trạm in Windows V1.10</a>"""
 index = read("pages/stock.html").replace("<!--station-download-->", download)
 gate = read("src/gate.html").replace("Sổ kiểm thuốc</div>", "Sổ TT</div>").split("<script>", 1)[0]
 gate = gate.replace("</main>", download + "</main>")

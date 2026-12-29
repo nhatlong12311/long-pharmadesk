@@ -318,7 +318,7 @@ async function requestTestPrint(action){
     const messages={
       queued:(online?'Đang chờ trạm kho nhận phiếu thử.':'Trạm kho đang ngoại tuyến.')+' Lệnh in thử hết hạn sau 2 phút nếu trạm chưa nhận.',
       printing:'Trạm kho đang xử lý phiếu in thử.',
-      sent:'Đã gửi phiếu in thử đến máy in kho. Kiểm tra bản giấy tại kho.',
+      sent:'Đã gửi phiếu in thử vào hàng đợi Windows. Kiểm tra bản giấy tại kho.',
       attention:'Chưa xác nhận được kết quả in thử. Kiểm tra máy in kho trước khi thử lại.',
       cancelled:'Đã hủy lệnh in thử.',
       expired:'Lệnh in thử đã hết hạn. Kiểm tra trạm kho rồi chọn “In thử” để gửi lại.',
@@ -392,7 +392,7 @@ function showPrintStatus({state,paired,online,version}){
   const messages={
     queued:online?'Phiếu đang chờ trạm in kho nhận.':'Trạm in kho đang ngoại tuyến. Phiếu sẽ tự in khi trạm kết nối lại.',
     printing:'Trạm kho đang xử lý phiếu. Vui lòng chờ xác nhận.',
-    sent:'Trạm kho đã gửi phiếu đến máy in. Kiểm tra bản giấy tại kho.',
+    sent:'Trạm kho đã gửi phiếu vào hàng đợi Windows. Kiểm tra bản giấy trước khi in lại.',
     attention:'Chưa xác nhận được kết quả in. Kiểm tra máy in kho trước khi in lại.',
     cancelled:'Đã hủy lệnh in ở kho. Có thể in phiếu tại đây.',
     null:paired?'Ngày này không có lệnh in ở kho.':'Chưa kết nối máy in kho. Chọn “In phiếu” để in tại đây.'

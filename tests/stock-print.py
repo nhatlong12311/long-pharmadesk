@@ -127,8 +127,8 @@ def check(browser, base):
         p.click(selector)
 
     def download_station(p):
-        name = "Tram_in_ngam_Windows_V1_9.zip"
-        link = p.get_by_role("link", name="Tải trạm in Windows V1.9")
+        name = "Tram_in_ngam_Windows_V1_10.zip"
+        link = p.get_by_role("link", name="Tải trạm in Windows V1.10")
         expect(link).to_be_visible()
         with p.expect_download() as event:
             link.click()
@@ -138,7 +138,7 @@ def check(browser, base):
         with ZipFile(downloaded.path()) as archive:
             assert archive.testzip() is None
             assert set(archive.namelist()) == {"TramInNgam.cs", "HUONG_DAN.txt", "Mo_tram_in_ngam.cmd"}
-            assert b"TramInNgam_V1_9.exe" in archive.read("Mo_tram_in_ngam.cmd")
+            assert b"TramInNgam_V1_10.exe" in archive.read("Mo_tram_in_ngam.cmd")
             assert b"StationUpdates" in archive.read("TramInNgam.cs")
 
     gate = context.new_page()
@@ -224,7 +224,7 @@ def check(browser, base):
     assert trials[-1] == ("printTestStatus", dict(day=date, requestId=fresh_id))
     trial_state, lose_trial = "sent", False
     page.evaluate("dispatchEvent(new Event('online'))")
-    expect(test_status).to_contain_text("Đã gửi")
+    expect(test_status).to_contain_text("hàng đợi Windows")
     expect(test_button).to_be_enabled()
     trial_state = "queued"
     click_confirm(page, "#printTest", True)
@@ -270,7 +270,7 @@ def check(browser, base):
     expect(manual).to_be_disabled()
     assert page.evaluate("window.prints") == 0
     state = "sent"
-    expect(status).to_contain_text("đã gửi", timeout=8000)
+    expect(status).to_contain_text("hàng đợi Windows", timeout=8000)
     click_confirm(page, "#printDay", False)
     assert page.evaluate("window.prints") == 0
     click_confirm(page, "#printDay", True)
