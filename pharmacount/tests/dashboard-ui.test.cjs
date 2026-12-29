@@ -147,7 +147,7 @@ test('the picker separates name and unit from strength, maker, lot and expiry', 
   }
 });
 
-test('the picker shows only the current difference while retaining the details shortcut and editor comparison', () => {
+test('the picker places the prior difference beside today’s and keeps the full comparison in the editor', () => {
   const drug = {...item('A', 'Kho'), name: 'Mẫu', stock: 99};
   const inside = {...drug, roundInside: true};
   const outside = {...drug, id: 'pc-le:0', roundBase: 'A', roundShelf: 'Kệ 1'};
@@ -158,36 +158,51 @@ test('the picker shows only the current difference while retaining the details s
     inventoryRounds: {location: row => row.roundShelf},
     inventoryPrevious: require('../previous.js')
   });
-  vm.runInContext(section('let stockByItem=', 'function renderLiveComparison('), ctx);
-  ctx.state.previousReport = {name: 'Hôm trước.xlsx', sheet: 'Kho', rows: [
-    {code: 'A', name: 'Mẫu', strength: '', unit: 'Viên', lot: '', delta: -53}
-  ]};
+  vm.runInContext(section('const formatNxt=', 'const drugNxtName=')
+    + section('let stockByItem=', 'function renderLiveComparison('), ctx);
+  const previous = delta => ({name: 'Hôm trước.xlsx', sheet: 'Kho', rows: [
+    {code: 'A', name: 'Mẫu', strength: '', unit: 'Viên', lot: '', delta},
+    {code: 'B', name: 'Khác', strength: '', unit: 'Viên', lot: '', delta: 42}
+  ]});
+  ctx.state.previousReport = previous(-53);
   const render = () => {
     ctx.renderResults();
     const html = ctx.$('results').innerHTML;
     assert.match(html, /aria-controls="countDetails"/);
-    assert.doesNotMatch(html, /saved-rounds|round-people|previous-line|Chẵn|Lẻ|Tồn cuối|Tồn máy|Hôm trước|Hôm nay|Thay đổi/);
+    assert.doesNotMatch(html, /saved-rounds|round-people|previous-line|Chẵn|Lẻ|Tồn cuối|Tồn máy|Hôm nay|Thay đổi/);
     return html;
   };
   ctx.state.countStock = [{ids: ['A'], amount: 321}];
   const matched = render();
-  assert.match(matched, /stock-line.*stock-delta match.*Khớp \(0\)/);
-  assert.doesNotMatch(matched, /\b(?:310|11|321|53)\b/);
+  const lines = matched.match(/<small class="stock-line[^"]*">.*?<\/small>/gs);
+  assert.equal(lines?.length, 2, 'Both rounds should show the shared comparison');
+  for (const line of lines) assert.match(line, /stock-delta match.*Khớp \(0\).*stock-previous.*Hôm trước -53/s);
+  assert.doesNotMatch(matched, /\b(?:310|11|321)\b/);
   assert.match(ctx.savedDayLine(0), /Hôm trước.*Thiếu -53.*Hôm nay.*Khớp 0/);
   ctx.state.countStock[0].amount = 323;
-  assert.match(render(), /stock-delta under.*Thiếu -2/);
+  ctx.state.previousReport = previous(11);
+  assert.match(render(), /stock-delta under.*Thiếu -2.*stock-previous.*Hôm trước \+11/s);
   delete counts['pc-le:0'];
-  assert.match(render(), /Tạm tính.*Thiếu -13/);
+  ctx.state.previousReport = previous(0);
+  assert.match(render(), /Tạm tính.*Thiếu -13.*stock-previous.*Hôm trước 0/s);
   counts['pc-le:0'] = {actual: 0};
   const zero = render();
   assert.match(zero, /Thiếu -13/);
   assert.doesNotMatch(zero, /Tạm tính/);
   ctx.state.countStock[0].amount = 307;
   assert.match(render(), /Thừa \+3/);
+  ctx.state.previousReport = previous(null);
+  assert.doesNotMatch(render(), /stock-previous|Hôm trước/);
+  ctx.state.previousReport = previous(-53);
   ctx.state.countStock = [];
-  assert.doesNotMatch(render(), /stock-line|stock-delta/);
+  const priorOnly = render();
+  assert.match(priorOnly, /stock-line.*stock-previous.*Hôm trước -53/s);
+  assert.doesNotMatch(priorOnly, /stock-delta/);
   ctx.state.countStock = null;
-  assert.doesNotMatch(render(), /previous-line|Hôm trước/);
+  assert.match(render(), /stock-previous.*Hôm trước -53/s);
+  ctx.state.previousReport = previous(-53);
+  ctx.state.previousReport.rows.shift();
+  assert.doesNotMatch(render(), /stock-line|stock-previous|Hôm trước/);
 });
 
 test('name search combines with group filters, and the done filter includes saved zero', () => {

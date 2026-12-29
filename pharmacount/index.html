@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=61"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=62"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -1690,8 +1690,11 @@ function savedRounds(item){
 }
 function stockLine(index){
  const row=stockComparison(index);
- if(row?.total==null)return '';
- return '<small class="stock-line"><b class="stock-delta '+row.tone+'">'+row.text+'</b></small>';
+ const prior=previousMatch(state.items[index])?.row.delta;
+ const today=row?.total==null?'':'<b class="stock-delta '+row.tone+'">'+row.text+'</b>';
+ const yesterday=Number.isSafeInteger(prior)?
+  '<span class="stock-previous">Hôm trước '+formatNxt(prior,true)+'</span>':'';
+ return today||yesterday?'<small class="stock-line">'+today+yesterday+'</small>':'';
 }
 function renderLiveComparison(personal,valid){
  const editing=countDraftEdited&&!draftConfirmed&&!state.closedAt;

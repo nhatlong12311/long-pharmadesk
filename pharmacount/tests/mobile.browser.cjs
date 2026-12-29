@@ -262,17 +262,33 @@ async function waitTotal(p,amount){
   }else await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
 }
 
-async function checkCompactResults(p,delta){
+async function checkCompactResults(p,delta,previous=null){
   const results=p.locator('#results');
+  const expected=[delta&&'.stock-delta',previous&&'.stock-previous'].filter(Boolean);
+  if(expected.length){
+    // A guest row can be in the DOM before content-visibility:auto paints it
+    // after a round switch. Wait for real text in the visible result.
+    await results.locator('.item').scrollIntoViewIfNeeded();
+    await p.waitForFunction(selectors=>selectors.every(selector=>{
+      const el=document.querySelector('#results .stock-line '+selector);
+      return el&&el.getBoundingClientRect().width>0&&el.innerText.trim().length>0;
+    }),expected);
+  }
   assert.equal(await results.locator('.saved-rounds,.previous-line,.round-people').count(),0);
-  assert.doesNotMatch(await results.innerText(),/Tồn máy|Tồn cuối|Tổng đã lưu|Hôm trước|Hôm nay/);
+  assert.doesNotMatch(await results.innerText(),/Tồn máy|Tồn cuối|Tổng đã lưu|Hôm nay/);
   const lines=results.locator('.stock-line');
   const differences=results.locator('.stock-delta');
-  assert.equal(await lines.count(),delta?1:0);
+  const prior=results.locator('.stock-previous');
+  assert.equal(await lines.count(),expected.length?1:0);
   assert.equal(await differences.count(),delta?1:0);
-  if(delta){
-    assert.match(await differences.innerText(),delta);
-    assert.equal((await lines.innerText()).trim(),(await differences.innerText()).trim());
+  assert.equal(await prior.count(),previous?1:0);
+  const today=delta?(await differences.innerText()).trim():'';
+  if(delta)assert.match(today,delta);
+  if(previous)assert.equal((await prior.innerText()).trim(),previous);
+  else assert.doesNotMatch(await results.innerText(),/Hôm trước/);
+  if(expected.length){
+    const compact=text=>text.replace(/\s+/g,'');
+    assert.equal(compact(await lines.innerText()),compact(today+(previous||'')));
   }
 }
 
@@ -885,7 +901,9 @@ const savedComparison=/Hôm trước.*Thiếu -3.*Hôm nay.*Thừa \+2/s;
 test('previous-day search and count editor show both days without changing today’s stock or counts',async t=>{
   const p=await phone(360);
   t.after(()=>p.close());
-  const items=[{...item,stock:8},{...item,id:'002-b',code:'002',name:'Nước cất',stock:20}];
+  const items=[{...item,stock:8},{...item,id:'002-b',code:'002',name:'Nước cất',stock:20},
+    {...item,id:'003-c',code:'003',name:'Thiếu dữ liệu',stock:7},
+    {...item,id:'004-d',code:'004',name:'Thuốc mới',stock:6}];
   const counts={[item.id]:{actual:10,values:[10]}};
   const saved=()=>p.evaluate(()=>{
     const {items,counts,countStock}=JSON.parse(localStorage.getItem('pharmacount-v1'));
@@ -900,7 +918,8 @@ test('previous-day search and count editor show both days without changing today
   const before=await saved();
   await p.evaluate(()=>{
     window.XLSX={read:()=>({SheetNames:['Tổng hợp'],Sheets:{'Tổng hợp':{}}}),utils:{sheet_to_json:()=>[
-      ['STT','Mã dược','Tên thuốc, Vật tư, Hoá chất','Lệch'],[1,'','Nước cất',0],[2,'001','Thuốc mẫu',-3]
+      ['STT','Mã dược','Tên thuốc, Vật tư, Hoá chất','Lệch'],[1,'','Nước cất',0],[2,'001','Thuốc mẫu',-3],
+      [3,'003','Thiếu dữ liệu','']
     ]}};
   });
   await p.tap('[data-tab=review]');
@@ -915,8 +934,12 @@ test('previous-day search and count editor show both days without changing today
 
   await p.reload();
   await p.tap('[data-tab=count]');
+  await p.fill('#quickSearch','thuoc moi');
+  await checkCompactResults(p,/Thiếu -6/);
+  await p.fill('#quickSearch','thieu du lieu');
+  await checkCompactResults(p,/Thiếu -7/);
   await p.fill('#quickSearch','nuoc cat');
-  await checkCompactResults(p,/Thiếu -20/);
+  await checkCompactResults(p,/Thiếu -20/,'Hôm trước 0');
   await p.tap('#results .item');
   assert.match(await p.innerText('#editor .previous-line'),/Hôm trước.*Khớp 0.*Hôm nay.*Tạm tính.*Thiếu -20/s);
   assert.match(await p.innerText('#editor .previous-line'),/Ghép theo tên/);
@@ -924,7 +947,20 @@ test('previous-day search and count editor show both days without changing today
   await p.fill('#quickSearch','thuoc mau');
   const row=p.locator('#results .item');
   assert.equal(await row.count(),1);
-  await checkCompactResults(p,/Thừa \+2/);
+  for(const width of [320,390]){
+    await p.setViewportSize({width,height:800});
+    await checkCompactResults(p,/Thừa \+2/,'Hôm trước -3');
+    assert.ok(await row.evaluate(el=>{
+      const line=el.querySelector('.stock-line');
+      const today=line.querySelector('.stock-delta'),prior=line.querySelector('.stock-previous');
+      const a=today.getBoundingClientRect(),b=prior.getBoundingClientRect();
+      const badge=el.querySelector('.picker-state').getBoundingClientRect();
+      const rgb=getComputedStyle(prior).color.match(/\d+/g).map(Number).slice(0,3);
+      return Math.max(...rgb)-Math.min(...rgb)<=32&&
+        Math.abs((a.top+a.bottom-b.top-b.bottom)/2)<=2&&a.right<=b.left&&b.right<=badge.left+1&&
+        [el.closest('#results'),line,today,prior].every(node=>node.scrollWidth<=node.clientWidth+1);
+    }),'Today and yesterday must fit side by side at '+width+'px');
+  }
   assert.equal((await row.innerText()).match(/Thừa \+2/g)?.length,1);
   await row.tap();
   assert.match(await p.innerText('#editor .previous-line'),savedComparison);
@@ -940,7 +976,7 @@ test('previous-day search and count editor show both days without changing today
   await p.locator('#previousSearch').waitFor({state:'hidden'});
   await p.reload();
   await p.tap('[data-tab=count]');
-  assert.equal(await p.locator('#results .previous-line:visible').count(),0);
+  assert.equal(await p.locator('#results .previous-line,#results .stock-previous').count(),0);
   assert.deepEqual(await saved(),before);
 });
 
@@ -956,7 +992,7 @@ test('with live stock off the list and editor show saved discrepancies only, eve
     buffer:Buffer.from(JSON.stringify(today))});
   await p.tap('[data-tab=count]');
   assert.ok(!await p.isChecked('#countStock'));
-  await checkCompactResults(p,/Thừa \+2/);
+  await checkCompactResults(p,/Thừa \+2/,'Hôm trước -3');
   assert.doesNotMatch(await p.innerText('#results'),/\b83\b/);
   await p.tap('#results .item');
   assert.match(await p.innerText('#editor .previous-line'),savedComparison);
@@ -998,7 +1034,7 @@ test('one owner upload updates member and guest phones in that run without repla
   const memberLine=b.locator('#editor .previous-line');
   async function checkMemberReference(){
     await b.locator('#count.active #results .item').waitFor();
-    await checkCompactResults(b,null);
+    await checkCompactResults(b,null,'Hôm trước +11');
     await b.tap('#results .item');
     await memberLine.filter({hasText:'Thừa +11'}).waitFor();
     await b.tap('#closeCount');
@@ -1066,7 +1102,7 @@ test('a local reference is included when creating a shared run from the guest-li
   assert.match(await guest.innerText('#editor .previous-line'),/Thừa \+11/);
   await save(guest,81);
   const comparison=/Hôm trước.*Thừa \+11.*Hôm nay.*Thiếu -2/s;
-  await checkCompactResults(guest,/Thiếu -2/);
+  await checkCompactResults(guest,/Thiếu -2/,'Hôm trước +11');
   assert.doesNotMatch(await guest.innerText('#results'),/\b83\b/);
   await guest.tap('#results .item');
   await guest.fill('#qty-0','84');
@@ -2353,6 +2389,8 @@ test('count details show the latest amount per person in both rounds without dis
 
   await enterGuest(g,'Long');
   await chooseRound(g,'Outside');
+  await checkCompactResults(g,/Khớp/);
+  assert.doesNotMatch(await g.innerText('#results'),/\b515\b|Giang|Bích/);
   await g.tap('#results .item');
   await g.tap('#editor .count-more');
   await g.locator('#detailTotal').filter({hasText:'515'}).waitFor();
@@ -2361,8 +2399,6 @@ test('count details show the latest amount per person in both rounds without dis
   assert.match(await g.innerText(details),/Giang.*300.*Bích.*10/s);
   assert.doesNotMatch(await g.innerText(details),/@example|125/);
   assert.match(await g.innerText('#teamTotal'),/Chẵn.*500.*Long.*200.*Giang.*300.*Lẻ.*15.*Bích.*10.*515/s);
-  await checkCompactResults(g,/Khớp/);
-  assert.doesNotMatch(await g.innerText('#results'),/\b515\b|Giang|Bích/);
 
   // A correction to zero is still a saved contribution, including for an open detail sheet.
   await submit(bich,outside,0,prior);

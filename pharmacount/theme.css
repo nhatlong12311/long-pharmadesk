@@ -837,16 +837,25 @@ button.danger { background: #9d384c; color: white; }
   /* Give the drug name the full first line. Pair status with the difference. */
   #results .item:has(.stock-line) .picker-title { grid-column: 1 / -1; }
   #results .item:has(.stock-line) .picker-state { grid-row: 2; justify-self: end; }
-  #results .item:has(.picker-meta):has(.stock-line) .picker-state { grid-row: 3; }
-  #countFinder #results .stock-line { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+  #results .item:has(.picker-meta):has(.stock-line):not(:has(.stock-previous)) .picker-state { grid-row: 3; }
+  #countFinder #results .stock-line:not(:has(.stock-previous)) { grid-column: 1; }
+  /* Keep the two days together. Move status beside the lot or name. */
+  #results .item:has(.stock-previous) .picker-meta { grid-column: 1; }
+  #results .item:has(.stock-previous):not(:has(.picker-meta)) .picker-title { grid-column: 1; }
+  #results .item:has(.stock-previous):not(:has(.picker-meta)) .picker-state { grid-row: 1; }
   #results .picker-entry .item:has(.picker-meta):has(.stock-line) .picker-state { margin-right: -41px; }
+  #results .picker-entry .item:has(.picker-meta):has(.stock-previous) .picker-state { margin-right: 0; }
+  #results .picker-entry .item:has(.picker-meta) .stock-line:has(.stock-previous) { margin-right: -41px; }
   .guest-mode #results > .item {
     --meta-row: 0px;
     --stock-row: 0px;
     --row-content: calc(1.5rem + var(--meta-row) + var(--stock-row));
+    min-height: max(56px, calc(var(--row-content) + 15px));
+  }
+  /* Paint the first screen immediately when switching between positions. */
+  .guest-mode #results > .item:nth-child(n+11) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--row-content);
-    min-height: max(56px, calc(var(--row-content) + 15px));
   }
   .guest-mode #results > .item:has(.picker-meta) { --meta-row: calc(1.375rem + 2px); }
   .guest-mode #results > .item:has(.stock-line) { --stock-row: calc(1.625rem + 4px); }
@@ -1080,8 +1089,13 @@ html:has(#runManager[open]) { overflow: hidden; }
 .stock-option input:focus-visible { outline:3px solid #4783b7; outline-offset:3px }
 .stock-option button { background:transparent; color:#165d45; text-decoration:underline; font-size:.84rem; padding:6px 0; text-align:left }
 #results .stock-line {
- grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px;
+ grid-column:1/-1; display:flex; min-width:0; align-items:center; gap:9px; overflow-wrap:anywhere;
  font-size:.81rem; color:#355574; font-variant-numeric:tabular-nums; margin-top:2px;
+}
+.stock-previous { color:#666c71; font-size:.75rem; font-weight:400; }
+@container (max-width: 21rem) {
+ #results .stock-line:has(.stock-previous) { gap:6px; font-size:.75rem; }
+ #results .stock-line:has(.stock-previous) .stock-delta { padding-inline:4px; }
 }
 .stock-delta { background:#eef2f0; color:#40594a; border-radius:8px; padding:3px 7px }
 .stock-delta.under { background:#ffeadf; color:#933a15 }
