@@ -825,7 +825,7 @@ button.danger { background: #9d384c; color: white; }
    their grid tracks even before offscreen buttons are laid out. Comparisons
    with a previous report can span extra lines and keep their natural layout. */
 @media (max-width: 799px) {
-  .guest-mode #results > .item:not(:has(.previous-line)) {
+  .guest-mode #results > .item:not(:has(.previous-line, .saved-rounds)) {
     --meta-row: 0px;
     --stock-row: 0px;
     --row-content: calc(1.5rem + var(--meta-row) + var(--stock-row));
@@ -1246,3 +1246,21 @@ html:has(#countDetails[open]) { overflow: hidden; }
 #detailPlaces p { padding: 9px 12px; }
 #detailTotal { padding-top: 14px; font-size: 1.12rem; font-weight: 700; text-align: right; }
 #detailStatus, #retryDetails { margin-top: 10px; }
+
+/* Counts in these rows are saved values. The live delta below previews the draft. */
+.saved-rounds {
+ grid-column:1/-1; display:grid; gap:3px; min-width:0; margin-top:4px;
+ font-variant-numeric:tabular-nums; font-size:.83rem; line-height:1.45; text-align:left;
+}
+.round-quantity {
+ display:grid; grid-template-columns:minmax(5.7rem,auto) minmax(0,1fr);
+ align-items:baseline; gap:4px 10px; overflow-wrap:anywhere;
+}
+#results .saved-rounds { color:#21574c; border-top:1px solid #dceae5; padding-top:5px; }
+#results .round-people { color:#486358; }
+.saved-rounds :is(b,strong) { display:inline; margin:0; font-size:inherit; font-weight:700; }
+#teamTotal .saved-rounds { color:#e5f7ef; font-size:.9rem; }
+#teamTotal .round-people { color:#d3eae2; }
+#teamTotal .saved-rounds :is(b,strong) { color:white; }
+.round-sum { padding-top:4px; font-weight:500; }
+.round-note { font-size:.8rem; }

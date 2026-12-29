@@ -858,3 +858,21 @@ test('a guest with a local draft or an offline save must load both rounds before
  ctx.inventoryCountQueue.list=()=>[{args:{p_item:'pc-le:0'}}];
  assert.equal(ctx.canStageGuest('session'),false);
 });
+
+test('only a missing team RPC permits a retry with the legacy snapshot signature',async()=>{
+ const requests=[];
+ const connection={rpc:async(_,args)=>{
+  requests.push(args);
+  return args.p_with_people?{error:{code:'PGRST202'}}:{data:[{actual:7}]};
+ }};
+ const ctx={cloudRequest:request=>request};
+ vm.runInNewContext(slice('const legacySnapshotClients=', 'async function refreshCloudCounts('),ctx);
+ const body={p_session:'demo',p_item:'A',p_offset:0,p_limit:1};
+ assert.equal((await ctx.snapshotPage(connection,body)).data[0].actual,7);
+ await ctx.snapshotPage(connection,body);
+ assert.deepEqual(requests.map(row=>!!row.p_with_people),[true,false,false]);
+ let denied=0;
+ const reply=await ctx.snapshotPage({rpc:()=>{denied++;return {error:{code:'42501'}}}},body);
+ assert.equal(reply.error.code,'42501');
+ assert.equal(denied,1);
+});

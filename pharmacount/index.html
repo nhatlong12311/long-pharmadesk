@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=59"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=60"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -210,7 +210,7 @@
 </div>
 <div class="card" id="nxtPanel">
  <h2>Đối chiếu tồn kho</h2>
- <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. Với TON KHO MAU, PharmaCount loại thuốc ung thư, tra hàm lượng theo mã dược rồi cộng tồn cuối ở cột J khi trùng tên, hàm lượng và đơn vị tính. Mã chưa tra được hàm lượng sẽ được giữ riêng. Báo cáo lưu trên trình duyệt này. Khi chủ đợt bật hiện tồn máy, cả nhóm sẽ thấy số tồn đã ghép.</p>
+ <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. Với TON KHO MAU, PharmaCount loại thuốc ung thư, tra hàm lượng theo mã dược rồi cộng tồn cuối ở cột J khi trùng tên, hàm lượng và đơn vị tính. Mã chưa tra được hàm lượng sẽ được giữ riêng. Báo cáo lưu trên trình duyệt này. Khi chủ đợt nhập file, cả nhóm sẽ thấy số tồn đã ghép và chênh lệch tạm tính.</p>
  <div class="nxt-tools">
   <div><label for="nxtFile">TON KHO MAU (.xlsx)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
   <button id="nxtImport" type="button">Nhập tồn kho</button>
@@ -226,7 +226,7 @@
   <div class="nxt-table"><table><thead><tr><th scope="col">Thuốc</th><th scope="col">Tồn cuối</th><th scope="col">Thực kiểm</th><th scope="col">Chênh lệch</th><th scope="col">Kết quả</th></tr></thead><tbody id="nxtResults"></tbody></table></div>
  </div>
 </div>
-<div class="card"><h2 id="reviewTitle">Chênh lệch theo tồn trong danh mục</h2><p class="muted">Chỉ hiển thị các dòng đã đếm có chênh lệch. Không tự động điều chỉnh số tồn trên phần mềm bệnh viện.</p><div id="reviewList"></div></div></section>
+<div class="card"><h2 id="reviewTitle">Chênh lệch theo tồn trong danh mục</h2><p class="muted">Khi đối chiếu trực tiếp, vị trí chưa đếm được tạm tính là 0 và vẫn ở trạng thái chưa kiểm. Không tự động điều chỉnh số tồn trên phần mềm bệnh viện.</p><div id="reviewList"></div></div></section>
 <section id="export" class="tab">
 <div class="card guest-share" aria-labelledby="guestShareTitle">
  <h2 id="guestShareTitle">Tạo link kiểm kê</h2>
@@ -688,7 +688,7 @@ function renderDashboardNxt(){
  if(user?.is_anonymous)return;
  const list=$('dashboardNxtList');
  let source,rows=[];
- try{source=comparisonSource(state);if(source)rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts))}
+ try{source=comparisonSource(state);if(source)rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts,Array.isArray(state.countStock)))}
  catch{
   list.innerHTML='<div class="nxt-empty"><h3>Chưa đọc được báo cáo</h3><p>Nhập lại file TON KHO MAU để tiếp tục đối chiếu.</p></div>';
   $('sDiff').textContent='—';
@@ -1039,7 +1039,7 @@ function importRows(rows,report=null){
  if(state.source==='cloud')throw Error('Đang tham gia đợt chung. Hãy ngắt kết nối trước khi thay danh mục.');
  const run=state;
  const reference=!run.items.length&&run.previousReport?{previousReport:run.previousReport}:{};
- return commitLocalState({...newData(),name:run.name,items,...reference,...(report?{nxtReport:report}:{})},run).then(()=>{
+ return commitLocalState({...newData(),name:run.name,items,countStock:hasStock?[]:null,...reference,...(report?{nxtReport:report}:{})},run).then(()=>{
   selected=0;renderStats();
   const sheets=new Set(items.map(item=>item.sourceSheet).filter(Boolean));
   $('importInfo').textContent='Đã nhận '+items.length+' dòng'+(sheets.size?' từ '+sheets.size+' sheet':'')+'. '+summary+' '+collisions.length+' dòng trùng trong cùng sheet/mã/lô/kệ cần rà soát.';
@@ -1588,7 +1588,7 @@ for(const id of stockControls){
 
 // Resolve each target once. Keep the number of missing positions separate
 // from the subtotal so a saved zero can be distinguished from no count.
-let stockByItem=new Map();
+let stockByItem=new Map(),outsideByBase=new Map();
 const formatBalance=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:9}).format;
 function buildStockIndex(run){
  const map=new Map();
@@ -1630,7 +1630,7 @@ function stockComparison(index,preview,groups=stockByItem){
  const item=state.items[index],saved=latest(index),group=groups.get(item.id);
  const stock=group?group.amount:item.roundBase||item.roundInside?null:item.stock;
  if(!Number.isFinite(stock))return null;
- const label=group?'Tồn cuối'+(group.size>1?' · '+group.size+' dòng':''):'Tồn máy';
+ const label=group?'Tồn cuối'+(group.size>1&&!group.singleDrug?' · '+group.size+' dòng':''):'Tồn máy';
  const result={stock:formatBalance(stock),label,
   text:'Chưa kiểm',tone:'waiting',total:null,partial:false};
  const hasSaved=Number.isSafeInteger(saved?.actual);
@@ -1647,11 +1647,13 @@ function stockComparison(index,preview,groups=stockByItem){
  if(actual!==null&&!Number.isSafeInteger(actual)){result.text='Vượt giới hạn';return result}
  if(group){
   const missing=group.missing-(!hasSaved&&actual!==null?1:0);
-  if(missing===group.size)return result;
+  if(missing===group.size&&!Array.isArray(state.countStock))return result;
   result.partial=group.pending||missing>0;
   actual=Number(group.total-BigInt(hasSaved?saved.actual:0)+BigInt(actual??0));
  }
- if(actual===null)return result;
+ if(actual===null&&!Array.isArray(state.countStock))return result;
+ result.uncounted=group?group.missing===group.size&&!preview:actual===null;
+ if(result.uncounted){actual=0;result.partial=true}
  if(!Number.isSafeInteger(actual)){result.text='Vượt giới hạn';return result}
  const delta=Number.isSafeInteger(stock)?BigInt(actual)-BigInt(stock):Number((actual-stock).toFixed(9));
  if(!Number.isFinite(Number(delta))||Math.abs(Number(delta))>Number.MAX_SAFE_INTEGER){result.text='Vượt giới hạn';return result}
@@ -1661,7 +1663,27 @@ function stockComparison(index,preview,groups=stockByItem){
  result.tone=!delta?'match':delta>0?'over':'under';
  result.text=!delta?'Khớp (0)':(delta>0?'Thừa +':'Thiếu ')+formatBalance(delta);
  if(result.partial)result.text='Tạm tính · '+result.text;
+ if(result.uncounted&&stock===0)result.text='Chưa kiểm · '+result.text;
  return result;
+}
+// Keep the two physical positions separate even when the file groups lots.
+function savedRounds(item,editor=false){
+ if(state.loadingRound||(!item.roundInside&&!item.roundBase))return '';
+ const base=item.roundBase||item.id, outside=outsideByBase.get(base);
+ const position=(key,label,id)=>{
+  const count=id&&state.counts[id];
+  const amount=count?formatBalance(count.actual):id?'—':outsideByBase.size?'Không áp dụng':'Chưa mở';
+  const people=state.source==='cloud'?count?.people??[]:(count?[{name:count.by||'Trên máy này',amount:count.actual}]:[]);
+  const detail=people.map(p=>safe(p.name)+' <b>'+formatBalance(p.amount)+'</b>').join(' · ');
+  return '<span class="round-quantity" data-round="'+key+'"><span>'+label+' <strong>'+amount+'</strong></span>'+
+    (detail?'<span class="round-people">'+detail+'</span>':'')+'</span>';
+ };
+ const left=state.counts[base],right=outside&&state.counts[outside];
+ const total=left||right?formatBalance(BigInt(left?.actual??0)+BigInt(right?.actual??0)):'—';
+ const info=editor&&state.source==='cloud'&&[left,right].some(c=>c&&!c.people)?
+  '<span class="round-note">Chưa tải được số từng người. Đang hiện tổng đã lưu.</span>':'';
+ return '<span class="saved-rounds">'+position('inside','Chẵn',base)+position('outside','Lẻ',outside)+
+  (editor?'<span class="round-sum">Tổng đã lưu <strong>'+total+'</strong> '+safe(item.unit)+'</span>'+info:'')+'</span>';
 }
 function stockLine(index){
  const row=stockComparison(index);
@@ -1680,8 +1702,8 @@ function renderLiveComparison(personal,valid){
  const item=state.items[selected];
  const size=stockByItem.get(item.id)?.size;
  const grouped=size>1;
- const pair=size===2&&(item.roundBase||item.roundInside&&state.items.some(row=>row.roundBase===item.id));
- const projected=row.total!==null&&(grouped||(editing&&state.source==='cloud'));
+ const pair=size===2&&(item.roundBase||item.roundInside&&outsideByBase.has(item.id));
+ const projected=row.total!==null&&((grouped&&!pair)||(editing&&(pair||state.source==='cloud')));
  const totals=projected?'<small>'+(pair?'Tổng Chẵn + Lẻ':grouped?'Tổng các dòng':'Tổng nhóm')+(editing?' dự tính':'')+
    ' <b>'+row.total.toLocaleString('vi-VN')+'</b> '+safe(item.unit)+'</small>':'';
  $('comparison').innerHTML=(reference&&!row.grouped?
@@ -2074,6 +2096,7 @@ function renderResults(fromSync=false){
  if($('countDetails')?.open)void refreshCountDetails();
  const live=Array.isArray(state.countStock);
  const split=state.items.some(item=>item.roundInside);
+ if(split)outsideByBase=new Map(state.items.filter(row=>row.roundBase).map(row=>[row.roundBase,row.id]));
  if(live||split||state.previousReport)stockByItem=state.loadingRound?new Map():buildStockIndex(state);
  if(fromSync&&deferFinderUpdate())return;
  const query=drugNameKey($('quickSearch').value);
@@ -2121,7 +2144,8 @@ function renderResults(fromSync=false){
     (waiting.has(item.id)?'<small class="picker-state" data-state="queued">'+(waiting.get(item.id).issue?'Cần kiểm tra':'Chờ đồng bộ')+'</small>':
     state.unread?.has(item.id)?'<small class="picker-state" data-state="loading">Đang tải…</small>':
     '<small class="picker-state" data-state="'+(latest(i)?'done':'pending')+'">'+(latest(i)?'Đã kiểm':'Chưa kiểm')+'</small>')+(state.loadingRound?
-      (live?'<small class="stock-line muted">Đang tải đối chiếu…</small>':''):live?stockLine(i):savedDayLine(i)));
+      (live?'<small class="stock-line muted">Đang tải đối chiếu…</small>':''):
+      (split?savedRounds(item):'')+(live?stockLine(i):savedDayLine(i))));
  }
  const list=$('results');
  // Keep guest lists lightweight. Guests have the same shortcut in the editor.
@@ -2487,6 +2511,10 @@ function renderCompare(){
  $('actual').textContent=quantityText;
  $('teamTotal').hidden=!cloud;
  $('teamTotal').textContent=state.unread?.has(x.id)?'Đang kiểm tra số đã lưu của bạn…':cloud?'Tổng đã ghi của cả nhóm: '+(saved?Number(saved.actual).toLocaleString('vi-VN')+' '+x.unit:'Chưa có số đếm'):'';
+ if(!state.loadingRound&&(x.roundInside||x.roundBase)){
+  $('teamTotal').hidden=false;
+  $('teamTotal').innerHTML=savedRounds(x,true);
+ }
  if(state.loadingRound){
   $('previousEditor').textContent='';
   $('comparison').textContent='Đang tải dữ liệu để đối chiếu Chẵn + Lẻ…';
@@ -2575,7 +2603,8 @@ async function refreshCountDetails(force=false){
     else if(count)throw Error('Thiếu chi tiết số đếm');
    }else if(count){
     amount=BigInt(count.actual);
-    if(!guest)people=[{name:count.by||'Người dùng cục bộ',amount}];
+    if(count.people)people=count.people;
+    else if(!guest)people=[{name:count.by||'Người dùng cục bộ',amount}];
     else if(count.own)people=[{name:(guestDisplayName||'Bạn')+' (bạn)',amount:sum(item,count.own.values)}];
    }
    if(amount!==null){entered++;combined+=amount}
@@ -2587,7 +2616,7 @@ async function refreshCountDetails(force=false){
   if(view.markup!==markup){$('detailPlaces').innerHTML=markup;view.markup=markup}
   total.hidden=!entered;
   total.textContent=entered?'Tổng đã lưu · '+combined.toLocaleString('vi-VN')+' '+base.unit:'';
-  status.textContent=guest?'Bạn đang xem tổng từng vị trí và phần đã lưu của mình.':
+  status.textContent=guest&&ids.some(id=>state.counts[id]&&!state.counts[id].people)?'Bạn đang xem tổng từng vị trí và phần đã lưu của mình.':
    cloud?'Mỗi người chỉ tính lần lưu mới nhất ở từng vị trí.':'Chỉ tính số đã lưu trên máy này.';
  }catch(error){
   if(!current()||handleCloudAccessError(error))return;
@@ -2598,7 +2627,10 @@ async function refreshCountDetails(force=false){
  }
 }
 function countFromSnapshot(r){
- return {values:r.count_values,note:r.note,actual:Number(r.actual),checkedAt:r.created_at,
+ const people=Array.isArray(r.people)&&r.people.length&&
+  r.people.every(p=>typeof p?.name==='string'&&Number.isSafeInteger(p.amount))&&
+  Number.isSafeInteger(Number(r.actual))&&r.people.reduce((n,p)=>n+BigInt(p.amount),0n)===BigInt(Number(r.actual))?r.people:null;
+ return {...(people?{people}:{}),values:r.count_values,note:r.note,actual:Number(r.actual),checkedAt:r.created_at,
    by:r.users_email||'Thành viên',
    own:r.own_version?{values:r.own_values,note:r.own_note,version:r.own_version}:null};
 }
@@ -2728,7 +2760,7 @@ async function fetchCloudRows(table,columns,id,orderColumn,ascending=true,round=
 async function fetchCloudCountSnapshot(id,itemId=null){
  const rows=[],pageSize=750,maxRows=20000,requestClient=client;
  for(let offset=0;offset<=maxRows;offset+=pageSize){
-  const {data,error}=await cloudRequest(requestClient.rpc('pc_inventory_count_snapshot',{p_session:id,p_offset:offset,p_limit:pageSize,p_item:itemId}));
+  const {data,error}=await snapshotPage(requestClient,{p_session:id,p_offset:offset,p_limit:pageSize,p_item:itemId});
   if(error)throw error;
   rows.push(...data);
   if(rows.length>maxRows)break;
@@ -2743,8 +2775,7 @@ const guestFirstPageSize=64;
 async function guestRoundCounts(id,firstOnly=false){
  const connection=client,size=firstOnly?guestFirstPageSize:220;
  const page=async offset=>{
-  const {data,error}=await cloudRequest(connection.rpc('pc_inventory_count_snapshot',
-    {p_session:id,p_offset:offset,p_limit:size,p_item:null}));
+  const {data,error}=await snapshotPage(connection,{p_session:id,p_offset:offset,p_limit:size,p_item:null});
   if(error)throw error;
   return data;
  };
@@ -2765,6 +2796,17 @@ async function guestRoundCounts(id,firstOnly=false){
    }
   }
  }
+}
+// Old projects can still count while the read-only team RPC is being installed.
+const legacySnapshotClients=new WeakSet();
+async function snapshotPage(connection,args){
+ const call=body=>cloudRequest(connection.rpc('pc_inventory_count_snapshot',body));
+ if(!legacySnapshotClients.has(connection)){
+  const response=await call({...args,p_with_people:true});
+  if(response.error?.code!=='PGRST202')return response;
+  legacySnapshotClients.add(connection);
+ }
+ return call(args);
 }
 async function refreshCloudCounts(force=false,itemIds=null){
  if(!client||!user||state.source!=='cloud'||!state.sessionId||lock)return false;
@@ -3011,6 +3053,8 @@ $('confirm').onclick=async()=>{
   if(countDraftEdited&&!draftConfirmed&&isCurrent())rememberCountDraft();
   renderCountConnection();
   if(snapshotPending&&isCurrent())void refreshCloudCounts(true);
+  else if(isCurrent()&&run.source==='cloud'&&!queuedSave&&(x.roundInside||x.roundBase)&&!run.counts[x.id]?.people)
+   void refreshCloudCounts(false,[x.id]);
  }
  // A delayed reply must not dismiss a newer editor, even for the same item.
  if(savedNotice&&$('editor').open&&opening===editorPosition){
@@ -3056,36 +3100,38 @@ function renderReview(){
  const rows=[];
  const paired=state.items.some(x=>x.roundInside)?new Map(inventoryRounds.pairs(state.items,state.counts).map(pair=>[pair.item.id,pair])):null;
  let balances;
- if(paired){
+ if(paired||state.countStock?.length){
   try{
    const source=comparisonSource(state);
-   if(source)balances=inventoryRoundSession.targets(state.items,stockGroups(state,source));
+   if(state.countStock?.length)balances=inventoryRoundSession.targets(state.items,state.countStock);
+   else if(source)balances=inventoryRoundSession.targets(state.items,stockGroups(state,source));
   }catch{balances=new Map()}
  }
- $('reviewTitle').textContent=balances?'Chênh lệch hai đợt theo tồn cuối':'Chênh lệch theo tồn trong danh mục';
+ $('reviewTitle').textContent=balances?(paired?'Chênh lệch hai đợt theo tồn cuối':'Chênh lệch theo tồn cuối'):'Chênh lệch theo tồn trong danh mục';
  state.items.forEach((item,index)=>{
   if(item.roundBase)return;
   const count=latest(index);
-  const stock=balances?balances.get(item.id):item.stock;
+  const stock=balances&&(paired||balances.has(item.id))?balances.get(item.id):item.stock;
   const pair=paired?.get(item.id);
-  if(stock==null||(!pair&&!count))return;
-  const actual=pair?pair.actual:count.actual??sum(item,count.values);
-  if(actual==null)return;
-  const difference=Number((actual-stock).toFixed(9));
+  if(stock==null)return;
+  const actual=pair?pair.actual:count?(count.actual??sum(item,count.values)):null;
+  if(actual==null&&!Array.isArray(state.countStock))return;
+  const provisional=actual==null||pair&&!pair.complete;
+  const difference=Number(((actual??0)-stock).toFixed(9));
   if(!difference)return;
   const meta=[item.shelf,item.code,lotLabel(item.lot)].filter(Boolean).join(' · ');
   const maker=drugManufacturer(item);
   const {name,strength,unit}=drugDisplay(item);
   const delta=[difference<0?'Thiếu':'Thừa',Math.abs(difference).toLocaleString('vi-VN'),unit].filter(Boolean).join(' ');
-  const reference=previousLine(item,{delta:difference,partial:pair&&!pair.complete});
+  const reference=previousLine(item,{delta:difference,partial:provisional});
   rows.push('<button type="button" class="item review-item" data-review="'+index+'">'+
    '<b>'+safe(name)+'</b>'+
    (strength?'<small class="muted picker-strength">'+safe(strength)+'</small>':'')+
    (maker?'<span class="muted manufacturer">'+safe(maker)+'</span>':'')+
    '<span class="muted">'+safe(meta)+'</span>'+
    '<span class="review-numbers"><span>Tồn máy <strong>'+safe(stock.toLocaleString('vi-VN'))+'</strong></span>'+
-   '<span>Thực kiểm <strong>'+safe(actual.toLocaleString('vi-VN'))+'</strong></span>'+
-   (reference?'':'<strong class="review-delta">'+(pair&&!pair.complete?'Tạm tính · ':'')+safe(delta)+'</strong>')+
+   '<span>Thực kiểm <strong>'+(actual==null?'Chưa kiểm':safe(actual.toLocaleString('vi-VN')))+'</strong></span>'+
+   (reference?'':'<strong class="review-delta">'+(provisional?'Tạm tính · ':'')+safe(delta)+'</strong>')+
    '</span>'+reference+'</button>');
  });
  $('reviewList').innerHTML=rows.join('')||'<p class="muted">Chưa có dòng chênh lệch.</p>';
@@ -3107,16 +3153,24 @@ function readNxt(run){
  if(run.source==='local'&&!run.localId)return null;
  return JSON.parse(localStorage.getItem(nxtKey(run))||'null');
 }
-function compareNxt(source,run,counts){
+function compareNxt(source,run,counts,live=false){
  const totals=Object.fromEntries(run.items.flatMap(item=>{
   const count=counts[item.id];
   return count?[[item.id,{actual:count.actual??sum(item,count.values)}]]:[];
  }));
  const rows=source.shared?inventoryRoundSession.sharedRows(run.items,source.rows,totals):
   inventoryNxt.compare(source.rows,run.items,totals);
+ // Keep uncounted quantities blank in the source, history and exports.
+ if(live)for(const row of rows){
+  if(row.reason==='Chưa kiểm đủ'&&row.matches.length&&Number.isFinite(row.amount)){
+   row.delta=row.amount===0?0:-row.amount;
+   row.partial=true;
+   row.reason=row.delta<0?'Thiếu':row.delta>0?'Thừa':'Khớp';
+  }
+ }
  if(!run.items.some(x=>x.roundInside))return rows;
  for(const row of rows){
-  if(row.actual===null&&row.reason!=='Chưa kiểm đủ')continue;
+  if(row.actual===null&&row.reason!=='Chưa kiểm đủ'&&row.delta===null)continue;
   const subtotal=outside=>{
    const entries=row.matches.filter(item=>!!item.roundBase===outside&&Number.isSafeInteger(totals[item.id]?.actual));
    const total=Number(entries.reduce((sum,item)=>sum+BigInt(totals[item.id].actual),0n));
@@ -3128,7 +3182,7 @@ function compareNxt(source,run,counts){
  return rows;
 }
 function comparisonSource(run){
- if(run.source!=='cloud'||!Array.isArray(run.countStock)||!run.items.some(item=>item.roundInside))
+ if(run.source!=='cloud'||!Array.isArray(run.countStock)||(!run.items.some(item=>item.roundInside)&&!run.countStock.length))
   return readNxt(run);
  // Keep the richer local report only while its matches agree with the shared
  // balances. A workbook left in this browser may predate another device's edit.
@@ -3198,10 +3252,10 @@ function renderNxtReview(){
  catch{sourceLabel.textContent='Chưa đọc được báo cáo tồn kho trên trình duyệt này.';results.replaceChildren();$('nxtComparison').hidden=true;return}
  $('nxtComparison').hidden=!source;
  const split=state.items.some(item=>item.roundInside);
- sourceLabel.textContent=source?source.name+(split?' · Thực kiểm = Trong nhà (Chẵn) + Ngoài kệ (Lẻ). Đối chiếu ngay từ vị trí đầu tiên đã kiểm. Kết quả tạm tính sẽ cập nhật khi có thêm số đếm.':''):'';
+ sourceLabel.textContent=source?source.name+(split?' · Thực kiểm = Trong nhà (Chẵn) + Ngoài kệ (Lẻ). Vị trí chưa kiểm được tạm tính là 0 khi bật đối chiếu. Kết quả tạm tính sẽ cập nhật khi có thêm số đếm.':''):'';
  if(!source){results.replaceChildren();return}
  const pending=split&&!state.items.some(item=>item.roundBase);
- const rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts));
+ const rows=inventoryDashboard.rankNxt(compareNxt(source,state,state.counts,Array.isArray(state.countStock)));
  const summary=rows.reduce((totals,row)=>{
   const label=(row.partial?'Tạm tính · ':'')+row.reason;
   totals[label]=(totals[label]||0)+1;
@@ -3257,11 +3311,11 @@ $('nxtImport').onclick=async()=>{
   if(state!==run||user?.is_anonymous)return;
   if(readNxt(run)&&!confirm('Thay báo cáo tồn kho đang dùng cho đợt này?')){status.textContent='Đang giữ báo cáo tồn kho hiện tại.';return}
   const report={name:file.name,rows,...(stats.excluded?{excluded:stats.excluded}:{}),importedAt:new Date().toISOString()};
-  const updating=Array.isArray(run.countStock)&&canSetStock(run);
+  const updating=canSetStock(run);
   const groups=updating?stockGroups(run,report):null;
-  if(updating&&run.source==='cloud'&&!confirm('Đang bật đối chiếu khi kiểm. Cập nhật '+groups.length+' số tồn cuối ghép được từ file mới cho cả nhóm?')){
-   status.textContent='Chưa thay báo cáo tồn kho.';return;
-  }
+  if(updating&&run.source==='cloud'&&stockWrite===run)throw Error('Đang lưu tồn máy. Hãy thử lại sau khi lưu xong.');
+  if(updating&&run.source==='cloud'&&!groups.length&&run.countStock?.length)
+   throw Error('Không có dòng tồn nào ghép được. Vẫn giữ số tồn đang chia sẻ.');
   if(run.source==='local')await commitLocalState({...run,localId:run.localId||crypto.randomUUID(),nxtReport:report,countStock:groups},run);
   else{
    if(updating)await saveStockSetting(run,groups);
@@ -3272,10 +3326,11 @@ $('nxtImport').onclick=async()=>{
   if(state!==run)return;
   renderStockControls();renderResults();renderStats();
   $('nxtFilter').value='all';$('nxtSearch').value='';
-  if(run.previousReport||run.items.some(item=>item.roundInside))renderReview();else renderNxtReview();
-  status.textContent='Đã nhập '+stockSummary(rows,stats.excluded);
-  if(run.items.some(item=>item.roundInside)&&comparisonSource(run)?.shared)
-   status.textContent+=' File đã lưu trên máy này. Đang ưu tiên số tồn do chủ đợt chia sẻ.';
+  renderReview();
+  status.textContent='Đã nhập '+stockSummary(rows,stats.excluded)+
+   (updating&&run.source==='cloud'?' Đã chia sẻ '+groups.length+' số tồn ghép được cho cả đợt.':'');
+  if(!updating&&run.source==='cloud')
+   status.textContent+=comparisonSource(run)?.shared?' File chỉ lưu trên máy này. Đang ưu tiên tồn do chủ đợt chia sẻ.':' File này chỉ lưu trên máy của bạn.';
  }catch(e){if(state===run)status.textContent=e.message}
  finally{button.disabled=false}
 };
@@ -3751,13 +3806,15 @@ async function createCloudRun(forGuestLink=false){
  const sourceSize=state.items.filter(x=>!x.roundBase).length;
  const assignments=sourceSize<state.items.length?' Đợt chung sẽ hiển thị tên người được phân công kiểm lẻ.':'';
  const reference=state.previousReport;
+ const shareStock=Array.isArray(state.countStock);
  const sharing=reference?'\nCả nhóm, kể cả khách, sẽ thấy dữ liệu thuốc từ “'+reference.name+'” và số lệch của hai ngày.':'';
- if(!confirm(previousMessage+question+sourceSize+' thuốc?'+assignments+sharing+localCounts))return false;
+ if(!confirm(previousMessage+question+sourceSize+' thuốc?'+assignments+sharing+(shareStock?'\nCả đợt sẽ thấy tồn máy và chênh lệch ngay khi vào kiểm.':'')+localCounts))return false;
  const run=state,requestClient=client,signedInUserId=user.id;
  const source=run.source,sessionId=run.sessionId,localId=run.localId,nameAtStart=run.name,itemsAtStart=run.items;
  const itemsText=JSON.stringify(run.items),itemsSnapshot=JSON.parse(itemsText).map(({deviceGroup,...row})=>row),countsText=JSON.stringify(run.counts);
  const sameContext=()=>state===run&&client===requestClient&&user?.id===signedInUserId&&run.source===source&&run.sessionId===sessionId&&run.localId===localId;
  const unchanged=()=>sameContext()&&run.previousReport===reference&&run.name===nameAtStart&&run.items===itemsAtStart&&JSON.stringify(run.items)===itemsText&&JSON.stringify(run.counts)===countsText;
+ const initialStock=shareStock?run.countStock:null;
  const operation={project,userId:signedInUserId,id:null,timedOut:false};
  createCloudRun.pendingOperation=operation;
  const reportCreated=id=>{
@@ -3791,7 +3848,20 @@ async function createCloudRun(forGuestLink=false){
   if(!id)throw Error('Máy chủ chưa trả mã đợt kiểm kê');
   operation.id=id;
   if(!unchanged()||lock||(countDraftEdited&&!draftConfirmed)||recoveredDraft){reportCreated(id);return false}
-  state={...run,name:nameAtStart,items:itemsSnapshot,source:'cloud',sessionId:id,previousRevision:revision??null,countStock:null,counts:{},ownerId:signedInUserId,closedAt:null};
+  let sharedStock=null;
+  if(initialStock){
+   try{
+    const reply=await cloudRequest(requestClient.from('inventory_sessions')
+     .update({count_stock:initialStock}).eq('id',id).is('closed_at',null).select('count_stock').single());
+    if(reply.error||!Array.isArray(reply.data?.count_stock))throw Error();
+    sharedStock=reply.data.count_stock;
+   }catch{
+    if(sameContext()){reportCreated(id);alert('Chưa xác nhận được tồn máy của đợt mới. Mở lại đợt và kiểm tra trước khi mời mọi người.')}
+    return false;
+   }
+   if(!unchanged()||lock||run.countStock!==initialStock||(countDraftEdited&&!draftConfirmed)||recoveredDraft){reportCreated(id);return false}
+  }
+  state={...run,name:nameAtStart,items:itemsSnapshot,source:'cloud',sessionId:id,previousRevision:revision??null,countStock:sharedStock,counts:{},ownerId:signedInUserId,closedAt:null};
   if(createCloudRun.pendingOperation===operation)createCloudRun.pendingOperation=null;
   let nxtCopied=true;
   try{
@@ -4580,7 +4650,8 @@ async function openInsideRound(){
     '\nNếu kiểm nhiều máy, hãy tạo đợt chung trước khi đếm.'))return false;
  const items=run.items.map(item=>({...item,roundInside:true}));
  inventoryRoundSession.validate(items);
- await commitLocalState({...run,items},run);
+ await commitLocalState({...run,items,countStock:Array.isArray(run.countStock)?
+   stockGroups({items},readNxt(run)):null},run);
  if(state!==run)return false;
  refreshRoundView();
  return true;
@@ -4593,7 +4664,8 @@ async function openOutsideRound(outside){
  const base=both?run.items.map(item=>({...item,roundInside:true})):run.items;
  const items=inventoryRoundSession.prepare(base,outside);
  if(run.source==='local'){
-  await commitLocalState({...run,items},run);
+  await commitLocalState({...run,items,countStock:Array.isArray(run.countStock)?
+   stockGroups({items},readNxt(run)):null},run);
  }else{
   const payload=items.slice(run.items.length).map(({deviceGroup,...row})=>
    ({id:row.id,session_id:run.sessionId,drug:row}));

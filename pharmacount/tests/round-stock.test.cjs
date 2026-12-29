@@ -193,3 +193,28 @@ test('both day labels share the saved Chẵn/Lẻ subtotal, without counting a m
   state.previousReport=null;
   assert.equal(ctx.savedDayLine(1),'');
 });
+
+test('live shortage includes untouched stock, then both positions and a replacement draft, without creating counts',()=>{
+  const {state,ctx,outside,check}=harness();
+  state.source='cloud';
+  state.countStock=[{ids:['A'],amount:50}];
+  state.counts={};
+  assert.equal(check(0).delta,-50);
+  assert.equal(check(0).partial,true);
+  assert.match(check(0).text,/Thiếu -50/);
+  assert.equal(check(1),null);
+  const shared={shared:true,rows:state.countStock};
+  const [pending]=ctx.compareNxt(shared,state,state.counts,true);
+  assert.deepEqual([pending.actual,pending.delta,pending.partial,pending.reason],[null,-50,true,'Thiếu']);
+  assert.deepEqual(state.counts,{});
+  assert.equal(ctx.compareNxt(shared,state,state.counts)[0].delta,null,'saved export remains blank');
+  state.counts.A={...count(600),own:{values:[400]}};
+  assert.equal(check(0).delta,550);
+  assert.equal(check(0).partial,true);
+  state.counts[outside.A]=count(38);
+  assert.equal(check(0).total,638);
+  assert.equal(check(0).partial,false);
+  ctx.sum=(_,values)=>values[0];ctx.draftConflict=null;
+  assert.equal(ctx.stockComparison(0,{valid:true,personal:410}).total,648);
+  assert.equal(state.counts.A.actual,600);
+});

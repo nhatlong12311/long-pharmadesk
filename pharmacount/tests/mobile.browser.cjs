@@ -163,7 +163,8 @@ async function handle(req,res) {
         [params.get('session_id').slice(3),ids,before?.slice(3)??null,Number(params.get('limit')||500)]));
     }
     case '/rest/v1/rpc/pc_inventory_count_snapshot':
-      return send(await query('select * from pc_inventory_count_snapshot($1,$2,$3,$4)',
+      return send(await query(args.p_with_people?'select * from pc_inventory_count_snapshot($1,$2,$3,$4,true)':
+        'select * from pc_inventory_count_snapshot($1,$2,$3,$4)',
         [args.p_session,args.p_offset,args.p_limit,args.p_item]));
     case '/rest/v1/rpc/pc_submit_count': {
       operations.push(args.p_operation);
@@ -254,7 +255,11 @@ async function save(p,value){
   await confirmAndReturn(p);
 }
 async function waitTotal(p,amount){
-  await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
+  const position=await p.locator('#roundEditor').innerText();
+  if(/Trong nhà|Ngoài kệ/.test(position)&&await p.locator('#teamTotal .saved-rounds').count()){
+    const key=position.includes('Ngoài kệ')?'outside':'inside';
+    await p.locator('#teamTotal [data-round='+key+'] strong').filter({hasText:new RegExp('^'+amount+'$')}).waitFor();
+  }else await p.locator('#teamTotal').filter({hasText:'cả nhóm: '+amount+' viên'}).waitFor();
 }
 
 async function emailLogin(p,identity=member){
@@ -860,7 +865,7 @@ test('previous-day search and count editor show both days without changing today
   await p.reload();
   await p.tap('[data-tab=count]');
   await p.fill('#quickSearch','nuoc cat');
-  assert.match(await p.innerText('#results .previous-line'),/Hôm trước.*Khớp 0.*Hôm nay.*Chưa kiểm/s);
+  assert.match(await p.innerText('#results .previous-line'),/Hôm trước.*Khớp 0.*Hôm nay.*Tạm tính.*Thiếu -20/s);
   assert.match(await p.innerText('#results .previous-line'),/Ghép theo tên/);
   await p.fill('#quickSearch','thuoc mau');
   const row=p.locator('#results .item');
@@ -1819,8 +1824,8 @@ test('two phones keep independent rounds, save concurrently and compare their su
   await a.tap('#nxtImport');
   await a.locator('#nxtStatus').filter({hasText:'Đã nhập'}).waitFor();
   await a.tap('[data-tab=count]');
-  await a.tap('#countStock');
   await a.locator('#countStock:checked:enabled').waitFor();
+  assert.match(await a.innerText('#results'),/Thiếu -10/);
   assert.deepEqual((await as(owner,'select count_stock from inventory_sessions where id=$1',[id]))[0].count_stock,
     [{ids:['base-A'],amount:10}]);
   await b.tap('[data-tab=dashboard]');
@@ -2289,7 +2294,10 @@ test('count details show the latest amount per person in both rounds without dis
   await g.locator('#detailTotal').filter({hasText:'515'}).waitFor();
   assert.match(await g.innerText(inside),/\b500\b.*\b200\b/s);
   assert.match(await g.innerText(shelf),/\b15\b.*\b5\b/s);
-  assert.doesNotMatch(await g.innerText(details),/Giang|Bích|@example/);
+  assert.match(await g.innerText(details),/Giang.*300.*Bích.*10/s);
+  assert.doesNotMatch(await g.innerText(details),/@example|125/);
+  assert.match(await g.innerText('#teamTotal'),/Chẵn.*500.*Long.*200.*Giang.*300.*Lẻ.*15.*Bích.*10.*515/s);
+  assert.match(await g.innerText('#results .saved-rounds'),/Chẵn.*500.*Lẻ.*15/s);
 
   // A correction to zero is still a saved contribution, including for an open detail sheet.
   await submit(bich,outside,0,prior);
@@ -2360,4 +2368,65 @@ test('a guest editing an unread drug must resolve a prior same-name count before
   assert.equal(await p.inputValue('#qty-0'),'23');
   const saved=await as(owner,'select actual from inventory_counts where session_id=$1 and item_id=$2',[id,target.id]);
   assert.deepEqual(saved.map(row=>Number(row.actual)),[23]);
+});
+
+test('an imported catalogue immediately shows a shortage of 50, without saving a zero',async t=>{
+  const p=await phone(360);
+  t.after(()=>p.close());
+  await p.evaluate(()=>{
+    window.XLSX={read:()=>({SheetNames:['Kho'],Sheets:{Kho:{}}}),utils:{sheet_to_json:()=>[
+      ['Mã dược','Tên thuốc','ĐVT','Tồn máy'],
+      ['LIVE-50','Thuốc thử 50','viên',50]
+    ]}};
+  });
+  if(!await p.isVisible('#importBtn'))await p.tap('#catalogDetails > summary');
+  await p.setInputFiles('#excel',{name:'kiem.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('test')});
+  await p.click('#importBtn');
+  const row=p.locator('#results .item').filter({hasText:'Thuốc thử 50'});
+  await row.waitFor();
+  assert.ok(await p.isChecked('#countStock'));
+  assert.match(await row.innerText(),/Chưa kiểm.*Tồn máy.*50.*Thiếu -50/s);
+  await p.selectOption('#statusFilter','diff');
+  await row.tap();
+  assert.match(await p.innerText('#comparison'),/Thiếu -50/);
+  await p.fill('#qty-0','13');
+  assert.match(await p.innerText('#comparison'),/Thiếu -37/);
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('pharmacount-v1')).counts),{});
+});
+
+test('one guest sees all four saved shares and the combined shortage on both sides',async t=>{
+  const medicine={...item,stock:650,code:'LIVE',name:'Thuốc mẫu 650'};
+  const shelf={...medicine,id:'pc-le:0',roundBase:medicine.id,roundWorker:'Huy',roundShelf:'Kệ 1',roundSize:1};
+  const [{id}]=await as(owner,'select pc_create_session($1,$2::jsonb) id',
+    ['Tồn theo người',[{...medicine,roundInside:true},shelf]]);
+  await as(owner,'update inventory_sessions set count_stock=$2::jsonb where id=$1',
+    [id,[{ids:[medicine.id],amount:650}]]);
+  const [{token}]=await as(owner,'select pc_share_inventory($1,true) token',[id]);
+  const examples=[['Long',400,medicine],['Trinh',200,medicine],['Huy',13,shelf],['Bích',25,shelf]];
+  for(const [i,[name,amount,row]] of examples.entries()){
+    const person=guests.at(-1-i);
+    await as(person,'select pc_join_inventory($1,$2)',[token,name]);
+    await as(person,"select pc_submit_count($1,$2,null,$3,$4::jsonb,'',$5::jsonb)",
+      [id,row.id,randomUUID(),[amount],row.pack]);
+  }
+  const p=await phone(360,'?guest='+token);
+  t.after(()=>p.close());
+  await enterGuest(p,'Huy');
+  await chooseRound(p,'Outside');
+  const parts=/Chẵn.*600.*Long.*400.*Trinh.*200.*Lẻ.*38.*Huy.*13.*Bích.*25/s;
+  for(const round of ['Outside','Inside']){
+    if(round==='Inside')await p.tap('#roundInside');
+    assert.match(await p.innerText('#results'),parts);
+    assert.match(await p.innerText('#results'),/Thiếu -12/);
+    await p.tap('#results .item');
+    assert.match(await p.innerText('#teamTotal'),parts);
+    assert.match(await p.innerText('#teamTotal'),/638/);
+    assert.ok(await p.locator('#editor').evaluate(element=>element.scrollWidth<=element.clientWidth));
+    if(round==='Outside'){
+      await p.fill('#qty-0','25');
+      assert.match(await p.innerText('#comparison'),/Khớp/);
+      assert.match(await p.innerText('#teamTotal'),/638/);
+    }
+    await p.tap('#closeCount');
+  }
 });

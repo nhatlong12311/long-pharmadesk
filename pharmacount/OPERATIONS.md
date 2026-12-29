@@ -37,6 +37,9 @@ Với database mới, áp dụng các tệp sau theo thứ tự:
 19. `supabase-count-stock.sql`
 20. `supabase-group-plans.sql`
 21. `supabase-previous-report.sql`
+22. `supabase-team-snapshot.sql`
+
+Tệp 22 thêm phiên bản năm tham số của `pc_inventory_count_snapshot` để trả tên hiển thị và số mới nhất của từng người cho thành viên và khách còn quyền. Không đổi quyền đọc bảng lịch sử. Chỉ áp dụng khi chủ dự án phê duyệt. Nếu máy chủ thiếu hàm này, máy khách dùng lại bản bốn tham số và báo thiếu chi tiết. Sau khi áp dụng, tải lại trang để nhận chi tiết.
 
 Tệp 21 bổ sung `previous_report` và `previous_revision` trên `inventory_sessions`. Các đợt hiện có khởi đầu với hai trường trống. Chỉ chủ đợt còn mở được thay đổi báo cáo. Thành viên và khách có quyền xem đợt nhận dữ liệu qua cùng chính sách RLS. Mỗi lần nhập, thay hoặc gỡ báo cáo đều đổi phiên bản để điện thoại chỉ tải lại khi cần. Giới hạn dữ liệu đã trích là 5 MiB theo văn bản JSONB. Hàm `pc_create_session_with_previous` tạo đợt kèm báo cáo trong cùng giao dịch.
 
@@ -141,7 +144,7 @@ Mỗi người dùng tên khách riêng. Hai tên chỉ khác chữ hoa, chữ t
 
 **Lịch sử nhập → Xuất Excel lịch sử** xuất tất cả lượt được phép xem, kể cả nhập lại/điều chỉnh và các trang chưa mở. Xuất không sửa số đếm. Báo cáo cloud lấy dữ liệu được máy chủ xác nhận; báo cáo chưa chốt được ghi là báo cáo tạm.
 
-Báo cáo tồn kho được lưu trong trình duyệt dùng để nhập tệp. Trên cùng thiết bị, chủ đợt vào **Kiểm** và bật **Hiện tồn máy và chênh lệch**. Sau khi xác nhận, mọi người trong đợt xem được số tồn đã ghép và chênh lệch. Khi chủ đợt nhập lại báo cáo trong lúc đang bật tùy chọn này, ứng dụng hỏi trước khi cập nhật số tồn chung. Khi tắt, ứng dụng xóa các số tồn đã chia sẻ khỏi cài đặt đợt. Giữ tệp gốc trên thiết bị của chủ đợt để dùng lại.
+Tệp tồn kho gốc được giữ trên trình duyệt nhập. Chủ đợt nhập tồn sẽ tự bật đối chiếu và chia sẻ số đã ghép cho các máy cùng đợt. Các lượt Chẵn và Lẻ chưa đếm được tính tạm bằng 0, không tạo lượt lưu. Người quản lý có thể tắt hiển thị cho cả nhóm. Nhập tệp mới sẽ bật lại.
 
 ## Kiểm tra hai máy bằng dữ liệu giả
 

@@ -389,7 +389,7 @@ test('replacing a legacy stock report preserves saved counts, history and catalo
   run.countStock = [];
   const snapshot = plain(run);
   Object.assign(elements, {nxtFile: elements.excel, nxtImport: {}, nxtStatus: {}, nxtSearch: {}, nxtFilter: {}});
-  Object.assign(context, {user: null, renderStockControls() {}, renderResults() {}, renderNxtReview() {},
+  Object.assign(context, {user: null, renderStockControls() {}, renderResults() {}, renderNxtReview() {}, renderReview() {},
     commitLocalState: async next => Object.assign(run, next)});
   vm.runInContext(section('function canSetStock(run){', 'const stockControls=')
     + section('function nxtKey(run){', 'function nxtAction(')

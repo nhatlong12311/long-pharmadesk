@@ -379,3 +379,23 @@ test('closing the picker while a run loads keeps the original inventory and draf
   assert.equal(h.draftPrompts,0);
   assert.equal(h.saves.length,0);
 });
+
+test('a new shared run carries the imported balances before inviting guests and retains local data if sharing fails',async()=>{
+ for(const success of [true,false]){
+  const h=harness(),local=h.ctx.state;
+  local.countStock=[{ids:['drug-A'],amount:50}];
+  const calls=[];
+  h.ctx.client.from=table=>({
+   update(value){calls.push([table,clone(value)]);return this},
+   eq(field,value){calls.push([field,value]);return this},
+   is(field,value){calls.push([field,value]);return this},
+   select(field){calls.push(field);return this},
+   single(){return success?{data:{count_stock:clone(local.countStock)}}:{error:{code:'42501'}}}
+  });
+  assert.equal(await h.ctx.createCloudRun(true),success);
+  assert.deepEqual(calls,[['inventory_sessions',{count_stock:local.countStock}],['id',CREATED],['closed_at',null],'count_stock']);
+  assert.equal(h.ctx.state.source,success?'cloud':'local');
+  assert.deepEqual(h.ctx.state.countStock,local.countStock);
+  if(!success)assert.equal(h.ctx.state,local);
+ }
+});

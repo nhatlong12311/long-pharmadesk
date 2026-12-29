@@ -67,7 +67,7 @@ Nếu chưa đăng nhập, bạn có thể chuẩn bị tạm trong cùng thẻ 
 
 Trong đợt chung, nhiều người có thể cùng nhập một thuốc ở mỗi vị trí. Mỗi người dùng tài khoản riêng hoặc tên khách khác nhau và chỉ nhập phần mình kiểm. Nếu A nhập 20 viên và B nhập 50 viên, tổng vị trí là 70. Khi A sửa thành 25, tổng là 75. Lọc theo người được phân công chỉ giúp tìm thuốc.
 
-Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Để các máy khác thấy số tồn đã ghép, chủ đợt bật **Hiện tồn máy và chênh lệch dự tính**. Tệp gốc ở lại trình duyệt đã nhập.
+Trong **Đối chiếu**, nhập tệp tồn kho cùng kho để so tổng hai vị trí với **Tồn cuối ở cột J**. Chẳng hạn, 8 viên trong nhà và 2 viên ngoài kệ cho tổng 10 viên. Nếu cột J là 10 thì chênh lệch bằng 0. Chọn một thuốc có hai vị trí để mở đúng lượt cần kiểm lại. Khi chủ đợt nhập file, các máy cùng đợt tự nhận số tồn đã ghép. Tệp gốc ở lại trình duyệt đã nhập.
 
 Trong báo cáo Excel, **Tổng hợp** giữ một dòng cho mỗi thuốc trong danh mục. **Thực kiểm** cộng những số đã nhập ở **Trong nhà** và **Ngoài kệ**. Kiểm tra cột **Trạng thái** để biết dòng nào còn thiếu. Ứng dụng tính **Chênh lệch** ngay từ vị trí đầu tiên có số đếm, kể cả trước khi mở đợt Lẻ. Nhãn **Tạm tính** cho biết còn vị trí chưa kiểm hoặc chưa phân công Lẻ. Nhập **0** nếu đã kiểm và không có thuốc. Để trống nếu chưa kiểm.
 
@@ -164,11 +164,13 @@ Thao tác xuất lịch sử chỉ đọc. Nếu tải một trang lỗi hoặc 
 
 Báo cáo tổng hợp chụp danh mục và kiểm lại phiên bản quy cách/trạng thái chốt trước và sau khi tải số đếm. Nếu có thay đổi giữa chừng, báo cáo bị hủy để cập nhật và xuất lại; tổng dùng số đã được máy chủ xác nhận.
 
-Trong **Kiểm**, chủ đợt có thể bật **Hiện tồn máy và chênh lệch dự tính** cho mọi người trong đợt, kể cả khách. Đợt mới mặc định tắt. Nếu danh mục thiếu tồn máy, chủ đợt vào **Đối chiếu** để nhập báo cáo tồn kho rồi bật tùy chọn trên cùng thiết bị. Ứng dụng ưu tiên số tồn cuối ghép được, sau đó mới dùng tồn máy của dòng kiểm kê.
+Khi nhập danh mục có tồn hoặc nhập báo cáo tồn kho vào đợt đang mở, **Kiểm** tự hiện tồn máy và chênh lệch. Khi chủ đợt tạo đợt chung hoặc nhập báo cáo mới, cả nhóm, kể cả khách, nhận số tồn đã ghép. Chủ đợt có thể tắt hiển thị. Nhập báo cáo mới sẽ bật lại. Chỉ chủ đợt có thể thay số đối chiếu chung.
+
+**Chẵn** và **Lẻ** hiện tổng cùng phần đã lưu mới nhất của từng người ở mỗi vị trí. Ví dụ Long 400 và Trinh 200 cho Chẵn 600, Huy 13 và Bích 25 cho Lẻ 38. Tổng đã lưu là 638. Khách thấy tên tham gia, tài khoản email được ghi bằng nhãn thay cho địa chỉ. Mỗi người chỉ sửa phần của mình. Chưa đếm được tạm tính bằng 0 để đối chiếu. Tồn 50 sẽ hiện thiếu 50, tiến độ vẫn là **Chưa kiểm**. Nhập 0 và xác nhận nếu đã đếm thực tế bằng 0.
 
 Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, kết quả tạm tính bằng tổng đã kiểm trừ số tồn cuối và tự cập nhật khi có thêm số đếm.
 
-Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn, hàm lượng đã tra và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và có ít nhất một số đếm.
+Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn, hàm lượng đã tra và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và có số tồn. Dòng chưa đếm giữ trống số thực kiểm trong Excel.
 
 Từ **Tổng quan** hoặc **Đối chiếu tồn kho**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Lưu thành công sẽ tự đưa bạn về màn hình đã mở dòng đó, giữ nguyên từ khóa và bộ lọc. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
 

@@ -267,3 +267,30 @@ test('live comparison is opt-in per session, owner controlled, visible to partic
   await as(owner, 'select pc_finalize_session($1)', [session]);
   await assert.rejects(() => set(owner, []), /Finalized/);
 });
+
+test('shared breakdown is scoped to the inventory and keeps only current quantities, including a corrected zero', async () => {
+  const session=await create([item(),item('B'),item('C')]);
+  await invite(session);
+  await joinGuest(session);
+  const first=await submit(guest,session,[2,0],{note:'private'});
+  await submit(owner,session,[4,0]);
+  await submit(member,session,[0,13]);
+  await submit(guest,session,[0,0],{expected:first.version});
+  await submit(guest,session,[0,25],{id:'B'});
+  await submit(owner,session,[1,0],{id:'C',note:'account note'});
+  const guestItem=await as(guest,'select note,users_email,people from public.pc_inventory_count_snapshot($1,0,1,$2,true)',[session,'C']);
+  assert.doesNotMatch(JSON.stringify(guestItem.rows),/account note|@example/);
+  const snapshot=async user=>(await as(user,
+    'select item_id,actual,people from public.pc_inventory_count_snapshot($1,0,10,null,true)',[session])).rows;
+  const rows=await snapshot(guest);
+  assert.deepEqual(await snapshot(member),rows);
+  assert.deepEqual(await snapshot(owner),rows);
+  assert.deepEqual(rows.map(row=>Number(row.actual)),[413,25,100]);
+  assert.deepEqual(rows[0].people.map(p=>p.amount),[400,13,0]);
+  assert.deepEqual(rows[1].people,[{name:'Synthetic guest',amount:25}]);
+  assert.doesNotMatch(JSON.stringify(rows),/@|private|counter_key|user_id/);
+  await assert.rejects(()=>snapshot(outsider),codeIs('42501'));
+  await assert.rejects(()=>snapshot(null),codeIs('42501'));
+  await as(owner,'select pc_share_inventory($1,false)',[session]);
+  await assert.rejects(()=>snapshot(guest),codeIs('42501'));
+});
