@@ -95,6 +95,13 @@ def check(browser, base):
             dict(id="z", name="Z", code="Q139.822", unit="Ống", day=day, seq=1,
                  warehouse=None, shelf=3, ending=5, incoming=2, total_only=True),
         ]
+        if day == previous:
+            rows.extend([
+                dict(rows[0], id="b", name="B", shelf=2.625, ending=100.5),
+                dict(rows[0], id="c", name="C", shelf=None, ending=10),
+                dict(rows[0], id="d", name="D", shelf=1, ending=None),
+                dict(rows[0], id="e", name="E", warehouse=0, shelf=0, ending=0),
+            ])
         result = dict(rows=rows, notes={"z": "Ghi chú thử"}, closed=closed or day == previous)
         if not result["closed"]:
             result.update(version="v1", catalogVersion="catalog")
@@ -120,8 +127,8 @@ def check(browser, base):
         p.click(selector)
 
     def download_station(p):
-        name = "Tram_in_ngam_Windows_V1_7.zip"
-        link = p.get_by_role("link", name="Tải trạm in Windows V1.7")
+        name = "Tram_in_ngam_Windows_V1_10.zip"
+        link = p.get_by_role("link", name="Tải trạm in Windows V1.10")
         expect(link).to_be_visible()
         with p.expect_download() as event:
             link.click()
@@ -131,7 +138,8 @@ def check(browser, base):
         with ZipFile(downloaded.path()) as archive:
             assert archive.testzip() is None
             assert set(archive.namelist()) == {"TramInNgam.cs", "HUONG_DAN.txt", "Mo_tram_in_ngam.cmd"}
-            assert b"TramInNgam_V1_7.exe" in archive.read("Mo_tram_in_ngam.cmd")
+            assert b"TramInNgam_V1_10.exe" in archive.read("Mo_tram_in_ngam.cmd")
+            assert b"StationUpdates" in archive.read("TramInNgam.cs")
 
     gate = context.new_page()
     gate.goto(base + "enter.html")
@@ -216,7 +224,7 @@ def check(browser, base):
     assert trials[-1] == ("printTestStatus", dict(day=date, requestId=fresh_id))
     trial_state, lose_trial = "sent", False
     page.evaluate("dispatchEvent(new Event('online'))")
-    expect(test_status).to_contain_text("Đã gửi")
+    expect(test_status).to_contain_text("hàng đợi Windows")
     expect(test_button).to_be_enabled()
     trial_state = "queued"
     click_confirm(page, "#printTest", True)
@@ -231,6 +239,7 @@ def check(browser, base):
         click_confirm(page, "#printTest", True)
     page.fill("#day", previous)
     expect(status).to_contain_text("không có lệnh")
+    expect(page.locator("#reportRows tr td:nth-child(4)")).to_have_text(["-2", "0", "+2.125", "—", "—", "0"])
     assert len(held_trials) == 1
     route, reply = held_trials.pop()
     route.fulfill(json=reply)
@@ -249,7 +258,9 @@ def check(browser, base):
     expect(test_button).to_be_hidden()
     expect(test_status).to_be_hidden()
     assert page.evaluate("window.prints") == 0
-    expect(page.locator("#reportRows tr").first.locator("td")).to_have_text(["Z", "3", "5", "Ghi chú thử"])
+    expect(page.locator("#printReport th")).to_have_text(["Tên thuốc", "Tồn TT", "Tồn máy", "Chênh lệch", "Ghi chú"])
+    expect(page.locator("#reportRows tr").first.locator("td")).to_have_text(["Z", "3", "5", "-2", "Ghi chú thử"])
+    expect(page.locator("#reportRows tr").last.locator("td")).to_have_text(["A", "102.5", "102.5", "0", ""])
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     click_confirm(page, "#printDay", False)
     assert "printCancel" not in calls
@@ -259,7 +270,7 @@ def check(browser, base):
     expect(manual).to_be_disabled()
     assert page.evaluate("window.prints") == 0
     state = "sent"
-    expect(status).to_contain_text("đã gửi", timeout=8000)
+    expect(status).to_contain_text("hàng đợi Windows", timeout=8000)
     click_confirm(page, "#printDay", False)
     assert page.evaluate("window.prints") == 0
     click_confirm(page, "#printDay", True)

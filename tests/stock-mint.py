@@ -61,8 +61,12 @@ def check(browser, root):
     page.goto("https://test.invalid/kiem-ke-tt/index.html?day=" + date)
     expect(page.locator(".summary > *")).to_have_count(3)
     expect(page.locator("#count")).to_have_text("20")
-    expect(page.locator("#todo")).to_have_text("4")
+    expect(page.locator("#todo")).to_have_text("0")  # Only row 0 has two comparable, matching counts.
     expect(page.locator("#diff")).to_have_text("1")
+    carried = page.locator('#items .row[data-id="2"]')
+    expect(carried.locator(".house b")).to_have_text("435")
+    expect(carried.locator(".shelf b")).to_have_text("—")
+    expect(carried).to_have_attribute("data-outcome", "pending")
     expect(page.locator("#items>div")).to_have_count(len(rows))
     # Reuse the existing controls on resize, including the selected day.
     expect(page.locator(".hero #day")).to_have_value(date)

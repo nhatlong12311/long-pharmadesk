@@ -103,12 +103,16 @@
   #printReport th,#printReport td{border:.9pt solid black;padding:.55mm 1mm;text-align:center;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-line}
   #printReport th{font-size:10pt}
   #printReport td{height:5.8mm}
+  #printReport td:nth-child(n+2):nth-child(-n+4){font-variant-numeric:tabular-nums}
   #printReport td:first-child,#printReport td:last-child{text-align:left}
   #printReport td:first-child{font-weight:bold}
 }
 @media screen {
   .tt-stock.tt-printing #printReport{display:block;max-width:950px;margin:1rem auto;background:white;border-radius:14px;padding:1rem}
   #printReport h1,#reportDate{text-align:center}
+  #printReport{overflow-x:auto}
+  #printReport table{min-width:590px}
+  #printReport td:nth-child(n+2):nth-child(-n+4){text-align:center;font-variant-numeric:tabular-nums}
   #printReport table{width:100%;border-collapse:collapse;table-layout:fixed}
   #printReport th,#printReport td{border:1px solid #c1cbc6;padding:6px;overflow-wrap:anywhere;font-weight:650}
 }
