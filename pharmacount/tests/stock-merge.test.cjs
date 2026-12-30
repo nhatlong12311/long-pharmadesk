@@ -53,3 +53,22 @@ test('Merged reports survive backup validation when the representative lacks a c
  assert.equal(rows[0].strength,'1g');
  assert.doesNotThrow(()=>storage.validateNxt({name:'Kho',rows}));
 });
+test('Glypressin groups both spellings, including a single-code inventory and split rows',()=>{
+ const a=['GLYPRT203','Glypressin, 1mg (tương đương Terlipressin 0,86mg), ĐỨC','Lọ',46];
+ const b=['GLYPRT205','Glypressin 1mg (tương đương Terlipressin 0,86mg)','Lọ',118];
+ const old={id:'ke',code:a[0],name:a[1],unit:a[2],stock:33};
+ const counts={ke:{actual:180}};
+ const rows=stock(a,[a[0],b[1],'Lọ',138],b);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].sourceCount,3);
+ assert.equal(rows[0].amount,302);
+ for(const data of [stock(a,b),stock(b,a),[...stock(b),...stock(a)],
+  [a,b].map(([code,label,unit,amount])=>({code:code.toLowerCase(),unit,lot:'',amount,label}))]){
+  const result=nxt.compare(data,[old],counts);
+  assert.equal(result.length,1);
+  assert.deepEqual([result[0].amount,result[0].actual,result[0].delta],[164,180,16]);
+ }
+ assert.equal(nxt.compare(stock(b),[old],counts)[0].amount,118);
+ assert.equal(stock(a,[b[0],b[1].replace('1mg','2mg'),'Lọ',8]).length,2);
+ assert.equal(stock(a,[b[0],b[1],'Ống',8]).length,2);
+});

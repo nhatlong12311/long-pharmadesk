@@ -23,13 +23,22 @@ const inventoryNxt = (() => {
   const exact=value=>String(value??'').normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
   // Verified equivalent presentations only. Never infer equivalence from a
   // concentration alone (e.g. different ampoule volumes of the same brand).
+  const verifiedCodes={
+    'glypressin-1mg':['glyprt203','glyprt205'],
+    'fleet-enema-133ml':['flenet205','flenet207'],
+    'ertapenem-vcp-1g':['ervcpt203','ervcpt205']
+  };
   function presentation(label,unit,strength,code){
     const name=exact(label).replace(/\s+/g,''), dose=exact(strength).replace(/\s+/g,'');
-    if(['flenet205','flenet207'].includes(key(code)) && title(unit)==='chai' &&
+    if(verifiedCodes['glypressin-1mg'].includes(key(code)) && title(unit)==='lo' &&
+       /^glypressin,?1mg\(tươngđươngterlipressin0,86mg\)(,đức)?$/.test(name) &&
+       (!dose || dose==='1mg(tươngđươngterlipressin0,86mg)'))
+      return 'glypressin-1mg';
+    if(verifiedCodes['fleet-enema-133ml'].includes(key(code)) && title(unit)==='chai' &&
        /^fleetenema,\(19g\+7g\)\/118ml;(118|133)ml,mỹ$/.test(name) &&
        (!dose || /^\(19g\+7g\)\/118ml;(118|133)ml$/.test(dose)))
       return 'fleet-enema-133ml';
-    if(['ervcpt203','ervcpt205'].includes(key(code)) && title(unit)==='lo' &&
+    if(verifiedCodes['ertapenem-vcp-1g'].includes(key(code)) && title(unit)==='lo' &&
        name==='ertapenemvcp,1g,việtnam' && (!dose || dose==='1g'))
       return 'ertapenem-vcp-1g';
     return '';
@@ -91,7 +100,8 @@ const inventoryNxt = (() => {
         // A merged backup must retain a verified dose even if the local
         // catalogue lacks the representative code. Use only the printed dose.
         const strength=lookupStrength(code,unit) ||
-          (presentation(label,unit,'',code)?label.split(',')[1].trim():'');
+          (presentation(label,unit,'',code)==='glypressin-1mg'?'1mg (tương đương Terlipressin 0,86mg)':
+           presentation(label,unit,'',code)?label.split(',')[1].trim():'');
         const id=stockId(label,unit,strength,code);
         const candidate={code,label,unit,strength,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
         if(!groups.has(id))groups.set(id,{...candidate,codes:[],lot:'',amount:0,sourceCount:0});
@@ -189,14 +199,16 @@ const inventoryNxt = (() => {
   }
 
   // A plain NXT file has codes instead of the full TON KHO description.
-  // Only use aliases saved by a merged inventory. Leave lots and Q reports alone.
+  // Use saved or verified aliases, leaving lots and Q reports alone.
   function mergedCodes(items,rows){
     const map=new Map(),blocked=new Set();
     for(const row of rows)if(row.lot||row.qCode)blocked.add(key(row.code));
     for(const item of items){
       const code=key(item.code), raw=item.raw;
-      const codes=raw?.['Số dòng gộp']>1 ?
-        String(raw['Mã gộp']||'').split(' + ').map(key).filter(Boolean):[];
+      const product=presentation(raw?.['Tên theo báo cáo']||item.name,item.unit,
+        raw?.['Hàm lượng tra cứu']??item.strength,code);
+      const codes=verifiedCodes[product]??(raw?.['Số dòng gộp']>1 ?
+        String(raw['Mã gộp']||'').split(' + ').map(key).filter(Boolean):[]);
       if(!codes.includes(code))continue;
       for(const alias of codes){
         if(map.has(alias)&&map.get(alias)!==code)blocked.add(alias);
