@@ -21,7 +21,22 @@ const inventoryNxt = (() => {
   // Keep accents, punctuation, doses and country as printed in D. The looser
   // header/search normalizer would also remove decimal separators and %.
   const exact=value=>String(value??'').normalize('NFC').trim().toLowerCase().replace(/\s+/g,' ');
+  // Verified equivalent presentations only. Never infer equivalence from a
+  // concentration alone (e.g. different ampoule volumes of the same brand).
+  function presentation(label,unit,strength,code){
+    const name=exact(label).replace(/\s+/g,''), dose=exact(strength).replace(/\s+/g,'');
+    if(['flenet205','flenet207'].includes(key(code)) && title(unit)==='chai' &&
+       /^fleetenema,\(19g\+7g\)\/118ml;(118|133)ml,mỹ$/.test(name) &&
+       (!dose || /^\(19g\+7g\)\/118ml;(118|133)ml$/.test(dose)))
+      return 'fleet-enema-133ml';
+    if(['ervcpt203','ervcpt205'].includes(key(code)) && title(unit)==='lo' &&
+       name==='ertapenemvcp,1g,việtnam' && (!dose || dose==='1g'))
+      return 'ertapenem-vcp-1g';
+    return '';
+  }
   const stockId=(label,unit,strength,code)=>{
+    const product=presentation(label,unit,strength,code);
+    if(product)return JSON.stringify(['presentation',product]);
     const parts=['name',exact(label),exact(unit)];
     // Missing property = saved name-only report. Empty string = failed lookup:
     // never equate two different unverified medicines.
@@ -73,7 +88,10 @@ const inventoryNxt = (() => {
         const category=stockCategory(section,code,label);
         if(category==='oncology'){stats.excluded++;continue}
         if(!Number.isSafeInteger(amount)||amount<0)throw Error(at+' có tồn cuối không hợp lệ ở cột J.');
-        const strength=lookupStrength(code,unit);
+        // A merged backup must retain a verified dose even if the local
+        // catalogue lacks the representative code. Use only the printed dose.
+        const strength=lookupStrength(code,unit) ||
+          (presentation(label,unit,'',code)?label.split(',')[1].trim():'');
         const id=stockId(label,unit,strength,code);
         const candidate={code,label,unit,strength,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1};
         if(!groups.has(id))groups.set(id,{...candidate,codes:[],lot:'',amount:0,sourceCount:0});
@@ -170,13 +188,39 @@ const inventoryNxt = (() => {
     return {actual,delta,partial:pending||saved<matches.length,reason:delta<0?'Thiếu':delta>0?'Thừa':'Khớp'};
   }
 
+  // A plain NXT file has codes instead of the full TON KHO description.
+  // Only use aliases saved by a merged inventory. Leave lots and Q reports alone.
+  function mergedCodes(items,rows){
+    const map=new Map(),blocked=new Set();
+    for(const row of rows)if(row.lot||row.qCode)blocked.add(key(row.code));
+    for(const item of items){
+      const code=key(item.code), raw=item.raw;
+      const codes=raw?.['Số dòng gộp']>1 ?
+        String(raw['Mã gộp']||'').split(' + ').map(key).filter(Boolean):[];
+      if(!codes.includes(code))continue;
+      for(const alias of codes){
+        if(map.has(alias)&&map.get(alias)!==code)blocked.add(alias);
+        map.set(alias,code);
+      }
+    }
+    for(const item of items){
+      const code=key(item.code);
+      if(map.has(code)&&map.get(code)!==code)blocked.add(code);
+    }
+    for(const [alias,owner] of map)if(blocked.has(alias)||blocked.has(owner))map.delete(alias);
+    return map;
+  }
+
   function compare(rows,items,counts){
     const groups=new Map(), byCode=new Map(), byQ=new Map(), aliases=new Map();
     const pending=items.some(item=>item.roundInside)&&!items.some(item=>item.roundBase);
     const byName=rows[0]?.sourceCount!==undefined;
     const byStrength=byName&&rows[0].strength!==undefined;
     const variants=new Map(), disputed=new Set();
-    for(const row of rows){
+    const merged=byName?null:mergedCodes(items,rows);
+    for(const original of rows){
+      const owner=merged?.get(key(original.code));
+      const row=owner&&!original.qCode&&!original.lot?{...original,code:owner}:original;
       const id=byName?stockId(row.label,row.unit,row.strength,row.code):
         row.qCode?JSON.stringify(['Q',row.qCode]):JSON.stringify([row.code,row.lot]);
       if(byStrength){
@@ -184,8 +228,13 @@ const inventoryNxt = (() => {
         if(!variants.has(name))variants.set(name,new Set());
         variants.get(name).add(id);
       }
-      if(!groups.has(id))groups.set(id,{...row,id,amount:0,units:new Set()});
+      if(!groups.has(id))groups.set(id,{...row,id,amount:0,units:new Set(),...(byName?{sourceCount:0}:{})});
       const group=groups.get(id);
+      if(byName){
+        // Reopened reports may still contain separate rows from an older import.
+        group.sourceCount+=row.sourceCount??1;
+        group.codes=[...new Set([...(group.codes||[]),...(row.codes||[])])];
+      }
       group.amount+=row.amount;
       if(row.unit)group.units.add(title(row.unit));
       for(const code of row.codes??[]){

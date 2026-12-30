@@ -333,7 +333,7 @@
 </nav>
 <script src="guest-start.js?v=1" fetchpriority="high"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async fetchpriority="low"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=8"></script>
+<script src="nxt.js?v=9"></script>
 <script src="previous.js?v=2"></script>
 <script src="groups.js?v=4"></script>
 <script src="rounds.js?v=4"></script>
@@ -1078,6 +1078,7 @@ $('importBtn').onclick=async()=>{
   if(stock){
    const records=stock.map(row=>({
     ...(row.vaccine?{'Phân nhóm':'Vắc xin'}:{}),
+    ...(row.codes?.length>1?{'Mã gộp':row.codes.map(c=>c.toUpperCase()).join(' + ')}:{}),
     'Tên theo báo cáo':row.label,'Hàm lượng tra cứu':row.strength??'','Số dòng gộp':row.sourceCount,'Mã dược':row.code.toUpperCase(),'Tên thuốc':row.label,'ĐVT':row.unit,
     'Tồn máy':row.amount,'Sheet nguồn':row.sourceSheet,'Thứ tự sheet':row.sourceSheetIndex,
     'Dòng nguồn':row.sourceRow,'Kệ':row.sourceSheet,'File danh mục kiểm kê':file.name
