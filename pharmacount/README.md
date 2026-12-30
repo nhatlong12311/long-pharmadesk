@@ -15,14 +15,19 @@ Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng 
 
 ## Nhập TON KHO MAU
 
-- **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách gộp theo tên thuốc, hàm lượng và đơn vị tính, đồng thời dùng tệp này để đối chiếu.
+- **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách gộp theo mã hoặc tên thuốc, có kiểm tra hàm lượng, thể tích và đơn vị tính, đồng thời dùng tệp này để đối chiếu.
 - **Đợt đang kiểm** — Mở **Đối chiếu**, chọn báo cáo mới của cùng kho rồi bấm **Nhập tồn kho**. Thao tác này giữ nguyên danh mục và số đếm đã lưu. Tránh dùng **Nhập danh mục** trong đợt đang kiểm vì thao tác đó thay danh sách và xóa kết quả cũ trên thiết bị.
 
 Khi nhập danh mục hoặc nhập tồn, PharmaCount đọc tiêu đề các nhóm ở cột A và tra loại dược theo mã ở cột B từ cột N của `phannhom.xlsx`, Sheet2. Trong nhóm điều trị ung thư và điều hòa miễn dịch, ứng dụng loại các mục **Hóa chất**, **Thuốc điều trị đích**, **Thuốc điều trị nội tiết** và **Thuốc khác** trước khi cộng tồn. Tiểu nhóm **Thuốc điều hòa miễn dịch** vẫn được kiểm. Bản xem trước cho biết số dòng đã loại.
 
 **Vắc xin** có nhóm riêng theo mã, tiêu đề nhóm hoặc tên bắt đầu bằng “Vắc xin”, “Vaccin” hay “Vaccine”. Khi có vắc xin, Excel có thêm trang **Vắc xin** để xem riêng các dòng đã có trong **Tổng hợp**. Mỗi thuốc chỉ tính một lần.
 
-Trước khi gộp, PharmaCount tra **hàm lượng** cho từng mã dược ở **cột B** trong danh mục chung và kiểm tra đơn vị tính. Ứng dụng cộng **Tồn cuối ở cột J** khi cùng **tên đầy đủ ở cột D**, **hàm lượng tra được** và **đơn vị tính ở cột E**, kể cả dòng tồn bằng 0. Khi so tên và hàm lượng, ứng dụng bỏ qua khác biệt về chữ hoa, chữ thường và khoảng trắng thừa, giữ nguyên dấu tiếng Việt, dấu câu và ký hiệu. Các mã chưa tra được hàm lượng được giữ riêng theo mã dược. Mã Q ở cột C không ảnh hưởng đến việc gộp.
+Hai màn hình dùng chung quy tắc. Với TON KHO MAU, ứng dụng đọc mã dược ở cột B, tên thuốc ở cột D, đơn vị tính ở cột E và cộng tồn cuối ở cột J, kể cả các dòng tồn 0. Mã Q ở cột C không quyết định việc gộp.
+
+- **Cùng mã** được cộng khi thông tin thuốc tương thích, kể cả khi dòng dược dư thiếu nước sản xuất hoặc khác khoảng trắng và dấu phân cách. Mã giống nhau nhưng khác thuốc, hàm lượng, thể tích hoặc đơn vị tính vẫn tách.
+- **Khác mã** được cộng nếu tên thuốc, hàm lượng, đơn vị và thể tích phù hợp. Ứng dụng tra quy cách từng đơn vị trong danh mục. Ví dụ, túi Dianeal 2 lít và 5 lít tách riêng. Nồng độ 100 mg/ml chưa đủ xác định thể tích ống Sugam-BFS. Các mã thiếu dữ liệu cần thiết được giữ riêng.
+- Có thể dùng bảng tồn đơn giản gồm **Mã dược, Tên thuốc, ĐVT, Tồn cuối** và các cột tùy chọn **Hàm lượng, Thể tích (ml), Quy cách**. Tệp có cột lô, hạn dùng, kệ hoặc phân nhóm tiếp tục dùng luồng nhập riêng theo từng vị trí.
+- Trong **Đối chiếu**, xem các mã thành viên dưới tên thuốc. Khi nhập lại, chỉ cộng các dòng trong tệp mới. Nếu danh mục cũ từng gộp các thể tích nay tách riêng, kiểm tra lại các dòng báo cần kiểm riêng. Không phân bổ số kiểm cũ theo tỷ lệ.
 
 Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cột B. Ứng dụng chọn mã đầu tiên thuộc nhóm 1–5 theo bảng phân nhóm. Nếu tất cả đều thuộc **Khác**, ứng dụng lấy mã đầu tiên trong báo cáo. Tên hiển thị, hàm lượng và quy cách vẫn được tra theo mã dược và đơn vị tính. Khi không tra được tên, ứng dụng dùng tên ở cột D.
 

@@ -72,3 +72,79 @@ test('Glypressin groups both spellings, including a single-code inventory and sp
  assert.equal(stock(a,[b[0],b[1].replace('1mg','2mg'),'Lọ',8]).length,2);
  assert.equal(stock(a,[b[0],b[1],'Ống',8]).length,2);
 });
+
+test('Supplemental rows add to the original code without reusing a saved balance',()=>{
+ const pairs=[
+  ['ORSOFT201','Orkan SoftCapsule, 0,25mcg, Korea','Orkan SoftCapsule 0,25mcg','Viên',4727,5],
+  ['NOVEWT209','Novewel 40, 40mg, Việt Nam','Novewel 40 40mg','Viên',6,33],
+  ['SAVALT207','SaVi Valsartan Plus HCT 80/12.5, 80mg + 12,5mg, Việt Nam',
+    'SaVi Valsartan Plus HCT 80/12.5 80mg + 12,5mg','Viên',2370,41],
+  ['OPIPHT205','Opiphine, 10mg/ml, GERMANY','Opiphine 10mg/ml','Ống',10,207]
+ ];
+ for(const [code,label,other,unit,a,b] of pairs){
+  const x=[code,label,unit,a],y=[code.toLowerCase(),other,unit,b];
+  const item={id:'i',code,unit,stock:888,raw:{'Tên theo báo cáo':label,'Hàm lượng tra cứu':stock(x)[0].strength}};
+  for(const data of [stock(x,y),stock(y,x),[...stock(x),...stock(y)]]){
+   const rows=nxt.compare(data,[item],{i:{actual:a+b}});
+   assert.equal(rows.length,1);
+   assert.deepEqual([rows[0].amount,rows[0].sourceCount,rows[0].delta],[a+b,2,0]);
+  }
+  assert.equal(nxt.compare(stock(y),[item],{i:{actual:b}})[0].delta,0);
+ }
+});
+test('Same trade name, dose, volume and unit allow new codes and representative changes',()=>{
+ const a=['ADAGUT203','Adrenaline aguettant 0.1mg/ml, 1mg/10ml, Pháp','Bơm tiêm',68];
+ const b=['ADAGUT201','Adrenaline aguettant 0.1mg/ml 1mg/10ml','Bơm tiêm',13];
+ const [merged]=stock(a,b);
+ assert.equal(merged.amount,81);
+ const item={id:'i',code:a[0],unit:a[2],raw:{'Tên theo báo cáo':a[1],'Hàm lượng tra cứu':merged.strength}};
+ assert.equal(nxt.compare(stock(b),[item],{i:{actual:13}})[0].delta,0);
+ assert.equal(stock(['MIMG/T203','Mikrobiel 400mg/250ml, 400mg, Hy Lạp','Chai',164],
+                    ['MIMG/T205','Mikrobiel 400mg/250ml, 400mg/250ml, Hy Lạp','Chai',328])[0].amount,492);
+ assert.equal(stock(['CEGT281','Cefamandol 1g, 1g, Việt Nam','Lọ',20],
+                    ['CEGT295','Cefamandol 1g, 1g, Việt Nam','Lọ',14])[0].amount,34);
+});
+test('Identical names and strengths do not erase container volumes or split old counts',()=>{
+ const label='Dianeal Low Calcium (2.5mEq/l) Peritoneal Dialysis Solution with 2.5% Dextrose';
+ const rows=stock(['DILOWT223',label,'Túi',22],['DILOWT221',label,'Túi',126]);
+ assert.deepEqual(rows.map(x=>x.fill),[5000,2000]);
+ const item={id:'i',code:'DILOWT223',unit:'Túi',name:label,raw:{'Tên theo báo cáo':label,
+  'Hàm lượng tra cứu':rows[0].strength,'Số dòng gộp':2}};
+ for(const ids of ['', 'DILOWT223 + DILOWT221']){
+  item.raw['Mã gộp']=ids;
+  assert.ok(nxt.compare(rows,[item],{i:{actual:148}}).every(r=>!r.matches.length && /kiểm riêng/.test(r.reason)));
+ }
+ assert.equal(stock(['BACOMT201','Bacom-BFS, 5mg/1ml','Ống',12],
+                    ['BACOMT203','Bacom-BFS, 5mg/1ml','Ống',9]).length,2);
+});
+test('Flat files use the same rules for both imports, guard against dose, volume and unit conflicts',()=>{
+ const grid=[['Mã dược','Tên thuốc','ĐVT','Hàm lượng','Thể tích (ml)','Tồn cuối'],
+  ['T1','Mẫu','Ống','1,5 mg/ml',5,10],['T2','Mẫu','Ống','1.5mg/ml','5 ml',3],
+  ['T1','Mẫu','Ống','1,5 mg/ml',10,23],['T1','Mẫu','Ống','15 mg/ml',5,22],
+  ['T1','Mẫu','Lọ','1,5 mg/ml',5,19]];
+ const rows=nxt.tonKho([{grid}]);
+ assert.deepEqual(rows.map(x=>x.amount),[13,23,22,19]);
+ assert.deepEqual(nxt.read({SheetNames:['Kho'],Sheets:{Kho:{}}},{utils:{sheet_to_json:()=>grid}})
+    .map(x=>x.amount),[13,23,22,19]);
+ const items=rows.map((x,i)=>({id:String(i),unit:x.unit,code:x.code,raw:{'Tên theo báo cáo':x.label,
+    'Hàm lượng tra cứu':x.strength,'Bao bì đối chiếu':x.packaging}}));
+ const totals=Object.fromEntries(rows.map((x,i)=>[i,{actual:x.amount}]));
+ assert.ok(nxt.compare(rows,items,totals).every(r=>r.delta===0&&r.matches.length===1));
+ assert.equal(nxt.tonKho([{grid:grid.map(row=>[...row,'Kệ'])}]),null);
+});
+test('An identical dose is not sufficient to merge conflicting brands or vials of unverified volume',()=>{
+ assert.equal(stock(['X','Alpha, 5mg','Viên',4],['X','Beta, 5mg','Viên',7]).length,2);
+ assert.equal(stock(['X','Alpha, 5mg/1ml','Ống',4],['Y','Alpha, 5mg/1ml','Ống',7]).length,2);
+ assert.equal(stock(['X','Alpha, 5 mg','Viên',4],['X','Alpha 5mg','Viên',7])[0].amount,11);
+ assert.equal(stock(['X','Alpha, 0,5 mg','Viên',4],['X','Alpha 5mg','Viên',7]).length,2);
+});
+test('Prior row counted in two positions contributes only once per position after import',()=>{
+ const rows=stock(['ORSOFT201','Orkan SoftCapsule, 0,25mcg, Korea','Viên',4727],
+  ['ORSOFT201','Orkan SoftCapsule 0,25mcg','Viên',5]);
+ const first={id:'inside',code:'ORSOFT201',unit:'Viên',roundInside:true,
+  raw:{'Tên theo báo cáo':'Orkan SoftCapsule 0,25mcg','Hàm lượng tra cứu':'0,25mcg'}};
+ const outside={...first,id:'outside',roundInside:false,roundBase:'inside'};
+ const counts={inside:{actual:4700},outside:{actual:32}};
+ const [r]=nxt.compare(rows,[first,outside],counts);
+ assert.deepEqual([r.matches.length,r.amount,r.actual,r.delta],[2,4732,4732,0]);
+});

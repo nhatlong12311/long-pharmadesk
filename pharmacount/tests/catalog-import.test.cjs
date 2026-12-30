@@ -541,3 +541,27 @@ test('stock import rejects missing J and invalid balances before creating a cata
     assert.throws(() => parse(stockHeader, stockLine(1, 'A', 'Q90.1', amount)), /cột J/);
   }
 });
+
+test('Closing-stock catalogue preserves explicit pack and displays volumes in both flows',async()=>{
+ const {context,elements,saves,alerts}=inventoryHarness();
+ stockParser(context);
+ vm.runInContext(section('function drugDisplay(item){','const pageTitles='),context);
+ const grid=[['Mã dược','Tên thuốc','ĐVT','Hàm lượng','Thể tích (ml)','Quy cách','Tồn cuối'],
+  ['P1','Nhãn thử','Ống','10mg/ml',2,'Hộp 5 ống x 2ml',12],
+  ['P2','Nhãn thử','Ống','10mg/ml',2,'Hộp 10 ống x 2ml',3],
+  ['P3','Nhãn thử','Ống','10mg/ml',5,'Hộp 5 ống x 5ml',17]];
+ context.XLSX.read=()=>({SheetNames:['Kho'],Sheets:{Kho:{}}});
+ context.XLSX.utils.sheet_to_json=()=>grid;
+ await elements.importBtn.onclick();
+ assert.deepEqual(alerts,[]);
+ const [run]=saves;
+ assert.equal(run.items.length,2);
+ const two=run.items.find(x=>x.code==='P1');
+ assert.equal(two.packText,'Hộp 5 ống x 2ml');
+ assert.equal(two.raw['Mã gộp'],'P1 + P2');
+ assert.match(context.drugTitle(two),/2 ml/);
+ const compared=context.inventoryNxt.compare(run.nxtReport.rows,run.items,
+    Object.fromEntries(run.items.map(x=>[x.id,{actual:x.stock}])));
+ assert.deepEqual(Array.from(compared,r=>[r.amount,r.delta]),[[15,0],[17,0]]);
+ assert.equal(context.inventoryStorage.validateBackup(run),run);
+});
