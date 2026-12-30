@@ -84,16 +84,51 @@ def copy_pharmacount(output):
 
 
 def build_tt_ledger(output):
-    """Publish the reviewed daily ledger revision into its own Pages directory."""
-    revision = "fe651d2ae375a211465791c3f27719d5053d2beb"
+    """Keep the current Sổ TT and ship only its Windows station from V1.7."""
+    ledger_revision = "fe651d2ae375a211465791c3f27719d5053d2beb"
+    station_revision = "3aba87c25f28977fdc02bee1ec9c7ceceb3a4b83"
     repository = "https://github.com/nhatlong12311/long-pharmadesk.git"
-    with TemporaryDirectory() as checkout:
-        git = ["git", "-C", checkout]
+    target = output.resolve() / "kiem-ke-tt"
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        checkout, ledger, station = root / "src", root / "ledger", root / "station"
+        checkout.mkdir()
+        git = ["git", "-C", str(checkout)]
         subprocess.run([*git, "init", "--quiet"], check=True)
-        subprocess.run([*git, "fetch", "--quiet", "--depth=1", repository, revision], check=True)
-        subprocess.run([*git, "checkout", "--quiet", "--detach", revision], check=True)
-        subprocess.run([sys.executable, str(Path(checkout) / "scripts/build-pages.py"),
-                        str(output.resolve() / "kiem-ke-tt")], check=True)
+        subprocess.run([*git, "fetch", "--quiet", "--depth=1", repository,
+                        ledger_revision, station_revision], check=True)
+        # Run both original builders intact, including their package checks.
+        for revision, destination in ((ledger_revision, ledger), (station_revision, station)):
+            subprocess.run([*git, "checkout", "--quiet", "--detach", revision], check=True)
+            subprocess.run([sys.executable, str(checkout / "scripts/build-pages.py"),
+                            str(destination)], check=True)
+
+        # Only the installer links and pairing instructions follow the station.
+        package = "Tram_in_ngam_Windows_V1_7.zip"
+        for page, start, end in (
+            ("enter.html", '<a class="tt-station-download"', "</a>"),
+            ("index.html", '<dialog id="warehousePrinter"', "</dialog>"),
+        ):
+            current = (ledger / page).read_text(encoding="utf-8")
+            original = (station / page).read_text(encoding="utf-8")
+            if current.count(start) != 1 or original.count(start) != 1:
+                raise ValueError(f"Unexpected printer markup in {page}")
+            left, right = current.index(start), original.index(start)
+            block = original[right:original.index(end, right)]
+            if f'./print-station/{package}' not in block:
+                raise ValueError(f"Missing V1.7 download in {page}")
+            (ledger / page).write_text(current[:left] + block + current[current.index(end, left):],
+                                       encoding="utf-8")
+
+        # V1.7 is a manual install. Never serve a newer update feed with it,
+        # even if the output directory was previously built with V1.10.
+        shutil.copytree(ledger, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("print-station"))
+        downloads = target / "print-station"
+        downloads.mkdir(exist_ok=True)
+        shutil.copyfile(station / "print-station" / package, downloads / package)
+        for stale in (ledger / "print-station").iterdir():
+            if stale.name != package:
+                (downloads / stale.name).unlink(missing_ok=True)
 
 
 def build(output):
