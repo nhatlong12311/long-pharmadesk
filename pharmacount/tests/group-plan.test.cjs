@@ -6,7 +6,7 @@ require('../groups.js');
 const api = require('../group-plan.js');
 const {create, validate} = api;
 const {labels, legacy, forItem} = globalThis.pharmaGroups;
-const runtimeLabels = [...labels.slice(0,-1), 'Vắc xin', 'Khác'];
+const runtimeLabels = [...labels.slice(0,-1), 'Ung thư', 'Vắc xin', 'Khác'];
 const antibiotics = labels[2], digestion = labels[4], cardiac = labels[6];
 const reload = state => create(JSON.parse(JSON.stringify(state.plan)), state.items);
 
@@ -14,7 +14,7 @@ test('uses the existing groups for codes and explicit file groups, including pri
   assert.equal(globalThis.inventoryGroupPlan, api);
   assert.deepEqual(create().labels, runtimeLabels);
   const model = create(null, [{inventoryGroup:' Tủ   10 '}, {raw:{'Phân nhóm':'Tủ 2'}}]);
-  assert.deepEqual(model.labels, [...labels.slice(0, -1), 'Tủ 2', 'Tủ 10', 'Vắc xin', 'Khác']);
+  assert.deepEqual(model.labels, [...labels.slice(0, -1), 'Tủ 2', 'Tủ 10', 'Ung thư', 'Vắc xin', 'Khác']);
   assert.equal(model.info('  michrt203 '), antibiotics);
   assert.equal(model.info('unknown'), 'Khác');
   assert.equal(model.group({code:'MICHRT203', inventoryGroup:'2.1'}), 'Tiêu hóa 2.1');

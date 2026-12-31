@@ -1283,3 +1283,8 @@ html:has(#countDetails[open]) { overflow: hidden; }
 }
 #teamTotal .round-sum strong { display:block; font-size:1.05rem; }
 .round-note { grid-column:1/-1; font-size:.8rem; }
+
+#results .picker-meta .picker-code { color:var(--ink); font-weight:650; flex:none; max-width:100%; }
+@media(max-width:799px){
+  #results .picker-meta .picker-code ~ span { flex-shrink:1; min-width:0; }
+}

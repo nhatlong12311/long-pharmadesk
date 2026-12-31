@@ -321,9 +321,18 @@ globalThis.pharmaGroups = (() => {
   ]);
   const codeKey = code => String(code ?? '').trim().toUpperCase();
   const category = code => classes.get(codeKey(code)) ?? '';
-  const isVaccine = item => item?.vaccine === true || category(item?.code) === 'Vaccin';
+  // Sổ Ung thư, 31/12/2026. STT is a classification hint only, never the pivot key.
+  const oncology = 'Ung thư';
+  const oncologySTT = new Set(["Q139.1010", "Q139.1079", "Q139.1237", "Q139.1242", "Q139.1395", "Q139.1396", "Q139.1758", "Q139.1828", "Q139.1851", "Q139.1932", "Q139.201", "Q139.2037", "Q139.2048", "Q139.2083", "Q139.2084", "Q139.225", "Q139.2268", "Q139.230", "Q139.231", "Q139.251", "Q139.2620", "Q139.288", "Q139.3027", "Q2907.45", "Q139.3049", "Q139.3050", "Q139.320", "Q139.3201", "Q139.3249", "Q139.325", "Q139.520", "Q139.611", "Q139.665", "Q139.720", "Q139.845", "Q139.944", "Q139.97", "Q139.986", "Q140.11", "Q140.117", "Q140.167", "Q2908.42", "Q140.30", "Q140.86", "Q2365.1", "Q2907.208", "Q2907.209", "Q2907.211", "Q2907.251", "Q2907.254", "Q139.3258", "Q2907.267", "Q139.1057", "Q2907.268", "Q2907.269", "Q2907.270", "Q2907.273", "Q2907.280", "Q2907.34", "Q2907.35", "Q2907.37", "Q2907.38", "Q2907.39", "Q2907.4", "Q2907.71", "Q2908.20", "Q597.01", "Q88.10", "Q88.52", "Q88.54", "Q88.9"]);
+  const oncologyDrugs = new Set(["ABEVMT211", "ALVOCT205", "ANMG/T217", "ARIMIT203", "ASSTAT203", "AVBIOT231", "AVBIOT233", "BEMG/T209", "BILUMT201", "BILURT205", "BOCART209", "CAMG T207", "CAPELT203", "CAPHAT203", "CARBOT201", "CASODT203", "CIBIDT203", "CISPLT207", "DIP.RT209", "DOBIDT205", "DOCETT213", "DOXORT211", "DOXORT215", "ENDOXT203", "EPBIDT209", "EPEEDT203", "ERANFT209", "ERLOVT201", "ETBIDT205", "FIRMAT201", "FUEVET203", "GEFORT203", "GEMGT233", "HEMGT273", "HYTINT205", "IDRONT201", "IMMEST201", "INTAXT205", "IRESST203", "METIBT201", "NAMGT239", "NAMGT241", "NEUPOT201", "ONCOTT203", "ONCOTT205", "OXALIT203", "OXMG/T209", "PALOST201", "PEGGRT207", "PEMEHT201", "POMGT207", "REDDIT209", "RINOCT203", "RIXATT209", "TACEET203", "TAXOTT201", "TAXOTT205", "TERIBT205", "TSCAPT205", "TSCAPT207", "UFCAPT209", "VIALVT213", "VIALVT215", "ZOLADT207"]);
+  const isOncology = item => item?.oncology === true || oncologySTT.has(codeKey(item?.stt)) ||
+    oncologyDrugs.has(codeKey(item?.code));
+  const isVaccineLabel = value => /^(?:v[aắ]c[ -]?xin|vaccines?|vaccins?)$/i.test(String(value??'').normalize('NFC').trim());
+  const isVaccine = item => item?.vaccine ?? (isVaccineLabel(item?.inventoryGroup) ||
+    isVaccineLabel(item?.raw?.['Phân nhóm']) || category(item?.code) === 'Vaccin');
   function name(code) {
-    if (category(code) === 'Vaccin') return vaccine;
+    if (isVaccine({code})) return vaccine;
+    if (isOncology({code})) return oncology;
     const number = byCode.get(codeKey(code));
     return number ? labels[number-1] : 'Khác';
   }
@@ -333,8 +342,9 @@ globalThis.pharmaGroups = (() => {
   titles.forEach((title,i) => aliases.set(title.toLowerCase(),legacy[i]));
   function forItem(item) {
     if (isVaccine(item)) return vaccine;
+    if (isOncology(item)) return oncology;
     const value = String(item?.inventoryGroup ?? item?.raw?.['Phân nhóm'] ?? '').normalize('NFC').trim().replace(/\s+/g, ' ');
-    if (!value || /^#(N\/A|REF!|VALUE!)$/i.test(value)) return name(item?.code);
+    if (!value || /^#(N\/A|REF!|VALUE!)$/i.test(value)) return item?.vaccine===false && category(item.code)==='Vaccin'?'Khác':name(item?.code);
     const numbered = value.match(/^(?:nh[oó]m\s*)?([1-5])(?:[.,](\d+))?(?:[.\s·_:-]+(.*))?$/i);
     if (numbered) {
       const index = Number(numbered[1])-1;
@@ -347,10 +357,11 @@ globalThis.pharmaGroups = (() => {
   }
   const ranks = new Map(labels.map((label,i) => [label,i]));
   legacy.slice(0,3).forEach((label,i) => ranks.set(label,i*3+2.5));
+  ranks.set(oncology,labels.length-1.4);
   ranks.set(vaccine,labels.length-1.25);
   function order(a,b) {
     const rank = x => ranks.get(x) ?? labels.length-1.5;
     return rank(a)-rank(b) || a.localeCompare(b,'vi',{numeric:true});
   }
-  return {labels, legacy, name, forItem, order, vaccine, isVaccine, category};
+  return {labels, legacy, name, forItem, order, vaccine, isVaccine, oncology, isOncology, category};
 })();

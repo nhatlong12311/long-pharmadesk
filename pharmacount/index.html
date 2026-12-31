@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=62"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=63"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -54,7 +54,7 @@
     <div class="overview-metric metric-attention"><span>Lệch tồn kho</span><b id="sDiff">—</b><small id="sDiffNote">Chưa nhập tồn kho</small><div id="metricDiff" hidden></div></div>
   </div>
       <section class="orbit-overview" id="dashboardProgress" aria-labelledby="orbitTitle">
-        <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên thuốc</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm theo tên thuốc…"><button class="secondary" type="submit">Tìm</button></form></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
+        <div class="section-heading orbit-heading"><div><p class="eyebrow">TIẾN ĐỘ KIỂM KÊ</p><h2 id="orbitTitle">Từng nhóm. Một tổng thể.</h2></div><div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên hoặc mã dược</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" placeholder="Tìm theo tên hoặc mã dược…"><button class="secondary" type="submit">Tìm</button></form></div><span class="status-pill" id="dashboardRunStatus">Đang kiểm kê</span></div>
         <div class="orbit-actions"><p class="muted" id="areaHelp">Phân nhóm theo file hoặc mã dược</p><button id="startCatalog" type="button" class="hidden">+ Nhập danh mục</button><button id="openCount" type="button">Tiếp tục kiểm đếm <span aria-hidden="true">→</span></button></div>
         <div class="orbit-map" id="orbitMap">
           <div class="orbit-guide" aria-hidden="true"></div>
@@ -84,7 +84,7 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Ứng dụng tự loại thuốc ung thư và tách riêng nhóm Vắc xin. Mỗi mã dược một dòng. Tồn cuối là tổng của các dòng cùng mã. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Giữ tất cả nhóm, kể cả Ung thư và Vắc xin. Mỗi mã dược một dòng. Tồn cuối là tổng của các dòng cùng mã. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -103,7 +103,7 @@
 </section>
 <section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><details id="syncQueue" class="draft-recovery" hidden><summary id="syncSummary" role="status"></summary><p>Giữ trang này mở để tự gửi khi có mạng. Nếu đã đóng, hãy mở lại đúng đợt với cùng tên trên trình duyệt này.</p><div id="syncRows"></div></details><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div id="roundFilter" hidden></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
 <div class="count-filters">
- <input type="search" id="quickSearch" placeholder="Nhập tên thuốc…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false">
+ <input type="search" id="quickSearch" placeholder="Nhập tên hoặc mã dược…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false">
  <select aria-label="Lọc theo nhóm thuốc" id="groupFilter"><option value="">Tất cả nhóm</option></select>
  <select aria-label="Lọc theo trạng thái" id="statusFilter"><option value="">Mọi trạng thái</option><option value="pending">Chưa kiểm</option><option value="done">Đã kiểm</option><option value="diff">Chênh lệch</option><option value="ok">Đã khớp</option></select>
 </div>
@@ -220,7 +220,7 @@
  <div id="nxtComparison" hidden>
   <p id="nxtSummary" class="muted" aria-live="polite"></p>
   <div class="nxt-tools">
-   <input id="nxtSearch" type="search" placeholder="Tìm theo tên thuốc…" aria-label="Tìm theo tên thuốc trong báo cáo đối chiếu">
+   <input id="nxtSearch" type="search" placeholder="Tìm theo tên hoặc mã dược…" aria-label="Tìm theo tên hoặc mã dược trong báo cáo đối chiếu">
    <select id="nxtFilter" aria-label="Lọc kết quả đối chiếu"><option value="all">Tất cả kết quả</option><option>Thiếu</option><option>Thừa</option><option>Khớp</option><option value="unresolved">Chưa đối chiếu</option></select>
   </div>
   <div class="nxt-table"><table><thead><tr><th scope="col">Thuốc</th><th scope="col">Tồn cuối</th><th scope="col">Thực kiểm</th><th scope="col">Chênh lệch</th><th scope="col">Kết quả</th></tr></thead><tbody id="nxtResults"></tbody></table></div>
@@ -333,18 +333,18 @@
 </nav>
 <script src="guest-start.js?v=1" fetchpriority="high"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async fetchpriority="low"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=12"></script>
+<script src="nxt.js?v=13"></script>
 <script src="previous.js?v=2"></script>
-<script src="groups.js?v=4"></script>
-<script src="rounds.js?v=4"></script>
+<script src="groups.js?v=5"></script>
+<script src="rounds.js?v=5"></script>
 <script src="round-session.js?v=3"></script>
 <script src="roster-sync.js?v=1"></script>
 <script src="roster-ui.js?v=2"></script>
 <script src="round-ui.js?v=8"></script>
-<script src="group-plan.js?v=3"></script>
+<script src="group-plan.js?v=4"></script>
 <script src="group-codec.js?v=2"></script>
 <script src="group-sync.js?v=1"></script>
-<script src="catalog-manager.js?v=5"></script>
+<script src="catalog-manager.js?v=6"></script>
 <script src="dashboard.js?v=7"></script>
 <script src="storage.js?v=8"></script>
 <script src="count-queue.js?v=1"></script>
@@ -970,6 +970,7 @@ function parseRows(rows){
   const code=read(['Mã dược','Mã thuốc','Mã hàng','Mã sản phẩm','Mã'],true,true);
   if(!String(name).trim()&&!String(code).trim())return null;
   const inventoryGroup=String(read(['Phân nhóm','Nhóm thuốc','Nhóm kiểm kê'],false,true)??'').trim();
+  const stt=read(['Mã STT','STT','Mã Q'],false,true);
   const lot=read(['Số lô','Lô','Batch']);
   const expiry=read(['Hạn dùng','HSD','Ngày hết hạn']);
   const location=String(read(['Vị trí kệ','Vị trí','Kệ','Location'])??'');
@@ -988,6 +989,7 @@ function parseRows(rows){
   return {id:'r'+i+'_'+normalize(code)+'_'+normalize(lot)+'_'+normalize(shelf),
    name:String(name||code),strength:strength===name?'':String(strength||''),
    ...readDrugDetails(read),
+   ...(globalThis.pharmaGroups?.isOncology?.({code,stt})?{oncology:true}:{}),
    ...(inventoryGroup?{inventoryGroup}:{}),
    code:String(code??''),lot:String(lot??''),expiry:displayDate(expiry),
    inventoryFileName:typeof r['File danh mục kiểm kê']==='string'?r['File danh mục kiểm kê']:'',
@@ -1007,12 +1009,16 @@ function importRows(rows,report=null){
  const plan=rules&&globalThis.inventoryGroupPlan?.create(rules,[]);
  let matched=0,adjusted=0,assigned=0;
  const parsed=parseRows(rows);
- const items=(report?parsed:inventoryNxt.pivotCatalog(parsed)).map(row=>{
-  const item=inventoryStorage.recallPack(localStorage,row);
+ const items=(report?parsed:inventoryNxt.pivotCatalog(parsed)).map((row,index)=>{
+  const item=inventoryStorage.recallPack(localStorage,report && typeof report.rows[index]?.vaccine==='boolean'?{...row,vaccine:report.rows[index].vaccine}:row);
   const prepared=shared?.prepare(item)??item;
-  if(report && item.inventoryGroup==='Vắc xin'){
+  if(item.inventoryGroup==='Vắc xin'||globalThis.pharmaGroups?.isVaccine?.(item)){
    assigned++;
-   return {...prepared,vaccine:true};
+   return {...prepared,vaccine:true,inventoryGroup:'Vắc xin'};
+  }
+  if(item.inventoryGroup==='Ung thư'||globalThis.pharmaGroups?.isOncology?.(item)){
+   assigned++;
+   return {...prepared,oncology:true,inventoryGroup:'Ung thư'};
   }
   if(prepared!==item)matched++;
   if(plan){
@@ -1061,7 +1067,7 @@ function stockSummary(rows,excluded=0){
  if(rows[0]?.sourceCount===undefined)return rows.length+' dòng tồn cuối.';
  const merged=rows.filter(row=>row.sourceCount>1).length;
  if(rows[0].pivotBy==='code')return rows.length+' dòng kiểm kê. '+merged+' mã dược có nhiều dòng đã cộng tồn cuối. '+
-  (excluded?'Đã loại '+excluded+' dòng thuốc ung thư. ':'')+'Vắc xin có '+rows.filter(row=>row.vaccine).length+' mục.';
+  'Ung thư '+rows.filter(row=>row.oncology&&!row.vaccine).length+' mã · Vắc xin '+rows.filter(row=>row.vaccine).length+' mã.';
  const missing=rows.filter(row=>row.strength==='').length;
  const fields=rows[0].strength===undefined?'tên và ĐVT':'mã hoặc tên, có so hàm lượng, thể tích và ĐVT';
  const vaccines=rows.filter(row=>row.vaccine).length;
@@ -1087,7 +1093,7 @@ $('importBtn').onclick=async()=>{
   const stats={},sources=inventoryNxt.sheets(book,XLSX),stock=inventoryNxt.tonKho(sources,stats);
   if(stock){
    const records=stock.map(row=>({
-    ...(row.vaccine?{'Phân nhóm':'Vắc xin'}:{}),
+    ...(row.vaccine?{'Phân nhóm':'Vắc xin'}:row.oncology?{'Phân nhóm':'Ung thư'}:{}),
     ...(row.fileStrength?{'Hàm lượng file':row.fileStrength}:{}),
     ...(row.pack?{'Quy cách đóng gói':row.pack}:{}),
     'Bao bì đối chiếu':row.packaging||'',
@@ -2131,7 +2137,7 @@ function renderResults(fromSync=false){
    const diff=live||split?row.tone!=='match':(count.actual??sum(item,count.values))!==item.stock;
    if(diff!==(status==='diff'))return;
   }
-  if(query&&!pickerDrug(item).key.includes(query)&&!drugNameKey(previousMatch(item)?.row.name).includes(query))return;
+  if(query&&!drugNameKey(item.code??'').includes(query)&&!pickerDrug(item).key.includes(query)&&!drugNameKey(previousMatch(item)?.row.name).includes(query))return;
   ids.push(i);
  });
  // For earlier inventories sort the view only. The editor uses original indices.
@@ -2155,7 +2161,8 @@ function renderResults(fromSync=false){
   const details=[item.roundBase?inventoryRounds.location(item):'',item.roundWorker,strength,manufacturer].filter(Boolean).join(' · ');
   const expiry=String(item.expiry??'').trim();
   const batch=[lotLabel(item.lot),expiry&&'HSD '+expiry].filter(Boolean).join(' · ');
-  const meta=[details,batch].filter(Boolean).map(text=>'<span>'+safe(text)+'</span>').join(' · ');
+  const code=item.code?'<b class="picker-code">'+safe(item.code)+'</b>':'';
+  const meta=[code,...[details,batch].filter(Boolean).map(text=>'<span>'+safe(text)+'</span>')].filter(Boolean).join(' · ');
   markup.set(i,
     '<span class="picker-title"><b>'+safe(name)+'</b>'+(unit?'<span> · '+safe(unit)+'</span>':'')+'</span>'+
     (meta?'<small class="muted picker-meta">'+meta+'</small>':'')+
@@ -3290,7 +3297,7 @@ function renderNxtReview(){
  const query=drugNameKey($('nxtSearch').value);
  const shown=filtered.filter(row=>{
   if(!query)return true;
-  if(row.codes?.some(code=>drugNameKey(code).includes(query)))return true;
+  if(drugNameKey(row.code??'').includes(query)||row.codes?.some(code=>drugNameKey(code).includes(query)))return true;
   if(row.matches.length)return row.matches.some(item=>pickerDrug(item).key.includes(query)||drugNameKey(previousMatch(item)?.row.name).includes(query));
   return row.label&&row.label!==row.code&&drugNameKey(row.label).includes(query);
  });
@@ -3470,6 +3477,8 @@ async function exportXlsx(){
  for(const row of summary)addReference(row,row['Mã kiểm kê']);
  const wb=XLSX.utils.book_new();
  const sheets=[['Tổng hợp',summary],['Chi tiết kiểm',details],['Cần kiểm lại',diff]];
+ const oncology=summary.filter(row=>row[split?'Phân nhóm':'Nhóm thuốc']==='Ung thư');
+ if(oncology.length)sheets.push(['Ung thư',oncology]);
  const vaccines=summary.filter(row=>row[split?'Phân nhóm':'Nhóm thuốc']==='Vắc xin');
  if(vaccines.length)sheets.push(['Vắc xin',vaccines]);
  if(rounds?.assignments.length)sheets.push(['Phân công Lẻ',rounds.assignments]);

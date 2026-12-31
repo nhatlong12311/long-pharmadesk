@@ -68,12 +68,14 @@ globalThis.inventoryGroupPlan = (() => {
     const groups = globalThis.pharmaGroups;
     const assignments = new Map(source.assignments);
     const available = new Map();
-    const automatic = code => groups.isVaccine({code}) ? groups.vaccine :
+    const dedicated = item => groups.isVaccine(item) ? groups.vaccine :
+      groups.isOncology(item) ? groups.oncology : null;
+    const automatic = code => dedicated({code}) ??
       source.builtin[groups.labels.indexOf(groups.name(code))] ?? other;
-    const info = code => groups.isVaccine({code}) ? groups.vaccine :
+    const info = code => dedicated({code}) ??
       assignments.get(codeKey(code)) ?? automatic(code);
     function group(item) {
-      if (groups.isVaccine(item)) return groups.vaccine;
+      if (dedicated(item)) return dedicated(item);
       // An explicit spreadsheet value (even Khác) takes precedence on import.
       const value = [item.inventoryGroup, item.raw?.['Phân nhóm']].map(clean).find(name => !missing(name));
       if (!value) return info(item.code);
@@ -81,7 +83,7 @@ globalThis.inventoryGroupPlan = (() => {
       return available.get(key(name)) ?? name;
     }
     // Vắc xin is a derived category, not a new slot in stored account plans.
-    for (const name of [...source.builtin, ...source.custom, groups.vaccine, other]) {
+    for (const name of [...source.builtin, ...source.custom, groups.vaccine, groups.oncology, other]) {
       if (name) available.set(key(name), name);
     }
     for (const item of items) {
@@ -110,6 +112,7 @@ globalThis.inventoryGroupPlan = (() => {
       } else if (type === 'rename' || type === 'remove') {
         const current = existing(from);
         if (current === other) throw Error('Không thể đổi tên hoặc xóa nhóm Khác.');
+        if (current === groups.oncology) throw Error('Ung thư là nhóm riêng theo sổ kiểm.');
         if (current === groups.vaccine) throw Error('Vắc xin là nhóm riêng theo loại dược.');
         target = type === 'rename' ? newName(name) : other;
         if (builtin.includes(current)) {
@@ -125,10 +128,10 @@ globalThis.inventoryGroupPlan = (() => {
       } else if (type === 'assign' || type === 'reset') {
         const drug = codeKey(code);
         if (typeof code !== 'string' || !drug) throw Error('Vui lòng nhập mã dược.');
-        const fixed = groups.isVaccine({code}) || items.some(item=>item.vaccine && codeKey(item.code)===drug);
+        const fixed = dedicated(items.find(item=>codeKey(item.code)===drug)??{code});
         if (type === 'assign') {
           target = existing(name);
-          if (fixed && target !== groups.vaccine) throw Error('Vắc xin được kiểm theo nhóm riêng.');
+          if (fixed && target !== fixed) throw Error(fixed+' được kiểm theo nhóm riêng.');
           // A group known only from this inventory now needs to survive the next import.
           if (!fixed) {
             if (target !== other && !builtin.includes(target)) custom.add(target);
@@ -136,7 +139,7 @@ globalThis.inventoryGroupPlan = (() => {
           }
         } else {
           codes.delete(drug);
-          target = fixed ? groups.vaccine : automatic(drug);
+          target = fixed || automatic(drug);
         }
         matches = item => codeKey(item.code) === drug;
       } else throw Error('Thao tác phân nhóm không hợp lệ.');

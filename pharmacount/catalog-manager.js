@@ -157,7 +157,7 @@ globalThis.inventoryCatalogManager = (() => {
         if (count) button('Xem thuốc',()=>{
           scope.value='run';filter.value=name;search.value='';switchTab('medicines');
         });
-        if (readOnly || name==='Khác' || name===globalThis.pharmaGroups.vaccine) continue;
+        if (readOnly || name==='Khác' || name===globalThis.pharmaGroups.vaccine || name===globalThis.pharmaGroups.oncology) continue;
         button('Đổi tên',()=>edit('rename',{group:name}));
         button('Xóa',()=>{
           if (confirm('Xóa nhóm “'+name+'”? '+count+' dòng trong đợt và các mã thuộc nhóm này sẽ chuyển sang Khác. Số đếm vẫn được giữ.'))

@@ -137,10 +137,11 @@ test('the picker separates name and unit from strength, maker, lot and expiry', 
   const text = context.$('results').innerHTML;
   assert.ok(text.includes('<b>Mẫu</b><span> · Viên</span></span>'));
   assert.ok(text.includes('<span>500 mg · Hãng thử</span> · <span>Lô 01 · HSD 12/2028</span>'));
-  assert.ok(text.includes('<b>Khác</b><span> · Viên</span></span><small class="picker-state" data-state="pending">Chưa kiểm</small>'));
+  assert.ok(text.includes('<b>Khác</b><span> · Viên</span></span><small class="muted picker-meta"><b class="picker-code">Khác</b></small>'));
   assert.ok(text.includes('data-state="done">Đã kiểm</small>'));
-  assert.doesNotMatch(text, /001|Kho viên|A-01|A-02|Dược chất|picker-strength/);
-  for (const text of ['Dược chất','Hãng thử','01','001','500mg','12/2028','Viên','Kho viên','A-01']) {
+  assert.match(text, /picker-code">001/);
+  assert.doesNotMatch(text, /Kho viên|A-01|A-02|Dược chất|picker-strength/);
+  for (const text of ['Dược chất','Hãng thử','500mg','12/2028','Viên','Kho viên','A-01']) {
     context.$('quickSearch').value = text;
     context.renderResults();
     assert.deepEqual(Array.from(context.visibleItemIndices), [], text);
@@ -225,15 +226,17 @@ test('name search combines with group filters, and the done filter includes save
   assert.equal(context.$('finderStatus').textContent, 'Tìm thấy 1 mặt hàng.');
 });
 
-test('only a contiguous part of the display name matches after folding Vietnamese accents and spaces', () => {
+test('a contiguous part of the display name or code matches after folding Vietnamese accents and spaces', () => {
   const context = view([{name:'Nước cất pha tiêm'}, {name:'Nước cất ống nhựa',ingredient:'Nước cất pha tiêm'},
     {name:'Mẫu B',code:'nuoccatphatiem'}, {name:'ONLY-CODE',code:'ONLY-CODE'}]);
   for (const query of ['nuoccatphatiem', ' nƯỚC   c ất pha Tiêm ', 'catpha', 'c a t p h a']) {
     context.$('quickSearch').value = query;
     context.renderResults();
-    assert.deepEqual(Array.from(context.visibleItemIndices), [0], query);
+    assert.deepEqual(Array.from(context.visibleItemIndices), [0,2], query);
   }
-  for (const query of ['nuoc tiem', 'tiem nuoc','only-code']) {
+  context.$('quickSearch').value='only-code';context.renderResults();
+  assert.deepEqual(Array.from(context.visibleItemIndices),[3]);
+  for (const query of ['nuoc tiem', 'tiem nuoc']) {
     context.$('quickSearch').value = query;
     context.renderResults();
     assert.deepEqual(Array.from(context.visibleItemIndices), [], query);

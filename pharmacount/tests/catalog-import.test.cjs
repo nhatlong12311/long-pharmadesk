@@ -430,7 +430,7 @@ test('legacy report name and strength snapshots survive changed codes and overri
   assert.deepEqual(Array.from(nxt.compare(rows, older, counts), row => row.delta), [0, 0]);
 });
 
-test('stock and reconciliation skip oncology before merging, but retain the immune subgroup',()=>{
+test('stock and reconciliation keep all sections including oncology and immune subgroups',()=>{
   const nxt=stockParser(), stats={};
   const heading='THUỐC ĐIỀU TRỊ UNG THƯ VÀ ĐIỀU HÒA MIỄN DỊCH - ';
   const grid=[stockHeader,[heading+'HÓA CHẤT'],stockLine(1,'A','',100),stockLine(2,'B','',200),
@@ -440,12 +440,12 @@ test('stock and reconciliation skip oncology before merging, but retain the immu
     [heading+'THUỐC KHÁC'],stockLine(6,'D','',2000),
     ['THUỐC ĐƯỜNG TIÊU HÓA - THUỐC KHÁC'],stockLine(7,'F','',5)];
   const rows=nxt.tonKho([{name:'X',index:0,grid}],stats);
-  assert.equal(stats.excluded,5);
-  assert.deepEqual(plain(rows.map(r=>[r.code,r.amount])),[['c',4],['f',5]]);
+  assert.equal(stats.excluded,0);
+  assert.deepEqual(plain(rows.map(r=>[r.code,r.amount])),[['a',100],['b',200],['c',4],['e',11],['d',3000],['f',5]]);
   const report={};
   assert.deepEqual(nxt.read({SheetNames:['X'],Sheets:{X:grid}},{utils:{sheet_to_json:s=>s}},report),rows);
-  assert.equal(report.excluded,5);
-  assert.throws(()=>nxt.tonKho([{grid:grid.slice(0,4)}]),/loại 2 dòng ung thư/);
+  assert.equal(report.excluded,0);
+  assert.equal(nxt.tonKho([{grid:grid.slice(0,4)}]).length,2);
 });
 
 test('stock resolves codes without headings, resets vaccine sections and does not guess from a brand prefix',()=>{
@@ -456,8 +456,9 @@ test('stock resolves codes without headings, resets vaccine sections and does no
     ['Vắc-xin'],stockLine(5,'NEW','',3),['Thuốc khác'],stockLine(6,'VAHEPT205','',4,'Vaxcel Heparin'),
     stockLine(7,'UNLISTED','',5,'Vaccin mới')];
   const rows=nxt.tonKho([{grid}],stats);
-  assert.equal(stats.excluded,2);
-  assert.deepEqual(Array.from(rows,r=>[r.amount,!!r.vaccine]),[[1,false],[2,true],[3,true],[4,false],[5,true]]);
+  assert.equal(stats.excluded,0);
+  assert.deepEqual(Array.from(rows.filter(r=>r.oncology),r=>r.code),['caphat203','idront201']);
+  assert.deepEqual(Array.from(rows.filter(r=>r.vaccine),r=>r.code),['new']);
 });
 
 test('one code with two labels is counted once', () => {
@@ -560,4 +561,40 @@ test('Closing-stock catalogue preserves explicit pack and displays volumes in bo
     Object.fromEntries(run.items.map(x=>[x.id,{actual:x.stock}])));
  assert.deepEqual(Array.from(compared,r=>[r.amount,r.delta]),[[12,0],[3,0],[17,0]]);
  assert.equal(context.inventoryStorage.validateBackup(run),run);
+});
+
+test('Vaccin starts at the file heading and ends at VAT, including supplies and zero balances',()=>{
+  require('../groups.js');
+  const nxt=stockParser({pharmaGroups:globalThis.pharmaGroups});
+  const grid=[stockHeader,stockLine(1,'GLYPRT203','',46),stockLine(2,'NEW','Q139.3258',5),
+    ['Vaccin'],stockLine(723,'ABRYST201','',10),stockLine(724,'SUPPLY','',0,'Bơm kim tiêm'),
+    stockLine(757,'VATT','',980,'VAT (CTR)'),stockLine(758,'SOINJT201','Thủ kho',5),
+    stockLine(759,'GLYPRT203','',138),stockLine(760,'LOVENT215','',40)];
+  const rows=nxt.tonKho([{grid,name:'X',index:0}]);
+  assert.deepEqual(Array.from(rows.filter(r=>r.vaccine),r=>r.code),['abryst201','supply','vatt']);
+  assert.deepEqual(Array.from(rows.filter(r=>r.oncology),r=>r.code),['new']);
+  assert.equal(rows[0].amount,184);
+  assert.equal(rows.length,7);
+  assert.deepEqual(nxt.read({SheetNames:['X'],Sheets:{X:grid}},{utils:{sheet_to_json:x=>x}}),rows);
+});
+
+test('file-defined vaccine block retains all 35 lines and the next 21 ordinary rows remain outside it',async()=>{
+  require('../groups.js');
+  const {context,elements,saves,alerts}=inventoryHarness();
+  context.pharmaGroups=globalThis.pharmaGroups;
+  stockParser(context);
+  vm.runInContext(section('function drugDisplay(item){','const pageTitles='),context);
+  const vaccines=Array.from({length:35},(_,i)=>stockLine(723+i,i===34?'VATT':'VX'+i,'',i,'Vật tư','Cây'));
+  const regular=Array.from({length:21},(_,i)=>stockLine(758+i,i?'MED'+i:'SOINJT201',i?'':'Thủ kho',i,'Thuốc'));
+  const grid=[stockHeader,stockLine(722,'UT','Q139.3258',10),['Vaccin'],...vaccines,...regular];
+  context.XLSX.read=()=>({SheetNames:['Kho'],Sheets:{Kho:{}}});
+  context.XLSX.utils.sheet_to_json=()=>grid;
+  await elements.importBtn.onclick();
+  assert.deepEqual(alerts,[]);
+  const {items}=saves[0], group=globalThis.pharmaGroups.forItem;
+  assert.equal(items.length,57);
+  assert.equal(items.filter(r=>group(r)==='Vắc xin').length,35);
+  assert.equal(group(items.find(r=>r.code==='UT')),'Ung thư');
+  assert.equal(group(items.find(r=>r.code==='VATT')),'Vắc xin');
+  assert.equal(items.filter(r=>/^MED|^SOINJT/.test(r.code)&&['Vắc xin','Ung thư'].includes(group(r))).length,0);
 });

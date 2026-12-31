@@ -18,9 +18,11 @@ Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng 
 - **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách theo mã dược, cộng tồn cuối của các dòng trùng mã, đồng thời dùng tệp này để đối chiếu.
 - **Đợt đang kiểm** — Mở **Đối chiếu**, chọn báo cáo mới của cùng kho rồi bấm **Nhập tồn kho**. Thao tác này giữ nguyên danh mục và số đếm đã lưu. Tránh dùng **Nhập danh mục** trong đợt đang kiểm vì thao tác đó thay danh sách và xóa kết quả cũ trên thiết bị.
 
-Khi nhập danh mục hoặc nhập tồn, PharmaCount đọc tiêu đề các nhóm ở cột A và tra loại dược theo mã ở cột B từ cột N của `phannhom.xlsx`, Sheet2. Trong nhóm điều trị ung thư và điều hòa miễn dịch, ứng dụng loại các mục **Hóa chất**, **Thuốc điều trị đích**, **Thuốc điều trị nội tiết** và **Thuốc khác** trước khi cộng tồn. Tiểu nhóm **Thuốc điều hòa miễn dịch** vẫn được kiểm. Bản xem trước cho biết số dòng đã loại.
+Giữ tất cả nhóm trong tệp. Danh sách kiểm hiện mã dược dưới tên thuốc. Có thể tìm theo tên hoặc mã.
 
-**Vắc xin** có nhóm riêng theo mã, tiêu đề nhóm hoặc tên bắt đầu bằng “Vắc xin”, “Vaccin” hay “Vaccine”. Khi có vắc xin, Excel có thêm trang **Vắc xin** để xem riêng các dòng đã có trong **Tổng hợp**. Mỗi thuốc chỉ tính một lần.
+- **Ung thư** dùng mã STT trong Sổ Ung thư ngày 31/12/2026 và các mã dược đã đối chiếu. Mã STT chỉ dùng để phân nhóm.
+- **Vắc xin** theo mục Vaccin trong tệp, gồm cả vật tư. Các dòng bổ sung sau VAT (CTR) thuộc phần thuốc thường. Mỗi dòng bổ sung vẫn cộng vào đúng mã dược của nó.
+- Excel có thêm trang **Ung thư** và **Vắc xin** khi có dữ liệu. Mỗi mã chỉ tính một lần ở trang tổng hợp.
 
 Hai màn hình dùng chung quy tắc. Với TON KHO MAU, ứng dụng đọc mã dược ở cột B, tên thuốc ở cột D, đơn vị tính ở cột E và cộng tồn cuối ở cột J, kể cả các dòng tồn 0. Mã Q ở cột C không quyết định việc gộp.
 

@@ -172,20 +172,16 @@ const inventoryNxt = (() => {
     const col=re=>fields.findIndex(x=>re.test(x));
     const volume=col(/^(the tich|dung tich)( ml| l)?$/);
     if(fields.filter(field=>field.startsWith('ton ')).length!==1)return null;
-    return {header,code:col(/^ma duoc$/),name:col(/^ten thuoc$/),unit:col(/^(dvt|don vi tinh)$/),
+    return {header,stt:col(/^stt$/),code:col(/^ma duoc$/),name:col(/^ten thuoc$/),unit:col(/^(dvt|don vi tinh)$/),
       stock:col(/^ton /),dose:col(/ham luong$/),volume,volumeUnit:fields[volume]?.match(/ (ml|l)$/)?.[1],pack:col(/^quy cach/)};
   }
 
   // TON KHO MAU prints "Mã dược" over the name in column D.
   // Identify this layout before either generic importer interprets the headings.
-  function stockCategory(section,code,label) {
-    // Use the hospital section even when the drug code is new. For reports
-    // without headings fall back to the catalogue's LOẠI DƯỢC column.
-    const group = section || title(globalThis.pharmaGroups?.category?.(code));
-    if (/\bung thu\b/.test(group) && !/\bthuoc dieu hoa mien dich$/.test(group)) return 'oncology';
-    if (/^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(group) ||
-        /^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(title(label)) ||
-        globalThis.pharmaGroups?.isVaccine?.({code})) return 'vaccine';
+  function stockCategory(section,code,stt,hasVaccineSection) {
+    const groups=globalThis.pharmaGroups;
+    if(section==='vaccine' || (!hasVaccineSection && groups?.isVaccine?.({code})))return 'vaccine';
+    if(groups?.isOncology?.({code,stt}))return 'oncology';
     return '';
   }
   function tonKho(sources,stats={}){
@@ -204,24 +200,26 @@ const inventoryNxt = (() => {
       if(header<0)continue;
       recognized=true;
       if(!columns&&title(grid[header][9])!=='ton cuoi')throw Error(name+' thiếu cột J (Tồn cuối).');
+      const vaccineHeading=value=>/^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(title(value));
+      const hasVaccineSection=!columns && grid.some(r=>!r[1]&&!r[3]&&vaccineHeading(r[0]));
       let section='';
       for(let i=header+1;i<grid.length;i++){
         const row=grid[i], serial=quantity(row[0]);
         if(columns){
           if(!row.some(v=>key(v))||/^(tong|tong cong|cong|total)$/.test(title(row[0])))continue;
         }else if(!Number.isInteger(serial)||serial<1){
-          if (serial===null && title(row[0]) && !row[1] && !row[3]) {
-            const heading=title(row[0]);
-            section=/\bung thu\b|^(?:vaccins?|vaccines?|vac xin|vacxin)(?: |$)/.test(heading)?heading:'';
-          }
+          if(serial===null && !row[1] && !row[3])
+            section=vaccineHeading(row[0])?'vaccine':'';
           continue;
         }
         const code=key(row[columns?.code??1]),amount=quantity(row[columns?.stock??9]);
         const unit=String(row[columns?.unit??4]??'').trim(),label=String(row[columns?.name??3]??'').trim();
         const at=name+', dòng '+(i+1);
         if(!code||!unit||!label)throw Error(at+' thiếu mã dược, tên thuốc hoặc ĐVT.');
-        const category=columns?'':stockCategory(section,code,label);
-        if(category==='oncology'){stats.excluded++;continue}
+        // FPT can append a second block directly after VAT without a heading.
+        if(section==='vaccine' && (title(row[2])==='thu kho'||code==='soinjt201'))section='';
+        const category=stockCategory(section,code,columns?row[columns.stt]:row[2],hasVaccineSection);
+        if(section==='vaccine' && code==='vatt')section='';
         if(!Number.isSafeInteger(amount)||amount<0)throw Error(at+' có tồn cuối không hợp lệ'+(columns?'.':' ở cột J.'));
         const fileStrength=columns&&String(row[columns.dose]??'').trim();
         const strength=fileStrength||reportStrength(label,unit,code);
@@ -234,12 +232,12 @@ const inventoryNxt = (() => {
         const packaging=volume||pack||catalogFor(code,unit)?.packText;
         const fill=packVolume(packaging);
         entries.push({code,label,unit,strength,amount,sourceSheet:name,sourceSheetIndex:index,sourceRow:i+1,
-          packaging:packaging||'',fill,...(columns?{flat:true,fileStrength,pack}:{}),...(category==='vaccine'?{vaccine:true}:{})});
+          packaging:packaging||'',fill,...(columns?{flat:true,fileStrength,pack}:{}),...(hasVaccineSection?{vaccine:category==='vaccine'}:{}),...(category?{[category]:true}:{})});
       }
     }
     if(!recognized)return null;
     const result=pivot(entries,true);
-    if(!result.length)throw Error(stats.excluded?'Không còn thuốc kiểm kê sau khi loại '+stats.excluded+' dòng ung thư.':'Báo cáo tồn kho không có dòng thuốc.');
+    if(!result.length)throw Error('Báo cáo tồn kho không có dòng thuốc.');
     return result;
   }
 
@@ -258,6 +256,7 @@ const inventoryNxt = (() => {
       group.unit ||= row.unit;
       if(stock)group.sourceCount+=row.sourceCount??1;
       if(row.vaccine)group.vaccine=true;
+      if(row.oncology)group.oncology=true;
       group.amount+=row.amount;
       if(!Number.isFinite(group.amount)||Math.abs(group.amount)>Number.MAX_SAFE_INTEGER)
         throw Error('Mã '+code.toUpperCase()+' có tổng tồn cuối quá lớn.');
@@ -276,6 +275,8 @@ const inventoryNxt = (() => {
         continue;
       }
       const first=groups.get(code);
+      if(globalThis.pharmaGroups?.isVaccine?.(item))first.vaccine=true;
+      if(item.oncology)first.oncology=true;
       if(title(first.unit)!==title(item.unit))
         throw Error('Mã '+code.toUpperCase()+' có nhiều đơn vị tính. Kiểm tra lại file.');
       if([first.stock,item.stock].some(n=>n!=null&&(!Number.isSafeInteger(n)||n<0)))

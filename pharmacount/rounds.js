@@ -59,7 +59,7 @@ globalThis.inventoryRounds = (() => {
   }
   const indoors = name => key(name) === 'khác' || key(name) === 'trong nhà';
   const special = name => family(name) === 4 || indoors(name);
-  const defaults = name => family(name) >= 0 || indoors(name) || key(name)==='vắc xin';
+  const defaults = name => family(name) >= 0 || indoors(name) || key(name)==='vắc xin' || key(name)==='ung thư';
   const shelf = name => indoors(name) ? 'Trong nhà' : shelves[family(name)] ?? clean(name);
   function location(item) {
     const group = globalThis.pharmaGroups.forItem(item);
