@@ -15,7 +15,7 @@ Một email có thể tạo nhiều đợt chung. Đặt tên riêng cho từng 
 
 ## Nhập TON KHO MAU
 
-- **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách gộp theo mã hoặc tên thuốc, có kiểm tra hàm lượng, thể tích và đơn vị tính, đồng thời dùng tệp này để đối chiếu.
+- **Đợt mới** — Mở **Tổng quan → Danh mục & thiết lập đợt → Tệp danh mục**, chọn `TON KHO MAU.xlsx` rồi bấm **Nhập danh mục**. Kiểm tra bản xem trước và xác nhận. PharmaCount tạo danh sách theo mã dược, cộng tồn cuối của các dòng trùng mã, đồng thời dùng tệp này để đối chiếu.
 - **Đợt đang kiểm** — Mở **Đối chiếu**, chọn báo cáo mới của cùng kho rồi bấm **Nhập tồn kho**. Thao tác này giữ nguyên danh mục và số đếm đã lưu. Tránh dùng **Nhập danh mục** trong đợt đang kiểm vì thao tác đó thay danh sách và xóa kết quả cũ trên thiết bị.
 
 Khi nhập danh mục hoặc nhập tồn, PharmaCount đọc tiêu đề các nhóm ở cột A và tra loại dược theo mã ở cột B từ cột N của `phannhom.xlsx`, Sheet2. Trong nhóm điều trị ung thư và điều hòa miễn dịch, ứng dụng loại các mục **Hóa chất**, **Thuốc điều trị đích**, **Thuốc điều trị nội tiết** và **Thuốc khác** trước khi cộng tồn. Tiểu nhóm **Thuốc điều hòa miễn dịch** vẫn được kiểm. Bản xem trước cho biết số dòng đã loại.
@@ -24,12 +24,9 @@ Khi nhập danh mục hoặc nhập tồn, PharmaCount đọc tiêu đề các n
 
 Hai màn hình dùng chung quy tắc. Với TON KHO MAU, ứng dụng đọc mã dược ở cột B, tên thuốc ở cột D, đơn vị tính ở cột E và cộng tồn cuối ở cột J, kể cả các dòng tồn 0. Mã Q ở cột C không quyết định việc gộp.
 
-- **Cùng mã** được cộng khi thông tin thuốc tương thích, kể cả khi dòng dược dư thiếu nước sản xuất hoặc khác khoảng trắng và dấu phân cách. Mã giống nhau nhưng khác thuốc, hàm lượng, thể tích hoặc đơn vị tính vẫn tách.
-- **Khác mã** được cộng nếu tên thuốc, hàm lượng, đơn vị và thể tích phù hợp. Ứng dụng tra quy cách từng đơn vị trong danh mục. Ví dụ, túi Dianeal 2 lít và 5 lít tách riêng. Nồng độ 100 mg/ml chưa đủ xác định thể tích ống Sugam-BFS. Các mã thiếu dữ liệu cần thiết được giữ riêng.
-- Có thể dùng bảng tồn đơn giản gồm **Mã dược, Tên thuốc, ĐVT, Tồn cuối** và các cột tùy chọn **Hàm lượng, Thể tích (ml), Quy cách**. Tệp có cột lô, hạn dùng, kệ hoặc phân nhóm tiếp tục dùng luồng nhập riêng theo từng vị trí.
-- Trong **Đối chiếu**, xem các mã thành viên dưới tên thuốc. Khi nhập lại, chỉ cộng các dòng trong tệp mới. Nếu danh mục cũ từng gộp các thể tích nay tách riêng, kiểm tra lại các dòng báo cần kiểm riêng. Không phân bổ số kiểm cũ theo tỷ lệ.
-
-Mỗi dòng sau khi gộp hiển thị một mã dược đại diện từ cột B. Ứng dụng chọn mã đầu tiên thuộc nhóm 1–5 theo bảng phân nhóm. Nếu tất cả đều thuộc **Khác**, ứng dụng lấy mã đầu tiên trong báo cáo. Tên hiển thị, hàm lượng và quy cách vẫn được tra theo mã dược và đơn vị tính. Khi không tra được tên, ứng dụng dùng tên ở cột D.
+- Mỗi mã dược tạo một dòng. Cộng tồn của mọi dòng cùng mã trong tệp, kể cả trên các sheet khác nhau. Tên, hàm lượng, thể tích và mã Q không quyết định việc cộng tồn.
+- Hai mã khác nhau luôn tách riêng. Khi một mã có nhiều đơn vị tính, kiểm tra lại tệp trước khi nhập.
+- Khi nhập lại tồn, chỉ dùng số của tệp mới. Đợt cũ đã cộng nhiều mã vào một dòng không thể tự chia số đếm cho từng mã. Rà lại các dòng này trước khi đối chiếu.
 
 Danh mục kiểm tổng và trang **Tổng hợp** khi xuất Excel được xếp A–Z theo tên hiển thị trên toàn kho. Các thuốc cùng tên được xếp theo hàm lượng, sau đó theo mã dược. Khi lọc một nhóm, ứng dụng giữ thứ tự này.
 
@@ -98,7 +95,7 @@ Dữ liệu công khai trong `catalog-data.js` chỉ gồm mã dược (B), tên
 - Nếu một hộp có các vỉ khác cỡ, chỉ dùng tổng số viên trong hộp khi xác minh được tổng. Đếm vỉ rời theo số viên thực tế.
 - Đợt đang dùng giữ nguyên số đếm và hệ số đã lưu. Sau khi nhập danh mục kiểm kê, có thể chọn thêm danh mục riêng rồi bấm **Ghép thông tin thuốc và quy cách**.
 
-Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn/Lẻ và mẫu có Số lô/Hạn dùng bỏ Chẵn/Lẻ. Giữ từng dòng nguồn và từng lô; sheet trống không tạo khu. Cột Chẵn/Lẻ không được dùng làm tồn máy. Trường không có trong file để trống; tồn máy chưa biết là `null`, không phải 0.
+Nhập kiểm kê hỗ trợ workbook .xlsx nhiều sheet, cả mẫu có Chẵn/Lẻ và mẫu có Số lô/Hạn dùng bỏ Chẵn/Lẻ. Cộng tồn theo mã dược trên tất cả các sheet. Mã có nhiều lô được kiểm chung. Cột Chẵn/Lẻ không được dùng làm tồn máy. Trường không có trong file để trống; tồn máy chưa biết là `null`, không phải 0.
 
 ## Tổng quan và kiểm thuốc trên điện thoại
 
@@ -175,7 +172,7 @@ Trong màn hình nhập số, **Chẵn** và **Lẻ** hiện tổng cùng phần
 
 Khi nhập số, chênh lệch dự tính bằng tổng mới trừ tồn máy. Tổng mới dùng số đang nhập thay cho phần đã lưu trước đó của chính bạn. Bấm **Xác nhận đã đếm** để lưu. Nếu một số tồn cuối ứng với nhiều dòng, kết quả tạm tính bằng tổng đã kiểm trừ số tồn cuối và tự cập nhật khi có thêm số đếm.
 
-Khi đối chiếu báo cáo mới, PharmaCount dùng tên đầy đủ trong tệp nguồn, hàm lượng đã tra và các mã dược của từng dòng đã gộp để tìm các lô, kệ tương ứng trong danh mục. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và có số tồn. Dòng chưa đếm giữ trống số thực kiểm trong Excel.
+Khi đối chiếu báo cáo mới, PharmaCount đối chiếu theo mã dược và cộng số kiểm của các vị trí cùng mã. Ứng dụng chỉ tính chênh lệch khi xác định được các dòng khớp, đúng đơn vị và có số tồn. Dòng chưa đếm giữ trống số thực kiểm trong Excel.
 
 Từ **Tổng quan** hoặc **Đối chiếu tồn kho**, chạm vào dòng cần kiểm lại. Nếu chỉ có một dòng trong danh mục khớp mã và lô, ứng dụng mở ngay bảng đếm. Nếu có nhiều lô hoặc kệ, chọn đúng vị trí trước khi nhập. Dòng không khớp mã/lô không mở bảng đếm. Lưu thành công sẽ tự đưa bạn về màn hình đã mở dòng đó, giữ nguyên từ khóa và bộ lọc. Nếu còn số chưa lưu, ứng dụng giữ bạn ở màn hình kiểm thuốc.
 

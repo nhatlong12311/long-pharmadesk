@@ -84,7 +84,7 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Ứng dụng tự loại thuốc ung thư và tách riêng nhóm Vắc xin. Cộng tồn cuối theo mã dược hoặc cùng tên thuốc sau khi so hàm lượng, thể tích và đơn vị tính. Mỗi nhóm giữ một mã đại diện. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
+        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Ứng dụng tự loại thuốc ung thư và tách riêng nhóm Vắc xin. Mỗi mã dược một dòng. Tồn cuối là tổng của các dòng cùng mã. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
@@ -210,7 +210,7 @@
 </div>
 <div class="card" id="nxtPanel">
  <h2>Đối chiếu tồn kho</h2>
- <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. PharmaCount gộp tồn như khi tạo danh mục, kiểm tra hàm lượng, thể tích và đơn vị tính. Mỗi lần nhập chỉ dùng số tồn trong file mới. Báo cáo lưu trên trình duyệt này. Khi chủ đợt nhập file, cả nhóm sẽ thấy số tồn đã ghép và chênh lệch tạm tính.</p>
+ <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. PharmaCount cộng tồn cuối theo Mã dược và đối chiếu đúng mã. Mỗi lần nhập chỉ dùng số tồn trong file mới. Báo cáo lưu trên trình duyệt này. Khi chủ đợt nhập file, cả nhóm sẽ thấy số tồn đã ghép và chênh lệch tạm tính.</p>
  <div class="nxt-tools">
   <div><label for="nxtFile">TON KHO MAU (.xlsx)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
   <button id="nxtImport" type="button">Nhập tồn kho</button>
@@ -333,7 +333,7 @@
 </nav>
 <script src="guest-start.js?v=1" fetchpriority="high"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" async fetchpriority="low"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="nxt.js?v=11"></script>
+<script src="nxt.js?v=12"></script>
 <script src="previous.js?v=2"></script>
 <script src="groups.js?v=4"></script>
 <script src="rounds.js?v=4"></script>
@@ -1006,7 +1006,8 @@ function importRows(rows,report=null){
  const rules=profile ? groupSync.planFor(state) : state.groupPlan;
  const plan=rules&&globalThis.inventoryGroupPlan?.create(rules,[]);
  let matched=0,adjusted=0,assigned=0;
- const items=parseRows(rows).map(row=>{
+ const parsed=parseRows(rows);
+ const items=(report?parsed:inventoryNxt.pivotCatalog(parsed)).map(row=>{
   const item=inventoryStorage.recallPack(localStorage,row);
   const prepared=shared?.prepare(item)??item;
   if(report && item.inventoryGroup==='Vắc xin'){
@@ -1037,7 +1038,7 @@ function importRows(rows,report=null){
   ids.add(identity);
  }
  const duplicateWarning=collisions.length?'\n\nCẢNH BÁO: '+collisions.length+' dòng trùng sheet/mã/lô/kệ/quy cách (ví dụ '+collisions[0].name+'). Đã giữ nguyên tất cả dòng gốc; cần rà soát để tránh đếm hai lần.':'';
- const summary=(report?stockSummary(report.rows,report.excluded)+' ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm '+(profile?'tài khoản':'trên máy')+' cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
+ const summary=(report?stockSummary(report.rows,report.excluded)+' ':parsed.length>items.length?'Đã cộng '+parsed.length+' dòng thành '+items.length+' mã dược. ':'')+(assigned?'Phân nhóm từ file '+assigned+'/'+items.length+' dòng. ':'')+(adjusted?'Đã áp dụng phân nhóm '+(profile?'tài khoản':'trên máy')+' cho '+adjusted+' dòng. ':'')+(shared?'Danh mục chung khớp '+matched+'/'+items.length+' dòng theo mã và đơn vị.':'Chưa tải được danh mục chung. Chỉ dùng dữ liệu trên thiết bị.');
  const preview=items.slice(0,20).map((x,i)=>{
   const box=x.pack.find(unit=>unit.name==='Hộp');
   return [(i+1)+'. '+(report?drugTitle(x):x.name),x.raw?.['Mã Q'],x.code,x.lot&&'Lô '+x.lot,
@@ -1059,6 +1060,8 @@ function importRows(rows,report=null){
 function stockSummary(rows,excluded=0){
  if(rows[0]?.sourceCount===undefined)return rows.length+' dòng tồn cuối.';
  const merged=rows.filter(row=>row.sourceCount>1).length;
+ if(rows[0].pivotBy==='code')return rows.length+' dòng kiểm kê. '+merged+' mã dược có nhiều dòng đã cộng tồn cuối. '+
+  (excluded?'Đã loại '+excluded+' dòng thuốc ung thư. ':'')+'Vắc xin có '+rows.filter(row=>row.vaccine).length+' mục.';
  const missing=rows.filter(row=>row.strength==='').length;
  const fields=rows[0].strength===undefined?'tên và ĐVT':'mã hoặc tên, có so hàm lượng, thể tích và ĐVT';
  const vaccines=rows.filter(row=>row.vaccine).length;

@@ -189,11 +189,10 @@ const inventoryNxt = (() => {
     return '';
   }
   function tonKho(sources,stats={}){
-    const groups=new Map(),entries=[];
+    const entries=[];
     stats.excluded=0;
     const layouts=sources.map(s=>flatLayout(s.grid));
     const flat=layouts.length>0&&layouts.every(Boolean);
-    const classified=code=>globalThis.pharmaGroups && globalThis.pharmaGroups.name(code)!=='Khác';
     let recognized=false;
     for(const [pos,{name,index,grid}] of sources.entries()){
       const columns=flat?layouts[pos]:null;
@@ -239,23 +238,55 @@ const inventoryNxt = (() => {
       }
     }
     if(!recognized)return null;
-    const index=stockIndex(entries);
-    for(const entry of entries){
-      const {amount,...candidate}=entry;
-      const {code}=candidate,id=index.rowId(entry);
-      if(!groups.has(id))groups.set(id,{...candidate,codes:[],lot:'',amount:0,sourceCount:0});
-      const group=groups.get(id);
-      if(candidate.vaccine)group.vaccine=true;
-      // Keep the first code in a numbered group, otherwise the first in the report.
-      if(!classified(group.code)&&classified(code))Object.assign(group,candidate);
-      if(!group.codes.includes(code))group.codes.push(code);
-      group.sourceCount++;
-      group.amount+=amount;
-      if(!Number.isSafeInteger(group.amount))
-        throw Error(candidate.sourceSheet+', dòng '+candidate.sourceRow+' có tổng tồn cuối quá lớn.');
+    const result=pivot(entries,true);
+    if(!result.length)throw Error(stats.excluded?'Không còn thuốc kiểm kê sau khi loại '+stats.excluded+' dòng ung thư.':'Báo cáo tồn kho không có dòng thuốc.');
+    return result;
+  }
+
+  // New imports have a single key. Mark saved reports so old backups retain
+  // their original interpretation, even after a browser reload.
+  function pivot(entries,stock=false){
+    const groups=new Map();
+    for(const row of entries){
+      const code=key(row.code);
+      if(!code)throw Error('Thiếu mã dược.');
+      if(!groups.has(code))groups.set(code,{...row,code,lot:'',amount:0,pivotBy:'code',
+        ...(stock?{codes:[code],sourceCount:0}:{})});
+      const group=groups.get(code);
+      if(group.unit && row.unit && title(group.unit)!==title(row.unit))
+        throw Error('Mã '+code.toUpperCase()+' có nhiều đơn vị tính. Kiểm tra lại file.');
+      group.unit ||= row.unit;
+      if(stock)group.sourceCount+=row.sourceCount??1;
+      if(row.vaccine)group.vaccine=true;
+      group.amount+=row.amount;
+      if(!Number.isFinite(group.amount)||Math.abs(group.amount)>Number.MAX_SAFE_INTEGER)
+        throw Error('Mã '+code.toUpperCase()+' có tổng tồn cuối quá lớn.');
     }
-    if(!groups.size)throw Error(stats.excluded?'Không còn thuốc kiểm kê sau khi loại '+stats.excluded+' dòng ung thư.':'Báo cáo tồn kho không có dòng thuốc.');
     return [...groups.values()];
+  }
+
+  function pivotCatalog(items){
+    const groups=new Map(),result=[];
+    for(const item of items){
+      const code=key(item.code);
+      if(!code){result.push(item);continue;}
+      if(!groups.has(code)){
+        groups.set(code,item);
+        result.push(item);
+        continue;
+      }
+      const first=groups.get(code);
+      if(title(first.unit)!==title(item.unit))
+        throw Error('Mã '+code.toUpperCase()+' có nhiều đơn vị tính. Kiểm tra lại file.');
+      if([first.stock,item.stock].some(n=>n!=null&&(!Number.isSafeInteger(n)||n<0)))
+        throw Error('Mã '+code.toUpperCase()+' có tồn máy không hợp lệ.');
+      if(item.stock!=null)first.stock=(first.stock??0)+item.stock;
+      if(first.lot!==item.lot)first.lot='';
+      if(first.expiry!==item.expiry)first.expiry='';
+      first.raw={...first.raw,'Số dòng gộp':(Number(first.raw['Số dòng gộp'])||1)+1,
+        'Số lô':first.lot,'Hạn dùng':first.expiry,'Tồn máy':first.stock};
+    }
+    return result;
   }
 
   function read(book,XLSX,stats={}){
@@ -301,7 +332,7 @@ const inventoryNxt = (() => {
         break;
       }
     }
-    if(output.length)return output;
+    if(output.length)return pivot(output);
     throw Error('Không tìm thấy mã dược và số lượng tồn cuối. Hãy chọn báo cáo TON KHO MAU.');
   }
 
@@ -364,6 +395,23 @@ const inventoryNxt = (() => {
   function compare(rows,items,counts){
     const groups=new Map(), byCode=new Map(), byQ=new Map(), aliases=new Map();
     const pending=items.some(item=>item.roundInside)&&!items.some(item=>item.roundBase);
+    if(rows[0]?.pivotBy==='code'){
+      for(const item of items){
+        const code=key(item.code);
+        if(!byCode.has(code))byCode.set(code,[]);
+        byCode.get(code).push(item);
+      }
+      return pivot(rows,rows[0].sourceCount!==undefined).map(row=>{
+        const code=key(row.code), matches=byCode.get(code)||[];
+        const units=new Set(row.unit?[title(row.unit)]:[]);
+        const problem=!matches.length?'Không tìm thấy mã dược':
+          matches.some(item=>item.raw?.['Mã gộp'])?'Danh mục cũ gộp nhiều mã, cần kiểm riêng':'';
+        return {...row,id:JSON.stringify([code,'']),matches,units,
+          ...compareCounts(matches,counts,row.amount,pending,problem,units)};
+      });
+    }
+    // Legacy reports only. Never apply historical name or presentation
+    // aliases to a newly uploaded file.
     const byName=rows[0]?.sourceCount!==undefined;
     const byStrength=byName&&rows[0].strength!==undefined;
     const variants=new Map(), disputed=new Set(),index=byName?stockIndex(rows):null;
@@ -462,7 +510,7 @@ const inventoryNxt = (() => {
     }
     return output;
   }
-  return {sheets,tonKho,read,compare,compareCounts};
+  return {sheets,tonKho,read,compare,compareCounts,pivotCatalog};
 })();
 
 if(typeof module!=='undefined')module.exports=inventoryNxt;

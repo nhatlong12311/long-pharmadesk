@@ -19,7 +19,7 @@ test('NXT reads all recognized sheets including mixed hospital and ordinary layo
   const rows = nxt.read({SheetNames: Object.keys(grids),
     Sheets: Object.fromEntries(Object.keys(grids).map(name => [name, {name}]))},
     {utils: {sheet_to_json: sheet => grids[sheet.name]}});
-  assert.deepEqual(rows.map(({code, amount}) => [code, amount]), [['a', 10], ['b', 0], ['a', -3]]);
+  assert.deepEqual(rows.map(({code, amount}) => [code, amount]), [['a', 7], ['b', 0]]);
   const compared = nxt.compare(rows, [{id: 'A', code: 'A', lot: 'LOT1', unit: 'Viên'},
     {id: 'B', code: 'B', unit: 'Lọ'}], {A: {actual: 7}, B: {actual: 0}});
   assert.deepEqual(compared.map(row => [row.amount, row.delta, row.reason]), [[7, 0, 'Khớp'], [0, 0, 'Khớp']]);

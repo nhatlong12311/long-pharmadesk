@@ -134,10 +134,9 @@ test('inventory reads Phân nhóm by header and keeps Chẵn/Lẻ separate from 
     row.raw['Chẵn file gốc'], row.raw['Lẻ file gốc']]), [
     ['0001', '3. Tim mạch', null, 12, 4],
     ['0002', undefined, null, 0, 0],
-    ['0001', 'Khác', null, 3, 1]
   ]);
-  assert.match(view.prompts[0], /Phân nhóm từ file 2\/3 dòng/);
-  assert.match(view.elements.importInfo.textContent, /Phân nhóm từ file 2\/3 dòng/);
+  assert.match(view.prompts[0], /Phân nhóm từ file 1\/2 dòng/);
+  assert.match(view.elements.importInfo.textContent, /Phân nhóm từ file 1\/2 dòng/);
 });
 
 test('canceling either inventory confirmation preserves both filenames and saved counts', async t => {
@@ -287,21 +286,21 @@ test('movement and packaging quantities are not stock, and a combined name colum
   assert.deepEqual(Array.from(rows, row => row.stock), [null, null, 0, 12, 14, 50]);
 });
 
-test('new inventories use the shared catalog without importing a second file and keep lots separate', async () => {
+test('new inventories use the shared catalog without importing a second file and pivot lots by code', async () => {
   const source = require('../catalog.js').create([['001','Mẫu','Thành phần','2mg','Viên','Hộp 3 vỉ x 10 viên','Hãng']]);
   const rows = freeze(['A','B'].map(lot => ({'Mã dược':'001','Tên dược':'Thuốc cũ','Số lô':lot,'ĐVT':'Viên'})));
   for (let i = 0; i < 2; i++) {
     const view = inventoryHarness();
     view.context.pharmaCatalog = source;
     await view.context.importRows(rows);
-    assert.match(view.prompts[0], /Danh mục chung khớp 2\/2/);
+    assert.match(view.prompts[0], /Danh mục chung khớp 1\/1/);
     const [first, second] = view.saves[0].items;
-    assert.deepEqual([first.lot, second.lot], ['A','B']);
-    assert.notEqual(first.id, second.id);
+    assert.equal(first.lot,'');
+    assert.equal(second,undefined);
     assert.equal(first.catalog.name, 'Mẫu');
-    assert.equal(second.catalog.ingredient, 'Thành phần');
+    assert.equal(first.catalog.ingredient, 'Thành phần');
     assert.deepEqual(first.pack.map(p => p.factor), [30,1,10]);
-    assert.equal(second.packText, 'Hộp 3 vỉ x 10 viên');
+    assert.equal(first.packText, 'Hộp 3 vỉ x 10 viên');
   }
 });
 
@@ -344,7 +343,7 @@ function stockParser(context = {}) {
   return context.inventoryNxt;
 }
 
-test('stock creates one item per full name, catalog strength and unit, keeping the mapped code and zero stock', async () => {
+test('stock creates one item per drug code, keeping distinct codes and zero stock', async () => {
   const {context, elements, alerts, saves, prompts} = inventoryHarness();
   context.pharmaGroups = {
     name: code => code.toUpperCase() === '00B' ? 'Nhóm 2 · Tiêu hóa' : 'Khác',
@@ -360,24 +359,24 @@ test('stock creates one item per full name, catalog strength and unit, keeping t
   assert.deepEqual(alerts, []);
   const [run] = saves;
   assert.deepEqual(run.items.map(x => [x.raw['Tên theo báo cáo'], x.code, x.unit, x.stock]),
-    [['Mẫu, 3 mg', '00B', 'Viên', 12], ['Mẫu, 3 mg', '00D', 'Hộp', 4], ['Mẫu, 6 mg', 'Q123', 'Viên', 0]]);
-  assert.deepEqual(run.items.map(x => x.raw['Hàm lượng tra cứu']), ['3 mg', '3 mg', '']);
-  assert.deepEqual(run.nxtReport.rows.map(row => row.strength), ['3 mg', '', '3 mg']);
+    [['Mẫu, 3 mg', '00B', 'Viên', 7], ['Mẫu, 3 mg', '00A', 'Viên', 5], ['Mẫu, 3 mg', '00D', 'Hộp', 4], ['Mẫu, 6 mg', 'Q123', 'Viên', 0]]);
+  assert.deepEqual(run.items.map(x => x.raw['Hàm lượng tra cứu']), ['3 mg', '3 mg', '3 mg', '']);
+  assert.deepEqual(run.nxtReport.rows.map(row => row.strength), ['3 mg', '', '3 mg', '3 mg']);
   assert.ok(run.items.every(x => !('Mã Q' in x.raw)));
   assert.equal(run.items[0].name, 'Mẫu, 3 mg');
   assert.equal(context.drugTitle(run.items[0]), 'Mẫu 3 mg · Viên');
   assert.deepEqual(run.items[0].pack.map(x => x.factor), [20, 1, 10]);
   assert.match(prompts[0], /Nhóm 2 · Tiêu hóa/);
-  assert.match(prompts[0], /3 dòng kiểm kê/);
+  assert.match(prompts[0], /4 dòng kiểm kê/);
   assert.ok(run.nxtReport.rows.every(row => !('qCode' in row)));
-  assert.deepEqual(run.nxtReport.rows.map(row => row.sourceCount), [2, 1, 1]);
-  assert.deepEqual(run.nxtReport.rows[0].codes, ['00a', '00b']);
+  assert.deepEqual(run.nxtReport.rows.map(row => row.sourceCount), [1, 1, 1, 1]);
+  assert.deepEqual(run.nxtReport.rows[0].codes, ['00a']);
   const counts = Object.fromEntries(run.items.map(item => [item.id, {actual: item.stock}]));
   const checked = context.inventoryNxt.compare(run.nxtReport.rows, run.items, counts);
-  assert.deepEqual(Array.from(checked, row => row.delta), [0, 0, 0]);
+  assert.deepEqual(Array.from(checked, row => row.delta), [0, 0, 0, 0]);
   assert.equal(context.inventoryStorage.validateBackup(run), run);
   const stale = plain(run);
-  stale.nxtReport.rows[0].codes = ['00a'];
+  stale.nxtReport.rows[0].codes = ['wrong'];
   assert.throws(() => context.inventoryStorage.validateBackup(stale), {code: 'INVALID_BACKUP'});
 });
 
@@ -403,22 +402,20 @@ test('replacing a legacy stock report preserves saved counts, history and catalo
   assert.deepEqual(plain(run), snapshot);
   balance = 4;
   await elements.nxtImport.onclick();
-  assert.match(elements.nxtStatus.textContent, /1 dòng kiểm kê/);
-  assert.deepEqual(plain(run.nxtReport.rows[0].codes), ['00a', '00b']);
-  assert.equal(run.nxtReport.rows[0].sourceCount, 3);
+  assert.match(elements.nxtStatus.textContent, /2 dòng kiểm kê/);
+  assert.deepEqual(plain(run.nxtReport.rows.map(r=>[r.code,r.sourceCount])),[['00a',1],['00b',2]]);
   assert.deepEqual(plain(run.items), snapshot.items);
   assert.deepEqual(plain(run.counts), snapshot.counts);
-  assert.deepEqual(plain(run.countStock), [{ids: ['A', 'B'], amount: 7}]);
-  const [partial] = context.compareNxt(run.nxtReport, run, run.counts);
-  assert.deepEqual([partial.actual, partial.delta, partial.reason, partial.partial], [0, -7, 'Thiếu', true]);
-  const [result] = context.compareNxt(run.nxtReport, run, {...run.counts, B: {actual: 7}});
-  assert.deepEqual([result.actual, result.delta, result.reason], [7, 0, 'Khớp']);
+  assert.deepEqual(plain(run.countStock), [{ids:['A'],amount:2},{ids:['B'],amount:5}]);
+  const result=context.compareNxt(run.nxtReport,run,{...run.counts,B:{actual:5}});
+  assert.deepEqual(Array.from(result,r=>[r.actual,r.delta,r.reason]),[[0,-2,'Thiếu'],[5,0,'Khớp']]);
 });
 
-test('report name and strength snapshots survive changed codes and override later display changes', () => {
+test('legacy report name and strength snapshots survive changed codes and override later display changes', () => {
   const nxt = stockParser();
   const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', 'Q90.3', 3),
     stockLine(2, 'E', 'Q90.3', 6)]}]);
+  for(const r of rows)delete r.pivotBy; // Report saved before code pivot.
   assert.equal(rows.length, 2);
   assert.deepEqual(Array.from(rows, row => row.strength), ['5 mg', '10 mg']);
   const counts = {x: {actual: 3}, y: {actual: 6}};
@@ -444,9 +441,7 @@ test('stock and reconciliation skip oncology before merging, but retain the immu
     ['THUỐC ĐƯỜNG TIÊU HÓA - THUỐC KHÁC'],stockLine(7,'F','',5)];
   const rows=nxt.tonKho([{name:'X',index:0,grid}],stats);
   assert.equal(stats.excluded,5);
-  assert.deepEqual(plain(rows[0].codes),['c','f']);
-  assert.equal(rows.length,1);
-  assert.equal(rows[0].amount,9);
+  assert.deepEqual(plain(rows.map(r=>[r.code,r.amount])),[['c',4],['f',5]]);
   const report={};
   assert.deepEqual(nxt.read({SheetNames:['X'],Sheets:{X:grid}},{utils:{sheet_to_json:s=>s}},report),rows);
   assert.equal(report.excluded,5);
@@ -465,23 +460,23 @@ test('stock resolves codes without headings, resets vaccine sections and does no
   assert.deepEqual(Array.from(rows,r=>[r.amount,!!r.vaccine]),[[1,false],[2,true],[3,true],[4,false],[5,true]]);
 });
 
-test('ambiguous legacy codes cannot be counted twice', () => {
+test('one code with two labels is counted once', () => {
   const nxt = stockParser();
   const rows = nxt.tonKho([{grid: [stockHeader, stockLine(1, 'A', '', 3, 'Tên thứ nhất'),
     stockLine(2, 'A', '', 6, 'Tên thứ hai')]}]);
   const ambiguous = nxt.compare(rows, [{id:'x', code:'A', unit:'Viên'}], {x:{actual:3}});
-  assert.equal(ambiguous.length, 2);
-  assert.ok(ambiguous.every(row => row.delta === null && row.matches.length === 0));
+  assert.equal(ambiguous.length, 1);
+  assert.ok(ambiguous.every(row => row.delta === -6 && row.matches.length === 1));
 });
 
-test('name grouping preserves accents and punctuation and ignores the contents of C', () => {
+test('different codes stay separate regardless of name or Q', () => {
   const rows = stockParser().tonKho([{grid: [stockHeader,
     stockLine(1, 'B', '', 1, 'Mẫu, 5 mg'), stockLine(2, 'A', 123, 4, 'mẫu,   5 mg'),
     stockLine(3, 'C', 'Q90.1', 2, 'Mau, 5 mg'), stockLine(4, 'D', 'Q90.1', 3, 'Mẫu 5 mg'),
     stockLine(5, 'F', 'Q90.2', 7, 'MẪU, 5 mg')]}]);
-  assert.deepEqual(Array.from(rows, row => [row.code, row.amount]), [['b', 12], ['c', 2], ['d', 3]]);
-  assert.deepEqual(plain(rows[0].codes), ['b', 'a', 'f']);
-  assert.equal(rows[0].sourceCount, 3);
+  assert.deepEqual(Array.from(rows, row => [row.code, row.amount]), [['b',1],['a',4],['c',2],['d',3],['f',7]]);
+  assert.deepEqual(plain(rows[0].codes), ['b']);
+  assert.equal(rows[0].sourceCount, 1);
 });
 
 test('unresolved strengths stay separate by drug code even when D and E match a known strength', () => {
@@ -506,9 +501,10 @@ test('saved name-only reports without a strength still match their original name
   assert.equal(stockParser().compare(report.rows, items, {x:{actual:7}})[0].delta, 0);
 });
 
-test('new strength splits cannot reuse an old combined count or a conflicting dosage matched by code', () => {
+test('legacy strength splits cannot reuse an old combined count or a conflicting dosage matched by code', () => {
   const nxt = stockParser();
   const rows = nxt.tonKho([{grid:[stockHeader,stockLine(1,'A','',3),stockLine(2,'E','',4)]}]);
+  for(const r of rows)delete r.pivotBy; // Legacy snapshot.
   const items = [{id:'s',code:'A',unit:'Viên',raw:{'Tên theo báo cáo':'Tên gốc','Số dòng gộp':2}}];
   const counts = {s:{actual:7}};
   const checks = nxt.compare(rows,items,counts);
@@ -555,13 +551,13 @@ test('Closing-stock catalogue preserves explicit pack and displays volumes in bo
  await elements.importBtn.onclick();
  assert.deepEqual(alerts,[]);
  const [run]=saves;
- assert.equal(run.items.length,2);
+ assert.equal(run.items.length,3);
  const two=run.items.find(x=>x.code==='P1');
  assert.equal(two.packText,'Hộp 5 ống x 2ml');
- assert.equal(two.raw['Mã gộp'],'P1 + P2');
+ assert.equal(two.raw['Mã gộp'],undefined);
  assert.match(context.drugTitle(two),/2 ml/);
  const compared=context.inventoryNxt.compare(run.nxtReport.rows,run.items,
     Object.fromEntries(run.items.map(x=>[x.id,{actual:x.stock}])));
- assert.deepEqual(Array.from(compared,r=>[r.amount,r.delta]),[[15,0],[17,0]]);
+ assert.deepEqual(Array.from(compared,r=>[r.amount,r.delta]),[[12,0],[3,0],[17,0]]);
  assert.equal(context.inventoryStorage.validateBackup(run),run);
 });

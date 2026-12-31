@@ -287,11 +287,11 @@ test('source sheet metadata preserves exact names without changing inventory row
  assert.equal(current.shelf,legacy.shelf);
 });
 
-test('duplicate import warnings distinguish sheets but still flag repeated rows inside one sheet',async()=>{
+test('one drug code is pivoted across sheets',async()=>{
  const sample={'Mã thuốc':'A','Tên thuốc':'Thuốc A','Kệ':'01','Số lô':'LOT','ĐVT':'Viên'};
  const rows=[{...sample,'Sheet nguồn':'Nhóm A'},{...sample,'Sheet nguồn':'Nhóm B'},{...sample,'Sheet nguồn':'Nhóm B'}];
  const elements={importInfo:{}},prompts=[];
- const ctx={state:{source:'local',items:[],counts:{}},selected:0,inventoryStorage:require('../storage.js'),localStorage:{getItem:()=>null},parseRows:parser().parseRows,
+ const ctx={inventoryNxt:require('../nxt.js'),state:{source:'local',items:[],counts:{}},selected:0,inventoryStorage:require('../storage.js'),localStorage:{getItem:()=>null},parseRows:parser().parseRows,
   $:id=>elements[id],confirm:message=>{prompts.push(message);return true},
   crypto:{randomUUID:()=> 'new-local-run'},newData:()=>({source:'local',localId:'new-local-run',items:[],counts:{}}),
   commitLocalState:async candidate=>{ctx.state=candidate},renderStats:()=>{},renderCount:()=>{},show:()=>{}};
@@ -300,9 +300,9 @@ test('duplicate import warnings distinguish sheets but still flag repeated rows 
   slice('function packLabel(', 'function remapQuantities(')+
   slice('function importRows(',"$('importBtn').onclick="),ctx);
  await ctx.importRows(rows);
- assert.equal(ctx.state.items.length,3);
- assert.match(prompts[0],/1 dòng trùng sheet/);
- assert.match(elements.importInfo.textContent,/3 dòng từ 2 sheet/);
+ assert.equal(ctx.state.items.length,1);
+ assert.match(prompts[0],/3 dòng thành 1 mã dược/);
+ assert.equal(ctx.state.items[0].raw['Số dòng gộp'],3);
 });
 test('cloud submit keeps the version captured when a draft was opened', async()=>{
   let expectedVersion=null;
@@ -542,7 +542,7 @@ test('NXT reads hospital columns B and M and compares the total across all lots'
  counts.A2={actual:350};
  const [a,b]=nxt.compare(rows,items,counts);
  assert.deepEqual([a.actual,a.delta,a.reason,a.partial],[1150,-50,'Thiếu',false]);
- assert.equal(b.reason,'Không tìm thấy mã/lô');
+ assert.equal(b.reason,'Không tìm thấy mã dược');
 });
 
 test('NXT and the inventory both prioritize Mã dược over other identifiers',()=>{
@@ -563,7 +563,7 @@ test('NXT rejects invalid counts and unsafe subtotals before showing a provision
  }
 });
 
-test('NXT uses lot headers and flags duplicate scopes and mismatched units',()=>{
+test('NXT pivots lots and flags mismatched units',()=>{
  const nxt=require('../nxt.js');
  const grid=[
   ['Mã thuốc','Số lô','ĐVT','Tồn cuối kỳ',''],
@@ -581,9 +581,10 @@ test('NXT uses lot headers and flags duplicate scopes and mismatched units',()=>
  ];
  const compared=nxt.compare(rows,items,{A:{actual:10},B:{actual:5},C:{actual:4}});
  assert.deepEqual(compared.map(row=>row.reason),[
-  'NXT có cả dòng tổng và dòng theo lô','NXT có cả dòng tổng và dòng theo lô','Đơn vị tính khác nhau','Khớp'
+  'Thiếu','Đơn vị tính khác nhau','Khớp'
  ]);
- assert.ok(compared.slice(0,3).every(row=>row.actual===null && row.delta===null && !row.partial));
+ assert.equal(compared[0].amount,25);
+ assert.equal(compared[1].actual,null);
 });
 
 test('adding blisters preserves boxes and signed loose quantities',()=>{
