@@ -83,7 +83,7 @@ def demo_logic(page):
     app = app.replace("if(run.source==='cloud'&&handleCloudAccessError(e))return;", "")
     app = app.replace("else if(state.source==='cloud')void refreshCloudCounts(true);", "")
     app = app.replace("if(run.source==='cloud'&&!await refreshCloudCounts(true))return;", "")
-    app = app.replace("if(snapshotPending&&isCurrent())void refreshCloudCounts(true);", "")
+    app = replace(app, "  if(snapshotPending&&isCurrent())void refreshCloudCounts(true);", " // A delayed reply", " }\n")
     app = app.replace(" if(id==='history')void loadCountHistory();", " if(id==='export')reportPreview();\n if(id==='history')void loadCountHistory();")
     app = app.replace("guestDisplayName||user?.email||'Người dùng cục bộ'", "'Bạn'")
     app = app.replace("trên thiết bị", "trong thẻ này")

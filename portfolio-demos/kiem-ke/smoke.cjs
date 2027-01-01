@@ -37,8 +37,8 @@ async function exercise(browser, width) {
   await page.click('#openCount');
   await page.selectOption('#statusFilter', 'pending');
   await page.selectOption('#groupFilter', 'Kháng sinh');
-  assert.equal(await page.locator('#results button').count(), 1);
-  await page.click('#results button');
+  assert.equal(await page.locator('#results button[data-i]').count(), 1);
+  await page.click('#results button[data-i]');
   await page.fill('#qty-0','3');
   await page.click('#qty-1');
   await page.click('#openCalculator');
