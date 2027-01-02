@@ -1119,27 +1119,104 @@ body.pc-management:not(.guest-mode) #workspaceDock { color:var(--text); backgrou
 body.pc-management:not(.guest-mode) #workspaceDock button { color:var(--text) }
 body.pc-management:not(.guest-mode) #workspaceDock button:hover { background:var(--soft) }
 body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; background:var(--action); box-shadow:0 3px 10px #07864235 }
-/* Keep the seven workspace destinations labelled on desktop and tablets. */
-@media (min-width:800px) {
+/* The main navigation shares the brand row. Keep the mobile dock in its own workspace. */
+.dashboard-management .short-action, #dashboardDate, #homeActions, .phase-labels, .phase-name, #otherPhase { display:none }
+.phase-block,.phase-lines,#currentPhase { display:contents }
+#roundSetup { grid-column:1/-1; order:5 }
+@media(min-width:800px) {
+  body.pc-management:not(.guest-mode) .header-identity {
+    display:grid; grid-template-columns:max-content minmax(0,1fr) auto auto;
+    grid-template-rows:auto auto; padding:6px 12px 0; gap:0 clamp(10px,1vw,20px);
+    align-items:center;
+  }
+  body.pc-management.home-active:not(.guest-mode) .header-identity {
+    grid-template-columns:max-content minmax(0,1fr) auto auto minmax(205px,17%);
+  }
+  body.pc-management:not(.guest-mode) .header-identity .home-theme { grid-area:1/3 }
+  body.pc-management:not(.guest-mode) .header-identity .account-actions { grid-area:1/4 }
+  body.pc-management .header-identity #dashboardTools { grid-area:1/5 }
+  body.pc-management .header-identity #accountLabel { max-width:120px }
+  body.pc-management:not(.home-active) #pageHeader {
+    grid-column:1/-1; grid-row:2; margin:16px 0;
+    border-top:1px solid var(--edge); padding-top:15px;
+  }
+  body.pc-management:not(.home-active) .page-intro { display:flex; align-items:baseline; gap:18px; flex-wrap:wrap }
+  body.pc-management:not(.guest-mode) #workspaceDock {
+    position:static; grid-area:1/2; transform:none; min-width:0; width:100%; max-width:none;
+    gap:3px; justify-content:center; padding:0; background:none; border:0; box-shadow:none; backdrop-filter:none;
+  }
   body.pc-management #workspaceDock .nav-tooltip {
     position:static; display:block; transform:none; visibility:visible; opacity:1; color:inherit;
     padding:0; background:transparent; box-shadow:none; font:inherit;
   }
-  body.pc-management #workspaceDock button {
-    display:flex; justify-content:flex-start; gap:9px; font-size:clamp(.81rem,1vw,.91rem);
-    font-weight:550; letter-spacing:-.016em; flex:1; min-width:0; min-height:0; height:auto;
-    width:auto; padding:0 10px; border-radius:13px;
+  body.pc-management:not(.guest-mode) #workspaceDock button {
+    display:flex; height:40px; min-height:40px; width:auto; min-width:0;
+    align-items:center; justify-content:center; gap:6px; padding:0 7px;
+    font-size:.85rem; letter-spacing:-.016em; font-weight:550;
+    border-radius:11px; flex:0 0 auto; color:var(--gray);
   }
-  body.pc-management #workspaceDock button svg { flex:none; width:18px; height:18px }
+  body.pc-management:not(.guest-mode) #workspaceDock button.active { background:var(--action); color:white; box-shadow:none }
+  body.pc-management:not(.guest-mode) #workspaceDock button:hover:not(.active) { color:var(--accent-text) }
+  body.pc-management #workspaceDock button svg { width:16px; height:16px }
+  body.pc-management #dashboardTools input { font-size:.82rem }
+  body.pc-management #dashboardTools form { padding-left:12px; gap:6px }
+  #homeActions {
+    display:flex; align-items:center; gap:16px; margin:15px 12px 0;
+    padding:19px 0; border-top:1px solid var(--edge);
+  }
+  body.pc-management.home-active #homeActions .home-title { flex:1; min-width:0 }
+  #homeActions .home-title svg,#homeActions #countProgressText,#homeActions #homeDate { display:none }
+  #homeActions #homeName { font-size:clamp(1.35rem,1.85vw,1.9rem); letter-spacing:-.04em; font-weight:650 }
+  #homeActions .home-title p { font-size:.85rem; margin-top:5px; gap:8px }
+  #homeActions #dashboardDate { display:inline; color:var(--gray); margin-left:4px; border-left:1px solid var(--edge); padding-left:12px }
+  #homeActions .home-title p::before { content:""; height:7px; width:7px; background:var(--accent); border-radius:50% }
+  #homeActions .home-start button { min-height:43px; font-size:.88rem; gap:10px; padding:6px 8px 6px 17px; box-shadow:none }
+  #homeActions .home-start button span { width:30px; height:30px }
+  #dashboard #homeActions .dashboard-management {
+    display:flex; flex-direction:row; padding:0; align-items:center; gap:5px; border:0; box-shadow:none;
+  }
+  #homeActions .short-action { display:inline }
+  #homeActions .full-action { display:none }
+  #dashboard #homeActions .dashboard-management :is(h2,svg:last-child) { display:none }
+  #dashboard #homeActions .dashboard-management button.secondary {
+    display:flex; flex:0 0 auto; align-items:center; gap:7px; background:none; font-size:.875rem; font-weight:500;
+    padding:0 12px; border-radius:10px; height:41px; min-height:0; white-space:nowrap;
+  }
+  #dashboard #homeActions .dashboard-management button svg { color:var(--accent-text) }
+  #dashboard #homeActions .dashboard-management button.secondary:hover { background:var(--soft) }
 }
-@media (min-width:1000px) {
-  body.pc-management:not(.guest-mode) #workspaceDock {
-    position:absolute; top:var(--gap); left:var(--gap); transform:none; bottom:auto;
-    width:var(--rail); height:calc(2 * var(--size) + var(--gap)); padding:6px;
-    flex-direction:column; align-items:stretch; gap:2px; border-radius:var(--radius);
+@media(min-width:800px) and (max-width:1540px) {
+  body.pc-management #workspaceDock button svg { display:none }
+  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:6px; font-size:.83rem }
+}
+@media(min-width:1350px) and (max-width:1540px) {
+  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:clamp(7px,2.5vw - 27px,12px); font-size:.87rem }
+}
+@media(min-width:800px) and (max-width:1259px) {
+  body.pc-management.home-active:not(.guest-mode) .header-identity {
+    grid-template-columns:minmax(0,1fr) auto auto minmax(220px,27%); grid-template-rows:auto auto auto;
   }
-  .desk-top > #overviewMetrics:only-child { grid-column:1/-1 }
-  .desk-top { margin-left:calc(var(--rail) + var(--gap)) }
+  body.pc-management:not(.home-active):not(.guest-mode) .header-identity { grid-template-columns:minmax(0,1fr) auto auto }
+  body.pc-management:not(.guest-mode) .header-identity .home-theme { grid-area:1/2 }
+  body.pc-management:not(.guest-mode) .header-identity .account-actions { grid-area:1/3 }
+  body.pc-management .header-identity #dashboardTools { grid-area:1/4 }
+  body.pc-management:not(.guest-mode) #workspaceDock { grid-area:2/1/3/-1; margin-top:12px; gap:4px; justify-content:space-between }
+  body.pc-management #workspaceDock button svg { display:block }
+  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:6px; flex:auto; gap:5px }
+  body.pc-management:not(.home-active) #pageHeader { grid-row:3 }
+  #homeActions { padding:14px 0; gap:7px; margin-top:12px }
+  #dashboard #homeActions .dashboard-management button.secondary { padding:0 8px; font-size:.82rem }
+  #homeActions .home-start button { font-size:.82rem }
+}
+@media(min-width:800px) and (max-width:940px) {
+  #dashboard #homeActions .dashboard-management button.secondary svg { display:none }
+  #homeActions .home-start button span,#homeActions #dashboardDate { display:none }
+  #homeActions .home-start button { padding-inline:14px }
+}
+
+@media(min-width:1260px) and (max-width:1349px) {
+  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:5px; font-size:.8rem }
+  body.pc-management:not(.guest-mode) .header-identity { column-gap:9px }
 }
 .desk-canvas { padding:var(--gap); border-radius:28px; background:var(--board); display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gap) }
 .desk-canvas button { letter-spacing:-.012em }
@@ -1288,7 +1365,7 @@ body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--e
 #dashboard .dashboard-panels { gap:var(--gap); padding:var(--gap); background:var(--board); border-radius:0 0 17px 17px }
 @media(min-width:1000px) and (max-height:835px) {
   body.pc-management:not(.guest-mode) { --size:128px; --gap:10px; --pad:15px; padding:12px }
-  body.pc-management:not(.guest-mode) .header-identity { row-gap:12px; padding-bottom:14px }
+  body.pc-management:not(.guest-mode) .header-identity { row-gap:0; padding-bottom:0 }
   #homeDay { width:54px; height:54px }
   #dashboard #roundSetup { padding-block:9px }
 }
@@ -1314,7 +1391,7 @@ body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--e
   .nxt-sidebar { grid-column:1/-1 }
   .nxt-priority-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .nxt-empty { grid-column:1/-1 }
-  body.pc-management:not(.guest-mode) .header-identity { padding:6px 8px 16px; gap:15px 10px }
+  body.pc-management:not(.guest-mode) .header-identity { padding:6px 8px 0; gap:0 10px }
   body.home-active:not(.guest-mode) .home-start { gap:10px; grid-column:1/3 }
   body.home-active:not(.guest-mode) .home-title { grid-column:3/-1 }
   #homeDay { width:47px; height:47px; font-size:1.23rem }
@@ -1412,12 +1489,7 @@ body.pc-management.home-night {
   --hint-bg:#40331e; --hint-text:#ffcf83;
   --info-bg:#18354a; --info-text:#a8d7ff;
 }
-body.pc-management:not(.home-active) .header-identity {
-  grid-template-columns:minmax(210px,24%) minmax(0,1fr) auto auto; align-items:center;
-  padding-block:10px 21px;
-}
-body.pc-management:not(.home-active) .account-actions { grid-column:4 }
-body.pc-management:not(.home-active) .home-theme { grid-column:3; grid-row:1 }
+
 body.pc-management #pageTitle { font-size:clamp(1.4rem,2.1vw,2rem); letter-spacing:-.045em; line-height:1.2 }
 body.pc-management .header-identity #overviewName { color:var(--gray); font-size:.86rem }
 body.pc-management .header-identity #accountLabel { max-width:min(21vw,260px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -1426,18 +1498,11 @@ body.pc-management:not(.home-active) #workspace {
   display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr); align-items:start;
 }
 body.pc-management:not(.home-active) #workspace .tab.active { min-width:0; gap:var(--gap) }
-@media(min-width:1000px) {
-  body.pc-management:not(.home-active) #workspace {
-    grid-template-columns:var(--rail) minmax(0,1fr);
-    min-height:calc(2 * var(--size) + 3 * var(--gap));
-  }
-  body.pc-management:not(.home-active) #workspaceDock { position:sticky; top:var(--gap); left:auto }
-}
 @media(max-width:799px) {
   body.pc-management:not(.home-active) .header-identity {
     grid-template-columns:minmax(0,1fr) auto auto; padding-block:max(12px,env(safe-area-inset-top)) 14px;
   }
-  body.pc-management:not(.home-active) .home-theme { grid-column:2 }
+  body.pc-management:not(.home-active) .home-theme { grid-column:2;grid-row:1 }
   body.pc-management:not(.home-active) #pageHeader { grid-area:2/1/3/3 }
   body.pc-management:not(.home-active) .header-identity #mobileManageRuns { grid-row:2 }
   body.pc-management #pageTitle { font-size:1.2rem }
@@ -1736,24 +1801,86 @@ body.pc-management #nxtPanel .nxt-meta { margin-top:2px; font-size:.81rem }
 body.pc-management #nxtPanel .nxt-table .nxt-difference.surplus,
 body.pc-management #reviewList .review-delta.surplus { color:var(--info-text) }
 body.pc-management #nxtPanel .nxt-table .nxt-difference { font-weight:600 }
-@media(min-width:800px) and (max-width:999px) {
-  body.pc-management:not(.guest-mode) #workspaceDock {
-    position:sticky; transform:none; width:100%; top:0; left:auto; bottom:auto;
-    padding:5px; gap:1px; border-radius:18px; align-items:stretch;
+/* Compare locations on the same scale. The numeric cells are the existing list shortcuts. */
+@media(min-width:800px) {
+  .desk-top { display:block; margin:0 }
+  #dashboard #overviewMetrics {
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(265px,24%,360px); grid-template-rows:auto;
+    grid-template-areas:none; gap:0; padding:var(--pad) 0; background:var(--paper);
+    border-radius:var(--radius); border:1px solid var(--edge); align-items:stretch;
   }
-  body.pc-management:not(.guest-mode) #workspaceDock button {
-    flex:1 1 auto; justify-content:center; gap:5px; padding:10px 4px; font-size:.78rem;
+  #overviewMetrics .phase-block { display:flex; min-width:0; flex-direction:column; padding-inline:clamp(16px,1.9vw,32px); justify-content:center; gap:13px }
+  #overviewMetrics .phase-lines { display:flex; flex-direction:column; gap:0 }
+  #overviewMetrics .phase-lines > div {
+    display:grid; grid-template-columns:minmax(100px,17%) minmax(130px,1fr) repeat(3,minmax(75px,12%));
+    align-items:center; gap:clamp(8px,1.2vw,20px);
   }
-  body.pc-management #workspaceDock button svg { width:15px; height:15px }
-  body.pc-management.home-active .desk-canvas { margin-top:var(--gap) }
-  body.pc-management #nxtPanel { scroll-margin-top:62px }
+  #overviewMetrics .phase-labels { color:var(--gray); font-size:.85rem; font-weight:500; padding-bottom:6px }
+  #overviewMetrics .phase-labels span:nth-child(n+3) { text-align:right; padding-right:9px }
+  #overviewMetrics .phase-name { display:block; font-size:1.05rem; font-weight:650 }
+  #overviewMetrics .phase-name small { display:block; font-size:.79rem; font-weight:400; color:var(--gray); margin-top:3px }
+  #overviewMetrics .phase-line { padding:10px 0 }
+  #overviewMetrics .phase-line[data-phase=outside] { order:2; border-top:1px solid var(--edge); padding-bottom:0 }
+  #overviewMetrics:not(.paired) .phase-line { padding-bottom:0 }
+  #overviewMetrics .phase-line :is(#homeExport,#homePhase,.mini-symbol,small:not(.phase-name small),#doneDots) { display:none }
+  #overviewMetrics .phase-line .figure-total > span:first-child,#overviewMetrics .phase-line .figure-left > span:first-child,
+  #overviewMetrics .phase-line .figure-done > span:last-child { display:none }
+  #overviewMetrics .phase-line .figure > span { display:block; font-size:0 }
+  body.pc-management #overviewMetrics .phase-line button:not(.report-link) {
+    background:transparent; border:1px solid transparent; border-radius:10px; grid-area:auto; text-align:right;
+    display:block; padding:6px 8px; color:var(--text); box-shadow:none; min-height:42px;
+  }
+  #overviewMetrics .phase-line :is(b,button[data-subset]) {
+    font-size:clamp(1.16rem,1.55vw,1.65rem); font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.04em;
+  }
+  #overviewMetrics .phase-line button:is(#metricAll,#otherAll) { grid-area:1/3 }
+  #overviewMetrics .phase-line button:is(#metricDone,#otherDone) { grid-area:1/4; color:var(--accent-text) }
+  #overviewMetrics .phase-line button:is(#metricLeft,#otherLeft) { grid-area:1/5 }
+  body.pc-management #overviewMetrics .phase-line button:not(.report-link):enabled:hover { background:var(--soft); border-color:var(--edge); color:var(--accent-text) }
+  body.pc-management #overviewMetrics .phase-line button > span::after { display:none }
+  #overviewMetrics :is(.phase-progress,#progressRing) {
+    grid-area:1/2; display:flex; flex-direction:row; align-items:center; gap:14px;
+    width:100%; aspect-ratio:auto; background:none; color:var(--text); box-shadow:none; border-radius:0;
+  }
+  #overviewMetrics :is(.phase-progress,#progressRing)::before {
+    content:""; position:static; mask:none; opacity:1; flex:1; height:8px; border-radius:7px;
+    background:linear-gradient(to right,var(--accent) var(--progress),var(--edge) var(--progress));
+  }
+  #progressRing::after { display:none }
+  #overviewMetrics :is(.phase-progress > span,.ring-center) { min-width:45px; text-align:right; display:block; line-height:1 }
+  #overviewMetrics :is(.phase-progress > span,#progressPercent,#progressPercent span) { color:var(--accent-text); font-size:.9rem; font-weight:600; vertical-align:baseline; letter-spacing:0 }
+  #dashboard #overviewMetrics #roundSetup {
+    background:none; color:var(--text); border:0; border-radius:0; padding:0; box-shadow:none; gap:6px; order:0;
+  }
+  #dashboard #overviewMetrics.marked #roundTotals,#dashboard #overviewMetrics.paired #roundPick { display:none }
+  #overviewMetrics .ru-summary { flex:1 1 auto; min-width:120px }
+  #overviewMetrics .ru-summary h2 { font-size:1.1rem; margin:0 }
+  #overviewMetrics #roundSetup :is(#roundAssignments,#roundDownload) {
+    color:var(--accent-text); font-size:.825rem; border:1px solid var(--edge);
+    background:none; padding:6px 12px; min-height:34px; border-radius:10px;
+  }
+  #overviewMetrics #roundSetup :is(#roundAssignments,#roundDownload):hover { background:var(--soft) }
+  #dashboard #overviewMetrics #metricDiff {
+    grid-area:auto; background:none; border:0; border-left:1px solid var(--edge);
+    box-shadow:none; border-radius:0; padding:3px clamp(18px,2vw,34px);
+    justify-content:center; gap:10px;
+  }
+  #overviewMetrics #metricDiff .mini-symbol { display:none }
+  #overviewMetrics #metricDiff > span:first-child { display:grid; grid-template-columns:1fr auto; gap:10px; font-size:1.08rem; font-weight:600 }
+  #overviewMetrics #metricDiff > span:first-child::after { grid-area:1/2 }
+  #overviewMetrics #metricDiff #sDiff { grid-area:2/1/3/3; margin:0; font-size:clamp(2rem,2.75vw,2.9rem); font-weight:600 }
+  #overviewMetrics #metricDiff > span:last-child { flex-wrap:wrap; gap:6px 10px; align-items:center }
+  #overviewMetrics #metricDiff #diffSplit { background:none; margin:0; padding:0; color:var(--warning-text); font-size:.875rem; font-weight:550 }
+  #overviewMetrics #metricDiff #diffSplit span { color:var(--info-text) }
+  #overviewMetrics #sDiffNote { font-size:.835rem; color:var(--gray) }
+  #dashboard #overviewMetrics #metricDiff:hover #diffTitle { color:var(--accent-text); text-decoration:underline; text-underline-offset:4px }
 }
-@media(min-width:1000px) and (max-width:1199px) {
-  body.pc-management .figure > span { gap:5px; font-size:.825rem }
-  body.pc-management .figure .mini-symbol { width:26px; height:26px }
-  body.pc-management #doneDots { mask-size:6.25% 50% }
-  body.pc-management .figure small { padding:4px 6px }
-  body.pc-management #overviewMetrics .figure { padding:12px }
+@media(min-width:800px) and (max-width:1050px) {
+  #dashboard #overviewMetrics { grid-template-columns:minmax(0,1fr) 210px }
+  #overviewMetrics .phase-lines > div { grid-template-columns:90px minmax(90px,1fr) repeat(3,minmax(68px,13%)); gap:6px }
+  #overviewMetrics .phase-labels { font-size:.78rem }
+  #overviewMetrics .phase-name { font-size:.95rem }
+  #overviewMetrics #metricDiff > span:first-child { font-size:.96rem }
 }
 @media(max-width:1149px) {
   body.pc-management #nxtPanel { order:-1 }

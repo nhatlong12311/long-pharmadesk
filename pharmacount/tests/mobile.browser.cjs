@@ -1616,7 +1616,8 @@ async function saveRosterEdit(p,edit){
 }
 async function dashboardStaff(p) {
   const button=p.locator('#dashboard #manageRoster');
-  assert.match(await button.innerText(),/Quản lý nhân sự/);
+  assert.equal(await button.getAttribute('aria-label'),'Quản lý nhân sự');
+  assert.equal(await button.innerText(),p.viewportSize().width>=800?'Nhân sự':'Quản lý nhân sự');
   await button.click();
   await p.locator('#roundDialog[open][data-mode="staff"]').waitFor();
   assert.equal(await p.innerText('#roundTitle'),'Quản lý nhân sự');
@@ -2624,4 +2625,51 @@ test('management shortcuts open the matching list and search only loaded history
   await p.click('[data-tab=dashboard]');
   await p.click('#metricDiff');
   await p.locator('#review.active #nxtFile').waitFor();
+});
+
+test('desktop header and both progress rows open the selected round without changing counts',async t=>{
+  const p=await phone(1366,'',false);
+  t.after(()=>p.close());
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.click('[data-tab=export]');
+  await p.setInputFiles('#restore',{name:'check.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({items:exampleRounds(),counts:{'base-A':{actual:0,values:[0]}}}))});
+  await setupOutside(p,'#roundOpenBoth');
+  await p.locator('#otherPhase').waitFor();
+  const snapshot=()=>p.evaluate(()=>localStorage.getItem('pharmacount-v1'));
+  const before=await snapshot();
+  for(const width of [1920,1536,1440,1366,1280,1260,1024,800]){
+    await p.setViewportSize({width,height:840});
+    const bounds=await p.locator('.header-identity #workspaceDock').evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return {fit:el.scrollWidth<=el.clientWidth+1,top:r.top,bottom:r.bottom,
+        x:r.x,right:r.right,brand:document.getElementById('brandHome').getBoundingClientRect().right,
+        theme:document.getElementById('homeLight').getBoundingClientRect().left};
+    });
+    assert.ok(bounds.fit,JSON.stringify({width,bounds}));
+    if(width>=1260)assert.ok(bounds.x>=bounds.brand && bounds.right<=bounds.theme);
+  }
+  const inside=p.locator('.phase-line[data-phase="inside"]');
+  const outside=p.locator('.phase-line[data-phase="outside"]');
+  assert.ok((await inside.boundingBox()).y<(await outside.boundingBox()).y);
+  assert.equal(await inside.locator('#sDone').textContent(),'1');
+  assert.equal(await outside.locator('#otherLeft').textContent(),'1');
+  await p.click('#otherLeft');
+  assert.equal(await p.getAttribute('#roundOutside','aria-pressed'),'true');
+  assert.equal(await p.inputValue('#statusFilter'),'pending');
+  assert.equal(await p.locator('#results [data-i]').count(),1);
+  await p.click('[data-tab=dashboard]');
+  assert.ok((await inside.boundingBox()).y<(await outside.boundingBox()).y);
+  await p.click('#otherDone');
+  assert.equal(await p.getAttribute('#roundInside','aria-pressed'),'true');
+  assert.equal(await p.inputValue('#statusFilter'),'done');
+  assert.equal(await p.locator('#results [data-i]').count(),1);
+  await p.click('[data-tab=dashboard]');
+  await p.click('#openCount');
+  await p.click('#chooseOutside');
+  assert.equal(await p.getAttribute('#roundOutside','aria-pressed'),'true');
+  assert.equal(await snapshot(),before);
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('#workspace > #workspaceDock').waitFor();
+  assert.equal(await p.locator('#workspaceDock').count(),1);
 });

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=68"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=69"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
@@ -11,13 +11,13 @@
       <button id="homeLight" type="button" title="Giao diện sáng" aria-label="Giao diện sáng" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
       <button id="homeDark" type="button" title="Giao diện tối" aria-label="Giao diện tối" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg></button>
     </div>
-    <div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên hoặc mã dược</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" enterkeyhint="search" placeholder="Tìm tên hoặc mã dược"><button class="secondary" type="submit" aria-label="Tìm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></div>
+    <div class="masthead" id="dashboardTools"><form class="dashboard-search" id="dashboardSearch"><label class="sr-only" for="dashboardSearchText">Tìm theo tên hoặc mã dược</label><span aria-hidden="true" class="search-mark"></span><input id="dashboardSearchText" type="search" enterkeyhint="search" placeholder="Tên hoặc mã dược"><button class="secondary" type="submit" aria-label="Tìm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></form></div>
     <div class="home-only home-start">
       <time id="homeDate"><b id="homeDay"></b><span id="homeMonth"></span></time>
       <button id="startCatalog" type="button" class="hidden">Nhập danh mục <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button>
       <button id="openCount" type="button">Tiếp tục kiểm đếm <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button>
     </div>
-    <div class="home-only home-title"><div><strong id="homeName"></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M5 5l14 14m0-14L5 19"/></svg></div><p><span id="dashboardRunStatus"></span><span id="countProgressText"></span></p></div>
+    <div class="home-only home-title"><div><strong id="homeName"></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M5 5l14 14m0-14L5 19"/></svg></div><p><span id="dashboardRunStatus"></span><span id="countProgressText"></span><span id="dashboardDate"></span></p></div>
     <div class="account-actions">
       <button id="accountButton" type="button" aria-haspopup="dialog" aria-controls="runManager" title="Đăng nhập bằng email">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>
@@ -60,28 +60,44 @@
 
 <section id="guestPanel" class="card hidden" aria-labelledby="guestTitle"><h2 id="guestTitle">Tham gia đợt kiểm kê</h2><form id="guestForm"><label for="guestName">Tên của bạn</label><input id="guestName" autocomplete="name" required maxlength="80"><div class="row actions"><button type="submit" id="guestSubmit">Vào kiểm kê</button></div></form><p id="guestStatus" class="muted" role="status"></p></section>
 <section id="dashboard" class="tab active">
+  <div id="homeActions"></div>
   <div class="desk-canvas">
     <div class="desk-top">
       <div class="dashboard-management">
         <h2><i class="duo" aria-hidden="true"></i>Quản lý</h2>
-        <button type="button" class="secondary" id="manageRuns" aria-haspopup="dialog" aria-controls="runManager"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1"/></svg>Quản lý đợt kiểm kê<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-        <button type="button" class="secondary" id="manageCatalog" aria-haspopup="dialog" aria-controls="catalogManager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 12 20A5.66 5.66 0 0 1 4 12L12 4A5.66 5.66 0 0 1 20 12ZM8 8l8 8"/></svg>Quản lý danh mục<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-        <button type="button" class="secondary" id="manageRoster" aria-haspopup="dialog" aria-controls="roundDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3a5 5 0 0 1 3.5 5"/></svg>Quản lý nhân sự<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button type="button" class="secondary" id="manageRuns" aria-label="Quản lý đợt kiểm kê" aria-haspopup="dialog" aria-controls="runManager"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1"/></svg><span class="full-action">Quản lý đợt kiểm kê</span><span class="short-action">Quản lý đợt</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button type="button" class="secondary" id="manageCatalog" aria-label="Quản lý danh mục" aria-haspopup="dialog" aria-controls="catalogManager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 12 20A5.66 5.66 0 0 1 4 12L12 4A5.66 5.66 0 0 1 20 12ZM8 8l8 8"/></svg><span class="full-action">Quản lý danh mục</span><span class="short-action">Danh mục</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button type="button" class="secondary" id="manageRoster" aria-label="Quản lý nhân sự" aria-haspopup="dialog" aria-controls="roundDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 5a3.5 3.5 0 0 1 0 6.5m2 3a5 5 0 0 1 3.5 5"/></svg><span class="full-action">Quản lý nhân sự</span><span class="short-action">Nhân sự</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       </div>
       <div class="overview-metrics" id="overviewMetrics" aria-label="Chỉ số kiểm kê">
-        <button class="desk-card figure figure-total" id="metricAll" type="button" title="Xem tất cả thuốc trong đợt"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span><span id="roundMetric">Tổng</span></span><span><b id="sAll">0</b><small id="sShelfNote"></small></span></button>
-        <button class="desk-card figure figure-left" id="metricLeft" type="button" title="Xem thuốc chưa kiểm"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span>Còn lại</span><span><b id="sLeft">0</b><small id="sLeftNote"></small></span></button>
-        <button class="desk-card report-link" id="homeExport" type="button"><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>Xuất báo cáo</button>
-        <div class="progress-ring" id="progressRing" role="progressbar" aria-label="Tiến độ kiểm kê" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div class="ring-center"><strong id="progressPercent">0<span>%</span></strong><span id="homePhase">Tiến độ</span></div>
+        <div class="phase-block">
+          <div id="roundSetup" hidden></div>
+          <div class="phase-lines">
+            <div class="phase-labels" aria-hidden="true"><span>Đợt kiểm</span><span>Tiến độ</span><span>Tổng số</span><span>Đã kiểm</span><span>Còn lại</span></div>
+            <div id="currentPhase" class="phase-line">
+              <span class="phase-name" id="currentPhaseName"></span>
+              <button class="desk-card figure figure-total" id="metricAll" type="button" title="Xem tất cả thuốc trong đợt"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span><span id="roundMetric">Tổng</span></span><span><b id="sAll">0</b><small id="sShelfNote"></small></span></button>
+              <button class="desk-card figure figure-left" id="metricLeft" type="button" title="Xem thuốc chưa kiểm"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></span>Còn lại</span><span><b id="sLeft">0</b><small id="sLeftNote"></small></span></button>
+              <button class="desk-card report-link" id="homeExport" type="button"><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>Xuất báo cáo</button>
+              <div class="progress-ring" id="progressRing" role="progressbar" aria-label="Tiến độ kiểm kê" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="ring-center"><strong id="progressPercent">0<span>%</span></strong><span id="homePhase">Tiến độ</span></div>
+              </div>
+              <button class="desk-card figure figure-done" id="metricDone" type="button" title="Xem thuốc đã kiểm"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>Đã kiểm<b id="sDone">0</b></span>
+                <span><span id="doneDots" aria-hidden="true"></span><small id="sDoneNote"></small></span></button>
+            </div>
+            <div id="otherPhase" class="phase-line" hidden>
+              <span class="phase-name" id="otherPhaseName"></span>
+              <div class="phase-progress" role="progressbar" id="otherProgress" aria-valuemin="0" aria-valuemax="100"><span id="otherPercent"></span></div>
+              <button type="button" data-subset="" id="otherAll"></button>
+              <button type="button" data-subset="done" id="otherDone"></button>
+              <button type="button" data-subset="pending" id="otherLeft"></button>
+            </div>
+          </div>
         </div>
-        <button class="desk-card figure figure-done" id="metricDone" type="button" title="Xem thuốc đã kiểm"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>Đã kiểm<b id="sDone">0</b></span>
-          <span><span id="doneDots" aria-hidden="true"></span><small id="sDoneNote"></small></span></button>
         <button class="desk-card figure figure-diff" id="metricDiff" type="button" title="Mở đối chiếu các thuốc lệch tồn"><span><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><span id="diffTitle">Lệch tồn kho</span><b id="sDiff">—</b></span>
           <span><small id="sDiffNote"></small><span id="diffSplit" hidden></span></span></button>
       </div>
     </div>
-    <div id="roundSetup" hidden></div>
     <div class="desk-lower">
       <section class="desk-card desk-groups" id="dashboardProgress" aria-labelledby="orbitTitle">
         <div class="section-heading"><h2 id="orbitTitle">Nhóm thuốc</h2><span class="mini-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span></div>
@@ -330,7 +346,7 @@
    <button id="catAddGroup" type="button" hidden>+ Thêm nhóm</button>
   </div>
   <div id="catFilters">
-   <input type="search" id="catSearch" placeholder="Tìm tên hoặc mã dược" aria-label="Tìm tên hoặc mã dược" autocomplete="off">
+   <input type="search" id="catSearch" placeholder="Tên hoặc mã dược" aria-label="Tìm tên hoặc mã dược" autocomplete="off">
    <select id="catScope" aria-label="Phạm vi danh mục"><option value="run">Đợt này</option><option value="all">Tất cả mã</option><option value="edited">Đã chỉnh nhóm</option></select>
    <select id="catFilter" aria-label="Lọc nhóm trong danh mục"></select>
   </div>
@@ -518,6 +534,27 @@ function drugTitle(item){
 }
 const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc',review:'Đối chiếu tồn kho',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
 // Keep every guest screen and the handheld count workflow on the original UI.
+const wideWorkspace=matchMedia('(min-width: 800px)');
+function arrangeWorkspace(){
+ const wide=wideWorkspace.matches&&document.body.classList.contains('pc-management');
+ const dock=$('workspaceDock'),brand=$('brandHome'),actions=$('homeActions');
+ if(wide&&dock.parentElement!==brand.parentElement)brand.after(dock);
+ if(!wide&&dock.parentElement!==$('workspace'))$('workspace').prepend(dock);
+ const title=document.querySelector('.home-title'),start=document.querySelector('.home-start');
+ const management=document.querySelector('.dashboard-management');
+ if(wide&&title.parentElement!==actions){
+  actions.append(title);
+  if(management)actions.append(management);
+  actions.append(start);
+ }else if(!wide&&title.parentElement===actions){
+  $('dashboardTools').after(start,title);
+  if(management)$('overviewMetrics').before(management);
+ }
+}
+wideWorkspace.addEventListener('change',()=>{
+ arrangeWorkspace();
+ if(document.body.classList.contains('home-active'))renderStats();
+});
 const handheldView=matchMedia('(max-width: 799px), (hover: none) and (pointer: coarse)');
 function syncWorkspaceTheme(){
  const classes=document.body.classList;
@@ -526,6 +563,7 @@ function syncWorkspaceTheme(){
  const management=guestToken===null&&!checker;
  const changed=classes.contains('pc-management')!==management;
  classes.toggle('pc-management',management);
+ if(changed)arrangeWorkspace();
  if($('review').classList.contains('active')){
   $('pageTitle').textContent=management?pageTitles.review:'Cần kiểm lại';
   if(changed&&$('stockUpload'))$('stockUpload').open=!management||$('nxtComparison').hidden;
@@ -545,6 +583,7 @@ handheldView.addEventListener?.('change',()=>{
 });
 function homeCalendar(){
  const now=new Date(),zone={timeZone:'Asia/Ho_Chi_Minh'};
+ $('dashboardDate').textContent=now.toLocaleDateString('vi-VN',{...zone,weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
  $('homeDate').dateTime=now.toLocaleDateString('sv-SE',zone);
  $('homeDay').textContent=now.toLocaleDateString('vi-VN',{...zone,day:'2-digit'});
  $('homeMonth').textContent=now.toLocaleDateString('vi-VN',{...zone,weekday:'long'})+'\n'+now.toLocaleDateString('vi-VN',{...zone,month:'long',year:'numeric'});
@@ -679,7 +718,11 @@ $('brandHome').onclick=event=>{
  if($('count').classList.contains('active')&&!canLeaveCountDraft())return;
  show(guestToken!==null||user?.is_anonymous?'count':'dashboard',true);
 };
-$('openCount').onclick=()=>show('count',true);
+$('openCount').onclick=()=>{
+ const choose=wideWorkspace.matches&&$('overviewMetrics').classList.contains('paired');
+ show('count',true,!choose);
+ if(choose)roundUI?.ask(true);
+};
 $('dashboardSearch').onsubmit=event=>{
  event.preventDefault();
  $('quickSearch').value=$('dashboardSearchText').value;
@@ -707,6 +750,15 @@ $('metricAll').onclick=()=>openCountSubset('');
 $('metricLeft').onclick=()=>openCountSubset('pending');
 $('metricDone').onclick=()=>openCountSubset('done');
 $('metricDiff').onclick=()=>openComparison('diff');
+$('otherPhase').onclick=event=>{
+ const button=event.target.closest('button[data-subset]');
+ if(!button||button.disabled||!roundUI)return;
+ const target=$('otherPhase').dataset.phase;
+ if(!target||state.loadingRound||state.unread)return;
+ // Use the same switch and draft checks as the counting screen.
+ $(target==='outside'?'roundOutside':'roundInside').click();
+ if(roundUI.phase()===target)openCountSubset(button.dataset.subset);
+};
 
 let shelfChartKey,dashboardScope='',dashboardNxtMode='difference',dashboardTimelineKey='';
 let dashboardActivityFollowsLatest=true;
@@ -756,6 +808,59 @@ function renderShelfChart(groups){
  }
 }
 
+function renderPhaseSummary(twoRounds,active,total){
+ const other=active==='outside'?'inside':'outside';
+ const paired=!!twoRounds&&(!!state.loadingRound||state.items.some(item=>item.roundBase));
+ const name=phase=>phase==='outside'?'Lẻ':'Chẵn';
+ const location=phase=>phase==='outside'?'Ngoài kệ':'Trong nhà';
+ function label(id,phase){
+  const el=$(id);
+  const key=twoRounds?phase:'single';
+  if(el.dataset.phase===key)return;
+  el.dataset.phase=key;
+  el.textContent=twoRounds?name(phase):'Toàn bộ';
+  const note=document.createElement('small');
+  note.textContent=twoRounds?location(phase):'Danh mục';
+  el.append(note);
+ }
+ function links(prefix,phase,disabled){
+  for(const [key,caption] of [['All','Tất cả thuốc'],['Done','Đã kiểm'],['Left','Còn lại']]){
+   const button=$(prefix+key);
+   const hint=caption+(twoRounds?' · Đợt '+name(phase):'');
+   button.title=hint;
+   button.setAttribute('aria-label',hint+' · '+(prefix==='metric'?$('s'+key):button).textContent);
+   button.disabled=disabled;
+  }
+ }
+ const inProgress=!!state.loadingRound||!!state.unread;
+ $('overviewMetrics').classList.toggle('paired',paired);
+ $('overviewMetrics').classList.toggle('marked',!!twoRounds);
+ $('currentPhase').dataset.phase=active;
+ label('currentPhaseName',active);
+ links('metric',active,!total||!!state.unread);
+ $('otherPhase').hidden=!paired;
+ if(!paired)return;
+ $('otherPhase').dataset.phase=other;
+ label('otherPhaseName',other);
+ let n=0,checked=0;
+ for(const item of state.items){
+  if(!!item.roundBase!==(other==='outside'))continue;
+  n++;
+  if(Object.hasOwn(state.counts,item.id)&&state.counts[item.id])checked++;
+ }
+ const pct=!n?0:checked===n?100:Math.min(99,Math.round(checked*100/n));
+ const pending=state.loadingRound===other||state.unread;
+ $('otherAll').textContent=pending?'—':dashboardNumber(n);
+ $('otherDone').textContent=pending?'—':dashboardNumber(checked);
+ $('otherLeft').textContent=pending?'—':dashboardNumber(n-checked);
+ $('otherPercent').textContent=pending?'…':pct+'%';
+ const progress=$('otherProgress');
+ progress.style.setProperty('--progress',(pending?0:pct)+'%');
+ progress.setAttribute('aria-label','Tiến độ đợt '+name(other));
+ if(pending)progress.removeAttribute('aria-valuenow');
+ else progress.setAttribute('aria-valuenow',String(pct));
+ links('other',other,!n||inProgress);
+}
 function renderStats(){
  roundUI?.render();
  if(user?.is_anonymous){
@@ -796,12 +901,21 @@ function renderStats(){
  $('openCount').classList.toggle('hidden',needsCatalog);$('openCount').disabled=!total;
  $('openCount').firstChild.textContent=state.closedAt?'Xem kết quả kiểm kê ':done&&done===total?'Xem lại số đếm ':done?'Tiếp tục kiểm đếm ':'Bắt đầu kiểm đếm ';
  $('sAll').textContent=dashboardNumber(total);$('sDone').textContent=dashboardNumber(done);$('sLeft').textContent=dashboardNumber(left);
- for(const key of ['metricAll','metricLeft','metricDone'])$(key).disabled=!total||!!state.unread;
+ renderPhaseSummary(twoRounds,twoRounds?roundUI.phase():'inside',total);
  $('sShelfNote').textContent=areas.length+' nhóm';$('sDoneNote').textContent=percent+'%';
  $('sLeftNote').textContent=total?'Chưa đếm':'Chưa nhập';
  $('dashboardRunStatus').textContent=state.closedAt?'Đã chốt đợt':!total?'Chưa bắt đầu':done===total?(twoRounds?'Đã kiểm đủ đợt '+phaseName:'Đã kiểm đủ'):done?'Đang kiểm kê':'Sẵn sàng';
  $('dashboardRunStatus').dataset.state=state.closedAt||done===total&&total?'complete':'neutral';
+ if($('overviewMetrics').classList.contains('paired')&&wideWorkspace.matches){
+  const complete=!state.loadingRound&&!state.unread&&state.items.every(item=>Object.hasOwn(state.counts,item.id));
+  $('dashboardRunStatus').textContent=state.closedAt?'Đã chốt đợt':state.unread||state.loadingRound?'Đang tải số kiểm':complete?'Đã kiểm đủ hai đợt':'Đang kiểm kê';
+  $('dashboardRunStatus').dataset.state=state.closedAt||complete?'complete':'neutral';
+  $('openCount').firstChild.textContent='Chọn Chẵn / Lẻ ';
+ }
  renderShelfChart(areas);
+ if(areas.length&&wideWorkspace.matches&&$('overviewMetrics').classList.contains('paired')){
+  $('areaHelp').textContent='Đợt '+phaseName+' · Chọn nhóm để kiểm đếm';
+ }
  const areaSelect=$('activityArea'),previous=areaSelect.value;
  const options='<option value="">Tất cả nhóm</option>'+areas.map(area=>'<option value="'+safe(area.name)+'">'+safe(area.name)+'</option>').join('');
  if(areaSelect.innerHTML!==options){areaSelect.innerHTML=options;areaSelect.value=areas.some(area=>area.name===previous)?previous:''}
@@ -829,7 +943,9 @@ function renderDashboardNxt(){
  const unresolved=rows.filter(row=>!Number.isFinite(row.delta));
  if(differences.length){
   const shortages=differences.filter(row=>row.delta<0).length;
-  split.textContent='Thiếu '+dashboardNumber(shortages)+' · Thừa '+dashboardNumber(differences.length-shortages);
+  const surplus=document.createElement('span');
+  surplus.textContent='Thừa '+dashboardNumber(differences.length-shortages);
+  split.replaceChildren('Thiếu '+dashboardNumber(shortages)+' · ',surplus);
   split.hidden=false;
  }
  const partial=rows.filter(row=>row.partial).length;
