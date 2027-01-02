@@ -1030,9 +1030,11 @@ html:has(#countDetails[open]) { overflow: hidden; }
   #results .picker-meta .picker-code ~ span { flex-shrink:1; min-width:0; }
 }
 
-/* Overview. Keep the stock editor, guest flow and dialogs on their own theme. */
+body:not(.pc-management) .management-only { display:none }
+@media screen {
+/* Shared workspace shell. Handheld counting and guest screens retain the styles above. */
 .home-only { display:none }
-body.home-active:not(.guest-mode) {
+body.pc-management:not(.guest-mode) {
   --desk-bg:#e1ece4; --paper:#fff; --board:#ecf4ee; --soft:#f3f8f4;
   --edge:#dbe7de; --text:#112b1d; --gray:#53695c;
   --accent:#10974f; --accent-text:#076637; --accent-soft:#dcf7e5;
@@ -1042,48 +1044,48 @@ body.home-active:not(.guest-mode) {
   --rail:52px; --radius:23px; --pad:clamp(15px,1.36vw,24px);
   padding:clamp(12px,1.6vw,28px); background:var(--desk-bg);
 }
-body.home-active.home-night:not(.guest-mode) {
+body.pc-management.home-night:not(.guest-mode) {
   --desk-bg:#07120c; --paper:#14241b; --board:#0a1910; --soft:#1e3327;
   --edge:#304939; --text:#eefbf1; --gray:#aec6b5;
   --accent:#4cda88; --accent-text:#82f1ac; --accent-soft:#17452c;
   --action:#008346; --ring-accent:#087740;
   --warning-text:#ffada1; --warning-soft:#4f2624;
 }
-body.home-active:not(.guest-mode) .app-frame {
+body.pc-management:not(.guest-mode) .app-frame {
   max-width:1570px; min-height:0; border:0; padding:var(--gap);
   border-radius:36px; background:var(--paper); color:var(--text);
   font-family:"Inter","Segoe UI","Noto Sans",system-ui,sans-serif; letter-spacing:-.015em;
   box-shadow:0 25px 52px -32px #0e351d45,0 1px 2px #0e351d15;
   --ink:var(--text); --line:var(--edge); --surface:var(--paper); --muted:var(--gray);
 }
-body.home-active:not(.guest-mode) .workspace-layout {
+body.pc-management:not(.guest-mode) .workspace-layout {
   display:flex; flex-direction:column; gap:0; padding:0; align-items:stretch;
 }
-body.home-active:not(.guest-mode) .workspace-layout .workspace-summary { display:contents }
-body.home-active:not(.guest-mode) .workspace-layout #workspace { position:relative }
+body.pc-management:not(.guest-mode) .workspace-layout .workspace-summary { display:contents }
+body.pc-management:not(.guest-mode) .workspace-layout #workspace { position:relative }
 .header-identity .home-only { min-width:0 }
-body.home-active:not(.guest-mode) .header-identity {
+body.pc-management:not(.guest-mode) .header-identity {
   display:grid; grid-template-columns:1fr auto auto minmax(240px,23%); align-items:center;
   padding:6px 13px 20px; gap:22px 16px; background:none; border:0;
 }
 body.home-active:not(.guest-mode) .header-identity #pageHeader {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
 }
-body.home-active:not(.guest-mode) .brand { justify-content:flex-start; width:fit-content; color:var(--text) }
-body.home-active:not(.guest-mode) .brand-mark {
+body.pc-management:not(.guest-mode) .brand { justify-content:flex-start; width:fit-content; color:var(--text) }
+body.pc-management:not(.guest-mode) .brand-mark {
   position:relative; background:var(--text); color:var(--paper); flex-basis:44px; width:44px; height:44px;
   border-radius:50%; font:600 0/1 sans-serif;
 }
-body.home-active:not(.guest-mode) .brand-mark::before { content:""; width:22px; height:22px; background:currentColor; clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%) }
-body.home-active:not(.guest-mode) .brand-mark::after { content:""; position:absolute; width:7px; height:7px; right:7px; bottom:7px; border:2px solid var(--text); border-radius:50%; background:var(--accent) }
-body.home-active:not(.guest-mode) .brand strong { display:block; font-size:1.16rem; letter-spacing:-.05em }
-body.home-active:not(.guest-mode) .brand small { display:block; font-size:.78rem; color:var(--gray); margin-top:2px }
-body.home-active:not(.guest-mode) .account-actions { display:flex; gap:8px; grid-column:3; grid-row:1 }
-body.home-active:not(.guest-mode) #accountButton {
+body.pc-management:not(.guest-mode) .brand-mark::before { content:""; width:22px; height:22px; background:currentColor; clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%) }
+body.pc-management:not(.guest-mode) .brand-mark::after { content:""; position:absolute; width:7px; height:7px; right:7px; bottom:7px; border:2px solid var(--text); border-radius:50%; background:var(--accent) }
+body.pc-management:not(.guest-mode) .brand strong { display:block; font-size:1.16rem; letter-spacing:-.05em }
+body.pc-management:not(.guest-mode) .brand small { display:block; font-size:.78rem; color:var(--gray); margin-top:2px }
+body.pc-management:not(.guest-mode) .account-actions { display:flex; gap:8px; grid-column:3; grid-row:1 }
+body.pc-management:not(.guest-mode) #accountButton {
   padding:0; gap:9px; color:var(--text); background:none; font-size:.875rem; font-weight:600;
 }
-body.home-active:not(.guest-mode) #accountButton svg { color:var(--accent-text); background:var(--accent-soft); width:36px; height:36px; padding:8px; border-radius:50% }
-body.home-active:not(.guest-mode) .home-theme { display:flex; background:var(--soft); border:1px solid var(--edge); border-radius:40px; padding:3px }
+body.pc-management:not(.guest-mode) #accountButton svg { color:var(--accent-text); background:var(--accent-soft); width:36px; height:36px; padding:8px; border-radius:50% }
+body.pc-management:not(.guest-mode) .home-theme { display:flex; background:var(--soft); border:1px solid var(--edge); border-radius:40px; padding:3px }
 .home-theme button,.dashboard-search button,.desk-icon,.activity-scroll-controls button {
   border-radius:50%; display:grid; place-items:center; min-height:34px; height:34px; width:34px;
   padding:0; color:var(--gray); background:transparent;
@@ -1113,18 +1115,18 @@ body.home-active:not(.guest-mode) .home-title { display:block; grid-column:2/-1;
 .home-title p { margin-top:4px; color:var(--gray); font-size:.94rem; line-height:1.4 }
 #countProgressText::before { content:"·"; margin-right:10px }
 #dashboardRunStatus[data-state=complete] { color:var(--accent-text) }
-body.home-active:not(.guest-mode) #workspaceDock { color:var(--text); background:var(--paper); border:1px solid var(--edge); box-shadow:0 4px 10px -5px #092a1517 }
-body.home-active:not(.guest-mode) #workspaceDock button { color:var(--text) }
-body.home-active:not(.guest-mode) #workspaceDock button:hover { background:var(--soft) }
-body.home-active:not(.guest-mode) #workspaceDock button.active { color:white; background:var(--action); box-shadow:0 3px 10px #07864235 }
+body.pc-management:not(.guest-mode) #workspaceDock { color:var(--text); background:var(--paper); border:1px solid var(--edge); box-shadow:0 4px 10px -5px #092a1517 }
+body.pc-management:not(.guest-mode) #workspaceDock button { color:var(--text) }
+body.pc-management:not(.guest-mode) #workspaceDock button:hover { background:var(--soft) }
+body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; background:var(--action); box-shadow:0 3px 10px #07864235 }
 @media (min-width:1000px) {
-  body.home-active:not(.guest-mode) #workspaceDock {
+  body.pc-management:not(.guest-mode) #workspaceDock {
     position:absolute; top:var(--gap); left:var(--gap); transform:none; bottom:auto;
     width:var(--rail); height:calc(2 * var(--size) + var(--gap)); padding:7px 4px;
     flex-direction:column; gap:2px; border-radius:28px;
   }
-  body.home-active:not(.guest-mode) #workspaceDock button { flex:1; min-width:0; width:auto; min-height:0; height:auto; aspect-ratio:1; max-height:41px }
-  body.home-active:not(.guest-mode) .nav-tooltip { left:calc(100% + 12px); top:50%; bottom:auto; transform:translateY(-50%); background:var(--text); color:var(--paper) }
+  body.pc-management:not(.guest-mode) #workspaceDock button { flex:1; min-width:0; width:auto; min-height:0; height:auto; aspect-ratio:1; max-height:41px }
+  body.pc-management:not(.guest-mode) .nav-tooltip { left:calc(100% + 12px); top:50%; bottom:auto; transform:translateY(-50%); background:var(--text); color:var(--paper) }
   .desk-top > #overviewMetrics:only-child { grid-column:1/-1 }
   .desk-top { margin-left:calc(var(--rail) + var(--gap)) }
 }
@@ -1262,20 +1264,20 @@ body.home-active:not(.guest-mode) #workspaceDock button.active { color:white; ba
 #openNxtReport { width:100%; margin-top:8px; min-height:40px; font-size:.86rem }
 .nxt-sidebar:has(#dashboardNxtList .nxt-face) :is(#dashboardNxtSource,.nxt-segments,#nxtRankHint) { display:none }
 .desk-canvas :is(.area-orb,.activity-entry,.nxt-priority-item):hover { background:var(--soft); filter:brightness(.97) }
-body.home-active:not(.guest-mode) .sidebar { width:100%; order:2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:var(--gap); margin-top:var(--gap) }
-body.home-active:not(.guest-mode) .sidebar .nav-label { display:none }
-body.home-active:not(.guest-mode) .workspace-card { background:var(--paper); border-color:var(--edge); box-shadow:none; grid-auto-rows:max-content; gap:10px }
-body.home-active:not(.guest-mode) .workspace-card :is(.workspace-card-icon,.workspace-import,#mode) { background:var(--soft); color:var(--text); border-color:var(--edge) }
-body.home-active:not(.guest-mode) .workspace-card :is(.workspace-file,#workspaceRunState,.workspace-saved-drug,.workspace-saved-person,.workspace-saved-time > span,.workspace-catalog-summary > span) { color:var(--gray) }
-body.home-active:not(.guest-mode) .workspace-catalog-summary p { color:var(--text); font-size:.8rem }
-body.home-active:not(.guest-mode) .workspace-catalog-summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px }
-body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edge) }
+body.pc-management:not(.guest-mode) .sidebar { width:100%; order:2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:var(--gap); margin-top:var(--gap) }
+body.pc-management:not(.guest-mode) .sidebar .nav-label { display:none }
+body.pc-management:not(.guest-mode) .workspace-card { background:var(--paper); border-color:var(--edge); box-shadow:none; grid-auto-rows:max-content; gap:10px }
+body.pc-management:not(.guest-mode) .workspace-card :is(.workspace-card-icon,.workspace-import,#mode) { background:var(--soft); color:var(--text); border-color:var(--edge) }
+body.pc-management:not(.guest-mode) .workspace-card :is(.workspace-file,#workspaceRunState,.workspace-saved-drug,.workspace-saved-person,.workspace-saved-time > span,.workspace-catalog-summary > span) { color:var(--gray) }
+body.pc-management:not(.guest-mode) .workspace-catalog-summary p { color:var(--text); font-size:.8rem }
+body.pc-management:not(.guest-mode) .workspace-catalog-summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px }
+body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--edge) }
 #dashboard .catalog-details { margin-top:var(--gap); color:var(--text); background:var(--paper); border-color:var(--edge) }
 #dashboard .catalog-details > summary { padding:15px 20px; color:var(--text) }
-#dashboard .dashboard-panels { --surface:#fff; --ink:#22362a; --muted:#58695e; --line:#e2e7e1; color:var(--ink); background:#f7f7f6; border-radius:0 0 17px 17px }
+#dashboard .dashboard-panels { gap:var(--gap); padding:var(--gap); background:var(--board); border-radius:0 0 17px 17px }
 @media(min-width:1000px) and (max-height:835px) {
-  body.home-active:not(.guest-mode) { --size:128px; --gap:10px; --pad:15px; padding:12px }
-  body.home-active:not(.guest-mode) .header-identity { row-gap:12px; padding-bottom:14px }
+  body.pc-management:not(.guest-mode) { --size:128px; --gap:10px; --pad:15px; padding:12px }
+  body.pc-management:not(.guest-mode) .header-identity { row-gap:12px; padding-bottom:14px }
   #homeDay { width:54px; height:54px }
   #dashboard #roundSetup { padding-block:9px }
 }
@@ -1291,7 +1293,7 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   .desk-lower h2 { font-size:1rem }
 }
 @media(max-width:999px) {
-  body.home-active:not(.guest-mode) .app-frame { padding-bottom:92px }
+  body.pc-management:not(.guest-mode) .app-frame { padding-bottom:92px }
   .desk-top { grid-template-columns:minmax(0,1fr) }
   #dashboard .dashboard-management { flex-direction:row; align-items:center; padding:10px 12px; border-radius:18px }
   #dashboard .dashboard-management h2 { display:none }
@@ -1301,7 +1303,7 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   .nxt-sidebar { grid-column:1/-1 }
   .nxt-priority-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .nxt-empty { grid-column:1/-1 }
-  body.home-active:not(.guest-mode) .header-identity { padding:6px 8px 16px; gap:15px 10px }
+  body.pc-management:not(.guest-mode) .header-identity { padding:6px 8px 16px; gap:15px 10px }
   body.home-active:not(.guest-mode) .home-start { gap:10px; grid-column:1/3 }
   body.home-active:not(.guest-mode) .home-title { grid-column:3/-1 }
   #homeDay { width:47px; height:47px; font-size:1.23rem }
@@ -1309,11 +1311,11 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   #homeName { font-size:1.36rem }
 }
 @media(max-width:799px) {
-  body.home-active:not(.guest-mode) { padding:0; background:var(--paper); --gap:8px; --radius:18px; --size:118px }
-  body.home-active:not(.guest-mode) .app-frame { border-radius:0; padding:0 0 calc(90px + env(safe-area-inset-bottom)) }
-  body.home-active:not(.guest-mode) .header-identity { padding:max(12px,env(safe-area-inset-top)) 14px 15px; gap:13px 8px; grid-template-columns:1fr auto auto }
-  body.home-active:not(.guest-mode) .account-actions { display:contents }
-  body.home-active:not(.guest-mode) .header-identity #mobileManageRuns { grid-column:3; grid-row:3; border-radius:40px; color:var(--text); background:var(--soft); font-size:.8rem }
+  body.pc-management:not(.guest-mode) { padding:0; background:var(--paper); --gap:8px; --radius:18px; --size:118px }
+  body.pc-management:not(.guest-mode) .app-frame { border-radius:0; padding:0 0 calc(90px + env(safe-area-inset-bottom)) }
+  body.pc-management:not(.guest-mode) .header-identity { padding:max(12px,env(safe-area-inset-top)) 14px 15px; gap:13px 8px; grid-template-columns:1fr auto auto }
+  body.pc-management:not(.guest-mode) .account-actions { display:contents }
+  body.pc-management:not(.guest-mode) .header-identity #mobileManageRuns { grid-column:3; grid-row:3; border-radius:40px; color:var(--text); background:var(--soft); font-size:.8rem }
   .header-identity #dashboardTools { grid-area:3/1/4/3; min-width:0 }
   .dashboard-search input { font-size:1rem }
   body.home-active:not(.guest-mode) .home-start { display:contents }
@@ -1323,12 +1325,12 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   body.home-active:not(.guest-mode) .home-title { grid-column:1; grid-row:2; width:100% }
   .home-title p { display:block; font-size:.76rem }
   .home-title svg,#countProgressText { display:none }
-  body.home-active:not(.guest-mode) .brand small { font-size:.7rem }
-  body.home-active:not(.guest-mode) .brand-mark { width:36px; height:36px; flex-basis:36px }
-  body.home-active:not(.guest-mode) .brand-mark::before { width:17px; height:17px }
-  body.home-active:not(.guest-mode) .brand-mark::after { right:5px; bottom:5px; width:5px; height:5px }
-  body.home-active:not(.guest-mode) .brand { gap:7px }
-  body.home-active:not(.guest-mode) .brand strong { font-size:1rem }
+  body.pc-management:not(.guest-mode) .brand small { font-size:.7rem }
+  body.pc-management:not(.guest-mode) .brand-mark { width:36px; height:36px; flex-basis:36px }
+  body.pc-management:not(.guest-mode) .brand-mark::before { width:17px; height:17px }
+  body.pc-management:not(.guest-mode) .brand-mark::after { right:5px; bottom:5px; width:5px; height:5px }
+  body.pc-management:not(.guest-mode) .brand { gap:7px }
+  body.pc-management:not(.guest-mode) .brand strong { font-size:1rem }
   .desk-canvas { border-radius:22px }
   #dashboard .dashboard-management { padding:0; background:none; border:0 }
   #dashboard .dashboard-management #manageRuns { display:none }
@@ -1340,7 +1342,7 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   #dashboard .desk-lower .nxt-priority-list { grid-template-columns:minmax(0,1fr); max-height:350px }
   .nxt-segments button,.activity-toolbar select,.activity-toolbar button { min-height:42px }
   .activity-toolbar select { font-size:1rem }
-  body.home-active:not(.guest-mode) .sidebar { grid-template-columns:minmax(0,1fr); padding:0 8px }
+  body.pc-management:not(.guest-mode) .sidebar { grid-template-columns:minmax(0,1fr); padding:0 8px }
   #catalogDetails { margin-inline:8px }
   #dashboard #roundSetup { padding:13px; gap:8px }
   .group-art { width:150px }
@@ -1361,15 +1363,15 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   #doneDots { mask:radial-gradient(circle,#000 3px,transparent 3.6px) left top / 10% 50% }
   .figure-diff { min-height:76px; gap:6px }
   #homeName { font-size:1.12rem; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
-  body.home-active:not(.guest-mode) #accountButton svg { display:none }
-  body.home-active:not(.guest-mode) #accountButton { background:var(--soft); padding:0 12px; border-radius:30px; font-size:.8rem }
+  body.pc-management:not(.guest-mode) #accountButton svg { display:none }
+  body.pc-management:not(.guest-mode) #accountButton { background:var(--soft); padding:0 12px; border-radius:30px; font-size:.8rem }
 }
 @media(max-width:379px) {
-  body.home-active:not(.guest-mode) .brand small { display:none }
-  body.home-active:not(.guest-mode) .brand strong { font-size:.92rem }
+  body.pc-management:not(.guest-mode) .brand small { display:none }
+  body.pc-management:not(.guest-mode) .brand strong { font-size:.92rem }
   .home-theme button { width:30px; min-width:30px; height:34px; min-height:34px }
-  body.home-active:not(.guest-mode) #accountButton { padding-inline:7px; font-size:.75rem }
-  body.home-active:not(.guest-mode) .header-identity { padding-inline:9px; column-gap:5px }
+  body.pc-management:not(.guest-mode) #accountButton { padding-inline:7px; font-size:.75rem }
+  body.pc-management:not(.guest-mode) .header-identity { padding-inline:9px; column-gap:5px }
   #dashboard .dashboard-management button.secondary { font-size:.76rem }
   .figure { padding:10px }
   .figure > div { font-size:.81rem }
@@ -1379,7 +1381,7 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   .home-start button { font-size:.75rem; padding-inline:11px }
   .home-start button span { display:none }
   .dashboard-search { gap:6px; padding-left:10px }
-  body.home-active:not(.guest-mode) .header-identity #mobileManageRuns { white-space:nowrap; padding-inline:7px; font-size:.75rem }
+  body.pc-management:not(.guest-mode) .header-identity #mobileManageRuns { white-space:nowrap; padding-inline:7px; font-size:.75rem }
 }
 @media(prefers-reduced-motion:no-preference) {
   .home-start button,.desk-card button,.desk-card.report-link { transition:transform .18s ease,background-color .15s ease }
@@ -1387,3 +1389,280 @@ body.home-active:not(.guest-mode) .workspace-last-entry { border-color:var(--edg
   .desk-card button:active,.home-start button:active { transform:scale(.98) }
   ::view-transition-old(root),::view-transition-new(root) { animation:none; mix-blend-mode:normal }
 }
+
+/* Management pages use the same frame, header and navigation as the overview. */
+body.pc-management {
+  --ink:var(--text); --line:var(--edge); --surface:var(--paper); --muted:var(--gray);
+  --tint:var(--soft); --primary:var(--action);
+  --hint-bg:#fff5dd; --hint-text:#80530c;
+  --info-bg:#e8f3ff; --info-text:#205682;
+}
+body.pc-management.home-night {
+  --hint-bg:#40331e; --hint-text:#ffcf83;
+  --info-bg:#18354a; --info-text:#a8d7ff;
+}
+body.pc-management:not(.home-active) .header-identity {
+  grid-template-columns:minmax(210px,24%) minmax(0,1fr) auto auto; align-items:center;
+  padding-block:10px 21px;
+}
+body.pc-management:not(.home-active) .account-actions { grid-column:4 }
+body.pc-management:not(.home-active) .home-theme { grid-column:3; grid-row:1 }
+body.pc-management #pageTitle { font-size:clamp(1.4rem,2.1vw,2rem); letter-spacing:-.045em; line-height:1.2 }
+body.pc-management .header-identity #overviewName { color:var(--gray); font-size:.86rem }
+body.pc-management .header-identity #accountLabel { max-width:min(21vw,260px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+body.pc-management:not(.home-active) #workspace {
+  background:var(--board); border-radius:28px; padding:var(--gap);
+  display:grid; gap:var(--gap); grid-template-columns:minmax(0,1fr); align-items:start;
+}
+body.pc-management:not(.home-active) #workspace .tab.active { min-width:0; gap:var(--gap) }
+@media(min-width:1000px) {
+  body.pc-management:not(.home-active) #workspace {
+    grid-template-columns:var(--rail) minmax(0,1fr);
+    min-height:calc(2 * var(--size) + 3 * var(--gap));
+  }
+  body.pc-management:not(.home-active) #workspaceDock { position:sticky; top:var(--gap); left:auto }
+}
+@media(max-width:799px) {
+  body.pc-management:not(.home-active) .header-identity {
+    grid-template-columns:minmax(0,1fr) auto auto; padding-block:max(12px,env(safe-area-inset-top)) 14px;
+  }
+  body.pc-management:not(.home-active) .home-theme { grid-column:2 }
+  body.pc-management:not(.home-active) #pageHeader { grid-area:2/1/3/3 }
+  body.pc-management:not(.home-active) .header-identity #mobileManageRuns { grid-row:2 }
+  body.pc-management #pageTitle { font-size:1.2rem }
+  body.pc-management .header-identity #overviewName { font-size:.77rem }
+  body.pc-management:not(.home-active) #workspace { border-radius:22px }
+}
+body.pc-management :is(.tab:not(#dashboard),#catalogDetails,dialog) {
+  font-family:inherit; color:var(--text); accent-color:var(--action);
+}
+body.pc-management.home-night :is(.tab:not(#dashboard),#catalogDetails,dialog) { color-scheme:dark }
+body.pc-management :is(.tab,.dashboard-panels) > .card,
+body.pc-management :is(#roundFilter,#countConnection) {
+  background:var(--paper); border:1px solid var(--edge); color:var(--text);
+  border-radius:var(--radius); box-shadow:0 3px 8px -5px #092a150c;
+}
+body.pc-management :is(.tab,.dashboard-panels) > .card { padding:clamp(16px,1.6vw,24px) }
+body.pc-management :is(#review,#export,#history,#catalogDetails,#countFinder) h2 {
+  display:flex; align-items:center; gap:10px; font-weight:600; font-size:1.1rem;
+  line-height:1.3; margin-bottom:11px; letter-spacing:-.035em;
+}
+body.pc-management .section-mark {
+  flex:none; border-radius:50%; width:34px; height:34px; padding:8px; color:var(--accent-text);
+  background:var(--accent-soft); stroke-width:1.8;
+}
+body.pc-management :is(#review,#export,#history,#catalogDetails) button:not(.item,.count-more,.nxt-open,#setupStockHelp) {
+  border-radius:24px; font-size:.865rem; font-weight:550; letter-spacing:-.01em;
+}
+body.pc-management :is(#review,#export,#history,#catalogDetails,#count,dialog) button.secondary {
+  background:var(--soft); color:var(--text); border:1px solid var(--edge);
+}
+body.pc-management :is(#review,#export,#history,#catalogDetails,#count,dialog) button.secondary:hover:enabled {
+  background:var(--accent-soft); color:var(--accent-text);
+}
+body.pc-management :is(.tab:not(#dashboard),#catalogDetails,dialog) :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  color:var(--text); background-color:var(--soft); border-color:var(--edge); border-radius:13px;
+}
+body.pc-management :is(.tab:not(#dashboard),#catalogDetails,dialog) :is(input,textarea)::placeholder { color:var(--gray) }
+body.pc-management :is(#review,#catalogDetails,#export) input[type=file] {
+  border:1px dashed color-mix(in srgb,var(--gray) 45%,var(--edge)); font-size:.85rem; padding:5px;
+}
+body.pc-management input::file-selector-button {
+  color:var(--accent-text); background:var(--paper); border:1px solid var(--edge);
+  border-radius:9px; min-height:34px; padding:5px 12px; font-weight:550; box-shadow:none;
+}
+body.pc-management :is(.tab:not(#dashboard),#catalogDetails,dialog) :focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+body.pc-management :is(.tab:not(#dashboard),#catalogDetails) .note { background:var(--hint-bg); color:var(--hint-text); font-size:.82rem }
+body.pc-management :is(#review,#export,#history,#catalogDetails) :is(.muted,label) { font-size:.84rem }
+body.pc-management :is(#review,#export,#history,#catalogDetails) label { font-weight:550 }
+body.pc-management .item { background:var(--paper); color:var(--text); border-color:var(--edge); font-size:.93rem }
+body.pc-management button.item:hover { background:var(--soft); filter:none }
+body.pc-management :is(.item,.nxt-table) :is(b,strong) { font-weight:600 }
+body.pc-management :is(#reviewList,#results,#previousResults,.nxt-table) { scrollbar-color:var(--edge) transparent; scrollbar-width:thin }
+body.pc-management :is(#reviewList,#results) button:focus-visible { outline-offset:-3px }
+
+/* Reports and comparison */
+body.pc-management #previousUpload summary,
+body.pc-management .nxt-action { color:var(--accent-text) }
+body.pc-management :is(#previousStatus,.previous-line,.stock-previous) { color:var(--gray) }
+body.pc-management .nxt-tools { gap:10px; align-items:end; margin-block:12px }
+body.pc-management .nxt-tools label { margin-top:0 }
+body.pc-management .nxt-tools > button { min-height:46px }
+body.pc-management #nxtSummary {
+  margin-top:12px; color:var(--accent-text); font-weight:600; background:var(--accent-soft);
+  border-radius:12px; padding:10px 13px;
+}
+body.pc-management .nxt-table { font-size:.875rem; border-radius:14px }
+body.pc-management .nxt-table th { color:var(--gray); font-size:.8rem; font-weight:600; background:var(--soft); z-index:1 }
+body.pc-management .nxt-table :is(th,td) { border-color:var(--edge) }
+body.pc-management .nxt-table tr[data-nxt-row]:is(:hover,:focus-within) { background:var(--soft) }
+body.pc-management :is(.nxt-difference,.review-delta) { color:var(--warning-text) }
+body.pc-management #reviewList { margin:12px 0 0 }
+body.pc-management #reviewList .review-item { border-radius:15px; background:var(--soft); border:0; padding:13px 15px }
+body.pc-management #reviewList .review-item:hover { background:var(--board) }
+body.pc-management .review-item + .review-item { margin-top:7px }
+body.pc-management .review-numbers { align-items:center }
+body.pc-management .review-delta { font-size:.8rem }
+@media(min-width:1150px) {
+  body.pc-management #review.active {
+    grid-template-columns:minmax(320px,31%) minmax(0,1fr); grid-template-rows:auto 1fr;
+  }
+  body.pc-management #nxtPanel { grid-column:2; grid-row:1/3; align-self:start }
+  body.pc-management #previousPanel .nxt-tools > * { width:100%; flex-basis:100% }
+  body.pc-management #reviewList { max-height:clamp(360px,48vh,620px); overflow:auto }
+  body.pc-management #review .card:last-child { align-self:start }
+  body.pc-management .nxt-table { max-height:clamp(440px,63vh,790px) }
+}
+@media(min-width:701px) {
+  body.pc-management .nxt-table { border:1px solid var(--edge) }
+  body.pc-management .nxt-table :is(td,th):first-child { width:44% }
+  body.pc-management .nxt-table :is(td,th):last-child { width:16% }
+  body.pc-management .nxt-table :is(td,th):not(:first-child) { font-variant-numeric:tabular-nums }
+}
+@media(max-width:700px) {
+  body.pc-management .nxt-table tr { margin-inline:0; background:var(--soft); border-color:var(--edge) }
+  body.pc-management .nxt-table { max-height:65dvh }
+  body.pc-management :is(#export,#review,#catalogDetails) input:not([type=file],[type=checkbox]),
+  body.pc-management #nxtFilter { font-size:1rem }
+}
+
+/* History and file actions */
+body.pc-management #history .history-actions { justify-content:space-between; align-items:center; margin-bottom:8px }
+body.pc-management #history .history-actions h2 { margin:0 auto 0 0 }
+body.pc-management #historyRows { margin-top:16px; font-size:.9rem }
+body.pc-management #historyRows .item {
+  position:relative; padding:15px 16px 15px 40px; border:0; background:var(--soft);
+  border-radius:15px; line-height:1.6; font-size:.85rem; font-variant-numeric:tabular-nums;
+}
+body.pc-management #historyRows .item + .item { margin-top:6px }
+body.pc-management #historyRows .item::before {
+  content:""; position:absolute; left:17px; top:22px; width:8px; height:8px;
+  background:var(--accent); border-radius:50%; box-shadow:0 0 0 4px var(--accent-soft);
+}
+body.pc-management #historyRows .item > strong { font-size:.95rem; font-weight:600 }
+body.pc-management #historyRows .item > b { color:var(--accent-text); font-weight:550 }
+body.pc-management #historyRows .item small { font-size:.8rem }
+body.pc-management #olderHistory { margin-top:10px }
+@media(min-width:800px) {
+  body.pc-management #historyRows .item { padding-right:196px }
+  body.pc-management #historyRows .history-amount { display:inline-block; padding-left:12px; margin-left:12px; border-left:1px solid var(--edge) }
+  body.pc-management #historyRows .item small:first-of-type { position:absolute; top:17px; right:16px }
+  body.pc-management #export.active { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch }
+  body.pc-management #export .guest-share { grid-column:1 }
+  body.pc-management #export.active:has(> .card:only-child) { grid-template-columns:minmax(0,1fr) }
+  body.pc-management #export .guest-share ~ .card:last-child { grid-area:1/2/3/3 }
+  body.pc-management #export .card > button { margin:4px 5px 4px 0 }
+}
+@media(max-width:799px) {
+  body.pc-management #history .history-actions h2 { grid-column:1/-1; margin-bottom:6px }
+  body.pc-management #history .history-actions { align-items:stretch }
+  body.pc-management #historyRows .item { padding-left:30px }
+  body.pc-management #historyRows .item::before { left:12px }
+}
+body.pc-management #export .row.actions:not(:has(button:not(.hidden))) { display:none }
+body.pc-management #export #runLogin { margin-top:7px }
+body.pc-management #export #exportBtn { background:linear-gradient(105deg,var(--action-start),var(--action)); padding-inline:23px }
+body.pc-management #export #cloudActions { margin-top:10px }
+body.pc-management #export #cloudActions p { margin-block:9px }
+body.pc-management #catalogDetails :is(#mergePacks,#downloadPackIssues,#packInfo:not(:empty),#sessionId:not(:empty)) { margin-top:10px }
+body.pc-management #catalogDetails #packInfo:empty { display:none }
+body.pc-management #catalogDetails .session-card { border-radius:var(--radius) }
+
+/* The phone list, its sheets, and every guest route are outside pc-management. */
+
+body.pc-management.home-night select {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23aec6b5' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+body.pc-management #countConnection { padding:11px 18px; font-size:.84rem; color:var(--gray) }
+body.pc-management #countConnectionText::before {
+  display:inline-block; content:""; width:8px; height:8px; margin:0 10px 1px 3px;
+  border-radius:100%; background:var(--accent); box-shadow:0 0 0 4px var(--accent-soft);
+}
+body.pc-management #countConnection:is([data-state=offline],[data-state=error]),
+body.pc-management :is(.count-conflict,.draft-recovery) { background:var(--hint-bg); color:var(--hint-text) }
+body.pc-management #countConnection:is([data-state=offline],[data-state=error]) #countConnectionText::before {
+  background:currentColor; box-shadow:none;
+}
+body.pc-management #roundFilter .ru-toggle { border-radius:25px; background:var(--soft) }
+body.pc-management #roundFilter .ru-toggle button { color:var(--gray); border-radius:22px }
+body.pc-management #roundFilter .ru-toggle [aria-pressed=true] { background:var(--text); color:var(--paper) }
+body.pc-management :is(#count,#catalogDetails) .stock-option :is(label,button) { color:var(--accent-text) }
+body.pc-management .stock-option label small:not(:empty) { color:var(--gray) }
+body.pc-management .stock-option input[role=switch]:checked { background:var(--action) }
+body.pc-management #countFinder .row.space { margin-bottom:12px }
+body.pc-management #countFinder h2 { margin:0 }
+body.pc-management :is(#countFinder,#editor,#countDetails,#roundChoice) button:not(.item,.count-more) { border-radius:24px }
+body.pc-management :is(.picker-state,.stock-delta) { color:var(--gray); background:var(--soft) }
+body.pc-management :is(.picker-state[data-state=done],.stock-delta.match,#position,#roundEditor) { background:var(--accent-soft); color:var(--accent-text) }
+body.pc-management .picker-state[data-state=pending] { background:var(--hint-bg); color:var(--hint-text) }
+body.pc-management .stock-delta.under { background:var(--warning-soft); color:var(--warning-text) }
+body.pc-management :is(.stock-delta.over,#detailPlaces [data-place=outside] header) { background:var(--info-bg); color:var(--info-text) }
+body.pc-management #results .item { padding-block:14px; border:0; border-radius:14px }
+body.pc-management #results .picker-entry + .picker-entry { border-top:1px solid var(--edge) }
+body.pc-management #results .item[aria-current=true] { background:var(--board) }
+body.pc-management .count-more { color:var(--accent-text) }
+body.pc-management .count-more:is(:hover,:focus-visible) { background:var(--accent-soft) }
+body.pc-management :is(#countCalculator,#countDetails,#editor,#roundChoice) {
+  background:var(--paper); color:var(--text); border:1px solid var(--edge); border-radius:var(--radius);
+}
+body.pc-management :is(#countCalculator,#countDetails,#editor,#roundChoice)::backdrop { background:#041e11a1; backdrop-filter:blur(4px) }
+body.pc-management #editor #drugTitle { background:var(--accent-soft); color:var(--accent-text); border:0; border-radius:14px }
+body.pc-management #editor .quantity-tile { background:var(--soft); color:var(--text); border-color:var(--edge) }
+body.pc-management #editor .quantity-tile:focus-within { border-color:var(--accent) }
+body.pc-management #editor .quantity-tile input { background:var(--paper) }
+body.pc-management #editor .quantity-tile input[aria-invalid=true] { background:var(--warning-soft); color:var(--warning-text); border-color:currentColor }
+body.pc-management #editor .quantity-tile small,
+body.pc-management :is(#roundChoice #chooseInside,#detailPlaces header,#calcKeys .calc-op) {
+  background:var(--accent-soft); color:var(--accent-text); border-color:var(--edge);
+}
+body.pc-management #roundChoice #chooseOutside { background:var(--info-bg); color:var(--info-text); border-color:var(--edge) }
+body.pc-management :is(#editor .pack-actions button,#detailDrug) { color:var(--accent-text) }
+body.pc-management .quantity-help { color:var(--gray) }
+body.pc-management #editor .actual-card { background:linear-gradient(120deg,#0c7145,#083d27); border:none }
+body.pc-management #editor .pack-actions { border-color:var(--edge) }
+body.pc-management #calcKeys button { background:var(--soft); color:var(--text) }
+body.pc-management #calcKeys [data-calc=AC] { color:var(--warning-text); background:var(--warning-soft) }
+body.pc-management #calcKeys #applyCalculator { background:var(--action); color:white }
+body.pc-management #calcHint.calc-warning { color:var(--warning-text) }
+
+/* Management dialogs */
+body.pc-management dialog:is(#runManager,#catalogManager,#roundDialog,#nxtPicker) {
+  --surface:var(--paper); --line:var(--edge); --ink:var(--text); --muted:var(--gray); --tint:var(--soft);
+  background:var(--paper); color:var(--text); border-color:var(--edge);
+  font-family:"Inter","Segoe UI","Noto Sans",system-ui,sans-serif; letter-spacing:-.015em;
+  box-shadow:0 22px 80px #03180d40; scrollbar-color:var(--edge) transparent;
+}
+body.pc-management.home-night:not(.guest-mode) dialog:is(#runManager,#catalogManager,#roundDialog,#nxtPicker) { color-scheme:dark }
+body.pc-management dialog:is(#runManager,#catalogManager,#roundDialog,#nxtPicker)::backdrop { background:#041e11a1; backdrop-filter:blur(4px) }
+body.pc-management dialog:is(#runManager,#catalogManager,#roundDialog,#nxtPicker) button {
+  background:var(--action); color:white; border-radius:99px; font-weight:550;
+}
+body.pc-management dialog:is(#runManager,#catalogManager,#roundDialog,#nxtPicker) :is(button.secondary,button.item) { color:var(--text); background:var(--soft) }
+body.pc-management dialog:is(#runManager,#catalogManager,#roundDialog,#nxtPicker) :is(button.secondary,button.item):enabled:hover { color:var(--accent-text); background:var(--accent-soft); filter:none }
+body.pc-management dialog:is(#runManager,#catalogManager) .group-sync { background:var(--accent-soft); color:var(--accent-text) }
+body.pc-management dialog:is(#runManager,#catalogManager) .group-sync:is([data-state=conflict],[data-state=error]) { background:var(--warning-soft); color:var(--warning-text) }
+body.pc-management dialog#runManager .run-heading { background:var(--paper); z-index:1 }
+body.pc-management dialog#runManager #runIdentity { background:var(--soft); color:var(--text) }
+body.pc-management dialog#runManager .run-tools button { border-radius:14px; font-size:.875rem }
+body.pc-management dialog#nxtPicker button.item { border-radius:14px }
+body.pc-management dialog#catalogManager :is(.cm-toggle,.cm-row:hover) { background:var(--soft) }
+body.pc-management dialog#catalogManager .cm-toggle { border-radius:99px }
+body.pc-management dialog#catalogManager .cm-toggle button { background:transparent; color:var(--gray) }
+body.pc-management dialog#catalogManager .cm-toggle [aria-pressed=true] { background:var(--text); color:var(--paper); box-shadow:none }
+body.pc-management dialog#catalogManager .cm-chip { background:var(--accent-soft); color:var(--accent-text); border-radius:10px }
+body.pc-management dialog#catalogManager #catStatus { color:var(--accent-text) }
+body.pc-management dialog#catalogManager #catStatus.cm-error { color:var(--warning-text) }
+body.pc-management dialog#catalogManager .cm-remove,
+body.pc-management dialog#roundDialog #roundRemoveWorker { color:var(--warning-text); background:var(--warning-soft) }
+body.pc-management dialog#roundDialog :is(#roundSeparate,#roundRosterTools) { background:var(--board); border-color:var(--edge) }
+body.pc-management dialog#roundDialog #roundRoster::file-selector-button { color:var(--accent-text); background:var(--accent-soft) }
+body.pc-management dialog#roundDialog :is(.ru-shelves span,#roundRosterCount,.ru-choices label:has(:checked)) { background:var(--accent-soft); color:var(--accent-text); border-color:var(--accent) }
+body.pc-management dialog#roundDialog .ru-choices input { accent-color:var(--action) }
+body.pc-management dialog#roundDialog :is(#roundStatus,#roundRosterError,#roundRosterStatus:is([data-kind=offline],[data-kind=conflict],[data-kind=failed],[data-kind=error])) { color:var(--warning-text) }
+body.pc-management dialog#roundDialog :is(#roundRosterTools summary,#roundSeparateLoad,#roundStatus.ru-ready,#roundRosterStatus[data-kind=saved]) { color:var(--accent-text) }
+body.pc-management :is(.nxt-difference,.review-delta).surplus { color:var(--accent-text) }
+body.pc-management #editor #roundEditor { color:var(--accent-text); background:var(--accent-soft) }
+body.pc-management #editor .pack-actions button.secondary { border:0; background:none; padding-inline:5px }
+body.pc-management #review .nxt-table th:last-child { text-align:left }
+body.pc-management #export #demoTable th { background:var(--soft) }
+} /* screen */

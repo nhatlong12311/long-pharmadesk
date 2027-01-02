@@ -2541,3 +2541,32 @@ test('one guest sees the delta in the list and all four saved shares in either e
     await p.tap('#closeCount');
   }
 });
+
+test('the manager theme follows navigation while handheld counting and guests keep the original UI',async t=>{
+  const p=await phone(1280,'',false);
+  t.after(()=>p.close());
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.click('#homeDark');
+  const management=async expected=>{
+    assert.equal(await p.locator('#homeDark').isVisible(),expected);
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--paper').trim()!==''),expected);
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+  };
+  for(const tab of ['review','history','export','count']){
+    await p.click('[data-tab='+tab+']');
+    await p.locator('#'+tab+'.active').waitFor();
+    await management(true);
+    assert.equal(await p.getAttribute('#homeDark','aria-pressed'),'true');
+  }
+  await p.setViewportSize({width:390,height:844});
+  await p.locator('#homeDark').waitFor({state:'hidden'});
+  await management(false);
+  await p.click('[data-tab=dashboard]');
+  await management(true);
+  assert.equal(await p.getAttribute('#homeDark','aria-pressed'),'true');
+  const guest=await phone(390,'?guest='+randomUUID());
+  t.after(()=>guest.close());
+  await guest.locator('#guestForm').waitFor();
+  assert.equal(await guest.locator('#homeDark').isVisible(),false);
+  assert.equal(await guest.locator('body.pc-management').count(),0);
+});

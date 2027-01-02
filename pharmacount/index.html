@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#fafbf9"><title>PharmaCount • Kiểm kê kho Dược</title>
-<link rel="stylesheet" href="theme.css?v=66"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
+<link rel="stylesheet" href="theme.css?v=67"><link rel="stylesheet" href="round-ui.css?v=5"></head><body>
 <div class="app-frame">
 
 <div class="workspace-layout">
 <div class="workspace-summary">
 <header class="header-identity"><a class="brand" href="#" id="brandHome" aria-label="PharmaCount — Tổng quan"><span class="brand-mark" aria-hidden="true">+</span><span><strong>PharmaCount</strong><small class="home-only">Kiểm kê kho Dược</small></span></a>
     <div class="page-header" id="pageHeader"><div class="page-intro"><h1 id="pageTitle" tabindex="-1">Toàn cảnh kiểm kê</h1><p id="overviewName" class="muted"></p></div></div>
-    <div class="home-only home-theme" role="group" aria-label="Giao diện tổng quan">
+    <div class="home-only home-theme" role="group" aria-label="Giao diện sáng hoặc tối">
       <button id="homeLight" type="button" title="Giao diện sáng" aria-label="Giao diện sáng" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
       <button id="homeDark" type="button" title="Giao diện tối" aria-label="Giao diện tối" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.5 9.5 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg></button>
     </div>
@@ -108,24 +108,24 @@
   <details id="catalogDetails" class="catalog-details"><summary>Danh mục & thiết lập đợt <span>Nhập Excel, quy cách đóng gói và tên đợt</span></summary><div class="dashboard-panels">
     <div class="card import-card">
       <section class="import-section" aria-labelledby="inventoryImportTitle">
-        <h2 id="inventoryImportTitle">Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Giữ tất cả nhóm, kể cả Ung thư và Vắc xin. Mỗi mã dược một dòng. Tồn cuối là tổng của các dòng cùng mã. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
+        <h2 id="inventoryImportTitle"><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12l1 1 2-2m2 1h3m-8 5h8"/></svg>Danh mục kiểm kê</h2><p class="muted">Chọn TON KHO MAU. Giữ tất cả nhóm, kể cả Ung thư và Vắc xin. Mỗi mã dược một dòng. Tồn cuối là tổng của các dòng cùng mã. Với danh mục thông thường, ưu tiên cột “Phân nhóm”.</p>
         <label for="excel">Tệp danh mục</label><input id="excel" type="file" accept=".xlsx">
         <div class="row" style="margin-top:10px"><button id="importBtn">Nhập danh mục</button><button id="sampleBtn" class="secondary">Dữ liệu mẫu</button></div><p id="importInfo" class="muted"></p>
         <div class="note">Không tải Excel có dữ liệu bệnh nhân. Không nhập đợt mới khi đang có người kiểm; thao tác nhập lại thay danh mục và hủy kết quả cũ.</div>
       </section>
       <section class="import-section" aria-labelledby="drugImportTitle">
-        <h2 id="drugImportTitle">Danh mục thuốc</h2><p class="muted" id="sharedCatalogInfo"></p>
+        <h2 id="drugImportTitle"><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a5 5 0 0 0 7 7l9-9a5 5 0 0 0-7-7zm4-4 7 7"/></svg>Danh mục thuốc</h2><p class="muted" id="sharedCatalogInfo"></p>
         <label for="packExcel">Danh mục thuốc (.xlsx)</label><input id="packExcel" type="file" accept=".xlsx">
         <button class="secondary" id="mergePacks">Ghép thông tin thuốc và quy cách</button><p id="packInfo" class="muted"></p><button id="downloadPackIssues" class="secondary" disabled>Xuất danh sách quy cách cần rà soát</button>
       </section>
     </div>
-    <div class="card session-card"><h2>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p><div id="setupStockRow" class="stock-option" hidden>
+    <div class="card session-card"><h2><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4m-8 8 3 3 5-5"/></svg>Đợt kiểm kê</h2><label for="sessionName">Tên đợt</label><input id="sessionName" value="Kiểm kê kho Dược"><div class="row" style="margin-top:10px"><button id="saveName">Lưu tên</button><button class="secondary" id="newLocal">Tạo đợt mới</button></div><p class="muted" id="sessionId"></p><div id="setupStockRow" class="stock-option" hidden>
  <label><input id="setupStock" type="checkbox" role="switch"><span>Hiện tồn máy và chênh lệch dự tính<small id="setupStockScope"></small></span></label>
  <button id="setupStockHelp" type="button" hidden>Chưa có tồn máy · Nhập báo cáo tồn kho</button>
 </div></div>
   </div></details>
 </section>
-<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><details id="syncQueue" class="draft-recovery" hidden><summary id="syncSummary" role="status"></summary><p>Giữ trang này mở để tự gửi khi có mạng. Nếu đã đóng, hãy mở lại đúng đợt với cùng tên trên trình duyệt này.</p><div id="syncRows"></div></details><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div id="roundFilter" hidden></div><div class="card" id="countFinder"><div class="row space"><h2><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
+<section id="count" class="tab"><div id="countConnection" class="count-connection" role="status"><span id="countConnectionText">Cục bộ · Chỉ lưu trên máy này</span><button id="refreshCount" class="secondary" type="button">Cập nhật</button></div><details id="syncQueue" class="draft-recovery" hidden><summary id="syncSummary" role="status"></summary><p>Giữ trang này mở để tự gửi khi có mạng. Nếu đã đóng, hãy mở lại đúng đợt với cùng tên trên trình duyệt này.</p><div id="syncRows"></div></details><div id="draftRecovery" class="draft-recovery" hidden><strong>Có số đếm chưa lưu</strong><p id="draftRecoveryText"></p><div class="row"><button id="restoreDraft" type="button">Khôi phục bản nhập</button><button id="discardDraft" class="secondary" type="button">Bỏ bản nháp</button></div></div><div id="roundFilter" hidden></div><div class="card" id="countFinder"><div class="row space"><h2><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 0 0 .01M15 15l6 6"/></svg><label for="quickSearch">Tìm thuốc</label></h2><span id="position" class="pill"></span></div>
 <div class="count-filters">
  <input type="search" id="quickSearch" placeholder="Nhập tên hoặc mã dược…" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false">
  <select aria-label="Lọc theo nhóm thuốc" id="groupFilter"><option value="">Tất cả nhóm</option></select>
@@ -205,7 +205,7 @@
  <button type="button" id="retryDetails" class="secondary" hidden>Thử lại</button>
 </dialog>
 <section id="history" class="tab"><div class="card">
-<div class="row history-actions"><button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button><button type="button" id="exportHistory">Xuất Excel lịch sử</button></div>
+<div class="row history-actions"><h2 class="management-only"><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l3 2"/></svg>Lượt kiểm đã lưu</h2><button class="secondary" type="button" id="refreshHistory">Làm mới lịch sử</button><button type="button" id="exportHistory">Xuất Excel lịch sử</button></div>
 <p id="historyExportScope" class="muted">Xuất đầy đủ các lượt đã lưu, kể cả nhập lại và điều chỉnh.</p>
 <p id="historyExportStatus" class="muted" role="status" aria-live="polite"></p>
 <div id="historyRows" aria-live="polite"></div>
@@ -213,7 +213,7 @@
 </div></section>
 <section id="review" class="tab">
 <div class="card" id="previousPanel">
- <h2>Chênh lệch hôm trước</h2>
+ <h2><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 5v6h6m3-4v5l3 2"/></svg>Chênh lệch hôm trước</h2>
  <details id="previousUpload" open>
   <summary hidden>Thay báo cáo hôm trước</summary>
   <p class="muted">Chọn tệp có cột <b>Mã dược</b>, <b>Tên thuốc</b> và <b>Lệch</b> hoặc báo cáo <b>Tổng hợp</b> của PharmaCount. <span id="previousScope"></span></p>
@@ -233,7 +233,7 @@
  </div>
 </div>
 <div class="card" id="nxtPanel">
- <h2>Đối chiếu tồn kho</h2>
+ <h2><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 17h18M8 3v7m8 4v7"/></svg>Đối chiếu tồn kho</h2>
  <p class="muted">Chọn báo cáo cùng kho với đợt kiểm kê. PharmaCount cộng tồn cuối theo Mã dược và đối chiếu đúng mã. Mỗi lần nhập chỉ dùng số tồn trong file mới. Báo cáo lưu trên trình duyệt này. Khi chủ đợt nhập file, cả nhóm sẽ thấy số tồn đã ghép và chênh lệch tạm tính.</p>
  <div class="nxt-tools">
   <div><label for="nxtFile">TON KHO MAU (.xlsx)</label><input id="nxtFile" type="file" accept=".xlsx,.xls,.csv"></div>
@@ -253,7 +253,7 @@
 <div class="card"><h2 id="reviewTitle">Chênh lệch theo tồn trong danh mục</h2><p class="muted">Khi đối chiếu trực tiếp, vị trí chưa đếm được tạm tính là 0 và vẫn ở trạng thái chưa kiểm. Không tự động điều chỉnh số tồn trên phần mềm bệnh viện.</p><div id="reviewList"></div></div></section>
 <section id="export" class="tab">
 <div class="card guest-share" aria-labelledby="guestShareTitle">
- <h2 id="guestShareTitle">Tạo link kiểm kê</h2>
+ <h2 id="guestShareTitle"><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-2 9-2 2a5 5 0 0 1-7-7l3-3a5 5 0 0 1 7 0m-4 4a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2"/></svg>Tạo link kiểm kê</h2>
  <p class="muted">Người nhận link chỉ cần nhập tên để vào kiểm kê.</p>
  <p id="guestLinkHint" class="muted">Đăng nhập email để quản lý link của đợt.</p>
  <button id="runLogin" type="button" class="secondary" aria-haspopup="dialog" aria-controls="runManager">Đăng nhập bằng email</button>
@@ -264,8 +264,8 @@
  </div>
  <div id="guestLinkDetails" class="hidden"><label for="guestJoinLink">Link gửi cho mọi người</label><input id="guestJoinLink" readonly></div>
  <p id="guestLinkStatus" class="muted" role="status"></p>
-</div><div class="card"><h2>Xuất Excel kết quả</h2><p class="muted">Tải báo cáo tổng hợp, chi tiết và các dòng cần kiểm lại. Báo cáo đợt chung có lịch sử số đếm.</p><button id="exportBtn">Xuất Excel</button><button class="secondary" id="backupBtn">Sao lưu JSON</button><button class="secondary" id="recoverLocal" type="button">Mở lại bản cục bộ trước</button><label for="restore">Phục hồi bản sao lưu</label><input type="file" id="restore" accept=".json"><p class="note">Sao lưu thường xuyên. Chế độ cục bộ chỉ lưu trên trình duyệt của thiết bị hiện tại; xóa dữ liệu trang web có thể làm mất kết quả.</p></div>
-<div class="card"><h2>Đồng bộ nhiều thành viên</h2><p class="muted">Quản lý đợt trên Supabase bằng email. Dùng mục Tạo link kiểm kê bên trên để mời khách nhập tên và tham gia.</p><label>Supabase URL</label><input id="sbUrl" value="https://jpsywcjmcmvgjswkrnzo.supabase.co" readonly><label>Supabase publishable/anon key</label><input id="sbKey" value="sb_publishable_4iy9k4S074-klLeUt-jVNA_AvI0Oswi" readonly><div class="row" style="margin-top:9px"><button id="connect">Kết nối</button><button class="secondary" id="disconnect">Về chế độ cục bộ</button></div><div id="cloudUi" class="hidden"><div id="cloudActions" class="hidden"><button id="createCloud">Tạo đợt trên đám mây từ danh mục hiện tại</button><label>Mã đợt (UUID) được chia sẻ</label><input id="cloudId" placeholder="Dán mã đợt kiểm kê"><button id="joinCloud" class="secondary" style="margin-top:8px">Mở đợt được phân quyền</button><button id="copyJoinLink" class="secondary" style="margin-top:8px">Sao chép liên kết cho thành viên</button><p class="muted">Đã có liên kết vẫn cần được trưởng nhóm cấp quyền qua email mới xem hoặc nhập được.</p><div id="ownerAccessControls" class="hidden"><label for="inviteEmail">Mời thành viên bằng email</label><input id="inviteEmail" type="email" placeholder="nhanvien@benhvien.vn"><button id="invite" class="secondary" style="margin-top:8px">Cấp quyền nhập liệu</button>
+</div><div class="card"><h2><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Xuất Excel kết quả</h2><p class="muted">Tải báo cáo tổng hợp, chi tiết và các dòng cần kiểm lại. Báo cáo đợt chung có lịch sử số đếm.</p><button id="exportBtn">Xuất Excel</button><button class="secondary" id="backupBtn">Sao lưu JSON</button><button class="secondary" id="recoverLocal" type="button">Mở lại bản cục bộ trước</button><label for="restore">Phục hồi bản sao lưu</label><input type="file" id="restore" accept=".json"><p class="note">Sao lưu thường xuyên. Chế độ cục bộ chỉ lưu trên trình duyệt của thiết bị hiện tại; xóa dữ liệu trang web có thể làm mất kết quả.</p></div>
+<div class="card"><h2><svg class="section-mark management-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 0-15-6L3 8m0-5v5h5m-5 5a9 9 0 0 0 15 6l3-3m0 5v-5h-5"/></svg>Đồng bộ nhiều thành viên</h2><p class="muted">Quản lý đợt trên Supabase bằng email. Dùng mục Tạo link kiểm kê bên trên để mời khách nhập tên và tham gia.</p><label>Supabase URL</label><input id="sbUrl" value="https://jpsywcjmcmvgjswkrnzo.supabase.co" readonly><label>Supabase publishable/anon key</label><input id="sbKey" value="sb_publishable_4iy9k4S074-klLeUt-jVNA_AvI0Oswi" readonly><div class="row" style="margin-top:9px"><button id="connect">Kết nối</button><button class="secondary" id="disconnect">Về chế độ cục bộ</button></div><div id="cloudUi" class="hidden"><div id="cloudActions" class="hidden"><button id="createCloud">Tạo đợt trên đám mây từ danh mục hiện tại</button><label>Mã đợt (UUID) được chia sẻ</label><input id="cloudId" placeholder="Dán mã đợt kiểm kê"><button id="joinCloud" class="secondary" style="margin-top:8px">Mở đợt được phân quyền</button><button id="copyJoinLink" class="secondary" style="margin-top:8px">Sao chép liên kết cho thành viên</button><p class="muted">Đã có liên kết vẫn cần được trưởng nhóm cấp quyền qua email mới xem hoặc nhập được.</p><div id="ownerAccessControls" class="hidden"><label for="inviteEmail">Mời thành viên bằng email</label><input id="inviteEmail" type="email" placeholder="nhanvien@benhvien.vn"><button id="invite" class="secondary" style="margin-top:8px">Cấp quyền nhập liệu</button>
 </div><button id="viewMembers" class="secondary" style="margin-top:8px">Xem thành viên đã được mời</button><div id="membersList" class="muted" aria-live="polite"></div><p class="muted" id="cloudState"></p></div></div></div></section>
 </main>
 </div>
@@ -503,7 +503,15 @@ function drugTitle(item){
  return [name,compact(strength)&&!compact(name).endsWith(compact(strength))?strength:'',fill,unit].filter(Boolean).join(' · ');
 }
 const pageTitles={dashboard:'Toàn cảnh kiểm kê',count:'Kiểm thuốc',review:'Cần kiểm lại',history:'Lịch sử nhập',export:'Xuất báo cáo và đồng bộ'};
-// Presentation preferences are local to this dashboard. No changes to the run.
+// Keep every guest screen and the handheld count workflow on the original UI.
+const handheldView=matchMedia('(max-width: 799px), (hover: none) and (pointer: coarse)');
+function syncWorkspaceTheme(){
+ const classes=document.body.classList;
+ const mobileMember=state.source==='cloud'&&state.ownerId!==user?.id;
+ const checker=handheldView.matches&&(classes.contains('count-screen')||mobileMember&&!classes.contains('home-active'));
+ classes.toggle('pc-management',guestToken===null&&!checker);
+}
+handheldView.addEventListener?.('change',syncWorkspaceTheme);
 function homeCalendar(){
  const now=new Date(),zone={timeZone:'Asia/Ho_Chi_Minh'};
  $('homeDate').dateTime=now.toLocaleDateString('sv-SE',zone);
@@ -511,6 +519,7 @@ function homeCalendar(){
  $('homeMonth').textContent=now.toLocaleDateString('vi-VN',{...zone,weekday:'long'})+'\n'+now.toLocaleDateString('vi-VN',{...zone,month:'long',year:'numeric'});
 }
 document.body.classList.add('home-active');
+syncWorkspaceTheme();
 homeCalendar();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)homeCalendar()});
 function setHomeTheme(dark){
@@ -558,6 +567,7 @@ function show(id,navigate=false,chooseRound=true){
  $('pageTitle').textContent=pageTitles[id];
  document.body.classList.toggle('count-screen',id==='count');
  document.body.classList.toggle('home-active',overview);
+ syncWorkspaceTheme();
  if(id!=='count'&&$('editor').open)$('editor').close();
  if($('nxtPicker').open)$('nxtPicker').close();
  if($('catalogManager')?.open)$('catalogManager').close();
@@ -1585,7 +1595,7 @@ async function loadCountHistory(older=false){
    entry.className='item';
    entry.innerHTML='<strong>'+safe((item.roundBase?'Ngoài kệ · ':item.roundInside?'Trong nhà · ':'')+drugTitle(item))+(item.lot?' · Lô '+safe(item.lot):'')+'</strong><br><b>'+ (row.updated?'Đã cập nhật':'Đã nhập')+'</b> · '+safe(row.person||'Người kiểm')+
     '<small class="muted">'+safe(new Date(row.entered_at).toLocaleString('vi-VN'))+'</small>'+
-    safe(fields)+' → '+safe(row.actual)+' '+safe(item.unit)+(row.note?'<small class="muted">'+safe(row.note)+'</small>':'');
+    '<span class="history-amount">'+safe(fields)+' → '+safe(row.actual)+' '+safe(item.unit)+'</span>'+(row.note?'<small class="muted">'+safe(row.note)+'</small>':'');
    list.append(entry);
   }
   if(!list.childElementCount)list.textContent='Chưa có lượt nhập.';
@@ -3227,7 +3237,7 @@ function renderReview(){
    '<span class="muted">'+safe(meta)+'</span>'+
    '<span class="review-numbers"><span>Tồn máy <strong>'+safe(stock.toLocaleString('vi-VN'))+'</strong></span>'+
    '<span>Thực kiểm <strong>'+(actual==null?'Chưa kiểm':safe(actual.toLocaleString('vi-VN')))+'</strong></span>'+
-   (reference?'':'<strong class="review-delta">'+(provisional?'Tạm tính · ':'')+safe(delta)+'</strong>')+
+   (reference?'':'<strong class="review-delta'+(difference>0?' surplus':'')+'">'+(provisional?'Tạm tính · ':'')+safe(delta)+'</strong>')+
    '</span>'+reference+'</button>');
  });
  $('reviewList').innerHTML=rows.join('')||'<p class="muted">Chưa có dòng chênh lệch.</p>';
@@ -3382,7 +3392,7 @@ function renderNxtReview(){
   return '<tr'+(action?' data-nxt-row="'+index+'"':' data-nxt-id="'+safe(row.id)+'" tabindex="-1"')+'><td>'+content+'</td>'+
    '<td data-label="Tồn cuối">'+formatNxt(row.amount)+'</td><td data-label="Thực kiểm">'+formatNxt(row.actual)+'</td>'+
    '<td data-label="Chênh lệch">'+formatNxt(row.delta,true)+'</td>'+
-   '<td class="'+(row.delta!==null&&row.delta!==0?'nxt-difference':'')+'">'+(row.partial?'Tạm tính · ':'')+safe(row.reason)+'</td></tr>';
+   '<td class="'+(row.delta>0?'nxt-difference surplus':row.delta<0?'nxt-difference':'')+'">'+(row.partial?'Tạm tính · ':'')+safe(row.reason)+'</td></tr>';
  }).join(''):'<tr><td colspan="5" class="muted">Không có dòng phù hợp.</td></tr>';
  results.onclick=event=>{
   const tr=event.target.closest('tr[data-nxt-row]');
