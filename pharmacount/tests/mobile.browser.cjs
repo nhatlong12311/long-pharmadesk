@@ -2627,6 +2627,24 @@ test('management shortcuts open the matching list and search only loaded history
   await p.locator('#review.active #nxtFile').waitFor();
 });
 
+test('desktop navigation stays within the header with a wider system font',async t=>{
+  const p=await phone(1366,'',false);
+  t.after(()=>p.close());
+  await p.addStyleTag({content:'body.pc-management .app-frame, body.pc-management .app-frame button {font-family:"DejaVu Sans",sans-serif!important}'});
+  const dock=p.locator('.header-identity #workspaceDock');
+  for(const width of [1920,1536,1366,1280,1260,1024,800]){
+    await p.setViewportSize({width,height:840});
+    const fits=await dock.evaluate(nav=>{
+      const box=nav.getBoundingClientRect();
+      return document.documentElement.scrollWidth<=innerWidth+1 && [...nav.querySelectorAll('button')].every(button=>{
+        const r=button.getBoundingClientRect();
+        return r.left>=box.left-1 && r.right<=box.right+1;
+      });
+    });
+    assert.ok(fits,'Header width '+width);
+  }
+});
+
 test('desktop header and both progress rows open the selected round without changing counts',async t=>{
   const p=await phone(1366,'',false);
   t.after(()=>p.close());

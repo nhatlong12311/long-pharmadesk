@@ -1143,6 +1143,7 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
   body.pc-management:not(.home-active) .page-intro { display:flex; align-items:baseline; gap:18px; flex-wrap:wrap }
   body.pc-management:not(.guest-mode) #workspaceDock {
     position:static; grid-area:1/2; transform:none; min-width:0; width:100%; max-width:none;
+    container:workspace-nav / inline-size; flex-wrap:wrap;
     gap:3px; justify-content:center; padding:0; background:none; border:0; box-shadow:none; backdrop-filter:none;
   }
   body.pc-management #workspaceDock .nav-tooltip {
@@ -1157,7 +1158,7 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
   }
   body.pc-management:not(.guest-mode) #workspaceDock button.active { background:var(--action); color:white; box-shadow:none }
   body.pc-management:not(.guest-mode) #workspaceDock button:hover:not(.active) { color:var(--accent-text) }
-  body.pc-management #workspaceDock button svg { width:16px; height:16px }
+  body.pc-management #workspaceDock button svg { display:none; width:16px; height:16px }
   body.pc-management #dashboardTools input { font-size:.82rem }
   body.pc-management #dashboardTools form { padding-left:12px; gap:6px }
   #homeActions {
@@ -1185,12 +1186,18 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
   #dashboard #homeActions .dashboard-management button svg { color:var(--accent-text) }
   #dashboard #homeActions .dashboard-management button.secondary:hover { background:var(--soft) }
 }
-@media(min-width:800px) and (max-width:1540px) {
-  body.pc-management #workspaceDock button svg { display:none }
-  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:6px; font-size:.83rem }
+/* Fit labels to the space left by the logo, search and account controls.
+   A larger system font can still wrap whole buttons without covering the logo. */
+@container workspace-nav (min-width:880px) {
+  body.pc-management #workspaceDock button svg { display:block }
 }
-@media(min-width:1350px) and (max-width:1540px) {
-  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:clamp(7px,2.5vw - 27px,12px); font-size:.87rem }
+@container workspace-nav (max-width:879px) {
+  body.pc-management:not(.guest-mode) #workspaceDock button {
+    font-size:clamp(.79rem,2cqi,.87rem); padding-inline:clamp(4px,3.3cqi - 13.5px,12px);
+  }
+}
+@container workspace-nav (max-width:639px) {
+  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:4px; font-size:.79rem; font-weight:500 }
 }
 @media(min-width:800px) and (max-width:1259px) {
   body.pc-management.home-active:not(.guest-mode) .header-identity {
@@ -1201,8 +1208,7 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
   body.pc-management:not(.guest-mode) .header-identity .account-actions { grid-area:1/3 }
   body.pc-management .header-identity #dashboardTools { grid-area:1/4 }
   body.pc-management:not(.guest-mode) #workspaceDock { grid-area:2/1/3/-1; margin-top:12px; gap:4px; justify-content:space-between }
-  body.pc-management #workspaceDock button svg { display:block }
-  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:6px; flex:auto; gap:5px }
+  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:6px; flex:1 0 auto; gap:5px }
   body.pc-management:not(.home-active) #pageHeader { grid-row:3 }
   #homeActions { padding:14px 0; gap:7px; margin-top:12px }
   #dashboard #homeActions .dashboard-management button.secondary { padding:0 8px; font-size:.82rem }
@@ -1215,7 +1221,8 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
 }
 
 @media(min-width:1260px) and (max-width:1349px) {
-  body.pc-management:not(.guest-mode) #workspaceDock button { padding-inline:5px; font-size:.8rem }
+  body.pc-management.home-active:not(.guest-mode) .header-identity { grid-template-columns:max-content minmax(0,1fr) auto auto 184px }
+  body.pc-management #dashboardTools .search-mark { display:none }
   body.pc-management:not(.guest-mode) .header-identity { column-gap:9px }
 }
 .desk-canvas { padding:var(--gap); border-radius:28px; background:var(--board); display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gap) }
