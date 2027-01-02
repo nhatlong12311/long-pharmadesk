@@ -1124,6 +1124,22 @@ test('NXT reopens the exact lot, handles multiple shelves, and preserves review 
   const result=p.locator('#nxtResults tr');
   assert.equal(await result.count(),4);
   assert.equal(await result.filter({hasText:'003'}).locator('button').count(),0);
+  assert.equal(await p.locator('#nxtFile').isVisible(),false);
+  await p.tap('#stockUpload summary');
+  assert.equal(await p.locator('#nxtFile').isVisible(),true);
+  await p.tap('#stockUpload summary');
+  await p.tap('[data-tab=dashboard]');
+  await p.tap('#metricDiff');
+  assert.equal(await p.inputValue('#nxtFilter'),'diff');
+  assert.equal(await result.count(),3);
+  const extra=p.locator('#nxtQuick [data-result="Thừa"]');
+  await extra.tap();
+  assert.equal(await p.inputValue('#nxtFilter'),'Thừa');
+  assert.equal(await extra.getAttribute('aria-pressed'),'true');
+  assert.equal(await result.count(),1);
+  await extra.tap();
+  assert.equal(await p.inputValue('#nxtFilter'),'all');
+  assert.equal(await result.count(),4);
   await result.filter({hasText:'002'}).locator('button').press('Enter');
   const choices=p.locator('#nxtChoices button');
   assert.equal(await choices.count(),2);
@@ -2569,4 +2585,43 @@ test('the manager theme follows navigation while handheld counting and guests ke
   await guest.locator('#guestForm').waitFor();
   assert.equal(await guest.locator('#homeDark').isVisible(),false);
   assert.equal(await guest.locator('body.pc-management').count(),0);
+});
+
+test('management shortcuts open the matching list and search only loaded history',async t=>{
+  const p=await phone(1366,'',false);
+  t.after(()=>p.close());
+  await p.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await p.locator('[data-tab=count] .nav-tooltip').isVisible(),true);
+  await p.click('#startCatalog');
+  await p.click('#sampleBtn');
+  await p.click('#results [data-i="0"]');
+  await p.fill('#qty-0','5');
+  await p.click('#confirm');
+  await p.locator('#editor').waitFor({state:'hidden'});
+  await p.fill('#quickSearch','abcxyz');
+  for(const [metric,filter,count] of [['Done','done',1],['Left','pending',2],['All','',3]]){
+    await p.click('[data-tab=dashboard]');
+    await p.click('#metric'+metric);
+    await p.locator('#count.active').waitFor();
+    assert.equal(await p.inputValue('#statusFilter'),filter);
+    assert.equal(await p.inputValue('#quickSearch'),'');
+    assert.equal(await p.locator('#results [data-i]').count(),count);
+    assert.equal(await p.isVisible('#clearFinder'),!!filter);
+    if(filter){
+      await p.click('#clearFinder');
+      assert.equal(await p.inputValue('#statusFilter'),'');
+      assert.equal(await p.locator('#results [data-i]').count(),3);
+    }
+  }
+  await p.click('[data-tab=history]');
+  await p.fill('#historyQuery','th001');
+  assert.equal(await p.locator('#historyRows .item:visible').count(),1);
+  await p.fill('#historyQuery','khong co');
+  assert.equal(await p.locator('#historyRows .item:visible').count(),0);
+  assert.match(await p.innerText('#historyMatches'),/0 \/ 1/);
+  await p.fill('#historyQuery','');
+  assert.equal(await p.locator('#historyRows .item:visible').count(),1);
+  await p.click('[data-tab=dashboard]');
+  await p.click('#metricDiff');
+  await p.locator('#review.active #nxtFile').waitFor();
 });

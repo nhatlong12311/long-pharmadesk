@@ -1030,7 +1030,7 @@ html:has(#countDetails[open]) { overflow: hidden; }
   #results .picker-meta .picker-code ~ span { flex-shrink:1; min-width:0; }
 }
 
-body:not(.pc-management) .management-only { display:none }
+body.pc-management .checker-only, body:not(.pc-management) .management-only { display:none }
 @media screen {
 /* Shared workspace shell. Handheld counting and guest screens retain the styles above. */
 .home-only { display:none }
@@ -1041,7 +1041,7 @@ body.pc-management:not(.guest-mode) {
   --action:#087640; --action-start:#008446; --ring-accent:#4be488;
   --warning-text:#a72f25; --warning-soft:#ffebe7;
   --gap:clamp(9px,.9vw,15px); --size:clamp(128px,10.35vw,160px);
-  --rail:52px; --radius:23px; --pad:clamp(15px,1.36vw,24px);
+  --rail:clamp(142px,11.7vw,166px); --radius:23px; --pad:clamp(15px,1.36vw,24px);
   padding:clamp(12px,1.6vw,28px); background:var(--desk-bg);
 }
 body.pc-management.home-night:not(.guest-mode) {
@@ -1119,14 +1119,25 @@ body.pc-management:not(.guest-mode) #workspaceDock { color:var(--text); backgrou
 body.pc-management:not(.guest-mode) #workspaceDock button { color:var(--text) }
 body.pc-management:not(.guest-mode) #workspaceDock button:hover { background:var(--soft) }
 body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; background:var(--action); box-shadow:0 3px 10px #07864235 }
+/* Keep the seven workspace destinations labelled on desktop and tablets. */
+@media (min-width:800px) {
+  body.pc-management #workspaceDock .nav-tooltip {
+    position:static; display:block; transform:none; visibility:visible; opacity:1; color:inherit;
+    padding:0; background:transparent; box-shadow:none; font:inherit;
+  }
+  body.pc-management #workspaceDock button {
+    display:flex; justify-content:flex-start; gap:9px; font-size:clamp(.81rem,1vw,.91rem);
+    font-weight:550; letter-spacing:-.016em; flex:1; min-width:0; min-height:0; height:auto;
+    width:auto; padding:0 10px; border-radius:13px;
+  }
+  body.pc-management #workspaceDock button svg { flex:none; width:18px; height:18px }
+}
 @media (min-width:1000px) {
   body.pc-management:not(.guest-mode) #workspaceDock {
     position:absolute; top:var(--gap); left:var(--gap); transform:none; bottom:auto;
-    width:var(--rail); height:calc(2 * var(--size) + var(--gap)); padding:7px 4px;
-    flex-direction:column; gap:2px; border-radius:28px;
+    width:var(--rail); height:calc(2 * var(--size) + var(--gap)); padding:6px;
+    flex-direction:column; align-items:stretch; gap:2px; border-radius:var(--radius);
   }
-  body.pc-management:not(.guest-mode) #workspaceDock button { flex:1; min-width:0; width:auto; min-height:0; height:auto; aspect-ratio:1; max-height:41px }
-  body.pc-management:not(.guest-mode) .nav-tooltip { left:calc(100% + 12px); top:50%; bottom:auto; transform:translateY(-50%); background:var(--text); color:var(--paper) }
   .desk-top > #overviewMetrics:only-child { grid-column:1/-1 }
   .desk-top { margin-left:calc(var(--rail) + var(--gap)) }
 }
@@ -1138,7 +1149,7 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
   min-width:0; background:var(--paper); border:1px solid var(--edge); border-radius:var(--radius);
   padding:var(--pad); box-shadow:0 3px 8px -5px #092a150c; color:var(--text);
 }
-.desk-top { display:grid; grid-template-columns:minmax(230px,23%) 1fr; gap:var(--gap) }
+.desk-top { display:grid; grid-template-columns:minmax(205px,23%) minmax(0,1fr); gap:var(--gap) }
 #dashboard .dashboard-management { display:flex; flex-direction:column; gap:8px; margin:0 }
 #dashboard .dashboard-management h2 { display:flex; gap:12px; align-items:center; margin-bottom:auto; padding:5px 0 10px }
 .duo { display:inline-block; position:relative; width:31px; height:19px }
@@ -1156,7 +1167,7 @@ body.pc-management:not(.guest-mode) #workspaceDock button.active { color:white; 
   grid-template-rows:repeat(2,var(--size)); grid-template-areas:"total report done" "left ring diff";
 }
 .figure { display:flex; flex-direction:column; justify-content:space-between; padding:clamp(13px,1.3vw,21px) }
-.figure > div { display:flex; align-items:center; gap:10px; font-size:.94rem; font-weight:500; letter-spacing:-.018em }
+.figure > span { display:flex; align-items:center; gap:10px; font-size:.94rem; font-weight:500; letter-spacing:-.018em }
 .mini-symbol,.desk-icon { width:35px; height:35px; display:grid; place-items:center; border-radius:50%; color:var(--text); background:var(--soft); flex:none }
 .figure b { font-size:clamp(1.75rem,2.4vw,2.7rem); font-weight:500; line-height:1; letter-spacing:-.06em; font-variant-numeric:tabular-nums }
 .figure small,#diffSplit { font-size:.78rem; font-weight:400; letter-spacing:0; color:var(--gray) }
@@ -1284,7 +1295,7 @@ body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--e
 @media(max-width:1150px) {
   .desk-lower { grid-template-columns:minmax(0,1fr) minmax(320px,1.4fr) minmax(290px,1.12fr) }
   #overviewMetrics { grid-template-columns:minmax(0,1fr) var(--size) minmax(0,1.45fr) }
-  .figure > div { gap:6px; font-size:.87rem }
+  .figure > span { gap:6px; font-size:.87rem }
   #dashboard .dashboard-management button.secondary { font-size:.82rem; gap:7px; padding-inline:9px }
   .figure small,#diffSplit { font-size:.75rem }
   .figure-total small,.figure-left small,#diffSplit { padding:4px 7px }
@@ -1293,7 +1304,7 @@ body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--e
   .desk-lower h2 { font-size:1rem }
 }
 @media(max-width:999px) {
-  body.pc-management:not(.guest-mode) .app-frame { padding-bottom:92px }
+  body.pc-management:not(.guest-mode) .app-frame { padding-bottom:var(--gap) }
   .desk-top { grid-template-columns:minmax(0,1fr) }
   #dashboard .dashboard-management { flex-direction:row; align-items:center; padding:10px 12px; border-radius:18px }
   #dashboard .dashboard-management h2 { display:none }
@@ -1357,9 +1368,9 @@ body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--e
   .figure .mini-symbol { width:28px; height:28px }
   .figure .mini-symbol svg { width:16px; height:16px }
   .figure b { font-size:1.5rem }
-  .figure-done > div { flex-wrap:wrap }
+  .figure-done > span { flex-wrap:wrap }
   .figure-done b { order:3 }
-  .figure-done > div:last-child { flex-wrap:nowrap }
+  .figure-done > span:last-child { flex-wrap:nowrap }
   #doneDots { mask:radial-gradient(circle,#000 3px,transparent 3.6px) left top / 10% 50% }
   .figure-diff { min-height:76px; gap:6px }
   #homeName { font-size:1.12rem; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
@@ -1374,7 +1385,7 @@ body.pc-management:not(.guest-mode) .workspace-last-entry { border-color:var(--e
   body.pc-management:not(.guest-mode) .header-identity { padding-inline:9px; column-gap:5px }
   #dashboard .dashboard-management button.secondary { font-size:.76rem }
   .figure { padding:10px }
-  .figure > div { font-size:.81rem }
+  .figure > span { font-size:.81rem }
   .figure small { padding:3px 4px }
   .figure-done .mini-symbol { display:none }
   #sLeftNote { font-size:.7rem }
@@ -1488,10 +1499,7 @@ body.pc-management :is(#previousStatus,.previous-line,.stock-previous) { color:v
 body.pc-management .nxt-tools { gap:10px; align-items:end; margin-block:12px }
 body.pc-management .nxt-tools label { margin-top:0 }
 body.pc-management .nxt-tools > button { min-height:46px }
-body.pc-management #nxtSummary {
-  margin-top:12px; color:var(--accent-text); font-weight:600; background:var(--accent-soft);
-  border-radius:12px; padding:10px 13px;
-}
+body.pc-management #nxtSummary { margin-block:9px; font-size:.8rem; color:var(--gray); font-weight:400 }
 body.pc-management .nxt-table { font-size:.875rem; border-radius:14px }
 body.pc-management .nxt-table th { color:var(--gray); font-size:.8rem; font-weight:600; background:var(--soft); z-index:1 }
 body.pc-management .nxt-table :is(th,td) { border-color:var(--edge) }
@@ -1504,10 +1512,13 @@ body.pc-management .review-item + .review-item { margin-top:7px }
 body.pc-management .review-numbers { align-items:center }
 body.pc-management .review-delta { font-size:.8rem }
 @media(min-width:1150px) {
-  body.pc-management #review.active {
-    grid-template-columns:minmax(320px,31%) minmax(0,1fr); grid-template-rows:auto 1fr;
+  body.pc-management #review.active:has(#previousPanel) {
+    grid-template-columns:minmax(0,1fr) minmax(295px,32%); grid-template-rows:auto 1fr;
   }
-  body.pc-management #nxtPanel { grid-column:2; grid-row:1/3; align-self:start }
+  body.pc-management #review:has(#previousPanel) #nxtPanel { grid-column:1; grid-row:1/3; align-self:start }
+  body.pc-management #review.active:has(#nxtComparison[hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  body.pc-management #review:has(#nxtComparison[hidden]) #nxtPanel { grid-row:1; align-self:stretch }
+  body.pc-management #review:has(#nxtComparison[hidden]) > .card:last-child { grid-column:1/-1 }
   body.pc-management #previousPanel .nxt-tools > * { width:100%; flex-basis:100% }
   body.pc-management #reviewList { max-height:clamp(360px,48vh,620px); overflow:auto }
   body.pc-management #review .card:last-child { align-self:start }
@@ -1548,9 +1559,10 @@ body.pc-management #olderHistory { margin-top:10px }
   body.pc-management #historyRows .history-amount { display:inline-block; padding-left:12px; margin-left:12px; border-left:1px solid var(--edge) }
   body.pc-management #historyRows .item small:first-of-type { position:absolute; top:17px; right:16px }
   body.pc-management #export.active { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch }
-  body.pc-management #export .guest-share { grid-column:1 }
+  body.pc-management #export .guest-share { grid-column:2; grid-row:1 }
   body.pc-management #export.active:has(> .card:only-child) { grid-template-columns:minmax(0,1fr) }
-  body.pc-management #export .guest-share ~ .card:last-child { grid-area:1/2/3/3 }
+  body.pc-management #export .guest-share + .card { grid-area:1/1/3/2 }
+  body.pc-management #export .guest-share ~ .card:last-child { grid-area:2/2/3/3 }
   body.pc-management #export .card > button { margin:4px 5px 4px 0 }
 }
 @media(max-width:799px) {
@@ -1561,7 +1573,17 @@ body.pc-management #olderHistory { margin-top:10px }
 }
 body.pc-management #export .row.actions:not(:has(button:not(.hidden))) { display:none }
 body.pc-management #export #runLogin { margin-top:7px }
-body.pc-management #export #exportBtn { background:linear-gradient(105deg,var(--action-start),var(--action)); padding-inline:23px }
+body.pc-management #export #exportBtn {
+  display:block; width:100%; padding:13px 18px; margin:16px 0 10px;
+  background:linear-gradient(105deg,var(--action-start),var(--action)); font-size:1rem;
+}
+body.pc-management #export #exportBtn::before { content:"↓"; margin-inline-end:9px; font-size:1.1rem }
+body.pc-management #export #connectionInfo { font-size:.875rem; margin-top:10px }
+body.pc-management :is(#connectionInfo,#stockUpload) summary {
+  cursor:pointer; color:var(--accent-text); font-weight:600; font-size:.875rem; padding:6px 0;
+}
+body.pc-management #connectionInfo input { font-size:.845rem }
+body.pc-management #export .guest-share + .card { order:-1 }
 body.pc-management #export #cloudActions { margin-top:10px }
 body.pc-management #export #cloudActions p { margin-block:9px }
 body.pc-management #catalogDetails :is(#mergePacks,#downloadPackIssues,#packInfo:not(:empty),#sessionId:not(:empty)) { margin-top:10px }
@@ -1591,6 +1613,8 @@ body.pc-management .stock-option label small:not(:empty) { color:var(--gray) }
 body.pc-management .stock-option input[role=switch]:checked { background:var(--action) }
 body.pc-management #countFinder .row.space { margin-bottom:12px }
 body.pc-management #countFinder h2 { margin:0 }
+body.pc-management #finderStatus:not(:empty) { display:inline-block; margin-right:12px }
+body.pc-management #countFinder #clearFinder { padding:5px 12px; min-height:32px; font-size:.84rem }
 body.pc-management :is(#countFinder,#editor,#countDetails,#roundChoice) button:not(.item,.count-more) { border-radius:24px }
 body.pc-management :is(.picker-state,.stock-delta) { color:var(--gray); background:var(--soft) }
 body.pc-management :is(.picker-state[data-state=done],.stock-delta.match,#position,#roundEditor) { background:var(--accent-soft); color:var(--accent-text) }
@@ -1665,4 +1689,87 @@ body.pc-management #editor #roundEditor { color:var(--accent-text); background:v
 body.pc-management #editor .pack-actions button.secondary { border:0; background:none; padding-inline:5px }
 body.pc-management #review .nxt-table th:last-child { text-align:left }
 body.pc-management #export #demoTable th { background:var(--soft) }
+/* Direct shortcuts open the same filtered lists as the toolbar controls. */
+body.pc-management #overviewMetrics .figure { text-align:left; min-height:0; font:inherit }
+body.pc-management #overviewMetrics .figure:enabled:hover {
+  border-color:var(--accent); box-shadow:0 3px 12px #09693912; filter:none;
+}
+body.pc-management .figure:enabled > span:first-child::after {
+  content:""; flex:none; width:12px; height:12px; background:var(--gray);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 13 13 3M4 3h9v9' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+body.pc-management :is(.figure-total,.figure-left):enabled > span:first-child::after { margin-left:auto }
+body.pc-management #overviewMetrics button:disabled { opacity:1; cursor:default }
+body.pc-management #overviewMetrics .figure:disabled .mini-symbol { color:var(--gray) }
+body.pc-management .history-search { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px }
+body.pc-management .history-search input { flex:1 1 220px; max-width:540px }
+body.pc-management .history-search span { color:var(--gray); font-size:.84rem; font-variant-numeric:tabular-nums }
+body.pc-management .history-search:not(:has(+ #historyRows .item)) { display:none }
+body.pc-management #historyRows { margin-top:12px }
+body.pc-management #historyRows .item { padding-block:12px }
+body.pc-management #historyRows .item::before { top:19px }
+body.pc-management #stockUpload { margin-top:6px }
+body.pc-management #nxtPanel:has(#nxtComparison[hidden]) #stockUpload > summary,
+body.pc-management #nxtPanel:has(#nxtComparison:not([hidden])) > h2 + p { display:none }
+body.pc-management #nxtPanel:has(#nxtComparison:not([hidden])) #stockUpload:not([open]) { float:right; margin:-47px 0 0 }
+body.pc-management #nxtSource { overflow-wrap:anywhere; font-size:.8rem }
+body.pc-management #nxtStatus:not(:empty) { margin-bottom:8px }
+body.pc-management #nxtQuick {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:15px;
+}
+body.pc-management #nxtQuick button {
+  padding:12px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+  gap:6px; border-radius:14px; font-size:.84rem; border:1px solid transparent;
+  background:var(--soft); color:var(--text); font-weight:550;
+}
+body.pc-management #nxtQuick b { font-size:1.25rem; font-weight:600; line-height:1.15; font-variant-numeric:tabular-nums }
+body.pc-management #nxtQuick [data-result="Thiếu"] { background:var(--warning-soft); color:var(--warning-text) }
+body.pc-management #nxtQuick [data-result="Thừa"] { background:var(--info-bg); color:var(--info-text) }
+body.pc-management #nxtQuick [data-result="Khớp"] { background:var(--accent-soft); color:var(--accent-text) }
+body.pc-management #nxtQuick [aria-pressed=true] { border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor }
+body.pc-management #nxtQuick button:hover { border-color:currentColor }
+body.pc-management #nxtComparison .nxt-tools { margin-block:10px }
+body.pc-management #nxtFilter { flex:0 1 190px }
+body.pc-management #nxtPanel .nxt-table :is(th,td) { padding:10px 8px }
+body.pc-management #nxtPanel .nxt-action { font-size:.79rem }
+body.pc-management #nxtPanel .nxt-meta { margin-top:2px; font-size:.81rem }
+body.pc-management #nxtPanel .nxt-table .nxt-difference.surplus,
+body.pc-management #reviewList .review-delta.surplus { color:var(--info-text) }
+body.pc-management #nxtPanel .nxt-table .nxt-difference { font-weight:600 }
+@media(min-width:800px) and (max-width:999px) {
+  body.pc-management:not(.guest-mode) #workspaceDock {
+    position:sticky; transform:none; width:100%; top:0; left:auto; bottom:auto;
+    padding:5px; gap:1px; border-radius:18px; align-items:stretch;
+  }
+  body.pc-management:not(.guest-mode) #workspaceDock button {
+    flex:1 1 auto; justify-content:center; gap:5px; padding:10px 4px; font-size:.78rem;
+  }
+  body.pc-management #workspaceDock button svg { width:15px; height:15px }
+  body.pc-management.home-active .desk-canvas { margin-top:var(--gap) }
+  body.pc-management #nxtPanel { scroll-margin-top:62px }
+}
+@media(min-width:1000px) and (max-width:1199px) {
+  body.pc-management .figure > span { gap:5px; font-size:.825rem }
+  body.pc-management .figure .mini-symbol { width:26px; height:26px }
+  body.pc-management #doneDots { mask-size:6.25% 50% }
+  body.pc-management .figure small { padding:4px 6px }
+  body.pc-management #overviewMetrics .figure { padding:12px }
+}
+@media(max-width:1149px) {
+  body.pc-management #nxtPanel { order:-1 }
+}
+@media(max-width:700px) {
+  body.pc-management #nxtPanel .nxt-table td { padding:0 }
+  body.pc-management #nxtPanel .nxt-table td:last-child { padding-top:6px }
+  body.pc-management #nxtQuick { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  body.pc-management #nxtQuick button { padding:8px 12px }
+  body.pc-management #nxtPanel:has(#nxtComparison:not([hidden])) #stockUpload:not([open]) { float:none; margin:-6px 0 5px }
+  body.pc-management #nxtFilter { flex:1 1 130px }
+}
+@media(max-width:620px) {
+  body.pc-management #overviewMetrics .figure { min-height:96px }
+  body.pc-management #overviewMetrics .figure-diff { min-height:80px }
+  body.pc-management #overviewMetrics .figure-done { min-height:var(--size) }
+  body.pc-management .figure:enabled > span:first-child::after { display:none }
+}
 } /* screen */
